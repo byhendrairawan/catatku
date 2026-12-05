@@ -4,13 +4,16 @@ import '../data/repository.dart';
 
 /// Menyediakan Repository ke seluruh pohon widget.
 class AppScope extends InheritedNotifier<Repository> {
-  const AppScope({super.key, required Repository repo, required super.child}) : super(notifier: repo);
+  const AppScope({super.key, required Repository repo, required super.child})
+    : super(notifier: repo);
 
-  static Repository repo(BuildContext c) => c.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
+  static Repository repo(BuildContext c) =>
+      c.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
 }
 
 extension Ctx on BuildContext {
   Repository get repo => AppScope.repo(this);
+
   /// Pakai sidebar (tablet landscape/portrait besar, desktop, web).
   bool get wide => MediaQuery.sizeOf(this).width >= 720;
 

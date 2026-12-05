@@ -8,34 +8,50 @@ import '../domain/calc.dart';
 import 'models.dart';
 import 'seed.dart';
 
-const tBooks = 'books', tAccounts = 'accounts', tCategories = 'categories', tTxns = 'transactions', tBudgets = 'budgets', tRecurring = 'recurring_rules', tGoals = 'goals', tDebts = 'debts';
+const tBooks = 'books',
+    tAccounts = 'accounts',
+    tCategories = 'categories',
+    tTxns = 'transactions',
+    tBudgets = 'budgets',
+    tRecurring = 'recurring_rules',
+    tGoals = 'goals',
+    tDebts = 'debts';
 
 /// Semua tabel lokal (dipakai saat memuat, mencadangkan, dan memulihkan).
-const dataTables = [tBooks, tAccounts, tCategories, tRecurring, tTxns, tBudgets, tGoals, tDebts];
+const dataTables = [
+  tBooks,
+  tAccounts,
+  tCategories,
+  tRecurring,
+  tTxns,
+  tBudgets,
+  tGoals,
+  tDebts,
+];
 
 Entity entityFromJson(String table, Json j) => switch (table) {
-      tBooks => Book.fromJson(j),
-      tAccounts => Account.fromJson(j),
-      tCategories => Category.fromJson(j),
-      tTxns => Txn.fromJson(j),
-      tBudgets => Budget.fromJson(j),
-      tRecurring => RecurringRule.fromJson(j),
-      tGoals => Goal.fromJson(j),
-      tDebts => Debt.fromJson(j),
-      _ => throw ArgumentError(table),
-    };
+  tBooks => Book.fromJson(j),
+  tAccounts => Account.fromJson(j),
+  tCategories => Category.fromJson(j),
+  tTxns => Txn.fromJson(j),
+  tBudgets => Budget.fromJson(j),
+  tRecurring => RecurringRule.fromJson(j),
+  tGoals => Goal.fromJson(j),
+  tDebts => Debt.fromJson(j),
+  _ => throw ArgumentError(table),
+};
 
 String tableOf(Entity e) => switch (e) {
-      Book() => tBooks,
-      Account() => tAccounts,
-      Category() => tCategories,
-      Txn() => tTxns,
-      Budget() => tBudgets,
-      RecurringRule() => tRecurring,
-      Goal() => tGoals,
-      Debt() => tDebts,
-      _ => throw ArgumentError(e.runtimeType.toString()),
-    };
+  Book() => tBooks,
+  Account() => tAccounts,
+  Category() => tCategories,
+  Txn() => tTxns,
+  Budget() => tBudgets,
+  RecurringRule() => tRecurring,
+  Goal() => tGoals,
+  Debt() => tDebts,
+  _ => throw ArgumentError(e.runtimeType.toString()),
+};
 
 const _uuid = Uuid();
 String newId() => _uuid.v4();
@@ -45,7 +61,9 @@ class Repository extends ChangeNotifier {
   Repository(this._db);
 
   final Database? _db; // null = hanya memori (dipakai di tes)
-  final Map<String, Map<String, Entity>> _data = {for (final t in dataTables) t: {}};
+  final Map<String, Map<String, Entity>> _data = {
+    for (final t in dataTables) t: {},
+  };
   Settings settings = Settings();
   final _settingsStore = StoreRef<String, Object?>('meta');
 
@@ -60,10 +78,15 @@ class Repository extends ChangeNotifier {
     for (final t in dataTables) {
       final recs = await stringMapStoreFactory.store(t).find(db);
       for (final r in recs) {
-        _data[t]![r.key] = entityFromJson(t, Map<String, dynamic>.from(r.value));
+        _data[t]![r.key] = entityFromJson(
+          t,
+          Map<String, dynamic>.from(r.value),
+        );
       }
     }
-    settings = Settings.fromJson((await _settingsStore.record('settings').get(db)) as Json?);
+    settings = Settings.fromJson(
+      (await _settingsStore.record('settings').get(db)) as Json?,
+    );
     if (_data[tBooks]!.isEmpty) {
       await seedDefaults(this, withSamples: true);
     }
@@ -72,34 +95,78 @@ class Repository extends ChangeNotifier {
 
   // ---------- akses (hasil di-cache sampai ada perubahan, supaya build tetap ringan)
   final Map<String, Object> _memo = {};
-  T _m<T extends Object>(String k, T Function() f) => _memo.putIfAbsent(k, f) as T;
+  T _m<T extends Object>(String k, T Function() f) =>
+      _memo.putIfAbsent(k, f) as T;
   void _invalidate() => _memo.clear();
 
-  Iterable<T> _live<T extends Entity>(String t) => _data[t]!.values.where((e) => !e.deleted).cast<T>();
-  List<Book> get books => _m('books', () => _live<Book>(tBooks).toList()..sort((a, b) => a.sort.compareTo(b.sort)));
-  List<Book> get activeBooks => _m('activeBooks', () => books.where((b) => !b.archived).toList());
-  List<Account> get accounts => _m('accounts', () => _live<Account>(tAccounts).toList()..sort((a, b) => a.sort.compareTo(b.sort)));
-  List<Category> get categories => _m('categories', () => _live<Category>(tCategories).toList()..sort((a, b) => a.sort.compareTo(b.sort)));
-  List<Category> categoriesOf(TxKind k) => _m('cat:${k.name}', () => categories.where((c) => c.kind == k).toList());
-  List<Txn> get allTxns => _m('allTxns', () => _live<Txn>(tTxns).toList()..sort((a, b) => b.occurredAt.compareTo(a.occurredAt)));
-  List<Budget> get budgets => _m('budgets', () => _live<Budget>(tBudgets).toList());
-  List<RecurringRule> get recurring => _m('recurring', () => _live<RecurringRule>(tRecurring).toList()..sort((a, b) => a.nextDate.compareTo(b.nextDate)));
-  List<Goal> get goals => _m('goals', () => _live<Goal>(tGoals).toList()..sort((a, b) => a.sort.compareTo(b.sort)));
-  List<Debt> get debts => _m('debts', () => _live<Debt>(tDebts).toList()..sort((a, b) => (a.due ?? DateTime(9999)).compareTo(b.due ?? DateTime(9999))));
+  Iterable<T> _live<T extends Entity>(String t) =>
+      _data[t]!.values.where((e) => !e.deleted).cast<T>();
+  List<Book> get books => _m(
+    'books',
+    () =>
+        _live<Book>(tBooks).toList()..sort((a, b) => a.sort.compareTo(b.sort)),
+  );
+  List<Book> get activeBooks =>
+      _m('activeBooks', () => books.where((b) => !b.archived).toList());
+  List<Account> get accounts => _m(
+    'accounts',
+    () =>
+        _live<Account>(tAccounts).toList()
+          ..sort((a, b) => a.sort.compareTo(b.sort)),
+  );
+  List<Category> get categories => _m(
+    'categories',
+    () =>
+        _live<Category>(tCategories).toList()
+          ..sort((a, b) => a.sort.compareTo(b.sort)),
+  );
+  List<Category> categoriesOf(TxKind k) =>
+      _m('cat:${k.name}', () => categories.where((c) => c.kind == k).toList());
+  List<Txn> get allTxns => _m(
+    'allTxns',
+    () =>
+        _live<Txn>(tTxns).toList()
+          ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt)),
+  );
+  List<Budget> get budgets =>
+      _m('budgets', () => _live<Budget>(tBudgets).toList());
+  List<RecurringRule> get recurring => _m(
+    'recurring',
+    () =>
+        _live<RecurringRule>(tRecurring).toList()
+          ..sort((a, b) => a.nextDate.compareTo(b.nextDate)),
+  );
+  List<Goal> get goals => _m(
+    'goals',
+    () =>
+        _live<Goal>(tGoals).toList()..sort((a, b) => a.sort.compareTo(b.sort)),
+  );
+  List<Debt> get debts => _m(
+    'debts',
+    () => _live<Debt>(tDebts).toList()
+      ..sort(
+        (a, b) => (a.due ?? DateTime(9999)).compareTo(b.due ?? DateTime(9999)),
+      ),
+  );
 
   /// Transaksi pada buku yang dipilih (atau semua buku), terbaru di atas.
   List<Txn> get txns {
     final sel = settings.selectedBookId;
-    return _m('txns:$sel', () => allTxns.where((t) => sel == null || t.bookId == sel).toList());
+    return _m(
+      'txns:$sel',
+      () => allTxns.where((t) => sel == null || t.bookId == sel).toList(),
+    );
   }
 
   Book? book(String? id) => _data[tBooks]![id] as Book?;
   Account? account(String? id) => _data[tAccounts]![id] as Account?;
   Category? category(String? id) => _data[tCategories]![id] as Category?;
   Entity? byId(String table, String id) => _data[table]![id];
-  Iterable<Entity> all(String table) => _data[table]!.values.where((e) => !e.deleted);
+  Iterable<Entity> all(String table) =>
+      _data[table]!.values.where((e) => !e.deleted);
 
-  int balanceOf(Account a) => _m('bal:${a.id}', () => accountBalance(a, allTxns));
+  int balanceOf(Account a) =>
+      _m('bal:${a.id}', () => accountBalance(a, allTxns));
 
   // ---------- perubahan lokal
   Future<void> upsert(Entity e, {bool notify = true}) async {
@@ -125,7 +192,9 @@ class Repository extends ChangeNotifier {
     _data[table]![e.id] = e;
     _invalidate();
     final db = _db;
-    if (db != null) await stringMapStoreFactory.store(table).record(e.id).put(db, e.toJson());
+    if (db != null) {
+      await stringMapStoreFactory.store(table).record(e.id).put(db, e.toJson());
+    }
   }
 
   void _changed() => notifyListeners();
@@ -133,7 +202,9 @@ class Repository extends ChangeNotifier {
   Future<void> saveSettings() async {
     _invalidate();
     final db = _db;
-    if (db != null) await _settingsStore.record('settings').put(db, settings.toJson());
+    if (db != null) {
+      await _settingsStore.record('settings').put(db, settings.toJson());
+    }
     notifyListeners();
   }
 
@@ -162,7 +233,11 @@ class Repository extends ChangeNotifier {
       b.deleted = true;
       list.add(b);
     }
-    for (final e in <Entity>[...recurring, ...goals, ...debts].where((e) => e.extra['sample'] == true)) {
+    for (final e in <Entity>[
+      ...recurring,
+      ...goals,
+      ...debts,
+    ].where((e) => e.extra['sample'] == true)) {
       e.deleted = true;
       list.add(e);
     }

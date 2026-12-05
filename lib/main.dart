@@ -21,33 +21,39 @@ class CatatkuApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AppScope(
-        repo: repo,
-        child: ListenableBuilder(
-          listenable: repo,
-          builder: (context, _) => MaterialApp(
-            title: 'Catatku',
-            debugShowCheckedModeBanner: false,
-            theme: buildTheme(Brightness.light),
-            darkTheme: buildTheme(Brightness.dark),
-            themeMode: switch (repo.settings.theme) {
-              'light' => ThemeMode.light,
-              'dark' => ThemeMode.dark,
-              _ => ThemeMode.system,
-            },
-            themeAnimationDuration: const Duration(milliseconds: 300),
-            locale: const Locale('id', 'ID'),
-            supportedLocales: const [Locale('id', 'ID'), Locale('en')],
-            localizationsDelegates: GlobalMaterialLocalizations.delegates,
-            builder: (context, child) {
-              // Status bar transparan dengan ikon yang mengikuti tema.
-              final dark = Theme.of(context).brightness == Brightness.dark;
-              return AnnotatedRegion<SystemUiOverlayStyle>(
-                value: (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(statusBarColor: Colors.transparent, systemNavigationBarColor: Theme.of(context).scaffoldBackgroundColor),
-                child: child!,
-              );
-            },
-            home: const Shell(),
-          ),
-        ),
-      );
+    repo: repo,
+    child: ListenableBuilder(
+      listenable: repo,
+      builder: (context, _) => MaterialApp(
+        title: 'Catatku',
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(Brightness.light),
+        darkTheme: buildTheme(Brightness.dark),
+        themeMode: switch (repo.settings.theme) {
+          'light' => ThemeMode.light,
+          'dark' => ThemeMode.dark,
+          _ => ThemeMode.system,
+        },
+        themeAnimationDuration: const Duration(milliseconds: 300),
+        locale: const Locale('id', 'ID'),
+        supportedLocales: const [Locale('id', 'ID'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        builder: (context, child) {
+          // Status bar transparan dengan ikon yang mengikuti tema.
+          final dark = Theme.of(context).brightness == Brightness.dark;
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value:
+                (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+                    .copyWith(
+                      statusBarColor: Colors.transparent,
+                      systemNavigationBarColor: Theme.of(context)
+                          .scaffoldBackgroundColor,
+                    ),
+            child: child!,
+          );
+        },
+        home: const Shell(),
+      ),
+    ),
+  );
 }

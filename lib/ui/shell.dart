@@ -34,7 +34,8 @@ class Shell extends StatefulWidget {
   State<Shell> createState() => ShellState();
 
   /// Pindah tab dari layar mana pun (mis. tombol pengaturan di Beranda).
-  static void goTo(BuildContext context, int tab) => context.findAncestorStateOfType<ShellState>()?.go(tab);
+  static void goTo(BuildContext context, int tab) =>
+      context.findAncestorStateOfType<ShellState>()?.go(tab);
 }
 
 class ShellState extends State<Shell> {
@@ -42,12 +43,12 @@ class ShellState extends State<Shell> {
   late bool locked = context.repo.settings.pin.isNotEmpty;
 
   Widget _page() => switch (tab) {
-        0 => const RecordsScreen(),
-        1 => const StatsScreen(),
-        2 => const PlanScreen(),
-        3 => const AccountsScreen(),
-        _ => const SettingsScreen(),
-      };
+    0 => const RecordsScreen(),
+    1 => const StatsScreen(),
+    2 => const PlanScreen(),
+    3 => const AccountsScreen(),
+    _ => const SettingsScreen(),
+  };
 
   void go(int i) {
     if (i == tab) return;
@@ -57,7 +58,9 @@ class ShellState extends State<Shell> {
 
   @override
   Widget build(BuildContext context) {
-    if (locked) return LockScreen(onUnlock: () => setState(() => locked = false));
+    if (locked) {
+      return LockScreen(onUnlock: () => setState(() => locked = false));
+    }
     final wide = context.wide;
     final body = AnimatedSwitcher(
       duration: const Duration(milliseconds: 260),
@@ -65,23 +68,36 @@ class ShellState extends State<Shell> {
       switchOutCurve: Curves.easeInCubic,
       transitionBuilder: (child, a) => FadeTransition(
         opacity: a,
-        child: SlideTransition(position: Tween(begin: const Offset(0, .012), end: Offset.zero).animate(a), child: child),
+        child: SlideTransition(
+          position: Tween(
+            begin: const Offset(0, .012),
+            end: Offset.zero,
+          ).animate(a),
+          child: child,
+        ),
       ),
       child: KeyedSubtree(key: ValueKey(tab), child: _page()),
     );
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.keyN): () => openTxnEditor(context),
-        for (var i = 0; i < _tabs.length; i++) SingleActivator(LogicalKeyboardKey(LogicalKeyboardKey.digit1.keyId + i)): () => go(i),
+        const SingleActivator(LogicalKeyboardKey.keyN): () =>
+            openTxnEditor(context),
+        for (var i = 0; i < _tabs.length; i++)
+          SingleActivator(
+            LogicalKeyboardKey(LogicalKeyboardKey.digit1.keyId + i),
+          ): () =>
+              go(i),
       },
       child: Focus(
         autofocus: true,
         child: wide
             ? Scaffold(
-                body: Row(children: [
-                  _Sidebar(tab: tab, onTab: go),
-                  Expanded(child: SafeArea(left: false, child: body)),
-                ]),
+                body: Row(
+                  children: [
+                    _Sidebar(tab: tab, onTab: go),
+                    Expanded(child: SafeArea(left: false, child: body)),
+                  ],
+                ),
               )
             : Scaffold(
                 extendBody: true,
@@ -116,19 +132,50 @@ class _Sidebar extends StatelessWidget {
               borderRadius: BorderRadius.circular(14),
               onTap: () => onTab(i),
               child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: rail ? 4 : 12, vertical: rail ? 10 : 11),
+                padding: EdgeInsets.symmetric(
+                  horizontal: rail ? 4 : 12,
+                  vertical: rail ? 10 : 11,
+                ),
                 child: rail
-                    ? Column(children: [
-                        Icon(on ? t.active : t.icon, size: 24, color: fg),
-                        const SizedBox(height: 4),
-                        FittedBox(fit: BoxFit.scaleDown, child: Text(t.label, maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? c.ink : c.mute))),
-                      ])
-                    : Row(children: [
-                        Icon(on ? t.active : t.icon, size: 22, color: fg),
-                        const SizedBox(width: 12),
-                        Expanded(child: Text(t.label, style: TextStyle(fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? c.ink : c.mute, fontSize: 14.5))),
-                        _Kbd('${i + 1}'),
-                      ]),
+                    ? Column(
+                        children: [
+                          Icon(on ? t.active : t.icon, size: 24, color: fg),
+                          const SizedBox(height: 4),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              t.label,
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: on
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: on ? c.ink : c.mute,
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    : Row(
+                        children: [
+                          Icon(on ? t.active : t.icon, size: 22, color: fg),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              t.label,
+                              style: TextStyle(
+                                fontWeight: on
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: on ? c.ink : c.mute,
+                                fontSize: 14.5,
+                              ),
+                            ),
+                          ),
+                          _Kbd('${i + 1}'),
+                        ],
+                      ),
               ),
             ),
           ),
@@ -142,53 +189,93 @@ class _Sidebar extends StatelessWidget {
             child: SizedBox(
               height: 52,
               child: FilledButton(
-                style: FilledButton.styleFrom(padding: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                style: FilledButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
                 onPressed: () => openTxnEditor(context),
                 child: const Icon(PhB.plus, size: 22),
               ),
             ),
           )
         : FilledButton(
-            style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 14), minimumSize: const Size.fromHeight(50)),
+            style: FilledButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              minimumSize: const Size.fromHeight(50),
+            ),
             onPressed: () => openTxnEditor(context),
-            child: const Row(children: [Icon(PhB.plus, size: 18), SizedBox(width: 10), Expanded(child: Text('Catat transaksi')), _Kbd('N', light: true)]),
+            child: const Row(
+              children: [
+                Icon(PhB.plus, size: 18),
+                SizedBox(width: 10),
+                Expanded(child: Text('Catat transaksi')),
+                _Kbd('N', light: true),
+              ],
+            ),
           );
     return Container(
       width: rail ? 92 : 256,
-      decoration: BoxDecoration(color: c.surface, border: Border(right: BorderSide(color: c.line))),
+      decoration: BoxDecoration(
+        color: c.surface,
+        border: Border(right: BorderSide(color: c.line)),
+      ),
       child: SafeArea(
         right: false,
-        child: CustomScrollView(slivers: [
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(rail ? 12 : 16, 20, rail ? 12 : 16, 18),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                rail
-                    ? const Center(child: BrandMark(size: 42))
-                    : Row(children: [
-                        const BrandMark(size: 38),
-                        const SizedBox(width: 12),
-                        Text('Catatku', style: Theme.of(context).textTheme.titleLarge),
-                      ]),
-                const SizedBox(height: 24),
-                add,
-                const SizedBox(height: 18),
-                for (var i = 0; i < 4; i++) item(i),
-                const Spacer(),
-                item(4),
-                if (!rail) ...[
-                  const SizedBox(height: 10),
-                  Row(children: [
-                    Icon(PhF.shieldCheck, size: 14, color: c.brand),
-                    const SizedBox(width: 6),
-                    Expanded(child: Text('Data tersimpan di perangkat ini', style: TextStyle(fontSize: 12, color: c.mute))),
-                  ]),
-                ],
-              ]),
+        child: CustomScrollView(
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  rail ? 12 : 16,
+                  20,
+                  rail ? 12 : 16,
+                  18,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    rail
+                        ? const Center(child: BrandMark(size: 42))
+                        : Row(
+                            children: [
+                              const BrandMark(size: 38),
+                              const SizedBox(width: 12),
+                              Text(
+                                'Catatku',
+                                style: Theme.of(context).textTheme.titleLarge,
+                              ),
+                            ],
+                          ),
+                    const SizedBox(height: 24),
+                    add,
+                    const SizedBox(height: 18),
+                    for (var i = 0; i < 4; i++) item(i),
+                    const Spacer(),
+                    item(4),
+                    if (!rail) ...[
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Icon(PhF.shieldCheck, size: 14, color: c.brand),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Data tersimpan di perangkat ini',
+                              style: TextStyle(fontSize: 12, color: c.mute),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ),
-          ),
-        ]),
+          ],
+        ),
       ),
     );
   }
@@ -215,15 +302,34 @@ class _BottomBar extends StatelessWidget {
             onTap: () => onTab(i),
             child: SizedBox(
               height: 58,
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 180),
-                  transitionBuilder: (ch, a) => ScaleTransition(scale: Tween(begin: .8, end: 1.0).animate(a), child: FadeTransition(opacity: a, child: ch)),
-                  child: Icon(on ? t.active : t.icon, key: ValueKey(on), size: 24, color: on ? c.brand : c.faint),
-                ),
-                const SizedBox(height: 3),
-                Text(t.label, maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? c.ink : c.faint)),
-              ]),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 180),
+                    transitionBuilder: (ch, a) => ScaleTransition(
+                      scale: Tween(begin: .8, end: 1.0).animate(a),
+                      child: FadeTransition(opacity: a, child: ch),
+                    ),
+                    child: Icon(
+                      on ? t.active : t.icon,
+                      key: ValueKey(on),
+                      size: 24,
+                      color: on ? c.brand : c.faint,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    t.label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+                      color: on ? c.ink : c.faint,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -239,34 +345,52 @@ class _BottomBar extends StatelessWidget {
           color: c.surface,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(color: c.line.withValues(alpha: c.dark ? 1 : .6)),
-          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: c.dark ? .4 : .08), blurRadius: 28, offset: const Offset(0, 10))],
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: c.dark ? .4 : .08),
+              blurRadius: 28,
+              offset: const Offset(0, 10),
+            ),
+          ],
         ),
-        child: Row(children: [
-          item(0),
-          item(1),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Pressable(
-              onTap: () => openTxnEditor(context),
-              child: Semantics(
-                button: true,
-                label: 'Catat transaksi',
-                child: Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(colors: [c.hero[1], c.hero[2]], begin: Alignment.topLeft, end: Alignment.bottomRight),
-                    borderRadius: BorderRadius.circular(18),
-                    boxShadow: [BoxShadow(color: c.hero[1].withValues(alpha: .35), blurRadius: 14, offset: const Offset(0, 6))],
+        child: Row(
+          children: [
+            item(0),
+            item(1),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Pressable(
+                onTap: () => openTxnEditor(context),
+                child: Semantics(
+                  button: true,
+                  label: 'Catat transaksi',
+                  child: Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [c.hero[1], c.hero[2]],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(18),
+                      boxShadow: [
+                        BoxShadow(
+                          color: c.hero[1].withValues(alpha: .35),
+                          blurRadius: 14,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(PhB.plus, color: Colors.white, size: 24),
                   ),
-                  child: const Icon(PhB.plus, color: Colors.white, size: 24),
                 ),
               ),
             ),
-          ),
-          item(2),
-          item(3),
-        ]),
+            item(2),
+            item(3),
+          ],
+        ),
       ),
     );
   }
@@ -278,8 +402,18 @@ class _Kbd extends StatelessWidget {
   final bool light;
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), border: Border.all(color: light ? Colors.white54 : context.c.line)),
-        child: Text(k, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: light ? Colors.white : context.c.faint)),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(6),
+      border: Border.all(color: light ? Colors.white54 : context.c.line),
+    ),
+    child: Text(
+      k,
+      style: TextStyle(
+        fontSize: 11.5,
+        fontWeight: FontWeight.w600,
+        color: light ? Colors.white : context.c.faint,
+      ),
+    ),
+  );
 }

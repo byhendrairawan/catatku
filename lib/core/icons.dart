@@ -101,7 +101,14 @@ Duo iconOf(String key) => appIcons[key] ?? PhD.dotsThreeOutline;
 
 /// Menggambar ikon duotone: lapisan isi transparan di belakang garis.
 class DuoIcon extends StatelessWidget {
-  const DuoIcon(this.icon, {super.key, this.size = 24, this.color, this.secondaryOpacity = .28, this.secondaryColor});
+  const DuoIcon(
+    this.icon, {
+    super.key,
+    this.size = 24,
+    this.color,
+    this.secondaryOpacity = .28,
+    this.secondaryColor,
+  });
   final Duo icon;
   final double size;
   final Color? color;
@@ -113,19 +120,114 @@ class DuoIcon extends StatelessWidget {
     return SizedBox(
       width: size,
       height: size,
-      child: Stack(alignment: Alignment.center, children: [
-        Icon(icon.secondary, size: size, color: (secondaryColor ?? c).withValues(alpha: secondaryOpacity)),
-        Icon(icon.primary, size: size, color: c),
-      ]),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Icon(
+            icon.secondary,
+            size: size,
+            color: (secondaryColor ?? c).withValues(alpha: secondaryOpacity),
+          ),
+          Icon(icon.primary, size: size, color: c),
+        ],
+      ),
     );
   }
 }
 
 const categoryIconKeys = [
-  'food', 'burger', 'pizza', 'noodle', 'coffee', 'cook', 'cart', 'store', 'bus', 'car', 'motor', 'train', 'taxi', 'fuel', 'plane', 'home', 'receipt', 'bolt', 'water',
-  'wifi', 'phone', 'tv', 'tools', 'film', 'popcorn', 'music', 'game', 'health', 'pill', 'aid', 'shirt', 'cosmetic', 'cut', 'edu', 'baby', 'paw', 'gym', 'gift',
-  'plant', 'shield', 'umbrella', 'brief', 'coins', 'trend', 'wallet', 'piggy', 'handcoins', 'rocket', 'dots',
+  'food',
+  'burger',
+  'pizza',
+  'noodle',
+  'coffee',
+  'cook',
+  'cart',
+  'store',
+  'bus',
+  'car',
+  'motor',
+  'train',
+  'taxi',
+  'fuel',
+  'plane',
+  'home',
+  'receipt',
+  'bolt',
+  'water',
+  'wifi',
+  'phone',
+  'tv',
+  'tools',
+  'film',
+  'popcorn',
+  'music',
+  'game',
+  'health',
+  'pill',
+  'aid',
+  'shirt',
+  'cosmetic',
+  'cut',
+  'edu',
+  'baby',
+  'paw',
+  'gym',
+  'gift',
+  'plant',
+  'shield',
+  'umbrella',
+  'brief',
+  'coins',
+  'trend',
+  'wallet',
+  'piggy',
+  'handcoins',
+  'rocket',
+  'dots',
 ];
-const bookIconKeys = ['book', 'books', 'home', 'plane', 'brief', 'baby', 'car', 'gift', 'piggy', 'edu', 'paw', 'rocket'];
-const accountIconKeys = ['wallet', 'cash', 'card', 'bank', 'piggy', 'coins', 'trend', 'phone', 'home', 'car', 'shield'];
-const goalIconKeys = ['target', 'flag', 'plane', 'home', 'car', 'motor', 'edu', 'baby', 'phone', 'gift', 'shield', 'umbrella', 'rocket', 'medal', 'crown', 'piggy'];
+const bookIconKeys = [
+  'book',
+  'books',
+  'home',
+  'plane',
+  'brief',
+  'baby',
+  'car',
+  'gift',
+  'piggy',
+  'edu',
+  'paw',
+  'rocket',
+];
+const accountIconKeys = [
+  'wallet',
+  'cash',
+  'card',
+  'bank',
+  'piggy',
+  'coins',
+  'trend',
+  'phone',
+  'home',
+  'car',
+  'shield',
+];
+const goalIconKeys = [
+  'target',
+  'flag',
+  'plane',
+  'home',
+  'car',
+  'motor',
+  'edu',
+  'baby',
+  'phone',
+  'gift',
+  'shield',
+  'umbrella',
+  'rocket',
+  'medal',
+  'crown',
+  'piggy',
+];

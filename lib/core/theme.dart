@@ -23,7 +23,19 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.hero,
     required this.dark,
   });
-  final Color bg, surface, soft, line, ink, mute, faint, brand, brandSoft, onBrand, expense, income, gold;
+  final Color bg,
+      surface,
+      soft,
+      line,
+      ink,
+      mute,
+      faint,
+      brand,
+      brandSoft,
+      onBrand,
+      expense,
+      income,
+      gold;
   final List<Color> hero;
   final bool dark;
 
@@ -63,12 +75,26 @@ class AppColors extends ThemeExtension<AppColors> {
   );
 
   /// Bayangan halus untuk kartu (di mode gelap cukup garis tepi).
-  List<BoxShadow> get shadow => dark ? const [] : const [BoxShadow(color: Color(0x0D101828), blurRadius: 24, offset: Offset(0, 8)), BoxShadow(color: Color(0x08101828), blurRadius: 2, offset: Offset(0, 1))];
+  List<BoxShadow> get shadow => dark
+      ? const []
+      : const [
+          BoxShadow(
+            color: Color(0x0D101828),
+            blurRadius: 24,
+            offset: Offset(0, 8),
+          ),
+          BoxShadow(
+            color: Color(0x08101828),
+            blurRadius: 2,
+            offset: Offset(0, 1),
+          ),
+        ];
 
   @override
   AppColors copyWith() => this;
   @override
-  AppColors lerp(ThemeExtension<AppColors>? other, double t) => t < .5 ? this : (other as AppColors? ?? this);
+  AppColors lerp(ThemeExtension<AppColors>? other, double t) =>
+      t < .5 ? this : (other as AppColors? ?? this);
 }
 
 extension ColorsX on BuildContext {
@@ -80,28 +106,36 @@ extension ColorsX on BuildContext {
 Color toneOf(int stored, {required bool dark}) {
   final h = HSLColor.fromColor(Color(stored));
   final s = h.saturation < .5 ? .62 : h.saturation.clamp(.5, .85);
-  return h.withSaturation(s.toDouble()).withLightness(dark ? .68 : .44).toColor();
+  return h
+      .withSaturation(s.toDouble())
+      .withLightness(dark ? .68 : .44)
+      .toColor();
 }
 
-Color tintOf(int stored, {required bool dark}) => toneOf(stored, dark: dark).withValues(alpha: dark ? .18 : .11);
+Color tintOf(int stored, {required bool dark}) =>
+    toneOf(stored, dark: dark).withValues(alpha: dark ? .18 : .11);
 
 /// Angka uang: tabular supaya kolom rapi, sedikit dirapatkan.
 const moneyFeatures = [FontFeature.tabularFigures()];
 
 ThemeData buildTheme(Brightness b) {
   final ac = b == Brightness.light ? AppColors.light : AppColors.darkColors;
-  final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF0F5C4D), brightness: b).copyWith(
-    surface: ac.surface,
-    onSurface: ac.ink,
-    primary: ac.brand,
-    onPrimary: ac.onBrand,
-    secondaryContainer: ac.brandSoft,
-    onSecondaryContainer: ac.dark ? ac.brand : const Color(0xFF0A3D33),
-    surfaceContainerHighest: ac.soft,
-    outline: ac.line,
-    outlineVariant: ac.line,
-    error: ac.expense,
-  );
+  final scheme =
+      ColorScheme.fromSeed(
+        seedColor: const Color(0xFF0F5C4D),
+        brightness: b,
+      ).copyWith(
+        surface: ac.surface,
+        onSurface: ac.ink,
+        primary: ac.brand,
+        onPrimary: ac.onBrand,
+        secondaryContainer: ac.brandSoft,
+        onSecondaryContainer: ac.dark ? ac.brand : const Color(0xFF0A3D33),
+        surfaceContainerHighest: ac.soft,
+        outline: ac.line,
+        outlineVariant: ac.line,
+        error: ac.expense,
+      );
   final base = ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
@@ -113,11 +147,30 @@ ThemeData buildTheme(Brightness b) {
     visualDensity: VisualDensity.standard,
     dividerColor: ac.line,
   );
-  TextStyle t(double size, FontWeight w, {double? h, double ls = 0, Color? c}) => TextStyle(fontFamily: kFont, fontSize: size, fontWeight: w, height: h, letterSpacing: ls, color: c ?? ac.ink);
-  const label = TextStyle(fontFamily: kFont, fontWeight: FontWeight.w600, fontSize: 14);
+  TextStyle t(
+    double size,
+    FontWeight w, {
+    double? h,
+    double ls = 0,
+    Color? c,
+  }) => TextStyle(
+    fontFamily: kFont,
+    fontSize: size,
+    fontWeight: w,
+    height: h,
+    letterSpacing: ls,
+    color: c ?? ac.ink,
+  );
+  const label = TextStyle(
+    fontFamily: kFont,
+    fontWeight: FontWeight.w600,
+    fontSize: 14,
+  );
   final r14 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
   return base.copyWith(
-    textTheme: base.textTheme.apply(bodyColor: ac.ink, displayColor: ac.ink, fontFamily: kFont).copyWith(
+    textTheme: base.textTheme
+        .apply(bodyColor: ac.ink, displayColor: ac.ink, fontFamily: kFont)
+        .copyWith(
           displaySmall: t(34, FontWeight.w700, ls: -1, h: 1.1),
           headlineMedium: t(28, FontWeight.w700, ls: -.6, h: 1.15),
           headlineSmall: t(22, FontWeight.w700, ls: -.4),
@@ -130,14 +183,24 @@ ThemeData buildTheme(Brightness b) {
           labelLarge: t(14, FontWeight.w600),
           labelMedium: t(12.5, FontWeight.w600, c: ac.mute),
         ),
-    cardTheme: CardThemeData(color: ac.surface, elevation: 0, margin: EdgeInsets.zero, surfaceTintColor: Colors.transparent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
+    cardTheme: CardThemeData(
+      color: ac.surface,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+    ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
         side: WidgetStatePropertyAll(BorderSide(color: ac.line)),
         shape: WidgetStatePropertyAll(r14),
         textStyle: const WidgetStatePropertyAll(label),
-        foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? ac.onBrand : ac.mute),
-        backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? ac.brand : ac.surface),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? ac.onBrand : ac.mute,
+        ),
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? ac.brand : ac.surface,
+        ),
       ),
     ),
     chipTheme: ChipThemeData(
@@ -148,22 +211,51 @@ ThemeData buildTheme(Brightness b) {
       labelStyle: label.copyWith(color: ac.ink),
       iconTheme: IconThemeData(color: ac.mute, size: 18),
     ),
-    listTileTheme: ListTileThemeData(titleTextStyle: t(15, FontWeight.w600), subtitleTextStyle: t(13, FontWeight.w500, c: ac.mute), iconColor: ac.mute),
+    listTileTheme: ListTileThemeData(
+      titleTextStyle: t(15, FontWeight.w600),
+      subtitleTextStyle: t(13, FontWeight.w500, c: ac.mute),
+      iconColor: ac.mute,
+    ),
     iconTheme: IconThemeData(color: ac.ink),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: ac.surface,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: ac.line)),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: ac.line)),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: ac.brand, width: 1.6)),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: ac.line),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: ac.line),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: ac.brand, width: 1.6),
+      ),
       labelStyle: t(14, FontWeight.w500, c: ac.mute),
       hintStyle: t(14, FontWeight.w500, c: ac.faint),
       prefixIconColor: ac.mute,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
     ),
-    bottomSheetTheme: BottomSheetThemeData(backgroundColor: ac.bg, showDragHandle: true, dragHandleColor: ac.line, shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28)))),
-    dialogTheme: DialogThemeData(backgroundColor: ac.bg, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26))),
-    menuTheme: MenuThemeData(style: MenuStyle(backgroundColor: WidgetStatePropertyAll(ac.surface), shape: WidgetStatePropertyAll(r14), elevation: const WidgetStatePropertyAll(6))),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: ac.bg,
+      showDragHandle: true,
+      dragHandleColor: ac.line,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: ac.bg,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+    ),
+    menuTheme: MenuThemeData(
+      style: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(ac.surface),
+        shape: WidgetStatePropertyAll(r14),
+        elevation: const WidgetStatePropertyAll(6),
+      ),
+    ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: ac.brand,
@@ -173,16 +265,46 @@ ThemeData buildTheme(Brightness b) {
         textStyle: label.copyWith(fontSize: 15, fontWeight: FontWeight.w700),
       ),
     ),
-    outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(foregroundColor: ac.ink, side: BorderSide(color: ac.line), minimumSize: const Size(48, 48), shape: r14, textStyle: label)),
-    textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: ac.brand, textStyle: label)),
-    iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(foregroundColor: ac.ink)),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: ac.ink,
+        side: BorderSide(color: ac.line),
+        minimumSize: const Size(48, 48),
+        shape: r14,
+        textStyle: label,
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(foregroundColor: ac.brand, textStyle: label),
+    ),
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(foregroundColor: ac.ink),
+    ),
     switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? ac.onBrand : ac.surface),
-      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? ac.brand : ac.line),
+      thumbColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? ac.onBrand : ac.surface,
+      ),
+      trackColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? ac.brand : ac.line,
+      ),
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
     ),
-    progressIndicatorTheme: ProgressIndicatorThemeData(color: ac.brand, linearTrackColor: ac.soft),
-    tooltipTheme: TooltipThemeData(decoration: BoxDecoration(color: ac.ink, borderRadius: BorderRadius.circular(8)), textStyle: t(12.5, FontWeight.w600, c: ac.bg)),
-    snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: ac.ink, contentTextStyle: t(14, FontWeight.w600, c: ac.bg), shape: r14),
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: ac.brand,
+      linearTrackColor: ac.soft,
+    ),
+    tooltipTheme: TooltipThemeData(
+      decoration: BoxDecoration(
+        color: ac.ink,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      textStyle: t(12.5, FontWeight.w600, c: ac.bg),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: ac.ink,
+      contentTextStyle: t(14, FontWeight.w600, c: ac.bg),
+      shape: r14,
+    ),
   );
 }

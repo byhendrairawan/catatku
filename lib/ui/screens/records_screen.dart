@@ -23,14 +23,39 @@ class RecordsScreen extends StatelessWidget {
     final m = moneyOf(context);
     final now = DateTime.now();
     final s = r.settings;
-    final range = periodRange(PeriodType.month, 0, now, monthStart: s.monthStart, weekStart: s.weekStart);
-    final prev = periodRange(PeriodType.month, -1, now, monthStart: s.monthStart, weekStart: s.weekStart);
-    final monthly = r.budgets.where((b) => b.cycle == Cycle.month).fold<int>(0, (a, b) => a + b.limit);
-    final ins = monthInsight(r.txns, range, prev, now, budget: monthly > 0 ? monthly : null);
+    final range = periodRange(
+      PeriodType.month,
+      0,
+      now,
+      monthStart: s.monthStart,
+      weekStart: s.weekStart,
+    );
+    final prev = periodRange(
+      PeriodType.month,
+      -1,
+      now,
+      monthStart: s.monthStart,
+      weekStart: s.weekStart,
+    );
+    final monthly = r.budgets
+        .where((b) => b.cycle == Cycle.month)
+        .fold<int>(0, (a, b) => a + b.limit);
+    final ins = monthInsight(
+      r.txns,
+      range,
+      prev,
+      now,
+      budget: monthly > 0 ? monthly : null,
+    );
     final pad = context.wide ? 28.0 : 16.0;
 
     final actions = [
-      ('Transfer', 'swap', 0xFF6366F1, () => openTxnEditor(context, kind: TxKind.transfer)),
+      (
+        'Transfer',
+        'swap',
+        0xFF6366F1,
+        () => openTxnEditor(context, kind: TxKind.transfer),
+      ),
       ('Anggaran', 'target', 0xFF0CA678, () => openBudgets(context)),
       ('Target', 'piggy', 0xFFF59F00, () => openGoals(context)),
       ('Utang', 'handcoins', 0xFFE8590C, () => openDebts(context)),
@@ -38,40 +63,79 @@ class RecordsScreen extends StatelessWidget {
     ];
 
     final hero = HeroCard(
-      top: Row(children: [
-        BookChip(onManage: () => openBooks(context)),
-        const Spacer(),
-        Text('${bulanPanjang[range.start.month - 1]} ${range.start.year}', style: const TextStyle(color: Color(0xCCFFFFFF), fontWeight: FontWeight.w600, fontSize: 13)),
-      ]),
+      top: Row(
+        children: [
+          BookChip(onManage: () => openBooks(context)),
+          const Spacer(),
+          Text(
+            '${bulanPanjang[range.start.month - 1]} ${range.start.year}',
+            style: const TextStyle(
+              color: Color(0xCCFFFFFF),
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
+            ),
+          ),
+        ],
+      ),
       label: 'Sisa bulan ini',
       amount: ins.net,
       caption: ins.safePerDay > 0
-          ? Text('Aman dibelanjakan ${m(ins.safePerDay)}/hari · ${ins.daysLeft} hari lagi')
-          : Text(ins.net < 0 ? 'Pengeluaran melebihi pemasukan bulan ini' : '${ins.daysLeft} hari lagi menuju akhir periode'),
+          ? Text(
+              'Aman dibelanjakan ${m(ins.safePerDay)}/hari · ${ins.daysLeft} hari lagi',
+            )
+          : Text(
+              ins.net < 0
+                  ? 'Pengeluaran melebihi pemasukan bulan ini'
+                  : '${ins.daysLeft} hari lagi menuju akhir periode',
+            ),
       stats: [
-        HeroStat(label: 'Pemasukan', value: m(ins.income), icon: PhB.arrowDownLeft),
-        HeroStat(label: 'Pengeluaran', value: m(ins.spent), icon: PhB.arrowUpRight),
+        HeroStat(
+          label: 'Pemasukan',
+          value: m(ins.income),
+          icon: PhB.arrowDownLeft,
+        ),
+        HeroStat(
+          label: 'Pengeluaran',
+          value: m(ins.spent),
+          icon: PhB.arrowUpRight,
+        ),
       ],
     );
 
-    final quick = Row(children: [
-      for (final a in actions)
-        Expanded(
-          child: Pressable(
-            onTap: a.$4,
-            child: Column(children: [
-              IconTile(icon: a.$2, color: a.$3, size: 52),
-              const SizedBox(height: 8),
-              Text(a.$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
-            ]),
+    final quick = Row(
+      children: [
+        for (final a in actions)
+          Expanded(
+            child: Pressable(
+              onTap: a.$4,
+              child: Column(
+                children: [
+                  IconTile(icon: a.$2, color: a.$3, size: 52),
+                  const SizedBox(height: 8),
+                  Text(
+                    a.$1,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-        ),
-    ]);
+      ],
+    );
 
     final insight = InsightCard(ins: ins);
     final recent = SectionCard(
       title: 'Transaksi terbaru',
-      trailing: LinkButton('Lihat semua', onPressed: () => openTxnSheet(context, 'Semua transaksi', (r) => r.txns)),
+      trailing: LinkButton(
+        'Lihat semua',
+        onPressed: () =>
+            openTxnSheet(context, 'Semua transaksi', (r) => r.txns),
+      ),
       child: TxnList(r.txns, limit: 25),
     );
     final bills = UpcomingCard(onMore: () => openBills(context));
@@ -83,69 +147,138 @@ class RecordsScreen extends StatelessWidget {
 
     final header = Padding(
       padding: EdgeInsets.fromLTRB(pad, context.wide ? 24 : 12, pad - 8, 14),
-      child: Row(children: [
-        if (!context.wide) ...[const BrandMark(size: 38), const SizedBox(width: 12)],
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(greeting(now), style: TextStyle(color: context.c.mute, fontSize: 13, fontWeight: FontWeight.w500)),
-            Text('Ringkasan keuangan', style: Theme.of(context).textTheme.titleLarge),
-          ]),
-        ),
-        IconButton(
-          tooltip: s.hideAmounts ? 'Tampilkan jumlah' : 'Sembunyikan jumlah',
-          onPressed: () {
-            s.hideAmounts = !s.hideAmounts;
-            r.saveSettings();
-          },
-          icon: Icon(s.hideAmounts ? PhR.eyeSlash : PhR.eye, color: context.c.mute),
-        ),
-        if (!context.wide) IconButton(tooltip: 'Pengaturan', onPressed: () => Shell.goTo(context, 4), icon: Icon(PhR.gearSix, color: context.c.mute)),
-      ]),
+      child: Row(
+        children: [
+          if (!context.wide) ...[
+            const BrandMark(size: 38),
+            const SizedBox(width: 12),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  greeting(now),
+                  style: TextStyle(
+                    color: context.c.mute,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                Text(
+                  'Ringkasan keuangan',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: s.hideAmounts ? 'Tampilkan jumlah' : 'Sembunyikan jumlah',
+            onPressed: () {
+              s.hideAmounts = !s.hideAmounts;
+              r.saveSettings();
+            },
+            icon: Icon(
+              s.hideAmounts ? PhR.eyeSlash : PhR.eye,
+              color: context.c.mute,
+            ),
+          ),
+          if (!context.wide)
+            IconButton(
+              tooltip: 'Pengaturan',
+              onPressed: () => Shell.goTo(context, 4),
+              icon: Icon(PhR.gearSix, color: context.c.mute),
+            ),
+        ],
+      ),
     );
 
-    return ListView(padding: EdgeInsets.fromLTRB(0, 0, 0, context.wide ? 40 : 130), children: [
-      Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1200),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            header,
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: pad),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                if (context.twoCol)
-                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Expanded(flex: 11, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [FadeIn(child: hero), const SizedBox(height: 22), FadeIn(delay: 1, child: quick)])),
-                    const SizedBox(width: 18),
-                    Expanded(flex: 10, child: FadeIn(delay: 1, child: insight)),
-                  ])
-                else ...[
-                  FadeIn(child: hero),
-                  const SizedBox(height: 22),
-                  FadeIn(delay: 1, child: quick),
-                ],
-                if (r.hasSamples) ...[const SizedBox(height: 18), const _SampleBanner()],
-                const SizedBox(height: 18),
-                if (context.twoCol)
-                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Expanded(flex: 11, child: FadeIn(delay: 2, child: recent)),
-                    const SizedBox(width: 18),
-                    Expanded(flex: 10, child: Column(children: [FadeIn(delay: 2, child: bills), const SizedBox(height: 18), FadeIn(delay: 3, child: budgets)])),
-                  ])
-                else ...[
-                  FadeIn(delay: 2, child: insight),
-                  const SizedBox(height: 16),
-                  FadeIn(delay: 3, child: recent),
-                  const SizedBox(height: 16),
-                  bills,
-                  const SizedBox(height: 16),
-                  budgets,
-                ],
-              ]),
+    return ListView(
+      padding: EdgeInsets.fromLTRB(0, 0, 0, context.wide ? 40 : 130),
+      children: [
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1200),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                header,
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: pad),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (context.twoCol)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              flex: 11,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  FadeIn(child: hero),
+                                  const SizedBox(height: 22),
+                                  FadeIn(delay: 1, child: quick),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 18),
+                            Expanded(
+                              flex: 10,
+                              child: FadeIn(delay: 1, child: insight),
+                            ),
+                          ],
+                        )
+                      else ...[
+                        FadeIn(child: hero),
+                        const SizedBox(height: 22),
+                        FadeIn(delay: 1, child: quick),
+                      ],
+                      if (r.hasSamples) ...[
+                        const SizedBox(height: 18),
+                        const _SampleBanner(),
+                      ],
+                      const SizedBox(height: 18),
+                      if (context.twoCol)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              flex: 11,
+                              child: FadeIn(delay: 2, child: recent),
+                            ),
+                            const SizedBox(width: 18),
+                            Expanded(
+                              flex: 10,
+                              child: Column(
+                                children: [
+                                  FadeIn(delay: 2, child: bills),
+                                  const SizedBox(height: 18),
+                                  FadeIn(delay: 3, child: budgets),
+                                ],
+                              ),
+                            ),
+                          ],
+                        )
+                      else ...[
+                        FadeIn(delay: 2, child: insight),
+                        const SizedBox(height: 16),
+                        FadeIn(delay: 3, child: recent),
+                        const SizedBox(height: 16),
+                        bills,
+                        const SizedBox(height: 16),
+                        budgets,
+                      ],
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ]),
+          ),
         ),
-      ),
-    ]);
+      ],
+    );
   }
 }
 
@@ -153,15 +286,32 @@ class _SampleBanner extends StatelessWidget {
   const _SampleBanner();
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
-        decoration: BoxDecoration(color: context.c.brandSoft, borderRadius: BorderRadius.circular(14)),
-        child: Row(children: [
-          DuoIcon(PhD.sparkle, size: 18, color: context.c.brand),
-          const SizedBox(width: 10),
-          Expanded(child: Text('Ini data contoh supaya kamu bisa mencoba semua fitur.', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: context.c.ink))),
-          TextButton(onPressed: () => context.repo.removeSamples(), child: const Text('Hapus')),
-        ]),
-      );
+    padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+    decoration: BoxDecoration(
+      color: context.c.brandSoft,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Row(
+      children: [
+        DuoIcon(PhD.sparkle, size: 18, color: context.c.brand),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            'Ini data contoh supaya kamu bisa mencoba semua fitur.',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: context.c.ink,
+            ),
+          ),
+        ),
+        TextButton(
+          onPressed: () => context.repo.removeSamples(),
+          child: const Text('Hapus'),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Kartu insight otomatis: perbandingan, proyeksi, rata-rata, dan kategori terbesar.
@@ -179,31 +329,67 @@ class InsightCard extends StatelessWidget {
         (
           ch > 0 ? 'chart' : 'trend',
           ch > 0 ? 0xFFE8590C : 0xFF0CA678,
-          ch > 0 ? 'Belanja naik ${(ch * 100).round()}%' : 'Belanja turun ${(-ch * 100).round()}%',
+          ch > 0
+              ? 'Belanja naik ${(ch * 100).round()}%'
+              : 'Belanja turun ${(-ch * 100).round()}%',
           'dibanding periode lalu pada hari yang sama',
         ),
-      ('bulb', 0xFF7048E8, 'Proyeksi ${m(ins.projected)}', 'perkiraan total pengeluaran sampai akhir periode'),
-      ('cal', 0xFF1C7ED6, 'Rata-rata ${m(ins.dailyAvg)}/hari', 'pengeluaran harian periode ini'),
-      if (top != null) (top.icon, top.color, 'Terbesar: ${top.name}', '${m(ins.topAmount)} · ${ins.spent == 0 ? 0 : (ins.topAmount / ins.spent * 100).round()}% dari pengeluaran'),
+      (
+        'bulb',
+        0xFF7048E8,
+        'Proyeksi ${m(ins.projected)}',
+        'perkiraan total pengeluaran sampai akhir periode',
+      ),
+      (
+        'cal',
+        0xFF1C7ED6,
+        'Rata-rata ${m(ins.dailyAvg)}/hari',
+        'pengeluaran harian periode ini',
+      ),
+      if (top != null)
+        (
+          top.icon,
+          top.color,
+          'Terbesar: ${top.name}',
+          '${m(ins.topAmount)} · ${ins.spent == 0 ? 0 : (ins.topAmount / ins.spent * 100).round()}% dari pengeluaran',
+        ),
     ];
     return SectionCard(
       title: 'Insight bulan ini',
       subtitle: 'Dihitung otomatis dari catatanmu',
-      child: Column(children: [
-        for (final (i, x) in rows.indexed) ...[
-          if (i > 0) Divider(height: 18, color: context.c.line.withValues(alpha: .7)),
-          Row(children: [
-            IconTile(icon: x.$1, color: x.$2, size: 40),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(x.$3, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5, fontFeatures: moneyFeatures)),
-                Text(x.$4, style: TextStyle(color: context.c.mute, fontSize: 12.5)),
-              ]),
+      child: Column(
+        children: [
+          for (final (i, x) in rows.indexed) ...[
+            if (i > 0)
+              Divider(height: 18, color: context.c.line.withValues(alpha: .7)),
+            Row(
+              children: [
+                IconTile(icon: x.$1, color: x.$2, size: 40),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        x.$3,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14.5,
+                          fontFeatures: moneyFeatures,
+                        ),
+                      ),
+                      Text(
+                        x.$4,
+                        style: TextStyle(color: context.c.mute, fontSize: 12.5),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ]),
+          ],
         ],
-      ]),
+      ),
     );
   }
 }
@@ -216,29 +402,70 @@ class UpcomingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = context.repo;
     final m = moneyOf(context);
-    final up = upcomingBills(r.recurring, DateTime.now(), days: 14).take(4).toList();
+    final up = upcomingBills(
+      r.recurring,
+      DateTime.now(),
+      days: 14,
+    ).take(4).toList();
     return SectionCard(
       title: 'Tagihan mendatang',
       trailing: LinkButton('Semua', onPressed: onMore),
       child: up.isEmpty
-          ? Text('Tidak ada tagihan dalam 14 hari ke depan.', style: TextStyle(color: context.c.mute, fontSize: 13.5))
-          : Column(children: [
-              for (final u in up)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Row(children: [
-                    IconTile(icon: r.category(u.rule.categoryId)?.icon ?? 'receipt', color: r.category(u.rule.categoryId)?.color ?? 0xFF1C7ED6, size: 40),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(u.rule.memo.isNotEmpty ? u.rule.memo : (r.category(u.rule.categoryId)?.name ?? 'Tagihan'), style: const TextStyle(fontWeight: FontWeight.w600)),
-                        Text('${fshort(u.date)} · ${dueLabel(u.date)}', style: TextStyle(color: context.c.mute, fontSize: 12.5)),
-                      ]),
+          ? Text(
+              'Tidak ada tagihan dalam 14 hari ke depan.',
+              style: TextStyle(color: context.c.mute, fontSize: 13.5),
+            )
+          : Column(
+              children: [
+                for (final u in up)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      children: [
+                        IconTile(
+                          icon:
+                              r.category(u.rule.categoryId)?.icon ?? 'receipt',
+                          color:
+                              r.category(u.rule.categoryId)?.color ??
+                              0xFF1C7ED6,
+                          size: 40,
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                u.rule.memo.isNotEmpty
+                                    ? u.rule.memo
+                                    : (r.category(u.rule.categoryId)?.name ??
+                                          'Tagihan'),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              Text(
+                                '${fshort(u.date)} · ${dueLabel(u.date)}',
+                                style: TextStyle(
+                                  color: context.c.mute,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Text(
+                          m(u.rule.amount),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: moneyFeatures,
+                          ),
+                        ),
+                      ],
                     ),
-                    Text(m(u.rule.amount), style: const TextStyle(fontWeight: FontWeight.w700, fontFeatures: moneyFeatures)),
-                  ]),
-                ),
-            ]),
+                  ),
+              ],
+            ),
     );
   }
 }

@@ -10,7 +10,15 @@ import '../../data/repository.dart';
 import '../../domain/calc.dart';
 import '../widgets/common.dart';
 
-Future<void> openTxnEditor(BuildContext context, {Txn? existing, TxKind? kind, DateTime? date}) => showPanel(context, (ctx) => TxnEditor(existing: existing, presetKind: kind, presetDate: date));
+Future<void> openTxnEditor(
+  BuildContext context, {
+  Txn? existing,
+  TxKind? kind,
+  DateTime? date,
+}) => showPanel(
+  context,
+  (ctx) => TxnEditor(existing: existing, presetKind: kind, presetDate: date),
+);
 
 class TxnEditor extends StatefulWidget {
   const TxnEditor({super.key, this.existing, this.presetKind, this.presetDate});
@@ -42,12 +50,16 @@ class _TxnEditorState extends State<TxnEditor> {
       final books = r.activeBooks;
       d = Txn(
         id: newId(),
-        bookId: r.settings.selectedBookId ?? (books.isNotEmpty ? books.first.id : r.books.first.id),
+        bookId:
+            r.settings.selectedBookId ??
+            (books.isNotEmpty ? books.first.id : r.books.first.id),
         kind: widget.presetKind ?? TxKind.expense,
         amount: 0,
         accountId: r.accounts.isNotEmpty ? r.accounts.first.id : null,
         toAccountId: r.accounts.length > 1 ? r.accounts[1].id : null,
-        occurredAt: pd == null ? now : DateTime(pd.year, pd.month, pd.day, now.hour, now.minute),
+        occurredAt: pd == null
+            ? now
+            : DateTime(pd.year, pd.month, pd.day, now.hour, now.minute),
       );
     }
     memo.text = d.memo;
@@ -57,7 +69,9 @@ class _TxnEditorState extends State<TxnEditor> {
   void _fixCategory() {
     if (d.kind == TxKind.transfer) return;
     final cs = context.repo.categoriesOf(d.kind);
-    if (!cs.any((c) => c.id == d.categoryId)) d.categoryId = cs.isEmpty ? null : cs.first.id;
+    if (!cs.any((c) => c.id == d.categoryId)) {
+      d.categoryId = cs.isEmpty ? null : cs.first.id;
+    }
   }
 
   void press(String k) {
@@ -68,7 +82,9 @@ class _TxnEditorState extends State<TxnEditor> {
       } else if ('+−×÷'.contains(k)) {
         final op = k == '−' ? '-' : k;
         if (expr.isEmpty) return;
-        if (RegExp(r'[+\-×÷]$').hasMatch(expr)) expr = expr.substring(0, expr.length - 1);
+        if (RegExp(r'[+\-×÷]$').hasMatch(expr)) {
+          expr = expr.substring(0, expr.length - 1);
+        }
         expr += op;
       } else {
         if (expr.replaceAll(RegExp(r'\D'), '').length > 15) return;
@@ -81,7 +97,9 @@ class _TxnEditorState extends State<TxnEditor> {
     final r = context.repo;
     final v = evalExpression(expr);
     if (v <= 0) return toast(context, 'Masukkan jumlah lebih dari 0');
-    if (d.kind == TxKind.transfer && d.accountId == d.toAccountId) return toast(context, 'Akun asal dan tujuan harus berbeda');
+    if (d.kind == TxKind.transfer && d.accountId == d.toAccountId) {
+      return toast(context, 'Akun asal dan tujuan harus berbeda');
+    }
     d
       ..amount = v
       ..memo = memo.text.trim();
@@ -96,7 +114,9 @@ class _TxnEditorState extends State<TxnEditor> {
     await r.upsert(d);
     nav.pop();
     final warn = _budgetWarning(r, d);
-    messenger.showSnackBar(SnackBar(content: Text(warn ?? (isNew ? 'Tersimpan' : 'Diperbarui'))));
+    messenger.showSnackBar(
+      SnackBar(content: Text(warn ?? (isNew ? 'Tersimpan' : 'Diperbarui'))),
+    );
   }
 
   String? _budgetWarning(Repository r, Txn t) {
@@ -104,7 +124,13 @@ class _TxnEditorState extends State<TxnEditor> {
     for (final b in r.budgets) {
       final ids = b.items.map((e) => e.categoryId);
       if (ids.isNotEmpty && !ids.contains(t.categoryId)) continue;
-      final u = budgetUsage(b, r.allTxns, DateTime.now(), monthStart: r.settings.monthStart, weekStart: r.settings.weekStart);
+      final u = budgetUsage(
+        b,
+        r.allTxns,
+        DateTime.now(),
+        monthStart: r.settings.monthStart,
+        weekStart: r.settings.weekStart,
+      );
       if (!u.range.contains(t.occurredAt)) continue;
       final p = (u.ratio(b.limit) * 100).round();
       if (p >= 100) return 'Anggaran "${b.name}" terlampaui ($p%)';
@@ -122,7 +148,9 @@ class _TxnEditorState extends State<TxnEditor> {
   KeyEventResult onKey(FocusNode n, KeyEvent e) {
     if (e is! KeyDownEvent) return KeyEventResult.ignored;
     // Jangan menangkap ketikan saat kolom teks (catatan) sedang fokus.
-    if (FocusManager.instance.primaryFocus?.context?.widget is EditableText) return KeyEventResult.ignored;
+    if (FocusManager.instance.primaryFocus?.context?.widget is EditableText) {
+      return KeyEventResult.ignored;
+    }
     final ch = e.character;
     if (ch != null && RegExp(r'^[0-9]$').hasMatch(ch)) {
       press(ch);
@@ -136,7 +164,8 @@ class _TxnEditorState extends State<TxnEditor> {
       press('×');
     } else if (ch == '/') {
       press('÷');
-    } else if (e.logicalKey == LogicalKeyboardKey.enter || e.logicalKey == LogicalKeyboardKey.numpadEnter) {
+    } else if (e.logicalKey == LogicalKeyboardKey.enter ||
+        e.logicalKey == LogicalKeyboardKey.numpadEnter) {
       save();
     } else {
       return KeyEventResult.ignored;
@@ -149,7 +178,11 @@ class _TxnEditorState extends State<TxnEditor> {
     final r = context.repo;
     final m = moneyOf(context);
     final cats = r.categoriesOf(d.kind);
-    Widget accountPicker(String label, String? value, ValueChanged<String?> on) => DropdownButtonFormField<String>(
+    Widget accountPicker(
+      String label,
+      String? value,
+      ValueChanged<String?> on,
+    ) => DropdownButtonFormField<String>(
       initialValue: r.accounts.any((a) => a.id == value) ? value : null,
       decoration: InputDecoration(labelText: label),
       items: [
@@ -161,9 +194,17 @@ class _TxnEditorState extends State<TxnEditor> {
       ],
       onChanged: on,
     );
-    Widget menuChip<T>({required String label, String? icon, int color = 0xFFE3F1EA, required List<(T, String, String?, int)> options, required ValueChanged<T> on}) => MenuAnchor(
+    Widget menuChip<T>({
+      required String label,
+      String? icon,
+      int color = 0xFFE3F1EA,
+      required List<(T, String, String?, int)> options,
+      required ValueChanged<T> on,
+    }) => MenuAnchor(
       builder: (_, ctl, _) => ActionChip(
-        avatar: icon == null ? null : Glyph(icon, size: 18, color: context.c.brand),
+        avatar: icon == null
+            ? null
+            : Glyph(icon, size: 18, color: context.c.brand),
         label: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -179,7 +220,9 @@ class _TxnEditorState extends State<TxnEditor> {
       menuChildren: [
         for (final o in options)
           MenuItemButton(
-            leadingIcon: o.$3 == null ? null : IconTile(icon: o.$3!, color: o.$4, size: 28),
+            leadingIcon: o.$3 == null
+                ? null
+                : IconTile(icon: o.$3!, color: o.$4, size: 28),
             onPressed: () => on(o.$1),
             child: Text(o.$2),
           ),
@@ -205,9 +248,18 @@ class _TxnEditorState extends State<TxnEditor> {
                 children: [
                   SegmentedButton<TxKind>(
                     segments: const [
-                      ButtonSegment(value: TxKind.expense, label: Text('Pengeluaran')),
-                      ButtonSegment(value: TxKind.income, label: Text('Pendapatan')),
-                      ButtonSegment(value: TxKind.transfer, label: Text('Transfer')),
+                      ButtonSegment(
+                        value: TxKind.expense,
+                        label: Text('Pengeluaran'),
+                      ),
+                      ButtonSegment(
+                        value: TxKind.income,
+                        label: Text('Pendapatan'),
+                      ),
+                      ButtonSegment(
+                        value: TxKind.transfer,
+                        label: Text('Transfer'),
+                      ),
                     ],
                     selected: {d.kind},
                     showSelectedIcon: false,
@@ -220,16 +272,36 @@ class _TxnEditorState extends State<TxnEditor> {
                   if (d.kind == TxKind.transfer)
                     Row(
                       children: [
-                        Expanded(child: accountPicker('Dari akun', d.accountId, (v) => setState(() => d.accountId = v))),
+                        Expanded(
+                          child: accountPicker(
+                            'Dari akun',
+                            d.accountId,
+                            (v) => setState(() => d.accountId = v),
+                          ),
+                        ),
                         const SizedBox(width: 8),
-                        Expanded(child: accountPicker('Ke akun', d.toAccountId, (v) => setState(() => d.toAccountId = v))),
+                        Expanded(
+                          child: accountPicker(
+                            'Ke akun',
+                            d.toAccountId,
+                            (v) => setState(() => d.toAccountId = v),
+                          ),
+                        ),
                       ],
                     )
                   else
                     SizedBox(
-                      height: MediaQuery.sizeOf(context).height < 700 ? 100 : 182,
+                      height: MediaQuery.sizeOf(context).height < 700
+                          ? 100
+                          : 182,
                       child: GridView.builder(
-                        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 84, mainAxisExtent: 82, crossAxisSpacing: 6, mainAxisSpacing: 6),
+                        gridDelegate:
+                            const SliverGridDelegateWithMaxCrossAxisExtent(
+                              maxCrossAxisExtent: 84,
+                              mainAxisExtent: 82,
+                              crossAxisSpacing: 6,
+                              mainAxisSpacing: 6,
+                            ),
                         itemCount: cats.length,
                         itemBuilder: (_, i) {
                           final c = cats[i];
@@ -248,14 +320,27 @@ class _TxnEditorState extends State<TxnEditor> {
                                   AnimatedScale(
                                     scale: on ? 1.06 : 1,
                                     duration: const Duration(milliseconds: 160),
-                                    child: IconTile(icon: c.icon, color: c.color, size: 48, filled: on),
+                                    child: IconTile(
+                                      icon: c.icon,
+                                      color: c.color,
+                                      size: 48,
+                                      filled: on,
+                                    ),
                                   ),
                                   const SizedBox(height: 6),
                                   Text(
                                     c.name,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(fontSize: 11.5, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? context.c.ink : context.c.mute),
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: on
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      color: on
+                                          ? context.c.ink
+                                          : context.c.mute,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -273,38 +358,80 @@ class _TxnEditorState extends State<TxnEditor> {
                         menuChip<String>(
                           label: acc?.name ?? 'Pilih akun',
                           icon: acc?.icon ?? 'wallet',
-                          options: [for (final a in r.accounts) (a.id, a.name, a.icon, a.color)],
+                          options: [
+                            for (final a in r.accounts)
+                              (a.id, a.name, a.icon, a.color),
+                          ],
                           on: (v) => setState(() => d.accountId = v),
                         ),
                       menuChip<String>(
                         label: book?.name ?? 'Buku',
                         icon: book?.icon ?? 'book',
-                        options: [for (final b in r.books.where((b) => !b.archived || b.id == d.bookId)) (b.id, b.name, b.icon, b.color)],
+                        options: [
+                          for (final b in r.books.where(
+                            (b) => !b.archived || b.id == d.bookId,
+                          ))
+                            (b.id, b.name, b.icon, b.color),
+                        ],
                         on: (v) => setState(() => d.bookId = v),
                       ),
                       ActionChip(
                         avatar: const Icon(PhR.calendarBlank, size: 18),
                         label: Text(fdate(d.occurredAt)),
                         onPressed: () async {
-                          final p = await showDatePicker(context: context, initialDate: d.occurredAt, firstDate: DateTime(2000), lastDate: DateTime(2100));
-                          if (p != null) setState(() => d.occurredAt = DateTime(p.year, p.month, p.day, d.occurredAt.hour, d.occurredAt.minute));
+                          final p = await showDatePicker(
+                            context: context,
+                            initialDate: d.occurredAt,
+                            firstDate: DateTime(2000),
+                            lastDate: DateTime(2100),
+                          );
+                          if (p != null) {
+                            setState(
+                              () => d.occurredAt = DateTime(
+                                p.year,
+                                p.month,
+                                p.day,
+                                d.occurredAt.hour,
+                                d.occurredAt.minute,
+                              ),
+                            );
+                          }
                         },
                       ),
                       ActionChip(
                         avatar: const Icon(PhR.clock, size: 18),
                         label: Text(ftime(d.occurredAt)),
                         onPressed: () async {
-                          final p = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(d.occurredAt));
-                          if (p != null) setState(() => d.occurredAt = DateTime(d.occurredAt.year, d.occurredAt.month, d.occurredAt.day, p.hour, p.minute));
+                          final p = await showTimePicker(
+                            context: context,
+                            initialTime: TimeOfDay.fromDateTime(d.occurredAt),
+                          );
+                          if (p != null) {
+                            setState(
+                              () => d.occurredAt = DateTime(
+                                d.occurredAt.year,
+                                d.occurredAt.month,
+                                d.occurredAt.day,
+                                p.hour,
+                                p.minute,
+                              ),
+                            );
+                          }
                         },
                       ),
-                      FilterChip(label: const Text('Bookmark'), avatar: const Icon(PhF.star, size: 18), selected: d.bookmarked, onSelected: (v) => setState(() => d.bookmarked = v)),
+                      FilterChip(
+                        label: const Text('Bookmark'),
+                        avatar: const Icon(PhF.star, size: 18),
+                        selected: d.bookmarked,
+                        onSelected: (v) => setState(() => d.bookmarked = v),
+                      ),
                       if (d.kind == TxKind.expense)
                         FilterChip(
                           label: const Text('Reimburse'),
                           avatar: const Icon(PhR.briefcase, size: 18),
                           selected: d.reimburse > 0,
-                          onSelected: (v) => setState(() => d.reimburse = v ? 1 : 0),
+                          onSelected: (v) =>
+                              setState(() => d.reimburse = v ? 1 : 0),
                         ),
                     ],
                   ),
@@ -312,7 +439,11 @@ class _TxnEditorState extends State<TxnEditor> {
                   TextField(
                     controller: memo,
                     maxLength: 120,
-                    decoration: const InputDecoration(labelText: 'Catatan', hintText: 'Contoh: makan siang', counterText: ''),
+                    decoration: const InputDecoration(
+                      labelText: 'Catatan',
+                      hintText: 'Contoh: makan siang',
+                      counterText: '',
+                    ),
                   ),
                 ],
               ),
@@ -335,41 +466,86 @@ class _TxnEditorState extends State<TxnEditor> {
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: Row(
                       children: [
-                        if (d.kind != TxKind.transfer && r.category(d.categoryId) != null) ...[
-                          IconTile(icon: r.category(d.categoryId)!.icon, color: r.category(d.categoryId)!.color, size: 40),
+                        if (d.kind != TxKind.transfer &&
+                            r.category(d.categoryId) != null) ...[
+                          IconTile(
+                            icon: r.category(d.categoryId)!.icon,
+                            color: r.category(d.categoryId)!.color,
+                            size: 40,
+                          ),
                           const SizedBox(width: 12),
                         ] else if (d.kind == TxKind.transfer) ...[
-                          const IconTile(icon: 'swap', color: 0xFF6366F1, size: 40),
+                          const IconTile(
+                            icon: 'swap',
+                            color: 0xFF6366F1,
+                            size: 40,
+                          ),
                           const SizedBox(width: 12),
                         ],
                         Expanded(
+                          flex: 2,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                d.kind == TxKind.transfer ? 'Transfer' : (r.category(d.categoryId)?.name ?? 'Jumlah'),
-                                style: TextStyle(color: context.c.mute, fontWeight: FontWeight.w600, fontSize: 12.5),
+                                d.kind == TxKind.transfer
+                                    ? 'Transfer'
+                                    : (r.category(d.categoryId)?.name ??
+                                          'Jumlah'),
+                                style: TextStyle(
+                                  color: context.c.mute,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 12.5,
+                                ),
                               ),
                               Text(
-                                expr.contains(RegExp(r'[+−×÷]')) ? expr : (expr.isEmpty ? 'Ketik jumlah' : ' '),
+                                expr.contains(RegExp(r'[+−×÷]'))
+                                    ? expr
+                                    : (expr.isEmpty ? 'Ketik jumlah' : ' '),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(color: context.c.faint, fontWeight: FontWeight.w500, fontSize: 12.5),
+                                style: TextStyle(
+                                  color: context.c.faint,
+                                  fontWeight: FontWeight.w500,
+                                  fontSize: 12.5,
+                                ),
                               ),
                             ],
                           ),
                         ),
-                        Flexible(
+                        const SizedBox(width: 12),
+                        Expanded(
                           flex: 3,
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerRight,
                             child: Text.rich(
-                              TextSpan(children: [
-                                TextSpan(text: '${r.settings.currencySymbol} ', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: context.c.mute)),
-                                TextSpan(text: m.num(evalExpression(expr)), style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700, letterSpacing: -1, color: d.kind == TxKind.income ? context.c.income : context.c.ink)),
-                              ]),
-                              style: const TextStyle(fontFeatures: moneyFeatures),
+                              TextSpan(
+                                children: [
+                                  TextSpan(
+                                    text: '${r.settings.currencySymbol} ',
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w600,
+                                      color: context.c.mute,
+                                    ),
+                                  ),
+                                  TextSpan(
+                                    text: m.num(evalExpression(expr)),
+                                    style: TextStyle(
+                                      fontSize: 34,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: -1,
+                                      color: d.kind == TxKind.income
+                                          ? context.c.income
+                                          : context.c.ink,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              style: const TextStyle(
+                                fontFeatures: moneyFeatures,
+                              ),
                             ),
                           ),
                         ),
@@ -395,15 +571,30 @@ class _TxnEditorState extends State<TxnEditor> {
                                 child: SizedBox(
                                   height: 50,
                                   child: Material(
-                                    color: '+−×÷⌫'.contains(k) ? context.c.brandSoft : context.c.soft,
+                                    color: '+−×÷⌫'.contains(k)
+                                        ? context.c.brandSoft
+                                        : context.c.soft,
                                     borderRadius: BorderRadius.circular(14),
                                     child: InkWell(
                                       borderRadius: BorderRadius.circular(14),
                                       onTap: () => press(k),
                                       child: Center(
                                         child: k == '⌫'
-                                            ? Icon(PhR.backspace, semanticLabel: 'Hapus', color: context.c.brand)
-                                            : Text(k, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w600, color: '+−×÷'.contains(k) ? context.c.brand : context.c.ink)),
+                                            ? Icon(
+                                                PhR.backspace,
+                                                semanticLabel: 'Hapus',
+                                                color: context.c.brand,
+                                              )
+                                            : Text(
+                                                k,
+                                                style: TextStyle(
+                                                  fontSize: 21,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: '+−×÷'.contains(k)
+                                                      ? context.c.brand
+                                                      : context.c.ink,
+                                                ),
+                                              ),
                                       ),
                                     ),
                                   ),
@@ -426,7 +617,9 @@ class _TxnEditorState extends State<TxnEditor> {
                       ],
                       Expanded(
                         child: FilledButton.icon(
-                          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(52),
+                          ),
                           onPressed: save,
                           icon: const Icon(PhB.check),
                           label: const Text('Simpan'),

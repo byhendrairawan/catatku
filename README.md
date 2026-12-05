@@ -1,50 +1,47 @@
 # Catatku
 
-Aplikasi catatan keuangan lintas platform: Android, iOS, web, Windows, macOS, dan Linux dari satu basis kode Flutter. Datanya disimpan di perangkat dulu (bisa dipakai offline), lalu disinkronkan antar perangkat lewat Supabase.
-
-Fungsinya mengikuti aplikasi pencatat keuangan populer (catatan harian, anggaran, buku besar, statistik, akun), dengan nama, maskot, warna, dan ikon sendiri.
+Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, macOS, dan Linux dari satu basis kode Flutter. Semua data tersimpan **hanya di perangkat** (privat dan offline). Tidak ada akun dan tidak ada server.
 
 ## Fitur
 
-- **Catatan**: pengeluaran, pendapatan, dan transfer antar akun. Keypad bisa menghitung (+ − × ÷), ada catatan, tanggal, jam, bookmark, dan tanda reimburse.
-- **Buku besar**: buku terpisah (pribadi, keluarga, liburan, bisnis), arsip, dan tampilan semua buku.
-- **Anggaran**: siklus harian, mingguan, bulanan, tahunan, atau kustom; batas per kategori; peringatan di 80% dan 100%.
-- **Statistik**: donut per kategori, kalender harian, kurva, histogram, pencarian, dan perbandingan dengan periode lalu.
-- **Akun**: aset dan liabilitas, saldo otomatis, grafik 30 hari, transfer.
-- **Transaksi berulang**: dibuat otomatis saat jatuh tempo (tanggal 31 tetap akhir bulan).
-- **Pengaturan**: tema terang/gelap, tanggal mulai bulan, hari pertama minggu, simbol mata uang, kunci PIN, sembunyikan jumlah, ekspor CSV, cadangkan/pulihkan JSON.
-- **Sinkronisasi**: masuk dengan kode OTP email, push/pull berdasarkan `updated_at`, realtime antar perangkat, aturan RLS untuk buku bersama.
-- **Responsif**: navigasi bawah + tombol pensil di HP; sidebar dan pintasan keyboard (N = catat, 1–4 = pindah tab) di tablet/desktop/web.
+- **Beranda**: sisa uang bulan ini, batas aman belanja per hari, wawasan bulanan (proyeksi akhir bulan, perbandingan dengan bulan lalu, kategori terbesar), tagihan yang segera jatuh tempo, dan ringkasan anggaran.
+- **Catatan**: pengeluaran, pendapatan, dan transfer. Keypad bisa menghitung (+ − × ÷), ada catatan, tanggal, jam, bookmark, dan tanda reimburse.
+- **Rencana**:
+  - Target tabungan dengan setoran/penarikan, tenggat, dan kebutuhan per bulan.
+  - Utang & piutang dengan cicilan dan jatuh tempo.
+  - Tagihan & langganan rutin beserta total biaya bulanan.
+  - Anggaran per kategori.
+- **Statistik**: donut per kategori, kalender, kurva, histogram, pencarian, dan perbandingan periode.
+- **Dompet**: kekayaan bersih, aset & liabilitas, arus 30 hari, transfer.
+- **Buku besar**: buku terpisah (pribadi, keluarga, bisnis) dan arsip.
+- **Pengaturan**: tema terang/gelap, periode, kunci PIN, sembunyikan jumlah, ekspor CSV, cadangkan/pulihkan file JSON.
+- **Responsif**: bilah bawah di HP; sidebar dan pintasan keyboard (N = catat, 1–5 = pindah tab) di tablet, desktop, dan web.
+
+## Desain
+
+- Huruf Plus Jakarta Sans (OFL) dengan angka tabular untuk nominal.
+- Ikon Phosphor (MIT) dalam gaya duotone, regular, bold, dan fill, dipaket sebagai font subset (`tool/gen_icons.py`).
+- Palet hijau zamrud tua dengan kontras teks yang memenuhi WCAG AA, plus mode gelap.
 
 ## Struktur
 
 ```
 lib/
-  core/        tema, format angka/tanggal, ikon, AppScope
-  data/        model, Repository (sembast, offline-first), seed, SyncService (Supabase)
-  domain/      logika murni: periode, anggaran, saldo, ekspresi keypad, berulang
-  ui/          shell responsif, layar (Catatan, Statistik, Akun, Saya), sheet editor
-supabase/migrations/0001_init.sql   skema, trigger, RLS, realtime
+  core/        tema, format, ikon (ph.dart dihasilkan), AppScope
+  data/        model, Repository (sembast, offline-first), seed
+  domain/      logika murni: periode, anggaran, saldo, wawasan, tagihan, target
+  ui/          shell responsif, layar, sheet editor
+tool/gen_icons.py                   generator ikon Phosphor
 docs/prototype/index.html           prototipe HTML tahap desain
-test/                               unit test logika & sinkron
+test/                               unit test logika
 ```
 
 ## Menjalankan
 
 ```bash
 flutter pub get
-flutter run                 # mode lokal (tanpa sinkron)
+flutter run
 flutter test
-```
-
-### Mengaktifkan sinkronisasi
-
-1. Buat proyek di [Supabase](https://supabase.com), lalu jalankan `supabase/migrations/0001_init.sql` di SQL editor (atau `supabase db push`).
-2. Di Authentication → Providers, aktifkan Email. Ubah template email "Magic Link" agar menampilkan `{{ .Token }}` (kode 6 digit).
-3. Jalankan dengan kunci proyek:
-
-```bash
-flutter run --dart-define=SUPABASE_URL=https://xxxx.supabase.co --dart-define=SUPABASE_ANON_KEY=<publishable key>
 ```
 
 ## Build rilis

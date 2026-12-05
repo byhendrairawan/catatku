@@ -1,4 +1,5 @@
 import '../../core/ph.dart';
+
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -25,172 +26,468 @@ class SettingsScreen extends StatelessWidget {
       r.saveSettings();
     }
 
-    Widget item(String icon, int color, String title, String sub, {Widget? trailing, VoidCallback? onTap}) => ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 2),
-          leading: IconTile(icon: icon, color: color, size: 40),
-          title: Text(title),
-          subtitle: Text(sub),
-          trailing: trailing ?? Icon(PhB.caretRight, size: 16, color: context.c.faint),
-          onTap: onTap,
-        );
-    Widget sw(String icon, int color, String title, String sub, bool v, ValueChanged<bool> on) => item(icon, color, title, sub, trailing: Switch(value: v, onChanged: on), onTap: () => on(!v));
-    Widget val(String v) => Row(mainAxisSize: MainAxisSize.min, children: [
-          Text(v, style: TextStyle(fontWeight: FontWeight.w600, color: context.c.mute, fontSize: 13.5)),
-          const SizedBox(width: 6),
-          Icon(PhB.caretRight, size: 16, color: context.c.faint),
-        ]);
+    Widget item(
+      String icon,
+      int color,
+      String title,
+      String sub, {
+      Widget? trailing,
+      VoidCallback? onTap,
+    }) => ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 2),
+      leading: IconTile(icon: icon, color: color, size: 40),
+      title: Text(title),
+      subtitle: Text(sub),
+      trailing:
+          trailing ?? Icon(PhB.caretRight, size: 16, color: context.c.faint),
+      onTap: onTap,
+    );
+    Widget sw(
+      String icon,
+      int color,
+      String title,
+      String sub,
+      bool v,
+      ValueChanged<bool> on,
+    ) => item(
+      icon,
+      color,
+      title,
+      sub,
+      trailing: Switch(value: v, onChanged: on),
+      onTap: () => on(!v),
+    );
+    Widget val(String v) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          v,
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            color: context.c.mute,
+            fontSize: 13.5,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Icon(PhB.caretRight, size: 16, color: context.c.faint),
+      ],
+    );
 
     final look = SectionCard(
       title: 'Tampilan',
-      child: Column(children: [
-        item('sun', 0xFFF59F00, 'Tema', {'system': 'Ikuti sistem', 'light': 'Terang', 'dark': 'Gelap'}[s.theme]!, trailing: val({'system': 'Otomatis', 'light': 'Terang', 'dark': 'Gelap'}[s.theme]!), onTap: () async {
-          final v = await choose(context, 'Tema', [('system', 'Ikuti sistem'), ('light', 'Terang'), ('dark', 'Gelap')], s.theme);
-          if (v != null) set(() => s.theme = v);
-        }),
-        item('coins', 0xFF0CA678, 'Simbol mata uang', 'Ditampilkan sebelum jumlah', trailing: val(s.currencySymbol), onTap: () async {
-          final v = await choose(context, 'Simbol mata uang', [('Rp', 'Rp (Rupiah)'), (r'$', r'$ (Dolar)'), ('€', '€ (Euro)'), ('£', '£ (Pound)'), ('¥', '¥ (Yen/Yuan)'), ('RM', 'RM (Ringgit)'), (r'S$', r'S$ (Dolar Singapura)'), ('₹', '₹ (Rupee)')], s.currencySymbol);
-          if (v != null) set(() => s.currencySymbol = v);
-        }),
-        sw('cash', 0xFF1C7ED6, 'Tampilkan simbol', 'Contoh: ${s.currencySymbol} 25.000', s.showSymbol, (v) => set(() => s.showSymbol = v)),
-        sw('list', 0xFF7048E8, 'Pemisah ribuan', 'Titik di antara ribuan', s.thousandsSeparator, (v) => set(() => s.thousandsSeparator = v)),
-        sw('eye', 0xFF495057, 'Sembunyikan jumlah', 'Untuk privasi di tempat umum', s.hideAmounts, (v) => set(() => s.hideAmounts = v)),
-      ]),
+      child: Column(
+        children: [
+          item(
+            'sun',
+            0xFFF59F00,
+            'Tema',
+            {
+              'system': 'Ikuti sistem',
+              'light': 'Terang',
+              'dark': 'Gelap',
+            }[s.theme]!,
+            trailing: val(
+              {
+                'system': 'Otomatis',
+                'light': 'Terang',
+                'dark': 'Gelap',
+              }[s.theme]!,
+            ),
+            onTap: () async {
+              final v = await choose(context, 'Tema', [
+                ('system', 'Ikuti sistem'),
+                ('light', 'Terang'),
+                ('dark', 'Gelap'),
+              ], s.theme);
+              if (v != null) set(() => s.theme = v);
+            },
+          ),
+          item(
+            'coins',
+            0xFF0CA678,
+            'Simbol mata uang',
+            'Ditampilkan sebelum jumlah',
+            trailing: val(s.currencySymbol),
+            onTap: () async {
+              final v = await choose(context, 'Simbol mata uang', [
+                ('Rp', 'Rp (Rupiah)'),
+                (r'$', r'$ (Dolar)'),
+                ('€', '€ (Euro)'),
+                ('£', '£ (Pound)'),
+                ('¥', '¥ (Yen/Yuan)'),
+                ('RM', 'RM (Ringgit)'),
+                (r'S$', r'S$ (Dolar Singapura)'),
+                ('₹', '₹ (Rupee)'),
+              ], s.currencySymbol);
+              if (v != null) set(() => s.currencySymbol = v);
+            },
+          ),
+          sw(
+            'cash',
+            0xFF1C7ED6,
+            'Tampilkan simbol',
+            'Contoh: ${s.currencySymbol} 25.000',
+            s.showSymbol,
+            (v) => set(() => s.showSymbol = v),
+          ),
+          sw(
+            'list',
+            0xFF7048E8,
+            'Pemisah ribuan',
+            'Titik di antara ribuan',
+            s.thousandsSeparator,
+            (v) => set(() => s.thousandsSeparator = v),
+          ),
+          sw(
+            'eye',
+            0xFF495057,
+            'Sembunyikan jumlah',
+            'Untuk privasi di tempat umum',
+            s.hideAmounts,
+            (v) => set(() => s.hideAmounts = v),
+          ),
+        ],
+      ),
     );
     final period = SectionCard(
       title: 'Periode & keamanan',
-      child: Column(children: [
-        item('cal', 0xFF1C7ED6, 'Tanggal mulai bulan', 'Cocokkan dengan tanggal gajian', trailing: val('${s.monthStart}'), onTap: () async {
-          final v = await choose(context, 'Tanggal mulai bulan', [for (var i = 1; i <= 28; i++) (i, 'Tanggal $i')], s.monthStart);
-          if (v != null) set(() => s.monthStart = v);
-        }),
-        item('calcheck', 0xFF0B7285, 'Hari pertama minggu', 'Dipakai di statistik mingguan', trailing: val(hariPanjang[s.weekStart - 1]), onTap: () async {
-          final v = await choose(context, 'Hari pertama', [(DateTime.monday, 'Senin'), (DateTime.sunday, 'Minggu'), (DateTime.saturday, 'Sabtu')], s.weekStart);
-          if (v != null) set(() => s.weekStart = v);
-        }),
-        item('lock', 0xFFD6336C, 'Kunci PIN', 'Minta PIN saat membuka aplikasi', trailing: val(s.pin.isEmpty ? 'Mati' : 'Aktif'), onTap: () => showPanel(context, (_) => const PinSetup())),
-        sw('vibrate', 0xFF5C940D, 'Getaran keypad', 'Bergetar halus saat mengetik jumlah', s.haptics, (v) => set(() => s.haptics = v)),
-      ]),
+      child: Column(
+        children: [
+          item(
+            'cal',
+            0xFF1C7ED6,
+            'Tanggal mulai bulan',
+            'Cocokkan dengan tanggal gajian',
+            trailing: val('${s.monthStart}'),
+            onTap: () async {
+              final v = await choose(context, 'Tanggal mulai bulan', [
+                for (var i = 1; i <= 28; i++) (i, 'Tanggal $i'),
+              ], s.monthStart);
+              if (v != null) set(() => s.monthStart = v);
+            },
+          ),
+          item(
+            'calcheck',
+            0xFF0B7285,
+            'Hari pertama minggu',
+            'Dipakai di statistik mingguan',
+            trailing: val(hariPanjang[s.weekStart - 1]),
+            onTap: () async {
+              final v = await choose(context, 'Hari pertama', [
+                (DateTime.monday, 'Senin'),
+                (DateTime.sunday, 'Minggu'),
+                (DateTime.saturday, 'Sabtu'),
+              ], s.weekStart);
+              if (v != null) set(() => s.weekStart = v);
+            },
+          ),
+          item(
+            'lock',
+            0xFFD6336C,
+            'Kunci PIN',
+            'Minta PIN saat membuka aplikasi',
+            trailing: val(s.pin.isEmpty ? 'Mati' : 'Aktif'),
+            onTap: () => showPanel(context, (_) => const PinSetup()),
+          ),
+          sw(
+            'vibrate',
+            0xFF5C940D,
+            'Getaran keypad',
+            'Bergetar halus saat mengetik jumlah',
+            s.haptics,
+            (v) => set(() => s.haptics = v),
+          ),
+        ],
+      ),
     );
     final manage = SectionCard(
       title: 'Kelola',
-      child: Column(children: [
-        item('tag', 0xFFE8590C, 'Kategori', 'Tambah, ubah, dan urutkan kategori', onTap: () => openCategories(context)),
-        item('book', 0xFFF59F00, 'Buku', 'Pisahkan catatan pribadi, usaha, atau liburan', onTap: () => openBooks(context)),
-        item('repeat', 0xFF1C7ED6, 'Transaksi berulang', 'Gaji, sewa, dan langganan otomatis', onTap: () => openRecurring(context)),
-        item('brief', 0xFF7048E8, 'Reimburse', 'Biaya kantor yang menunggu diganti', onTap: () => openReimburse(context)),
-        item('bookmark', 0xFFB7892B, 'Bookmark', 'Catatan yang kamu tandai', onTap: () => openTxnSheet(context, 'Bookmark', (r) => r.allTxns.where((t) => t.bookmarked).toList())),
-      ]),
+      child: Column(
+        children: [
+          item(
+            'tag',
+            0xFFE8590C,
+            'Kategori',
+            'Tambah, ubah, dan urutkan kategori',
+            onTap: () => openCategories(context),
+          ),
+          item(
+            'book',
+            0xFFF59F00,
+            'Buku',
+            'Pisahkan catatan pribadi, usaha, atau liburan',
+            onTap: () => openBooks(context),
+          ),
+          item(
+            'repeat',
+            0xFF1C7ED6,
+            'Transaksi berulang',
+            'Gaji, sewa, dan langganan otomatis',
+            onTap: () => openRecurring(context),
+          ),
+          item(
+            'brief',
+            0xFF7048E8,
+            'Reimburse',
+            'Biaya kantor yang menunggu diganti',
+            onTap: () => openReimburse(context),
+          ),
+          item(
+            'bookmark',
+            0xFFB7892B,
+            'Bookmark',
+            'Catatan yang kamu tandai',
+            onTap: () => openTxnSheet(
+              context,
+              'Bookmark',
+              (r) => r.allTxns.where((t) => t.bookmarked).toList(),
+            ),
+          ),
+        ],
+      ),
     );
     final data = SectionCard(
       title: 'Data',
-      subtitle: 'Semua data tersimpan di perangkat ini, tidak dikirim ke server',
-      child: Column(children: [
-        item('csv', 0xFF0CA678, 'Ekspor CSV', 'Untuk Excel atau Google Sheets', onTap: () => showPanel(context, (_) => CopySheet(title: 'Ekspor CSV', text: exportCsv(r), note: 'Tempel ke Excel atau Google Sheets.'))),
-        item('export', 0xFF1C7ED6, 'Cadangkan', 'Salin seluruh data sebagai teks JSON', onTap: () => showPanel(context, (_) => CopySheet(title: 'Cadangkan', text: exportJson(r), note: 'Simpan teks ini sebagai berkas .json di tempat aman. Gunakan Pulihkan untuk memuatnya lagi.'))),
-        item('restore', 0xFF495057, 'Pulihkan', 'Muat data dari teks cadangan', onTap: () => showPanel(context, (_) => const RestoreSheet())),
-      ]),
+      subtitle:
+          'Semua data tersimpan di perangkat ini, tidak dikirim ke server',
+      child: Column(
+        children: [
+          item(
+            'csv',
+            0xFF0CA678,
+            'Ekspor CSV',
+            'Untuk Excel atau Google Sheets',
+            onTap: () => showPanel(
+              context,
+              (_) => CopySheet(
+                title: 'Ekspor CSV',
+                text: exportCsv(r),
+                note: 'Tempel ke Excel atau Google Sheets.',
+              ),
+            ),
+          ),
+          item(
+            'export',
+            0xFF1C7ED6,
+            'Cadangkan',
+            'Salin seluruh data sebagai teks JSON',
+            onTap: () => showPanel(
+              context,
+              (_) => CopySheet(
+                title: 'Cadangkan',
+                text: exportJson(r),
+                note: 'Simpan teks ini sebagai berkas .json di tempat aman. Gunakan Pulihkan untuk memuatnya lagi.',
+              ),
+            ),
+          ),
+          item(
+            'restore',
+            0xFF495057,
+            'Pulihkan',
+            'Muat data dari teks cadangan',
+            onTap: () => showPanel(context, (_) => const RestoreSheet()),
+          ),
+        ],
+      ),
     );
 
     final pad = context.wide ? 28.0 : 16.0;
     final profile = AppCard(
       padding: const EdgeInsets.all(18),
-      child: Row(children: [
-        const BrandMark(size: 52),
-        const SizedBox(width: 16),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Catatku', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 2),
-            Row(children: [
-              Icon(PhF.shieldCheck, size: 15, color: context.c.brand),
-              const SizedBox(width: 6),
-              Flexible(child: Text('Privat & offline · ${r.allTxns.length} catatan', style: TextStyle(color: context.c.mute, fontSize: 13, fontWeight: FontWeight.w500))),
-            ]),
-          ]),
-        ),
-      ]),
+      child: Row(
+        children: [
+          const BrandMark(size: 52),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Catatku', style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    Icon(PhF.shieldCheck, size: 15, color: context.c.brand),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        'Privat & offline · ${r.allTxns.length} catatan',
+                        style: TextStyle(
+                          color: context.c.mute,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
 
-    return ListView(padding: EdgeInsets.fromLTRB(pad, context.wide ? 24 : 12, pad, context.wide ? 40 : 130), children: [
-      Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1144),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Padding(padding: const EdgeInsets.only(bottom: 14, top: 4), child: Text('Pengaturan', style: Theme.of(context).textTheme.headlineSmall)),
-            FadeIn(child: profile),
-            const SizedBox(height: 16),
-            if (context.twoCol)
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: Column(children: [FadeIn(delay: 1, child: look), const SizedBox(height: 16), FadeIn(delay: 2, child: period)])),
-                const SizedBox(width: 18),
-                Expanded(child: Column(children: [FadeIn(delay: 1, child: manage), const SizedBox(height: 16), FadeIn(delay: 2, child: data)])),
-              ])
-            else ...[
-              FadeIn(delay: 1, child: look),
-              const SizedBox(height: 16),
-              FadeIn(delay: 2, child: period),
-              const SizedBox(height: 16),
-              manage,
-              const SizedBox(height: 16),
-              data,
-            ],
-            const SizedBox(height: 20),
-            Center(child: Text('Catatku 1.1.0', style: TextStyle(color: context.c.faint, fontSize: 12.5))),
-          ]),
-        ),
+    return ListView(
+      padding: EdgeInsets.fromLTRB(
+        pad,
+        context.wide ? 24 : 12,
+        pad,
+        context.wide ? 40 : 130,
       ),
-    ]);
+      children: [
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1144),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 14, top: 4),
+                  child: Text(
+                    'Pengaturan',
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                ),
+                FadeIn(child: profile),
+                const SizedBox(height: 16),
+                if (context.twoCol)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          children: [
+                            FadeIn(delay: 1, child: look),
+                            const SizedBox(height: 16),
+                            FadeIn(delay: 2, child: period),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 18),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            FadeIn(delay: 1, child: manage),
+                            const SizedBox(height: 16),
+                            FadeIn(delay: 2, child: data),
+                          ],
+                        ),
+                      ),
+                    ],
+                  )
+                else ...[
+                  FadeIn(delay: 1, child: look),
+                  const SizedBox(height: 16),
+                  FadeIn(delay: 2, child: period),
+                  const SizedBox(height: 16),
+                  manage,
+                  const SizedBox(height: 16),
+                  data,
+                ],
+                const SizedBox(height: 20),
+                Center(
+                  child: Text(
+                    'Catatku 1.1.0',
+                    style: TextStyle(color: context.c.faint, fontSize: 12.5),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }
 
 String exportCsv(Repository r) {
   final rows = [
-    ['Tanggal', 'Jam', 'Jenis', 'Kategori', 'Akun', 'Ke akun', 'Jumlah', 'Buku', 'Catatan']
+    [
+      'Tanggal',
+      'Jam',
+      'Jenis',
+      'Kategori',
+      'Akun',
+      'Ke akun',
+      'Jumlah',
+      'Buku',
+      'Catatan',
+    ],
   ];
-  final list = [...r.allTxns]..sort((a, b) => a.occurredAt.compareTo(b.occurredAt));
+  final list = [...r.allTxns]
+    ..sort((a, b) => a.occurredAt.compareTo(b.occurredAt));
   for (final t in list) {
     rows.add([
-      ymd(t.occurredAt), ftime(t.occurredAt), {TxKind.expense: 'Pengeluaran', TxKind.income: 'Pendapatan', TxKind.transfer: 'Transfer'}[t.kind]!,
-      r.category(t.categoryId)?.name ?? '', r.account(t.accountId)?.name ?? '', r.account(t.toAccountId)?.name ?? '', '${t.amount}', r.book(t.bookId)?.name ?? '', t.memo,
+      ymd(t.occurredAt),
+      ftime(t.occurredAt),
+      {
+        TxKind.expense: 'Pengeluaran',
+        TxKind.income: 'Pendapatan',
+        TxKind.transfer: 'Transfer',
+      }[t.kind]!,
+      r.category(t.categoryId)?.name ?? '',
+      r.account(t.accountId)?.name ?? '',
+      r.account(t.toAccountId)?.name ?? '',
+      '${t.amount}',
+      r.book(t.bookId)?.name ?? '',
+      t.memo,
     ]);
   }
   return rows.map((x) => x.map(csvEscape).join(',')).join('\n');
 }
 
 String exportJson(Repository r) => const JsonEncoder.withIndent(' ').convert({
-      'app': 'catatku',
-      'version': 1,
-      for (final t in dataTables) t: [for (final e in _all(r, t)) e.toJson()],
-    });
+  'app': 'catatku',
+  'version': 1,
+  for (final t in dataTables) t: [for (final e in _all(r, t)) e.toJson()],
+});
 
 Iterable<Entity> _all(Repository r, String t) => r.all(t);
 
 class CopySheet extends StatelessWidget {
-  const CopySheet({super.key, required this.title, required this.text, required this.note});
+  const CopySheet({
+    super.key,
+    required this.title,
+    required this.text,
+    required this.note,
+  });
   final String title, text, note;
   @override
-  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        PanelHeader(title),
-        panelBody([
-          Text(note, style: TextStyle(color: context.c.mute)),
-          const SizedBox(height: 8),
-          Container(
-            height: 220,
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: context.c.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: context.c.line)),
-            child: SingleChildScrollView(child: SelectableText(text, style: const TextStyle(fontFamily: 'monospace', fontSize: 12))),
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      PanelHeader(title),
+      panelBody([
+        Text(note, style: TextStyle(color: context.c.mute)),
+        const SizedBox(height: 8),
+        Container(
+          height: 220,
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: context.c.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: context.c.line),
           ),
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: text));
-              if (context.mounted) toast(context, 'Disalin');
-            },
-            icon: const Icon(PhR.copy),
-            label: const Text('Salin'),
+          child: SingleChildScrollView(
+            child: SelectableText(
+              text,
+              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+            ),
           ),
-        ]),
-      ]);
+        ),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed: () async {
+            await Clipboard.setData(ClipboardData(text: text));
+            if (context.mounted) toast(context, 'Disalin');
+          },
+          icon: const Icon(PhR.copy),
+          label: const Text('Salin'),
+        ),
+      ]),
+    ],
+  );
 }
 
 class RestoreSheet extends StatefulWidget {
@@ -202,39 +499,50 @@ class RestoreSheet extends StatefulWidget {
 class _RestoreSheetState extends State<RestoreSheet> {
   final ctl = TextEditingController();
   @override
-  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const PanelHeader('Pulihkan cadangan'),
-        panelBody([
-          Text('Tempel isi cadangan .json. Data dengan id yang sama akan ditimpa.', style: TextStyle(color: context.c.mute)),
-          const SizedBox(height: 8),
-          TextField(controller: ctl, maxLines: 8, style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: () async {
-              final r = context.repo;
-              try {
-                final j = jsonDecode(ctl.text) as Map<String, dynamic>;
-                if (j['app'] != 'catatku') throw const FormatException();
-                final list = <Entity>[];
-                for (final t in dataTables) {
-                  for (final row in (j[t] as List? ?? [])) {
-                    list.add(entityFromJson(t, Map<String, dynamic>.from(row)));
-                  }
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const PanelHeader('Pulihkan cadangan'),
+      panelBody([
+        Text(
+          'Tempel isi cadangan .json. Data dengan id yang sama akan ditimpa.',
+          style: TextStyle(color: context.c.mute),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: ctl,
+          maxLines: 8,
+          style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+        ),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed: () async {
+            final r = context.repo;
+            try {
+              final j = jsonDecode(ctl.text) as Map<String, dynamic>;
+              if (j['app'] != 'catatku') throw const FormatException();
+              final list = <Entity>[];
+              for (final t in dataTables) {
+                for (final row in (j[t] as List? ?? [])) {
+                  list.add(entityFromJson(t, Map<String, dynamic>.from(row)));
                 }
-                await r.upsertAll(list);
-                if (context.mounted) {
-                  Navigator.pop(context);
-                  toast(context, '${list.length} data dipulihkan');
-                }
-              } catch (_) {
-                if (context.mounted) toast(context, 'Teks cadangan tidak valid');
               }
-            },
-            icon: const Icon(PhR.clockCounterClockwise),
-            label: const Text('Pulihkan'),
-          ),
-        ]),
-      ]);
+              await r.upsertAll(list);
+              if (context.mounted) {
+                Navigator.pop(context);
+                toast(context, '${list.length} data dipulihkan');
+              }
+            } catch (_) {
+              if (context.mounted) toast(context, 'Teks cadangan tidak valid');
+            }
+          },
+          icon: const Icon(PhR.clockCounterClockwise),
+          label: const Text('Pulihkan'),
+        ),
+      ]),
+    ],
+  );
 }
 
 // ---------------------------------------------------------------- PIN
@@ -244,44 +552,89 @@ class PinPad extends StatelessWidget {
   final ValueChanged<String> onChanged;
   @override
   Widget build(BuildContext context) {
-    return Column(mainAxisSize: MainAxisSize.min, children: [
-      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        for (var i = 0; i < 4; i++)
-          Container(
-            width: 16,
-            height: 16,
-            margin: const EdgeInsets.all(6),
-            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(width: 2, color: context.c.brand), color: i < value.length ? context.c.brand : null),
-          ),
-      ]),
-      const SizedBox(height: 16),
-      SizedBox(
-        width: 280,
-        child: GridView.count(
-          crossAxisCount: 3,
-          shrinkWrap: true,
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          childAspectRatio: 1.6,
-          physics: const NeverScrollableScrollPhysics(),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            for (final k in ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'])
-              k.isEmpty
-                  ? const SizedBox.shrink()
-                  : Material(
-                      color: context.c.surface,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: context.c.line)),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () => onChanged(k == '⌫' ? (value.isEmpty ? '' : value.substring(0, value.length - 1)) : (value.length < 4 ? value + k : value)),
-                        child: Center(child: k == '⌫' ? const Icon(PhR.backspace, semanticLabel: 'Hapus') : Text(k, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700))),
-                      ),
-                    ),
+            for (var i = 0; i < 4; i++)
+              Container(
+                width: 16,
+                height: 16,
+                margin: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(width: 2, color: context.c.brand),
+                  color: i < value.length ? context.c.brand : null,
+                ),
+              ),
           ],
         ),
-      ),
-    ]);
+        const SizedBox(height: 16),
+        SizedBox(
+          width: 280,
+          child: GridView.count(
+            crossAxisCount: 3,
+            shrinkWrap: true,
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            childAspectRatio: 1.6,
+            physics: const NeverScrollableScrollPhysics(),
+            children: [
+              for (final k in [
+                '1',
+                '2',
+                '3',
+                '4',
+                '5',
+                '6',
+                '7',
+                '8',
+                '9',
+                '',
+                '0',
+                '⌫',
+              ])
+                k.isEmpty
+                    ? const SizedBox.shrink()
+                    : Material(
+                        color: context.c.surface,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          side: BorderSide(color: context.c.line),
+                        ),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () => onChanged(
+                            k == '⌫'
+                                ? (value.isEmpty
+                                      ? ''
+                                      : value.substring(0, value.length - 1))
+                                : (value.length < 4 ? value + k : value),
+                          ),
+                          child: Center(
+                            child: k == '⌫'
+                                ? const Icon(
+                                    PhR.backspace,
+                                    semanticLabel: 'Hapus',
+                                  )
+                                : Text(
+                                    k,
+                                    style: const TextStyle(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -296,45 +649,49 @@ class _PinSetupState extends State<PinSetup> {
   @override
   Widget build(BuildContext context) {
     final r = context.repo;
-    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      PanelHeader(first.isEmpty ? 'Atur PIN baru' : 'Ulangi PIN'),
-      panelBody([
-        PinPad(
-          value: a,
-          onChanged: (v) {
-            setState(() => a = v);
-            if (v.length < 4) return;
-            if (first.isEmpty) {
-              setState(() {
-                first = v;
-                a = '';
-              });
-            } else if (v == first) {
-              r.settings.pin = v;
-              r.saveSettings();
-              Navigator.pop(context);
-              toast(context, 'PIN aktif');
-            } else {
-              setState(() {
-                first = '';
-                a = '';
-              });
-              toast(context, 'PIN tidak sama, ulangi');
-            }
-          },
-        ),
-        if (r.settings.pin.isNotEmpty)
-          TextButton(
-            onPressed: () {
-              r.settings.pin = '';
-              r.saveSettings();
-              Navigator.pop(context);
-              toast(context, 'PIN dimatikan');
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PanelHeader(first.isEmpty ? 'Atur PIN baru' : 'Ulangi PIN'),
+        panelBody([
+          PinPad(
+            value: a,
+            onChanged: (v) {
+              setState(() => a = v);
+              if (v.length < 4) return;
+              if (first.isEmpty) {
+                setState(() {
+                  first = v;
+                  a = '';
+                });
+              } else if (v == first) {
+                r.settings.pin = v;
+                r.saveSettings();
+                Navigator.pop(context);
+                toast(context, 'PIN aktif');
+              } else {
+                setState(() {
+                  first = '';
+                  a = '';
+                });
+                toast(context, 'PIN tidak sama, ulangi');
+              }
             },
-            child: const Text('Matikan PIN'),
           ),
-      ]),
-    ]);
+          if (r.settings.pin.isNotEmpty)
+            TextButton(
+              onPressed: () {
+                r.settings.pin = '';
+                r.saveSettings();
+                Navigator.pop(context);
+                toast(context, 'PIN dimatikan');
+              },
+              child: const Text('Matikan PIN'),
+            ),
+        ]),
+      ],
+    );
   }
 }
 
@@ -349,32 +706,38 @@ class _LockScreenState extends State<LockScreen> {
   String a = '';
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: context.c.bg,
-        body: Center(
-          child: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const BrandMark(size: 64),
-              const SizedBox(height: 18),
-              Text('Masukkan PIN', style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 4),
-              Text('Catatanmu terkunci untuk privasi', style: TextStyle(color: context.c.mute)),
-              const SizedBox(height: 20),
-              PinPad(
-                value: a,
-                onChanged: (v) {
-                  setState(() => a = v);
-                  if (v.length == 4) {
-                    if (v == context.repo.settings.pin) {
-                      widget.onUnlock();
-                    } else {
-                      setState(() => a = '');
-                      toast(context, 'PIN salah');
-                    }
+    backgroundColor: context.c.bg,
+    body: Center(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const BrandMark(size: 64),
+            const SizedBox(height: 18),
+            Text('Masukkan PIN', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 4),
+            Text(
+              'Catatanmu terkunci untuk privasi',
+              style: TextStyle(color: context.c.mute),
+            ),
+            const SizedBox(height: 20),
+            PinPad(
+              value: a,
+              onChanged: (v) {
+                setState(() => a = v);
+                if (v.length == 4) {
+                  if (v == context.repo.settings.pin) {
+                    widget.onUnlock();
+                  } else {
+                    setState(() => a = '');
+                    toast(context, 'PIN salah');
                   }
-                },
-              ),
-            ]),
-          ),
+                }
+              },
+            ),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }
