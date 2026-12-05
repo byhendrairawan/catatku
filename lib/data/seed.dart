@@ -1,11 +1,12 @@
 import 'models.dart';
 import 'repository.dart';
 
-const palette = [0xFFFFD9A8, 0xFFFFC4BD, 0xFFC8ECD9, 0xFFBFE1F6, 0xFFE3D3FB, 0xFFFDE59A, 0xFFFFCFE6, 0xFFD4F0B8, 0xFFB8ECE7, 0xFFF8D2B0];
+/// Palet kategori: nada jernih yang tetap kontras di mode terang dan gelap.
+const palette = [0xFFE8590C, 0xFFD6336C, 0xFF0CA678, 0xFF1C7ED6, 0xFF7048E8, 0xFFF59F00, 0xFFAE3EC9, 0xFF5C940D, 0xFF0B7285, 0xFFC2255C, 0xFF3B5BDB, 0xFF495057];
 
 const _expense = [
   ['Makanan', 'food'], ['Belanja', 'cart'], ['Transportasi', 'bus'], ['Rumah', 'home'], ['Tagihan', 'receipt'], ['Listrik', 'bolt'],
-  ['Hiburan', 'film'], ['Kesehatan', 'health'], ['Pakaian', 'shirt'], ['Pendidikan', 'edu'], ['Pulsa & Data', 'wifi'], ['Kopi', 'coffee'],
+  ['Hiburan', 'popcorn'], ['Kesehatan', 'health'], ['Pakaian', 'shirt'], ['Pendidikan', 'edu'], ['Internet & Pulsa', 'wifi'], ['Kopi', 'coffee'],
   ['Liburan', 'plane'], ['Anak', 'baby'], ['Hewan', 'paw'], ['Olahraga', 'gym'], ['Kendaraan', 'car'], ['Game', 'game'], ['Hadiah', 'gift'], ['Lainnya', 'dots'],
 ];
 const _income = [['Gaji', 'brief'], ['Bonus', 'coins'], ['Investasi', 'trend'], ['Hadiah', 'gift'], ['Sampingan', 'wallet'], ['Lainnya', 'dots']];
@@ -46,7 +47,7 @@ Future<void> seedDefaults(Repository repo, {bool withSamples = false}) async {
     DateTime at(int daysAgo, int h, int m) => DateTime(now.year, now.month, now.day - daysAgo, h, m);
     const picks = [
       ['Makanan', 25000, 'Nasi padang'], ['Kopi', 22000, 'Es kopi susu'], ['Transportasi', 15000, 'Ojek ke kantor'], ['Makanan', 38000, 'Makan malam'],
-      ['Belanja', 87000, 'Belanja mingguan'], ['Pulsa & Data', 55000, 'Paket data'], ['Hiburan', 50000, 'Nonton'], ['Kesehatan', 42000, 'Vitamin'],
+      ['Belanja', 87000, 'Belanja mingguan'], ['Internet & Pulsa', 55000, 'Paket data'], ['Hiburan', 50000, 'Nonton'], ['Kesehatan', 42000, 'Vitamin'],
     ];
     for (var d = 0; d < 40; d++) {
       final n = 1 + (d * 7 % 3);
@@ -69,7 +70,15 @@ Future<void> seedDefaults(Repository repo, {bool withSamples = false}) async {
       Budget(id: newId(), name: 'Makan & minum', cycle: Cycle.month, limit: 1500000, items: [BudgetItem(cats['e:Makanan']!.id, 1000000), BudgetItem(cats['e:Kopi']!.id, 300000)], extra: {...s}),
       Budget(id: newId(), name: 'Uang saku harian', cycle: Cycle.day, limit: 100000, extra: {...s}),
       Budget(id: newId(), name: 'Hiburan & belanja', cycle: Cycle.week, limit: 400000, items: [BudgetItem(cats['e:Hiburan']!.id, 150000), BudgetItem(cats['e:Belanja']!.id, 250000)], extra: {...s}),
-      RecurringRule(id: newId(), bookId: personal.id, amount: 1250000, categoryId: cats['e:Tagihan']!.id, accountId: bank.id, nextDate: DateTime(now.year, now.month + 1, 5), memo: 'Sewa kos', extra: {...s}),
+      RecurringRule(id: newId(), bookId: personal.id, amount: 1250000, categoryId: cats['e:Rumah']!.id, accountId: bank.id, nextDate: DateTime(now.year, now.month + 1, 5), memo: 'Sewa kos', extra: {...s}),
+      RecurringRule(id: newId(), bookId: personal.id, amount: 330000, categoryId: cats['e:Internet & Pulsa']!.id, accountId: bank.id, nextDate: DateTime(now.year, now.month, now.day + 3), memo: 'Internet rumah', extra: {...s}),
+      RecurringRule(id: newId(), bookId: personal.id, amount: 65000, categoryId: cats['e:Hiburan']!.id, accountId: credit.id, nextDate: DateTime(now.year, now.month, now.day + 8), memo: 'Langganan streaming', extra: {...s}),
+      RecurringRule(id: newId(), bookId: personal.id, amount: 450000, categoryId: cats['e:Listrik']!.id, accountId: bank.id, nextDate: DateTime(now.year, now.month, now.day + 12), memo: 'Token listrik', extra: {...s}),
+      Goal(id: newId(), name: 'Dana darurat', icon: 'shield', color: palette[2], target: 25000000, saved: 9500000, deadline: DateTime(now.year + 1, 6, 30), deposits: [GoalDeposit(now.subtract(const Duration(days: 20)), 9500000)], sort: 0, extra: {...s}),
+      Goal(id: newId(), name: 'Liburan ke Bali', icon: 'plane', color: palette[3], target: 8000000, saved: 3200000, deadline: DateTime(now.year + 1, 3, 1), deposits: [GoalDeposit(now.subtract(const Duration(days: 10)), 3200000)], sort: 1, extra: {...s}),
+      Goal(id: newId(), name: 'Laptop baru', icon: 'phone', color: palette[4], target: 15000000, saved: 15000000, sort: 2, extra: {...s}),
+      Debt(id: newId(), person: 'Raka', kind: DebtKind.lend, amount: 500000, paid: 200000, due: DateTime(now.year, now.month, now.day + 9), memo: 'Patungan konser', extra: {...s}),
+      Debt(id: newId(), person: 'Cicilan motor', kind: DebtKind.owe, amount: 9600000, paid: 4800000, due: DateTime(now.year, now.month + 1, 10), memo: 'Leasing', extra: {...s}),
     ]);
   }
   await repo.upsertAll(list);

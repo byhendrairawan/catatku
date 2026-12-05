@@ -1,3 +1,4 @@
+import '../../core/ph.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -26,9 +27,10 @@ Future<T?> showPanel<T>(BuildContext c, Widget Function(BuildContext) builder, {
   if (c.wide) {
     return showDialog<T>(
       context: c,
+      barrierColor: Colors.black.withValues(alpha: .45),
       builder: (ctx) => Dialog(
         insetPadding: const EdgeInsets.all(24),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+        clipBehavior: Clip.antiAlias,
         child: ConstrainedBox(constraints: BoxConstraints(maxWidth: maxWidth, maxHeight: MediaQuery.sizeOf(ctx).height * .9), child: builder(ctx)),
       ),
     );
@@ -37,147 +39,366 @@ Future<T?> showPanel<T>(BuildContext c, Widget Function(BuildContext) builder, {
     context: c,
     isScrollControlled: true,
     useSafeArea: true,
+    clipBehavior: Clip.antiAlias,
     builder: (ctx) => Padding(padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom), child: ConstrainedBox(constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * .92), child: builder(ctx))),
   );
 }
 
 class PanelHeader extends StatelessWidget {
-  const PanelHeader(this.title, {super.key, this.trailing});
+  const PanelHeader(this.title, {super.key, this.trailing, this.subtitle});
   final String title;
+  final String? subtitle;
   final Widget? trailing;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+        padding: EdgeInsets.fromLTRB(20, context.wide ? 18 : 0, 10, 8),
         child: Row(children: [
-          Expanded(child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: Theme.of(context).textTheme.titleLarge),
+              if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(subtitle!, style: Theme.of(context).textTheme.bodySmall)),
+            ]),
+          ),
           ?trailing,
-          IconButton(tooltip: 'Tutup', onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.close_rounded)),
+          IconButton(tooltip: 'Tutup', onPressed: () => Navigator.of(context).maybePop(), icon: Icon(PhR.x, color: context.c.mute)),
         ]),
       );
 }
 
-/// Ikon berwarna (Fluent Emoji, lisensi MIT) di atas kotak pastel.
+/// Ikon duotone polos.
+class Glyph extends StatelessWidget {
+  const Glyph(this.icon, {super.key, this.size = 22, this.color});
+  final String icon;
+  final double size;
+  final Color? color;
+  @override
+  Widget build(BuildContext context) => DuoIcon(iconOf(icon), size: size, color: color ?? context.c.ink);
+}
+
+/// Ikon duotone berwarna di atas kotak bernada sama, dipakai untuk kategori, akun, dan buku.
 class IconTile extends StatelessWidget {
-  const IconTile({super.key, required this.icon, required this.color, this.size = 42});
+  const IconTile({super.key, required this.icon, required this.color, this.size = 42, this.filled = false});
   final String icon;
   final int color;
   final double size;
+  /// Kotak berwarna penuh dengan ikon putih (untuk status terpilih).
+  final bool filled;
   @override
-  Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        padding: EdgeInsets.all(size * .17),
-        decoration: BoxDecoration(color: Color(color).withValues(alpha: .55), borderRadius: BorderRadius.circular(size * .32)),
-        child: Image.asset(
-          iconAsset(icon),
-          width: size * .66,
-          height: size * .66,
-          filterQuality: FilterQuality.medium,
-          gaplessPlayback: true,
-          errorBuilder: (_, _, _) => Icon(iconOf(icon), color: Palette.iconInk, size: size * .52),
-        ),
-      );
+  Widget build(BuildContext context) {
+    final dark = context.c.dark;
+    final tone = toneOf(color, dark: dark);
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: filled ? tone : tintOf(color, dark: dark), borderRadius: BorderRadius.circular(size * .3)),
+      child: DuoIcon(iconOf(icon), size: size * .54, color: filled ? (dark ? const Color(0xFF0B1220) : Colors.white) : tone, secondaryOpacity: filled ? .4 : .3),
+    );
+  }
 }
 
-/// Ikon emoji saja, tanpa kotak.
-class Emoji extends StatelessWidget {
-  const Emoji(this.icon, {super.key, this.size = 24});
-  final String icon;
-  final double size;
+/// Permukaan kartu standar: sudut 20, garis tipis, bayangan lembut.
+class AppCard extends StatelessWidget {
+  const AppCard({super.key, required this.child, this.padding = const EdgeInsets.all(18), this.onTap, this.color});
+  final Widget child;
+  final EdgeInsets padding;
+  final VoidCallback? onTap;
+  final Color? color;
   @override
-  Widget build(BuildContext context) => Image.asset(iconAsset(icon), width: size, height: size, filterQuality: FilterQuality.medium, gaplessPlayback: true);
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final body = Padding(padding: padding, child: child);
+    return Container(
+      decoration: BoxDecoration(
+        color: color ?? c.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: c.dark ? c.line : c.line.withValues(alpha: .7)),
+        boxShadow: c.shadow,
+      ),
+      child: onTap == null
+          ? body
+          : Material(type: MaterialType.transparency, child: InkWell(borderRadius: BorderRadius.circular(20), onTap: onTap, child: body)),
+    );
+  }
 }
 
 class SectionCard extends StatelessWidget {
-  const SectionCard({super.key, required this.title, required this.child, this.trailing, this.padding = const EdgeInsets.all(16)});
+  const SectionCard({super.key, required this.title, required this.child, this.trailing, this.subtitle, this.padding = const EdgeInsets.fromLTRB(18, 16, 18, 18)});
   final String title;
+  final String? subtitle;
   final Widget child;
   final Widget? trailing;
   final EdgeInsets padding;
   @override
-  Widget build(BuildContext context) => Card(
-        child: Padding(
-          padding: padding.add(const EdgeInsets.all(2)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [Expanded(child: SectionTitle(title)), ?trailing]),
-            const SizedBox(height: 12),
-            child,
+  Widget build(BuildContext context) => AppCard(
+        padding: padding,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SectionTitle(title, subtitle: subtitle, trailing: trailing),
+          const SizedBox(height: 14),
+          child,
+        ]),
+      );
+}
+
+class SectionTitle extends StatelessWidget {
+  const SectionTitle(this.text, {super.key, this.subtitle, this.trailing});
+  final String text;
+  final String? subtitle;
+  final Widget? trailing;
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(text, style: Theme.of(context).textTheme.titleMedium),
+            if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(subtitle!, style: Theme.of(context).textTheme.bodySmall)),
           ]),
+        ),
+        ?trailing,
+      ]);
+}
+
+/// Tombol teks kecil di pojok kartu ("Lihat semua", "Tambah").
+class LinkButton extends StatelessWidget {
+  const LinkButton(this.label, {super.key, required this.onPressed, this.icon});
+  final String label;
+  final VoidCallback onPressed;
+  final IconData? icon;
+  @override
+  Widget build(BuildContext context) => TextButton.icon(
+        style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 10), minimumSize: const Size(0, 36), visualDensity: VisualDensity.compact),
+        onPressed: onPressed,
+        icon: icon == null ? null : Icon(icon, size: 16),
+        label: Text(label),
+      );
+}
+
+/// Angka yang beranimasi halus saat berubah.
+class AnimatedAmount extends StatelessWidget {
+  const AnimatedAmount(this.value, {super.key, required this.format, this.style});
+  final int value;
+  final String Function(int) format;
+  final TextStyle? style;
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(end: value.toDouble()),
+        duration: const Duration(milliseconds: 700),
+        curve: Curves.easeOutCubic,
+        builder: (_, v, _) => Text(format(v.round()), style: style, maxLines: 1),
+      );
+}
+
+/// Kartu utama bergradasi zamrud dengan teks putih, dipakai di atas setiap tab.
+class HeroCard extends StatelessWidget {
+  const HeroCard({super.key, required this.label, required this.amount, this.caption, this.stats = const [], this.top, this.amountColor});
+  final String label;
+  final int amount;
+  final Widget? caption;
+  final List<HeroStat> stats;
+  final Widget? top;
+  final Color? amountColor;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final m = moneyOf(context);
+    final big = context.wide ? 40.0 : 32.0;
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(26),
+        gradient: LinearGradient(colors: c.hero, begin: Alignment.topLeft, end: Alignment.bottomRight),
+        boxShadow: c.dark ? null : [BoxShadow(color: c.hero[1].withValues(alpha: .28), blurRadius: 30, offset: const Offset(0, 14))],
+      ),
+      child: Stack(children: [
+        Positioned.fill(child: CustomPaint(painter: _HeroPattern())),
+        Padding(
+          padding: EdgeInsets.all(context.wide ? 26 : 20),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (top != null) ...[top!, const SizedBox(height: 18)],
+            Text(label, style: const TextStyle(color: Color(0xCCFFFFFF), fontWeight: FontWeight.w600, fontSize: 13.5)),
+            const SizedBox(height: 6),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: AnimatedAmount(amount, format: (v) => m(v), style: TextStyle(color: amountColor ?? Colors.white, fontSize: big, fontWeight: FontWeight.w700, letterSpacing: -1.2, height: 1.1, fontFeatures: moneyFeatures)),
+            ),
+            if (caption != null) ...[const SizedBox(height: 8), DefaultTextStyle.merge(style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 13, fontWeight: FontWeight.w600), child: caption!)],
+            if (stats.isNotEmpty) ...[
+              const SizedBox(height: 18),
+              Row(children: [
+                for (final (i, s) in stats.indexed) ...[if (i > 0) const SizedBox(width: 10), Expanded(child: s)],
+              ]),
+            ],
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+class HeroStat extends StatelessWidget {
+  const HeroStat({super.key, required this.label, required this.value, this.icon});
+  final String label, value;
+  final IconData? icon;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .10), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white.withValues(alpha: .10))),
+        child: Row(children: [
+          if (icon != null) ...[
+            Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(color: Colors.white.withValues(alpha: .14), borderRadius: BorderRadius.circular(9)),
+              child: Icon(icon, size: 16, color: Colors.white),
+            ),
+            const SizedBox(width: 10),
+          ],
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 12, fontWeight: FontWeight.w600)),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(value, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700, fontFeatures: moneyFeatures)),
+              ),
+            ]),
+          ),
+        ]),
+      );
+}
+
+/// Tombol kaca kecil untuk dipakai di dalam HeroCard.
+class GlassButton extends StatelessWidget {
+  const GlassButton({super.key, required this.label, required this.onTap, this.icon, this.trailing});
+  final String label;
+  final IconData? icon;
+  final IconData? trailing;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Colors.white.withValues(alpha: .12),
+        shape: StadiumBorder(side: BorderSide(color: Colors.white.withValues(alpha: .14))),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (icon != null) ...[Icon(icon, size: 16, color: Colors.white), const SizedBox(width: 6)],
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 150),
+                child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13)),
+              ),
+              if (trailing != null) ...[const SizedBox(width: 4), Icon(trailing, size: 14, color: Colors.white)],
+            ]),
+          ),
         ),
       );
 }
 
-/// Judul bagian: huruf pertama berwarna aksen, gaya khas Catatku.
-class SectionTitle extends StatelessWidget {
-  const SectionTitle(this.text, {super.key});
-  final String text;
-  @override
-  Widget build(BuildContext context) {
-    final st = const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, height: 1.2);
-    if (text.isEmpty) return const SizedBox.shrink();
-    return Text.rich(TextSpan(children: [
-      TextSpan(text: text.substring(0, 1), style: st.copyWith(color: context.c.expense)),
-      TextSpan(text: text.substring(1), style: st),
-    ]));
-  }
-}
-
-/// Maskot hamster Catatku (digambar dengan kode, bukan aset pihak lain).
-class Mascot extends StatelessWidget {
-  const Mascot({super.key, this.size = 110});
-  final double size;
-  @override
-  Widget build(BuildContext context) => SizedBox(width: size, height: size, child: CustomPaint(painter: _HamsterPainter()));
-}
-
-class _HamsterPainter extends CustomPainter {
+class _HeroPattern extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final s = size.width / 120;
-    canvas.scale(s);
-    Paint f(int c) => Paint()..color = Color(c);
-    canvas.drawOval(Rect.fromCenter(center: const Offset(60, 112), width: 80, height: 12), f(0x1F000000));
-    for (final x in [34.0, 86.0]) {
-      canvas.drawCircle(Offset(x, 34), 12, f(0xFFE59B52));
-      canvas.drawCircle(Offset(x, 34), 6, f(0xFFF7B9B0));
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = Colors.white.withValues(alpha: .07);
+    final o = Offset(size.width * .92, size.height * .05);
+    for (var r = 40.0; r < size.width * .9; r += 34) {
+      canvas.drawCircle(o, r, p);
     }
-    canvas.drawOval(Rect.fromCenter(center: const Offset(60, 70), width: 88, height: 84), f(0xFFF2B66D));
-    canvas.drawOval(Rect.fromCenter(center: const Offset(60, 84), width: 56, height: 48), f(0xFFFFF4E3));
-    for (final x in [45.0, 75.0]) {
-      canvas.drawCircle(Offset(x, 60), 5, f(0xFF17302A));
-      canvas.drawCircle(Offset(x + 1.5, 58.5), 1.6, f(0xFFFFFFFF));
-    }
-    for (final x in [36.0, 84.0]) {
-      canvas.drawOval(Rect.fromCenter(center: Offset(x, 70), width: 14, height: 9), f(0xB3F59A8E));
-    }
-    final mouth = Path()
-      ..moveTo(56, 66)
-      ..quadraticBezierTo(60, 70, 64, 66);
-    canvas.drawPath(mouth, Paint()..color = const Color(0xFF17302A)..style = PaintingStyle.stroke..strokeWidth = 2.4..strokeCap = StrokeCap.round);
-    canvas.drawCircle(const Offset(60, 88), 14, f(0xFFFFC94D));
-    canvas.drawCircle(const Offset(60, 88), 14, Paint()..color = const Color(0xFFD99A1E)..style = PaintingStyle.stroke..strokeWidth = 3);
-    final tp = TextPainter(text: const TextSpan(text: 'Rp', style: TextStyle(color: Color(0xFFB07812), fontSize: 11, fontWeight: FontWeight.w900)), textDirection: TextDirection.ltr)..layout();
-    tp.paint(canvas, Offset(60 - tp.width / 2, 88 - tp.height / 2));
-    for (final x in [44.0, 76.0]) {
-      canvas.drawOval(Rect.fromCenter(center: Offset(x, 92), width: 14, height: 12), f(0xFFF2B66D));
-    }
+    canvas.drawCircle(Offset(size.width * .95, -10), 90, Paint()..color = Colors.white.withValues(alpha: .05));
   }
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
+/// Logo Catatku: kotak zamrud dengan busur "C" dan titik emas (koin).
+class BrandMark extends StatelessWidget {
+  const BrandMark({super.key, this.size = 40});
+  final double size;
+  @override
+  Widget build(BuildContext context) => SizedBox(width: size, height: size, child: CustomPaint(painter: _BrandPainter()));
+}
+
+class _BrandPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width;
+    final rr = RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(s * .28));
+    canvas.drawRRect(rr, Paint()..shader = const LinearGradient(colors: [Color(0xFF0A2F29), Color(0xFF17806A)], begin: Alignment.topLeft, end: Alignment.bottomRight).createShader(Offset.zero & size));
+    final arc = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = s * .13
+      ..strokeCap = StrokeCap.round
+      ..color = Colors.white;
+    canvas.drawArc(Rect.fromCircle(center: Offset(s * .5, s * .5), radius: s * .24), math.pi * .28, math.pi * 1.44, false, arc);
+    canvas.drawCircle(Offset(s * .69, s * .5), s * .075, Paint()..color = const Color(0xFFE5C07B));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Efek tekan: sedikit mengecil saat disentuh.
+class Pressable extends StatefulWidget {
+  const Pressable({super.key, required this.child, required this.onTap});
+  final Widget child;
+  final VoidCallback? onTap;
+  @override
+  State<Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<Pressable> {
+  bool down = false;
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => setState(() => down = true),
+        onTapCancel: () => setState(() => down = false),
+        onTapUp: (_) => setState(() => down = false),
+        onTap: widget.onTap,
+        child: AnimatedScale(scale: down ? .96 : 1, duration: const Duration(milliseconds: 120), curve: Curves.easeOut, child: widget.child),
+      );
+}
+
+/// Muncul perlahan dari bawah (dipakai untuk kartu saat tab dibuka).
+class FadeIn extends StatelessWidget {
+  const FadeIn({super.key, required this.child, this.delay = 0});
+  final Widget child;
+  final int delay;
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: Duration(milliseconds: 380 + delay * 70),
+        curve: Interval((delay * 70) / (380 + delay * 70), 1, curve: Curves.easeOutCubic),
+        builder: (_, v, child) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, (1 - v) * 14), child: child)),
+        child: child,
+      );
+}
+
 class EmptyState extends StatelessWidget {
-  const EmptyState({super.key, required this.title, required this.subtitle});
+  const EmptyState({super.key, required this.title, required this.subtitle, this.icon = 'list', this.action});
   final String title, subtitle;
+  final String icon;
+  final Widget? action;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 24),
+        padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 12),
         child: Column(children: [
-          const Mascot(size: 120),
-          const SizedBox(height: 8),
-          Text(title, style: Theme.of(context).textTheme.titleMedium),
-          Text(subtitle, textAlign: TextAlign.center, style: TextStyle(color: context.c.mute)),
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(color: context.c.brandSoft, borderRadius: BorderRadius.circular(20)),
+            child: Center(child: Glyph(icon, size: 30, color: context.c.brand)),
+          ),
+          const SizedBox(height: 14),
+          Text(title, style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.center),
+          const SizedBox(height: 4),
+          Text(subtitle, textAlign: TextAlign.center, style: TextStyle(color: context.c.mute, fontSize: 13.5)),
+          if (action != null) ...[const SizedBox(height: 14), action!],
         ]),
       );
 }
@@ -191,46 +412,92 @@ class Slice {
   final String? id;
 }
 
+/// Donat tipis dengan ujung membulat dan celah antar irisan; [center] tampil di tengah.
 class Donut extends StatelessWidget {
-  const Donut({super.key, required this.slices, this.size = 150});
+  const Donut({super.key, required this.slices, this.size = 160, this.center});
   final List<Slice> slices;
   final double size;
+  final Widget? center;
   @override
   Widget build(BuildContext context) => SizedBox(
         width: size,
         height: size,
-        child: CustomPaint(painter: _DonutPainter(slices, context.c.soft, context.c.surface)),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 800),
+          curve: Curves.easeOutCubic,
+          builder: (_, t, _) => CustomPaint(
+            painter: _DonutPainter(slices, context.c.soft, context.c.dark, t),
+            child: center == null ? null : Center(child: Padding(padding: EdgeInsets.all(size * .2), child: center)),
+          ),
+        ),
       );
 }
 
 class _DonutPainter extends CustomPainter {
-  _DonutPainter(this.slices, this.empty, this.gap);
+  _DonutPainter(this.slices, this.empty, this.dark, this.t);
   final List<Slice> slices;
-  final Color empty, gap;
+  final Color empty;
+  final bool dark;
+  final double t;
   @override
   void paint(Canvas canvas, Size size) {
     final r = size.width / 2;
-    final stroke = r * .42;
+    final stroke = r * .2;
     final rect = Rect.fromCircle(center: Offset(r, r), radius: r - stroke / 2);
     final total = slices.fold<int>(0, (s, x) => s + x.value);
-    final p = Paint()..style = PaintingStyle.stroke..strokeWidth = stroke;
-    if (total == 0) {
-      canvas.drawArc(rect, 0, math.pi * 2, false, p..color = empty);
-      return;
-    }
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(rect, 0, math.pi * 2, false, Paint()..style = PaintingStyle.stroke..strokeWidth = stroke..color = empty);
+    if (total == 0) return;
+    final gap = slices.length > 1 ? stroke / (r - stroke / 2) * 1.05 : 0.0;
     var a = -math.pi / 2;
     for (final s in slices) {
-      final sweep = s.value / total * math.pi * 2;
-      canvas.drawArc(rect, a, sweep, false, p..color = Color(s.color));
-      if (slices.length > 1) {
-        canvas.drawArc(rect, a + sweep - .012, .012, false, Paint()..style = PaintingStyle.stroke..strokeWidth = stroke..color = gap);
-      }
+      final sweep = s.value / total * math.pi * 2 * t;
+      if (sweep - gap > 0.001) canvas.drawArc(rect, a + gap / 2, sweep - gap, false, p..color = toneOf(s.color, dark: dark));
       a += sweep;
     }
   }
 
   @override
-  bool shouldRepaint(covariant _DonutPainter o) => true;
+  bool shouldRepaint(covariant _DonutPainter o) => o.t != t || o.slices != slices || o.dark != dark;
+}
+
+/// Cincin progres (target tabungan, anggaran).
+class Ring extends StatelessWidget {
+  const Ring({super.key, required this.value, required this.color, this.size = 56, this.stroke = 6, this.child});
+  final double value;
+  final Color color;
+  final double size, stroke;
+  final Widget? child;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: size,
+        height: size,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: value.clamp(0, 1).toDouble()),
+          duration: const Duration(milliseconds: 800),
+          curve: Curves.easeOutCubic,
+          builder: (_, v, _) => CustomPaint(painter: _RingPainter(v, color, context.c.soft, stroke), child: child == null ? null : Center(child: child)),
+        ),
+      );
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.v, this.color, this.track, this.stroke);
+  final double v, stroke;
+  final Color color, track;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Rect.fromCircle(center: size.center(Offset.zero), radius: size.width / 2 - stroke / 2);
+    canvas.drawArc(rect, 0, math.pi * 2, false, Paint()..style = PaintingStyle.stroke..strokeWidth = stroke..color = track);
+    if (v > 0) canvas.drawArc(rect, -math.pi / 2, math.pi * 2 * v, false, Paint()..style = PaintingStyle.stroke..strokeWidth = stroke..strokeCap = StrokeCap.round..color = color);
+  }
+
+  @override
+  bool shouldRepaint(covariant _RingPainter o) => o.v != v || o.color != color;
 }
 
 class Legend extends StatelessWidget {
@@ -245,12 +512,12 @@ class Legend extends StatelessWidget {
       children: [
         for (final s in slices.take(max))
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2),
+            padding: const EdgeInsets.symmetric(vertical: 4),
             child: Row(children: [
-              Container(width: 12, height: 12, decoration: BoxDecoration(color: Color(s.color), borderRadius: BorderRadius.circular(4))),
-              const SizedBox(width: 8),
-              Expanded(child: Text(s.label, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700))),
-              Text('${(s.value / total * 100).toStringAsFixed(1)}%', style: const TextStyle(fontWeight: FontWeight.w800)),
+              Container(width: 10, height: 10, decoration: BoxDecoration(color: toneOf(s.color, dark: context.c.dark), borderRadius: BorderRadius.circular(3))),
+              const SizedBox(width: 10),
+              Expanded(child: Text(s.label, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5))),
+              Text('${(s.value / total * 100).toStringAsFixed(1)}%', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: context.c.mute, fontFeatures: moneyFeatures)),
             ]),
           ),
       ],
@@ -258,7 +525,7 @@ class Legend extends StatelessWidget {
   }
 }
 
-/// Grafik garis sederhana dengan area di bawahnya.
+/// Grafik garis halus (kurva) dengan isian gradasi.
 class LineChart extends StatelessWidget {
   const LineChart({super.key, required this.values, required this.labels, required this.color, this.height = 180, this.zeroBased = true, this.format});
   final List<int> values;
@@ -270,63 +537,81 @@ class LineChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
         height: height,
-        child: CustomPaint(size: Size.infinite, painter: _LinePainter(values, labels, color, context.c.mute, context.c.line, zeroBased, format ?? (v) => '$v')),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 900),
+          curve: Curves.easeOutCubic,
+          builder: (_, t, _) => CustomPaint(size: Size.infinite, painter: _LinePainter(values, labels, color, context.c.mute, context.c.line, context.c.surface, zeroBased, format ?? (v) => '$v', t)),
+        ),
       );
 }
 
 class _LinePainter extends CustomPainter {
-  _LinePainter(this.v, this.l, this.color, this.mute, this.line, this.zero, this.fmt);
+  _LinePainter(this.v, this.l, this.color, this.mute, this.line, this.surface, this.zero, this.fmt, this.t);
   final List<int> v;
   final List<String> l;
-  final Color color, mute, line;
+  final Color color, mute, line, surface;
   final bool zero;
   final String Function(int) fmt;
+  final double t;
   @override
   void paint(Canvas canvas, Size size) {
     if (v.isEmpty) return;
-    const ml = 8.0, mr = 8.0, mt = 22.0, mb = 22.0;
+    const ml = 4.0, mr = 4.0, mt = 26.0, mb = 24.0;
     final w = size.width - ml - mr, h = size.height - mt - mb;
     final mx = v.reduce(math.max).toDouble();
     final mn = zero ? 0.0 : v.reduce(math.min).toDouble();
     final span = (mx - mn) == 0 ? 1.0 : mx - mn;
     double x(int i) => ml + (v.length < 2 ? w / 2 : w * i / (v.length - 1));
-    double y(int i) => mt + h * (1 - (v[i] - mn) / span);
-    canvas.drawLine(Offset(ml, mt + h), Offset(ml + w, mt + h), Paint()..color = line);
+    double y(int i) => mt + h * (1 - (v[i] - mn) / span * t);
+    final dash = Paint()
+      ..color = line
+      ..strokeWidth = 1;
+    for (var k = 0; k <= 2; k++) {
+      final yy = mt + h * k / 2;
+      for (var xx = ml; xx < ml + w; xx += 6) {
+        canvas.drawLine(Offset(xx, yy), Offset(math.min(xx + 3, ml + w), yy), dash);
+      }
+    }
     final path = Path()..moveTo(x(0), y(0));
     for (var i = 1; i < v.length; i++) {
-      path.lineTo(x(i), y(i));
+      final cx = (x(i - 1) + x(i)) / 2;
+      path.cubicTo(cx, y(i - 1), cx, y(i), x(i), y(i));
     }
     final area = Path.from(path)
       ..lineTo(x(v.length - 1), mt + h)
       ..lineTo(x(0), mt + h)
       ..close();
-    canvas.drawPath(area, Paint()..color = color.withValues(alpha: .12));
-    canvas.drawPath(path, Paint()..color = color..style = PaintingStyle.stroke..strokeWidth = 2.5..strokeJoin = StrokeJoin.round);
+    canvas.drawPath(area, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [color.withValues(alpha: .22), color.withValues(alpha: 0)]).createShader(Rect.fromLTWH(0, mt, size.width, h)));
+    canvas.drawPath(path, Paint()..color = color..style = PaintingStyle.stroke..strokeWidth = 2.6..strokeJoin = StrokeJoin.round..strokeCap = StrokeCap.round);
     final mi = v.indexOf(v.reduce(math.max));
     if (mx > 0) {
-      canvas.drawCircle(Offset(x(mi), y(mi)), 4, Paint()..color = color);
-      _text(canvas, fmt(v[mi]), Offset(x(mi).clamp(30, size.width - 30), y(mi) - 16), mute, center: true);
+      final pt = Offset(x(mi), y(mi));
+      canvas.drawCircle(pt, 6, Paint()..color = surface);
+      canvas.drawCircle(pt, 4, Paint()..color = color);
+      _text(canvas, fmt(v[mi]), Offset(x(mi).clamp(34, size.width - 34), y(mi) - 22), mute, center: true);
     }
     final step = (v.length / (size.width < 520 ? 4 : 7)).ceil().clamp(1, 999);
     for (var i = 0; i < l.length; i += step) {
-      _text(canvas, l[i], Offset(x(i), size.height - 16), mute, center: true);
+      _text(canvas, l[i], Offset(x(i).clamp(18, size.width - 18), size.height - 16), mute, center: true);
     }
   }
 
   void _text(Canvas c, String s, Offset o, Color col, {bool center = false}) {
-    final tp = TextPainter(text: TextSpan(text: s, style: TextStyle(color: col, fontSize: 12, fontWeight: FontWeight.w800)), textDirection: TextDirection.ltr)..layout();
+    final tp = TextPainter(text: TextSpan(text: s, style: TextStyle(color: col, fontSize: 11.5, fontWeight: FontWeight.w600, fontFamily: kFont)), textDirection: TextDirection.ltr)..layout();
     tp.paint(c, Offset(center ? o.dx - tp.width / 2 : o.dx, o.dy));
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _LinePainter o) => o.t != t || o.v != v || o.color != color;
 }
 
 class Histogram extends StatelessWidget {
-  const Histogram({super.key, required this.values, required this.labels, required this.color});
+  const Histogram({super.key, required this.values, required this.labels, required this.color, this.highlight});
   final List<int> values;
   final List<String> labels;
   final Color color;
+  final int? highlight;
   @override
   Widget build(BuildContext context) {
     final mx = values.isEmpty ? 1 : math.max(1, values.reduce(math.max));
@@ -335,41 +620,75 @@ class Histogram extends StatelessWidget {
     return Column(children: [
       SizedBox(
         height: 140,
-        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          for (var i = 0; i < values.length; i++)
-            Expanded(
-              child: Tooltip(
-                message: '${labels[i]}: ${m(values[i])}',
-                child: Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 1),
-                  height: math.max(3, 140 * values[i] / mx),
-                  decoration: BoxDecoration(color: values[i] == 0 ? context.c.soft : color, borderRadius: const BorderRadius.vertical(top: Radius.circular(4))),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 700),
+          curve: Curves.easeOutCubic,
+          builder: (_, t, _) => Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            for (var i = 0; i < values.length; i++)
+              Expanded(
+                child: Tooltip(
+                  message: '${labels[i]}: ${m(values[i])}',
+                  child: Container(
+                    margin: EdgeInsets.symmetric(horizontal: values.length > 20 ? 1.2 : 3),
+                    height: math.max(4, 140 * values[i] / mx * t),
+                    decoration: BoxDecoration(
+                      color: values[i] == 0 ? context.c.soft : (highlight == null || highlight == i ? color : color.withValues(alpha: .45)),
+                      borderRadius: BorderRadius.circular(values.length > 20 ? 3 : 6),
+                    ),
+                  ),
                 ),
               ),
-            ),
-        ]),
+          ]),
+        ),
       ),
-      const SizedBox(height: 4),
+      const SizedBox(height: 8),
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        for (var i = 0; i < labels.length; i += step) Text(labels[i], style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: context.c.mute)),
+        for (var i = 0; i < labels.length; i += step) Text(labels[i], style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: context.c.mute)),
       ]),
     ]);
   }
 }
 
 class ProgressBar extends StatelessWidget {
-  const ProgressBar({super.key, required this.value, required this.color});
+  const ProgressBar({super.key, required this.value, required this.color, this.height = 8});
   final double value;
   final Color color;
+  final double height;
   @override
-  Widget build(BuildContext context) => ClipRRect(
-        borderRadius: BorderRadius.circular(6),
-        child: LinearProgressIndicator(value: value.clamp(0, 1), minHeight: 10, backgroundColor: context.c.soft, color: color),
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, box) => Container(
+          height: height,
+          decoration: BoxDecoration(color: context.c.soft, borderRadius: BorderRadius.circular(height)),
+          alignment: Alignment.centerLeft,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: value.clamp(0, 1).toDouble()),
+            duration: const Duration(milliseconds: 700),
+            curve: Curves.easeOutCubic,
+            builder: (_, v, _) => Container(width: box.maxWidth * v, height: height, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(height))),
+          ),
+        ),
       );
+}
+
+/// Label kecil berwarna (mis. "Lunas", "Reimburse").
+class Pill extends StatelessWidget {
+  const Pill(this.text, {super.key, this.color});
+  final String text;
+  final Color? color;
+  @override
+  Widget build(BuildContext context) {
+    final c = color ?? context.c.mute;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(color: c.withValues(alpha: .12), borderRadius: BorderRadius.circular(6)),
+      child: Text(text, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: c, letterSpacing: .1)),
+    );
+  }
 }
 
 Color kindColor(BuildContext c, TxKind k) => switch (k) {
       TxKind.expense => c.c.expense,
       TxKind.income => c.c.income,
-      TxKind.transfer => Theme.of(c).colorScheme.onSurface,
+      TxKind.transfer => c.c.ink,
     };

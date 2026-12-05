@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 
 import '../data/models.dart';
 
+const bulanPanjang = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const hariPendek = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']; // index weekday-1
 const hariPanjang = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
@@ -35,3 +36,33 @@ class Money {
 String fdate(DateTime d) => '${two(d.day)} ${bulan[d.month - 1]} ${d.year}';
 String fday(DateTime d) => '${hariPanjang[d.weekday - 1]}, ${fdate(d)}';
 String ftime(DateTime d) => '${two(d.hour)}:${two(d.minute)}';
+String fshort(DateTime d) => '${d.day} ${bulan[d.month - 1]}';
+
+/// "Hari ini", "Kemarin", atau nama hari + tanggal.
+String relDay(DateTime d, {DateTime? now}) {
+  final n = now ?? DateTime.now();
+  final diff = DateTime(n.year, n.month, n.day).difference(DateTime(d.year, d.month, d.day)).inDays;
+  if (diff == 0) return 'Hari ini';
+  if (diff == 1) return 'Kemarin';
+  if (diff == -1) return 'Besok';
+  return fday(d);
+}
+
+/// "3 hari lagi", "hari ini", "lewat 2 hari".
+String dueLabel(DateTime d, {DateTime? now}) {
+  final n = now ?? DateTime.now();
+  final diff = DateTime(d.year, d.month, d.day).difference(DateTime(n.year, n.month, n.day)).inDays;
+  if (diff == 0) return 'hari ini';
+  if (diff == 1) return 'besok';
+  if (diff > 1) return '$diff hari lagi';
+  return 'lewat ${-diff} hari';
+}
+
+/// Salam sesuai jam.
+String greeting([DateTime? now]) {
+  final h = (now ?? DateTime.now()).hour;
+  if (h < 11) return 'Selamat pagi';
+  if (h < 15) return 'Selamat siang';
+  if (h < 19) return 'Selamat sore';
+  return 'Selamat malam';
+}

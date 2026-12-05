@@ -8,10 +8,10 @@ import '../domain/calc.dart';
 import 'models.dart';
 import 'seed.dart';
 
-const tBooks = 'books', tAccounts = 'accounts', tCategories = 'categories', tTxns = 'transactions', tBudgets = 'budgets', tRecurring = 'recurring_rules';
+const tBooks = 'books', tAccounts = 'accounts', tCategories = 'categories', tTxns = 'transactions', tBudgets = 'budgets', tRecurring = 'recurring_rules', tGoals = 'goals', tDebts = 'debts';
 
-/// Urutan tabel mengikuti foreign key (dipakai saat sinkron).
-const syncTables = [tBooks, tAccounts, tCategories, tRecurring, tTxns, tBudgets];
+/// Semua tabel lokal (dipakai saat memuat, mencadangkan, dan memulihkan).
+const dataTables = [tBooks, tAccounts, tCategories, tRecurring, tTxns, tBudgets, tGoals, tDebts];
 
 Entity entityFromJson(String table, Json j) => switch (table) {
       tBooks => Book.fromJson(j),
@@ -20,6 +20,8 @@ Entity entityFromJson(String table, Json j) => switch (table) {
       tTxns => Txn.fromJson(j),
       tBudgets => Budget.fromJson(j),
       tRecurring => RecurringRule.fromJson(j),
+      tGoals => Goal.fromJson(j),
+      tDebts => Debt.fromJson(j),
       _ => throw ArgumentError(table),
     };
 
@@ -30,6 +32,8 @@ String tableOf(Entity e) => switch (e) {
       Txn() => tTxns,
       Budget() => tBudgets,
       RecurringRule() => tRecurring,
+      Goal() => tGoals,
+      Debt() => tDebts,
       _ => throw ArgumentError(e.runtimeType.toString()),
     };
 
@@ -41,12 +45,9 @@ class Repository extends ChangeNotifier {
   Repository(this._db);
 
   final Database? _db; // null = hanya memori (dipakai di tes)
-  final Map<String, Map<String, Entity>> _data = {for (final t in syncTables) t: {}};
+  final Map<String, Map<String, Entity>> _data = {for (final t in dataTables) t: {}};
   Settings settings = Settings();
   final _settingsStore = StoreRef<String, Object?>('meta');
-
-  /// Dipanggil setiap ada perubahan lokal (dipakai SyncService untuk mendorong data).
-  void Function()? onLocalChange;
 
   static Future<Repository> open(Future<Database> Function() opener) async {
     final repo = Repository(await opener());
@@ -56,7 +57,7 @@ class Repository extends ChangeNotifier {
 
   Future<void> _load() async {
     final db = _db!;
-    for (final t in syncTables) {
+    for (final t in dataTables) {
       final recs = await stringMapStoreFactory.store(t).find(db);
       for (final r in recs) {
         _data[t]![r.key] = entityFromJson(t, Map<String, dynamic>.from(r.value));
@@ -82,7 +83,9 @@ class Repository extends ChangeNotifier {
   List<Category> categoriesOf(TxKind k) => _m('cat:${k.name}', () => categories.where((c) => c.kind == k).toList());
   List<Txn> get allTxns => _m('allTxns', () => _live<Txn>(tTxns).toList()..sort((a, b) => b.occurredAt.compareTo(a.occurredAt)));
   List<Budget> get budgets => _m('budgets', () => _live<Budget>(tBudgets).toList());
-  List<RecurringRule> get recurring => _m('recurring', () => _live<RecurringRule>(tRecurring).toList());
+  List<RecurringRule> get recurring => _m('recurring', () => _live<RecurringRule>(tRecurring).toList()..sort((a, b) => a.nextDate.compareTo(b.nextDate)));
+  List<Goal> get goals => _m('goals', () => _live<Goal>(tGoals).toList()..sort((a, b) => a.sort.compareTo(b.sort)));
+  List<Debt> get debts => _m('debts', () => _live<Debt>(tDebts).toList()..sort((a, b) => (a.due ?? DateTime(9999)).compareTo(b.due ?? DateTime(9999))));
 
   /// Transaksi pada buku yang dipilih (atau semua buku), terbaru di atas.
   List<Txn> get txns {
@@ -94,8 +97,7 @@ class Repository extends ChangeNotifier {
   Account? account(String? id) => _data[tAccounts]![id] as Account?;
   Category? category(String? id) => _data[tCategories]![id] as Category?;
   Entity? byId(String table, String id) => _data[table]![id];
-  Iterable<Entity> dirtyOf(String table) => _data[table]!.values.where((e) => e.dirty);
-  bool get hasDirty => syncTables.any((t) => dirtyOf(t).isNotEmpty);
+  Iterable<Entity> all(String table) => _data[table]!.values.where((e) => !e.deleted);
 
   int balanceOf(Account a) => _m('bal:${a.id}', () => accountBalance(a, allTxns));
 
@@ -126,10 +128,7 @@ class Repository extends ChangeNotifier {
     if (db != null) await stringMapStoreFactory.store(table).record(e.id).put(db, e.toJson());
   }
 
-  void _changed() {
-    notifyListeners();
-    onLocalChange?.call();
-  }
+  void _changed() => notifyListeners();
 
   Future<void> saveSettings() async {
     _invalidate();
@@ -137,45 +136,6 @@ class Repository extends ChangeNotifier {
     if (db != null) await _settingsStore.record('settings').put(db, settings.toJson());
     notifyListeners();
   }
-
-  // ---------- dipakai sinkronisasi
-  /// Terapkan baris dari server. Mengembalikan true bila data lokal berubah.
-  Future<bool> applyRemote(String table, Json row) async {
-    final remoteAt = DateTime.parse(row['updated_at']).toUtc();
-    final local = _data[table]![row['id']];
-    if (!shouldAcceptRemote(local, remoteAt)) return false;
-    final e = entityFromJson(table, {...row, 'dirty': false});
-    await _put(table, e);
-    return true;
-  }
-
-  Future<void> markClean(String table, String id, DateTime serverUpdatedAt, DateTime sentUpdatedAt) async {
-    final e = _data[table]![id];
-    if (e == null) return;
-    // Jika diubah lagi selama pengiriman, biarkan tetap dirty.
-    if (e.updatedAt.isAfter(sentUpdatedAt)) return;
-    e.dirty = false;
-    e.updatedAt = serverUpdatedAt;
-    await _put(table, e);
-  }
-
-  void notifyRemote() => notifyListeners();
-
-  /// Hapus seluruh data lokal (mis. sebelum menarik data akun dari server).
-  Future<void> clearAll() async {
-    for (final t in syncTables) {
-      _data[t]!.clear();
-      _invalidate();
-      final db = _db;
-      if (db != null) await stringMapStoreFactory.store(t).delete(db);
-    }
-    settings.lastPull = {};
-    settings.selectedBookId = null;
-    await saveSettings();
-  }
-
-  /// Hanya berisi data bawaan/contoh, belum ada catatan buatan pengguna.
-  bool get isPristine => allTxns.every((t) => t.extra['sample'] == true);
 
   // ---------- fitur
   int runRecurring() {
@@ -202,9 +162,9 @@ class Repository extends ChangeNotifier {
       b.deleted = true;
       list.add(b);
     }
-    for (final r in recurring.where((r) => r.extra['sample'] == true)) {
-      r.deleted = true;
-      list.add(r);
+    for (final e in <Entity>[...recurring, ...goals, ...debts].where((e) => e.extra['sample'] == true)) {
+      e.deleted = true;
+      list.add(e);
     }
     for (final a in accounts) {
       if (a.initialBalance != 0) {

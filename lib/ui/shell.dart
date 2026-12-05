@@ -1,54 +1,58 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../core/icons.dart';
+import '../core/ph.dart';
 import '../core/scope.dart';
 import '../core/theme.dart';
 import 'screens/accounts_screen.dart';
+import 'screens/plan_screen.dart';
 import 'screens/records_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/stats_screen.dart';
 import 'sheets/txn_editor.dart';
 import 'widgets/common.dart';
 
+class _Tab {
+  const _Tab(this.label, this.icon, this.active);
+  final String label;
+  final IconData icon, active;
+}
+
 const _tabs = [
-  ('Catatan', 'book'),
-  ('Statistik', 'trend'),
-  ('Akun', 'wallet'),
-  ('Saya', 'user'),
+  _Tab('Beranda', PhR.house, PhF.house),
+  _Tab('Statistik', PhR.chartPieSlice, PhF.chartPieSlice),
+  _Tab('Rencana', PhR.target, PhF.target),
+  _Tab('Dompet', PhR.wallet, PhF.wallet),
+  _Tab('Pengaturan', PhR.gearSix, PhF.gearSix),
 ];
 
-/// Kerangka responsif: navigasi bawah + tombol mengambang di HP,
-/// sidebar + pintasan keyboard (N, 1–4) di tablet lebar/desktop/web.
+/// Kerangka responsif: navigasi bawah + tombol tambah di tengah untuk HP,
+/// sidebar (ringkas di tablet, penuh di desktop) + pintasan keyboard N dan 1–5.
 class Shell extends StatefulWidget {
   const Shell({super.key});
   @override
-  State<Shell> createState() => _ShellState();
+  State<Shell> createState() => ShellState();
+
+  /// Pindah tab dari layar mana pun (mis. tombol pengaturan di Beranda).
+  static void goTo(BuildContext context, int tab) => context.findAncestorStateOfType<ShellState>()?.go(tab);
 }
 
-class _ShellState extends State<Shell> {
+class ShellState extends State<Shell> {
   int tab = 0;
   late bool locked = context.repo.settings.pin.isNotEmpty;
 
   Widget _page() => switch (tab) {
         0 => const RecordsScreen(),
         1 => const StatsScreen(),
-        2 => const AccountsScreen(),
+        2 => const PlanScreen(),
+        3 => const AccountsScreen(),
         _ => const SettingsScreen(),
       };
 
-  bool _warm = false;
-
-  /// Muat semua ikon ke cache gambar sekali di awal supaya daftar & grid
-  /// kategori tidak berkedip/tersendat saat pertama digulir.
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_warm) return;
-    _warm = true;
-    for (final k in iconAssetKeys) {
-      precacheImage(AssetImage(iconAsset(k)), context);
-    }
+  void go(int i) {
+    if (i == tab) return;
+    haptic(context);
+    setState(() => tab = i);
   }
 
   @override
@@ -56,46 +60,33 @@ class _ShellState extends State<Shell> {
     if (locked) return LockScreen(onUnlock: () => setState(() => locked = false));
     final wide = context.wide;
     final body = AnimatedSwitcher(
-      duration: const Duration(milliseconds: 220),
+      duration: const Duration(milliseconds: 260),
       switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
       transitionBuilder: (child, a) => FadeTransition(
         opacity: a,
-        child: SlideTransition(position: Tween(begin: const Offset(0, .015), end: Offset.zero).animate(a), child: child),
+        child: SlideTransition(position: Tween(begin: const Offset(0, .012), end: Offset.zero).animate(a), child: child),
       ),
       child: KeyedSubtree(key: ValueKey(tab), child: _page()),
     );
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.keyN): () => openTxnEditor(context),
-        for (var i = 0; i < 4; i++) SingleActivator(LogicalKeyboardKey(LogicalKeyboardKey.digit1.keyId + i)): () => setState(() => tab = i),
+        for (var i = 0; i < _tabs.length; i++) SingleActivator(LogicalKeyboardKey(LogicalKeyboardKey.digit1.keyId + i)): () => go(i),
       },
       child: Focus(
         autofocus: true,
         child: wide
             ? Scaffold(
                 body: Row(children: [
-                  _Sidebar(tab: tab, onTab: (i) => setState(() => tab = i)),
-                  Expanded(child: body),
+                  _Sidebar(tab: tab, onTab: go),
+                  Expanded(child: SafeArea(left: false, child: body)),
                 ]),
               )
             : Scaffold(
                 extendBody: true,
                 body: SafeArea(bottom: false, child: body),
-                floatingActionButton: tab == 3
-                    ? null
-                    : Padding(
-                        padding: const EdgeInsets.only(bottom: 4),
-                        child: FloatingActionButton(
-                          tooltip: 'Catat transaksi',
-                          elevation: 3,
-                          backgroundColor: context.c.expense,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                          onPressed: () => openTxnEditor(context),
-                          child: const Icon(Icons.edit_rounded, size: 28),
-                        ),
-                      ),
-                bottomNavigationBar: _BottomBar(tab: tab, onTab: (i) => setState(() => tab = i)),
+                bottomNavigationBar: _BottomBar(tab: tab, onTab: go),
               ),
       ),
     );
@@ -109,78 +100,91 @@ class _Sidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rail = context.rail;
-    final items = [
-      for (final (i, t) in _tabs.indexed)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 4),
-          child: Tooltip(
-            message: rail ? '${t.$1}  (${i + 1})' : '',
-            child: Material(
-              color: i == tab ? context.c.band : Colors.transparent,
-              borderRadius: BorderRadius.circular(16),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: () => onTab(i),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: rail ? 4 : 12, vertical: rail ? 8 : 12),
-                  child: rail
-                      ? Column(children: [
-                          AnimatedScale(scale: i == tab ? 1.08 : .94, duration: const Duration(milliseconds: 200), child: Emoji(t.$2, size: 28)),
-                          const SizedBox(height: 4),
-                          Text(t.$1, style: TextStyle(fontSize: 12, fontWeight: i == tab ? FontWeight.w900 : FontWeight.w700)),
-                        ])
-                      : Row(children: [Emoji(t.$2, size: 26), const SizedBox(width: 12), Text(t.$1, style: const TextStyle(fontWeight: FontWeight.w800)), const Spacer(), _Kbd('${i + 1}')]),
-                ),
+    final c = context.c;
+    Widget item(int i) {
+      final t = _tabs[i];
+      final on = i == tab;
+      final fg = on ? c.brand : c.mute;
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Tooltip(
+          message: rail ? '${t.label}  (${i + 1})' : '',
+          child: Material(
+            color: on ? c.brandSoft : Colors.transparent,
+            borderRadius: BorderRadius.circular(14),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => onTab(i),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: rail ? 4 : 12, vertical: rail ? 10 : 11),
+                child: rail
+                    ? Column(children: [
+                        Icon(on ? t.active : t.icon, size: 24, color: fg),
+                        const SizedBox(height: 4),
+                        FittedBox(fit: BoxFit.scaleDown, child: Text(t.label, maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? c.ink : c.mute))),
+                      ])
+                    : Row(children: [
+                        Icon(on ? t.active : t.icon, size: 22, color: fg),
+                        const SizedBox(width: 12),
+                        Expanded(child: Text(t.label, style: TextStyle(fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? c.ink : c.mute, fontSize: 14.5))),
+                        _Kbd('${i + 1}'),
+                      ]),
               ),
             ),
           ),
         ),
-    ];
+      );
+    }
+
     final add = rail
         ? Tooltip(
             message: 'Catat transaksi  (N)',
             child: SizedBox(
-              height: 56,
+              height: 52,
               child: FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: context.c.expense, foregroundColor: Colors.white, padding: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))),
+                style: FilledButton.styleFrom(padding: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
                 onPressed: () => openTxnEditor(context),
-                child: const Icon(Icons.edit_rounded, size: 26),
+                child: const Icon(PhB.plus, size: 22),
               ),
             ),
           )
-        : FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: context.c.expense,
-              foregroundColor: Colors.white,
-              alignment: Alignment.centerLeft,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-              textStyle: const TextStyle(fontFamily: 'Nunito', fontSize: 15, fontWeight: FontWeight.w800),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            ),
+        : FilledButton(
+            style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 14), minimumSize: const Size.fromHeight(50)),
             onPressed: () => openTxnEditor(context),
-            icon: const Icon(Icons.add_rounded),
-            label: const Row(children: [Text('Catat transaksi'), Spacer(), _Kbd('N', light: true)]),
+            child: const Row(children: [Icon(PhB.plus, size: 18), SizedBox(width: 10), Expanded(child: Text('Catat transaksi')), _Kbd('N', light: true)]),
           );
     return Container(
-      width: rail ? 92 : 250,
-      decoration: BoxDecoration(color: context.c.surface, border: Border(right: BorderSide(color: context.c.line))),
+      width: rail ? 92 : 256,
+      decoration: BoxDecoration(color: c.surface, border: Border(right: BorderSide(color: c.line))),
       child: SafeArea(
         right: false,
         child: CustomScrollView(slivers: [
           SliverFillRemaining(
             hasScrollBody: false,
             child: Padding(
-              padding: EdgeInsets.fromLTRB(rail ? 12 : 14, 18, rail ? 12 : 14, 18),
+              padding: EdgeInsets.fromLTRB(rail ? 12 : 16, 20, rail ? 12 : 16, 18),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 rail
-                    ? const Center(child: Mascot(size: 48))
-                    : const Row(children: [Mascot(size: 44), SizedBox(width: 8), Text('Catatku', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900))]),
-                const SizedBox(height: 16),
+                    ? const Center(child: BrandMark(size: 42))
+                    : Row(children: [
+                        const BrandMark(size: 38),
+                        const SizedBox(width: 12),
+                        Text('Catatku', style: Theme.of(context).textTheme.titleLarge),
+                      ]),
+                const SizedBox(height: 24),
                 add,
-                const SizedBox(height: 14),
-                ...items,
+                const SizedBox(height: 18),
+                for (var i = 0; i < 4; i++) item(i),
                 const Spacer(),
-                if (!rail) _SyncBadge(),
+                item(4),
+                if (!rail) ...[
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    Icon(PhF.shieldCheck, size: 14, color: c.brand),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text('Data tersimpan di perangkat ini', style: TextStyle(fontSize: 12, color: c.mute))),
+                  ]),
+                ],
               ]),
             ),
           ),
@@ -190,61 +194,81 @@ class _Sidebar extends StatelessWidget {
   }
 }
 
-/// Navigasi bawah mengambang: tab aktif melebar dan menampilkan labelnya.
+/// Navigasi bawah mengambang dengan tombol tambah di tengah.
 class _BottomBar extends StatelessWidget {
   const _BottomBar({required this.tab, required this.onTab});
   final int tab;
   final ValueChanged<int> onTab;
   @override
-  Widget build(BuildContext context) => SafeArea(
-        top: false,
-        child: Container(
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(
-            color: context.c.surface,
-            borderRadius: BorderRadius.circular(26),
-            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .08), blurRadius: 24, offset: const Offset(0, 8))],
-          ),
-          child: Row(children: [
-            for (final (i, t) in _tabs.indexed)
-              Expanded(
-                flex: i == tab ? 2 : 1,
-                child: Semantics(
-                  selected: i == tab,
-                  button: true,
-                  label: t.$1,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => onTab(i),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeOutCubic,
-                      height: 52,
-                      margin: const EdgeInsets.symmetric(horizontal: 2),
-                      decoration: BoxDecoration(color: i == tab ? context.c.band : Colors.transparent, borderRadius: BorderRadius.circular(20)),
-                      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        AnimatedScale(scale: i == tab ? 1.08 : .92, duration: const Duration(milliseconds: 220), child: Emoji(t.$2, size: 28)),
-                        if (i == tab) ...[
-                          const SizedBox(width: 8),
-                          Flexible(child: Text(t.$1, maxLines: 1, overflow: TextOverflow.fade, softWrap: false, style: const TextStyle(fontWeight: FontWeight.w900))),
-                        ],
-                      ]),
-                    ),
-                  ),
+  Widget build(BuildContext context) {
+    final c = context.c;
+    Widget item(int i) {
+      final t = _tabs[i];
+      final on = i == tab;
+      return Expanded(
+        child: Semantics(
+          selected: on,
+          button: true,
+          label: t.label,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onTab(i),
+            child: SizedBox(
+              height: 58,
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 180),
+                  transitionBuilder: (ch, a) => ScaleTransition(scale: Tween(begin: .8, end: 1.0).animate(a), child: FadeTransition(opacity: a, child: ch)),
+                  child: Icon(on ? t.active : t.icon, key: ValueKey(on), size: 24, color: on ? c.brand : c.faint),
                 ),
-              ),
-          ]),
+                const SizedBox(height: 3),
+                Text(t.label, maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? c.ink : c.faint)),
+              ]),
+            ),
+          ),
         ),
       );
-}
+    }
 
-class _SyncBadge extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final s = context.sync;
-    final text = !s.configured ? 'Mode lokal (offline)' : (s.user == null ? 'Belum masuk akun' : 'Tersinkron · ${s.user!.email}');
-    return Text(text, style: TextStyle(fontSize: 13, color: context.c.mute, fontWeight: FontWeight.w700));
+    return SafeArea(
+      top: false,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        decoration: BoxDecoration(
+          color: c.surface,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: c.line.withValues(alpha: c.dark ? 1 : .6)),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: c.dark ? .4 : .08), blurRadius: 28, offset: const Offset(0, 10))],
+        ),
+        child: Row(children: [
+          item(0),
+          item(1),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Pressable(
+              onTap: () => openTxnEditor(context),
+              child: Semantics(
+                button: true,
+                label: 'Catat transaksi',
+                child: Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(colors: [c.hero[1], c.hero[2]], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: [BoxShadow(color: c.hero[1].withValues(alpha: .35), blurRadius: 14, offset: const Offset(0, 6))],
+                  ),
+                  child: const Icon(PhB.plus, color: Colors.white, size: 24),
+                ),
+              ),
+            ),
+          ),
+          item(2),
+          item(3),
+        ]),
+      ),
+    );
   }
 }
 
@@ -255,7 +279,7 @@ class _Kbd extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), border: Border.all(color: light ? Colors.white70 : context.c.line)),
-        child: Text(k, style: TextStyle(fontSize: 12, color: light ? Colors.white : context.c.mute)),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), border: Border.all(color: light ? Colors.white54 : context.c.line)),
+        child: Text(k, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: light ? Colors.white : context.c.faint)),
       );
 }

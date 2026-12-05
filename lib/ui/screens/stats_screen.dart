@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/ph.dart';
 import '../../core/format.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
@@ -49,8 +50,8 @@ class _StatsScreenState extends State<StatsScreen> {
 
   Widget kindToggle(TxKind v, ValueChanged<TxKind> on) => SegmentedButton<TxKind>(
         segments: const [
-          ButtonSegment(value: TxKind.expense, icon: Icon(Icons.south_rounded), tooltip: 'Pengeluaran'),
-          ButtonSegment(value: TxKind.income, icon: Icon(Icons.north_rounded), tooltip: 'Pendapatan'),
+          ButtonSegment(value: TxKind.expense, icon: Icon(PhB.arrowDown), tooltip: 'Pengeluaran'),
+          ButtonSegment(value: TxKind.income, icon: Icon(PhB.arrowUp), tooltip: 'Pendapatan'),
         ],
         selected: {v},
         showSelectedIcon: false,
@@ -71,10 +72,14 @@ class _StatsScreenState extends State<StatsScreen> {
     ]..sort((a, b) => b.value.compareTo(a.value));
     return SectionCard(
       title: title,
-      trailing: Text(m(total), style: TextStyle(fontWeight: FontWeight.w900, color: kindColor(context, kind))),
+      subtitle: '${slices.length} kategori',
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [Donut(slices: slices, size: 140), const SizedBox(width: 16), Expanded(child: Legend(slices: slices))]),
-        const SizedBox(height: 8),
+        Row(children: [
+          Donut(slices: slices, size: 136, center: FittedBox(child: Text(m.short(total), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)))),
+          const SizedBox(width: 18),
+          Expanded(child: Legend(slices: slices)),
+        ]),
+        const SizedBox(height: 12),
         for (final s in slices)
           InkWell(
             borderRadius: BorderRadius.circular(14),
@@ -82,18 +87,18 @@ class _StatsScreenState extends State<StatsScreen> {
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Row(children: [
-                IconTile(icon: s.icon, color: s.color),
-                const SizedBox(width: 12),
+                IconTile(icon: s.icon, color: s.color, size: 40),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(s.label, style: const TextStyle(fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 4),
-                    ProgressBar(value: total == 0 ? 0 : s.value / total, color: kindColor(context, kind)),
+                    Text(s.label, style: const TextStyle(fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 6),
+                    ProgressBar(value: total == 0 ? 0 : s.value / total, color: toneOf(s.color, dark: context.c.dark), height: 6),
                   ]),
                 ),
                 const SizedBox(width: 12),
                 Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  Text(m(s.value), style: const TextStyle(fontWeight: FontWeight.w900)),
+                  Text(m(s.value), style: const TextStyle(fontWeight: FontWeight.w700, fontFeatures: moneyFeatures)),
                   Text('${(s.value / total * 100).toStringAsFixed(1)}%', style: TextStyle(fontSize: 13, color: context.c.mute)),
                 ]),
               ]),
@@ -129,7 +134,7 @@ class _StatsScreenState extends State<StatsScreen> {
             Container(
               alignment: Alignment.center,
               decoration: BoxDecoration(color: context.c.soft, borderRadius: BorderRadius.circular(8)),
-              child: Text(hariPendek[(s.weekStart - 1 + k) % 7], style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: context.c.mute)),
+              child: Text(hariPendek[(s.weekStart - 1 + k) % 7], style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.c.mute)),
             ),
           for (var k = 0; k < lead; k++) const SizedBox.shrink(),
           for (final d in days)
@@ -145,17 +150,17 @@ class _StatsScreenState extends State<StatsScreen> {
                           Navigator.pop(context);
                           openTxnEditor(context, date: d);
                         },
-                        icon: const Icon(Icons.add_rounded),
+                        icon: const Icon(PhB.plus),
                         label: const Text('Catat di tanggal ini'),
                       ),
                     ),
                   )),
               child: Container(
                 decoration: BoxDecoration(
-                    color: context.c.soft, borderRadius: BorderRadius.circular(10), border: ymd(d) == today ? Border.all(color: Palette.honey, width: 2) : null),
+                    color: context.c.soft, borderRadius: BorderRadius.circular(10), border: ymd(d) == today ? Border.all(color: context.c.brand, width: 1.6) : null),
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Text('${d.day}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
-                  Text(sums[ymd(d)] == null ? '' : m.short(sums[ymd(d)]!), maxLines: 1, overflow: TextOverflow.clip, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: col)),
+                  Text('${d.day}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                  Text(sums[ymd(d)] == null ? '' : m.short(sums[ymd(d)]!), maxLines: 1, overflow: TextOverflow.clip, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: col)),
                 ]),
               ),
             ),
@@ -183,7 +188,7 @@ class _StatsScreenState extends State<StatsScreen> {
     final change = pe == 0 ? null : ((e - pe) / pe * 100).round();
     final cur = series(list, range, curK), hist = series(list, range, histK);
 
-    final left = Column(children: [catBlock('Pengeluaran', TxKind.expense, ex, range), const SizedBox(height: 14), catBlock('Pendapatan', TxKind.income, inc, range)]);
+    final left = Column(children: [catBlock('Pengeluaran', TxKind.expense, ex, range), const SizedBox(height: 16), catBlock('Pendapatan', TxKind.income, inc, range)]);
     final right = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (per == PeriodType.month || per == PeriodType.week) ...[calendar(list, range), const SizedBox(height: 14)],
       SectionCard(title: 'Kurva', trailing: kindToggle(curK, (v) => curK = v), child: LineChart(values: cur.values, labels: cur.labels, color: kindColor(context, curK), format: m.short)),
@@ -193,40 +198,43 @@ class _StatsScreenState extends State<StatsScreen> {
       SectionCard(title: 'Daftar transaksi', child: TxnList(list, limit: 200)),
     ]);
 
-    return ListView(padding: EdgeInsets.zero, children: [
-      SummaryBand(
-        left: BookChip(onManage: () => openBooks(context)),
-        right: MenuAnchor(
-          builder: (ctx, ctl, _) => Chip2(icon: 'cal', color: 0xFFBFE1F6, label: '${_perLabel[per]}\n${label(range)}', onTap: () => ctl.isOpen ? ctl.close() : ctl.open()),
-          menuChildren: [
-            for (final p in PeriodType.values)
-              MenuItemButton(
-                trailingIcon: p == per ? const Icon(Icons.check_rounded) : null,
-                onPressed: () => setState(() {
-                  per = p;
-                  off = 0;
-                }),
-                child: Text(_perLabel[p]!),
-              ),
-          ],
+    final pad = context.wide ? 28.0 : 16.0;
+    final hero = HeroCard(
+      top: Row(children: [
+        IconButton(
+          tooltip: 'Periode sebelumnya',
+          onPressed: () => setState(() => off--),
+          style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: .12)),
+          icon: const Icon(PhB.caretLeft, color: Colors.white, size: 18),
         ),
-        label1: 'Pengeluaran',
-        value1: m(e),
-        label2: 'Pendapatan',
-        value2: m(i),
-        sub: change == null ? null : '${change > 0 ? '▲' : '▼'} ${change.abs()}% dari periode lalu',
-      ),
-      Container(
-        decoration: BoxDecoration(color: context.c.bg, borderRadius: const BorderRadius.vertical(top: Radius.circular(28))),
-        transform: Matrix4.translationValues(0, -24, 0),
-        padding: EdgeInsets.fromLTRB(context.wide ? 32 : 16, 20, context.wide ? 32 : 16, 130),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1180),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                IconButton.filledTonal(tooltip: 'Periode sebelumnya', onPressed: () => setState(() => off--), icon: const Icon(Icons.chevron_left_rounded)),
+        Expanded(child: Text(label(range), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15))),
+        IconButton(
+          tooltip: 'Periode berikutnya',
+          onPressed: () => setState(() => off++),
+          style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: .12)),
+          icon: const Icon(PhB.caretRight, color: Colors.white, size: 18),
+        ),
+      ]),
+      label: 'Pengeluaran ${_perLabel[per]!.toLowerCase()}',
+      amount: e,
+      caption: change == null ? null : Text('${change > 0 ? '▲' : '▼'} ${change.abs()}% dibanding periode sebelumnya'),
+      stats: [
+        HeroStat(label: 'Pendapatan', value: m(i), icon: PhB.arrowDownLeft),
+        HeroStat(label: 'Selisih', value: m(i - e), icon: PhB.scales),
+      ],
+    );
+
+    return ListView(padding: EdgeInsets.fromLTRB(pad, context.wide ? 24 : 12, pad, context.wide ? 40 : 130), children: [
+      Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1144),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14, top: 4),
+              child: Wrap(spacing: 12, runSpacing: 10, alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                Text('Statistik', style: Theme.of(context).textTheme.headlineSmall),
                 SegmentedButton<PeriodType>(
+                  style: const ButtonStyle(visualDensity: VisualDensity.compact),
                   segments: const [
                     ButtonSegment(value: PeriodType.week, label: Text('Minggu')),
                     ButtonSegment(value: PeriodType.month, label: Text('Bulan')),
@@ -239,20 +247,19 @@ class _StatsScreenState extends State<StatsScreen> {
                     off = 0;
                   }),
                 ),
-                IconButton.filledTonal(tooltip: 'Periode berikutnya', onPressed: () => setState(() => off++), icon: const Icon(Icons.chevron_right_rounded)),
-                Text(label(range), style: const TextStyle(fontWeight: FontWeight.w900)),
               ]),
-              const SizedBox(height: 12),
-              TextField(
-                decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Cari jumlah, kategori, atau catatan'),
-                onChanged: (v) => setState(() => q = v),
-              ),
-              const SizedBox(height: 14),
-              if (context.twoCol)
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(flex: 23, child: left), const SizedBox(width: 16), Expanded(flex: 20, child: right)])
-              else ...[left, const SizedBox(height: 14), right],
-            ]),
-          ),
+            ),
+            FadeIn(child: hero),
+            const SizedBox(height: 14),
+            TextField(
+              decoration: const InputDecoration(prefixIcon: Icon(PhR.magnifyingGlass), hintText: 'Cari jumlah, kategori, atau catatan'),
+              onChanged: (v) => setState(() => q = v),
+            ),
+            const SizedBox(height: 16),
+            if (context.twoCol)
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(flex: 23, child: left), const SizedBox(width: 18), Expanded(flex: 20, child: right)])
+            else ...[left, const SizedBox(height: 16), right],
+          ]),
         ),
       ),
     ]);

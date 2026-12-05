@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/ph.dart';
 import '../../core/format.dart';
 import '../../core/icons.dart';
 import '../../core/scope.dart';
@@ -22,7 +23,7 @@ class IconColorPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const SizedBox(height: 12),
-        const Text('Ikon', style: TextStyle(fontWeight: FontWeight.w800)),
+        Text('Ikon', style: Theme.of(context).textTheme.labelMedium),
         const SizedBox(height: 6),
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final k in icons)
@@ -31,13 +32,13 @@ class IconColorPicker extends StatelessWidget {
               onTap: () => onIcon(k),
               child: Container(
                 padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: k == icon ? Theme.of(context).colorScheme.onSurface : Colors.transparent, width: 2)),
-                child: IconTile(icon: k, color: color, size: 40),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: k == icon ? toneOf(color, dark: context.c.dark) : Colors.transparent, width: 2)),
+                child: IconTile(icon: k, color: color, size: 40, filled: k == icon),
               ),
             ),
         ]),
         const SizedBox(height: 12),
-        const Text('Warna', style: TextStyle(fontWeight: FontWeight.w800)),
+        Text('Warna', style: Theme.of(context).textTheme.labelMedium),
         const SizedBox(height: 6),
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final c in palette)
@@ -51,7 +52,8 @@ class IconColorPicker extends StatelessWidget {
                 child: Container(
                   width: 40,
                   height: 40,
-                  decoration: BoxDecoration(color: Color(c), shape: BoxShape.circle, border: Border.all(color: c == color ? Theme.of(context).colorScheme.onSurface : Colors.transparent, width: 3)),
+                  decoration: BoxDecoration(color: toneOf(c, dark: context.c.dark), shape: BoxShape.circle, border: Border.all(color: c == color ? context.c.ink : Colors.transparent, width: 3)),
+                  child: c == color ? const Icon(PhB.check, size: 18, color: Colors.white) : null,
                 ),
               ),
             ),
@@ -60,17 +62,17 @@ class IconColorPicker extends StatelessWidget {
 }
 
 Widget panelBody(List<Widget> children) => Flexible(
-      child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 20), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children)),
+      child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children)),
     );
 
 Widget saveRow(BuildContext c, {required VoidCallback onSave, VoidCallback? onDelete}) => Padding(
       padding: const EdgeInsets.only(top: 16),
       child: Row(children: [
         if (onDelete != null) ...[
-          OutlinedButton.icon(onPressed: onDelete, icon: Icon(Icons.delete_rounded, color: c.c.expense), label: const Text('Hapus')),
+          OutlinedButton.icon(onPressed: onDelete, icon: Icon(PhR.trash, color: c.c.expense), label: const Text('Hapus')),
           const SizedBox(width: 8),
         ],
-        Expanded(child: FilledButton.icon(onPressed: onSave, icon: const Icon(Icons.check_rounded), label: const Text('Simpan'))),
+        Expanded(child: FilledButton.icon(onPressed: onSave, icon: const Icon(PhB.check), label: const Text('Simpan'))),
       ]),
     );
 
@@ -114,11 +116,11 @@ class _BooksSheetState extends State<BooksSheet> {
                 child: InkWell(
                   onTap: () => showPanel(context, (_) => BookEditor(existing: b)),
                   child: Column(children: [
-                    Container(height: 90, color: Color(b.color), alignment: Alignment.center, child: Icon(iconOf(b.icon), size: 40, color: Palette.iconInk)),
+                    Container(height: 90, color: tintOf(b.color, dark: context.c.dark), alignment: Alignment.center, child: Glyph(b.icon, size: 40, color: toneOf(b.color, dark: context.c.dark))),
                     Padding(
                       padding: const EdgeInsets.all(10),
                       child: Column(children: [
-                        Text(b.name, style: const TextStyle(fontWeight: FontWeight.w900)),
+                        Text(b.name, style: const TextStyle(fontWeight: FontWeight.w700)),
                         Text('${r.allTxns.where((t) => t.bookId == b.id).length} catatan', style: TextStyle(fontSize: 13, color: context.c.mute)),
                       ]),
                     ),
@@ -128,7 +130,7 @@ class _BooksSheetState extends State<BooksSheet> {
             ),
         ]),
         const SizedBox(height: 16),
-        Align(alignment: Alignment.centerLeft, child: FilledButton.icon(onPressed: () => showPanel(context, (_) => const BookEditor()), icon: const Icon(Icons.add_rounded), label: const Text('Buku baru'))),
+        Align(alignment: Alignment.centerLeft, child: FilledButton.icon(onPressed: () => showPanel(context, (_) => const BookEditor()), icon: const Icon(PhB.plus), label: const Text('Buku baru'))),
       ]),
     ]);
   }
@@ -222,7 +224,7 @@ class _CategoriesSheetState extends State<CategoriesSheet> {
                 key: ValueKey(c.id),
                 contentPadding: EdgeInsets.zero,
                 leading: IconTile(icon: c.icon, color: c.color),
-                title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w800)),
+                title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                 onTap: () => showPanel(context, (_) => CategoryEditor(existing: c, kind: kind)),
               ),
           ],
@@ -230,7 +232,7 @@ class _CategoriesSheetState extends State<CategoriesSheet> {
         const SizedBox(height: 12),
         Align(
             alignment: Alignment.centerLeft,
-            child: FilledButton.icon(onPressed: () => showPanel(context, (_) => CategoryEditor(kind: kind)), icon: const Icon(Icons.add_rounded), label: const Text('Kategori baru'))),
+            child: FilledButton.icon(onPressed: () => showPanel(context, (_) => CategoryEditor(kind: kind)), icon: const Icon(PhB.plus), label: const Text('Kategori baru'))),
       ]),
     ]);
   }
@@ -334,71 +336,67 @@ class _AccountEditorState extends State<AccountEditor> {
 const cycleLabel = {Cycle.day: 'Harian', Cycle.week: 'Mingguan', Cycle.month: 'Bulanan', Cycle.year: 'Tahunan', Cycle.custom: 'Kustom'};
 
 class BudgetList extends StatelessWidget {
-  const BudgetList({super.key});
+  const BudgetList({super.key, this.compact = false});
+  final bool compact;
   @override
   Widget build(BuildContext context) {
     final r = context.repo;
     final m = moneyOf(context);
-    if (r.budgets.isEmpty) return Text('Belum ada anggaran. Tetapkan batas belanja per kategori.', style: TextStyle(color: context.c.mute));
+    if (r.budgets.isEmpty) {
+      return EmptyState(
+        icon: 'target',
+        title: 'Belum ada anggaran',
+        subtitle: 'Tetapkan batas belanja harian, mingguan, atau bulanan',
+        action: OutlinedButton.icon(onPressed: () => showPanel(context, (_) => const BudgetEditor()), icon: const Icon(PhB.plus, size: 16), label: const Text('Buat anggaran')),
+      );
+    }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      for (final (i, b) in r.budgets.indexed) ...[
+      for (final (i, b) in r.budgets.indexed)
         Builder(builder: (context) {
           final u = budgetUsage(b, r.allTxns, DateTime.now(), monthStart: r.settings.monthStart, weekStart: r.settings.weekStart);
           final p = u.ratio(b.limit);
-          final col = p >= 1 ? const Color(0xFFFF9D92) : (p >= .8 ? const Color(0xFFFFD27A) : Color(palette[(i + 2) % palette.length]));
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 8, bottom: 6),
-              child: Row(children: [
-                Expanded(child: Text(cycleLabel[b.cycle]!, style: const TextStyle(fontWeight: FontWeight.w800))),
-                Text('${fdate(u.range.start)} — ${fdate(u.range.end)}', style: TextStyle(fontSize: 13, color: context.c.mute, fontWeight: FontWeight.w700)),
-              ]),
-            ),
-            InkWell(
-              borderRadius: BorderRadius.circular(18),
-              onTap: () => showPanel(context, (_) => BudgetEditor(existing: b)),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(18),
-                child: Stack(children: [
-                  Positioned.fill(child: Container(color: context.c.soft)),
-                  Positioned.fill(child: FractionallySizedBox(alignment: Alignment.centerLeft, widthFactor: p.clamp(0, 1), child: Container(color: col.withValues(alpha: .7)))),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    child: Row(children: [
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(b.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                          Text(m(b.limit), style: TextStyle(color: context.c.mute, fontWeight: FontWeight.w700)),
-                        ]),
-                      ),
-                      Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                        Text('${(p * 100).round()}%', style: const TextStyle(fontWeight: FontWeight.w900)),
-                        Text(m(u.spent), style: TextStyle(color: context.c.mute, fontWeight: FontWeight.w700)),
-                      ]),
+          final col = p >= 1 ? context.c.expense : (p >= .8 ? context.c.gold : context.c.brand);
+          final left = b.limit - u.spent;
+          return InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () => showPanel(context, (_) => BudgetEditor(existing: b)),
+            child: Padding(
+              padding: EdgeInsets.only(top: i == 0 ? 0 : 10, bottom: 10),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(b.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+                      Text('${cycleLabel[b.cycle]} · ${fshort(u.range.start)} – ${fshort(u.range.end)}', style: TextStyle(fontSize: 12.5, color: context.c.mute)),
                     ]),
                   ),
+                  Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                    Text(left >= 0 ? '${m(left)} tersisa' : '${m(-left)} lewat', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: left >= 0 ? context.c.ink : context.c.expense, fontFeatures: moneyFeatures)),
+                    Text('${m(u.spent)} dari ${m(b.limit)}', style: TextStyle(fontSize: 12, color: context.c.mute, fontFeatures: moneyFeatures)),
+                  ]),
                 ]),
-              ),
+                const SizedBox(height: 10),
+                ProgressBar(value: p, color: col),
+                if (!compact && b.items.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Wrap(spacing: 14, runSpacing: 8, children: [
+                      for (final it in b.items)
+                        if (r.category(it.categoryId) case final c?)
+                          Row(mainAxisSize: MainAxisSize.min, children: [
+                            IconTile(icon: c.icon, color: c.color, size: 30),
+                            const SizedBox(width: 8),
+                            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(c.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5)),
+                              Text('${m.short(u.items[it.categoryId] ?? 0)} / ${m.short(it.limit)}', style: TextStyle(fontSize: 11.5, color: context.c.mute)),
+                            ]),
+                          ]),
+                    ]),
+                  ),
+              ]),
             ),
-            if (b.items.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 6, bottom: 4),
-                child: Wrap(spacing: 12, runSpacing: 8, children: [
-                  for (final it in b.items)
-                    if (r.category(it.categoryId) case final c?)
-                      Row(mainAxisSize: MainAxisSize.min, children: [
-                        IconTile(icon: c.icon, color: c.color, size: 34),
-                        const SizedBox(width: 6),
-                        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(it.limit == 0 ? '—' : '${((u.items[it.categoryId] ?? 0) / it.limit * 100).round()}%', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-                          Text('${m.short(u.items[it.categoryId] ?? 0)} / ${m.short(it.limit)}', style: TextStyle(fontSize: 12, color: context.c.mute)),
-                        ]),
-                      ]),
-                ]),
-              ),
-          ]);
+          );
         }),
-      ],
     ]);
   }
 }
@@ -408,7 +406,7 @@ Future<void> openBudgets(BuildContext c) => showPanel(c, (ctx) => Column(mainAxi
       panelBody([
         const BudgetList(),
         const SizedBox(height: 16),
-        Align(alignment: Alignment.centerLeft, child: FilledButton.icon(onPressed: () => showPanel(ctx, (_) => const BudgetEditor()), icon: const Icon(Icons.add_rounded), label: const Text('Anggaran baru'))),
+        Align(alignment: Alignment.centerLeft, child: FilledButton.icon(onPressed: () => showPanel(ctx, (_) => const BudgetEditor()), icon: const Icon(PhB.plus), label: const Text('Anggaran baru'))),
       ]),
     ]));
 
@@ -471,7 +469,7 @@ class _BudgetEditorState extends State<BudgetEditor> {
             ]),
           ),
         const SizedBox(height: 12),
-        Text('Kategori (kosong = semua pengeluaran) dan batas per kategori', style: TextStyle(fontWeight: FontWeight.w800, color: context.c.mute, fontSize: 13)),
+        Text('Kategori (kosong = semua pengeluaran) dan batas per kategori', style: TextStyle(fontWeight: FontWeight.w600, color: context.c.mute, fontSize: 13)),
         for (final c in r.categoriesOf(TxKind.expense))
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 3),
@@ -482,7 +480,7 @@ class _BudgetEditorState extends State<BudgetEditor> {
               ),
               IconTile(icon: c.icon, color: c.color, size: 34),
               const SizedBox(width: 8),
-              Expanded(child: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w800))),
+              Expanded(child: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w600))),
               if (itemLimits.containsKey(c.id))
                 SizedBox(width: 120, child: TextField(controller: itemLimits[c.id], keyboardType: TextInputType.number, decoration: const InputDecoration(hintText: 'Batas', isDense: true))),
             ]),
@@ -524,13 +522,13 @@ Future<void> openRecurring(BuildContext c) => showPanel(c, (ctx) {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: IconTile(icon: r.category(x.categoryId)?.icon ?? 'dots', color: r.category(x.categoryId)?.color ?? 0xFFE5E5E5),
-              title: Text(x.memo.isEmpty ? (r.category(x.categoryId)?.name ?? '') : x.memo, style: const TextStyle(fontWeight: FontWeight.w800)),
+              title: Text(x.memo.isEmpty ? (r.category(x.categoryId)?.name ?? '') : x.memo, style: const TextStyle(fontWeight: FontWeight.w600)),
               subtitle: Text('${freqLabel[x.frequency]} · berikutnya ${fdate(x.nextDate)}'),
-              trailing: Text(m(x.amount), style: TextStyle(fontWeight: FontWeight.w900, color: kindColor(ctx, x.kind))),
+              trailing: Text(m(x.amount), style: TextStyle(fontWeight: FontWeight.w700, color: kindColor(ctx, x.kind))),
               onTap: () => showPanel(ctx, (_) => RecurringEditor(existing: x)),
             ),
           const SizedBox(height: 12),
-          Align(alignment: Alignment.centerLeft, child: FilledButton.icon(onPressed: () => showPanel(ctx, (_) => const RecurringEditor()), icon: const Icon(Icons.add_rounded), label: const Text('Aturan baru'))),
+          Align(alignment: Alignment.centerLeft, child: FilledButton.icon(onPressed: () => showPanel(ctx, (_) => const RecurringEditor()), icon: const Icon(PhB.plus), label: const Text('Aturan baru'))),
         ]),
       ]);
     });
@@ -598,7 +596,7 @@ class _RecurringEditorState extends State<RecurringEditor> {
         Align(
           alignment: Alignment.centerLeft,
           child: ActionChip(
-            avatar: const Icon(Icons.calendar_month_rounded, size: 18),
+            avatar: const Icon(PhR.calendarBlank, size: 18),
             label: Text('Mulai / berikutnya: ${fdate(x.nextDate)}'),
             onPressed: () async {
               final p = await showDatePicker(context: context, initialDate: x.nextDate, firstDate: DateTime(2000), lastDate: DateTime(2100));
@@ -657,7 +655,7 @@ Future<void> openReimburse(BuildContext c) => showPanel(c, (ctx) {
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('Menunggu diganti', style: TextStyle(color: ctx.c.mute, fontWeight: FontWeight.w700)),
-                Text(m(pending.fold(0, (s, t) => s + t.amount)), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: ctx.c.expense)),
+                Text(m(pending.fold(0, (s, t) => s + t.amount)), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: ctx.c.expense)),
               ]),
             ),
           ),
@@ -673,7 +671,7 @@ Future<void> openReimburse(BuildContext c) => showPanel(c, (ctx) {
                   r.upsert(t);
                   toast(ctx, 'Ditandai sudah diganti');
                 },
-                icon: const Icon(Icons.check_rounded),
+                icon: const Icon(PhB.check),
                 label: const Text('Tandai sudah diganti'),
               ),
             ),
@@ -694,7 +692,7 @@ Future<T?> choose<T>(BuildContext c, String title, List<(T, String)> options, T 
         PanelHeader(title),
         panelBody([
           for (final (v, label) in options)
-            ListTile(title: Text(label, style: const TextStyle(fontWeight: FontWeight.w800)), trailing: v == current ? const Icon(Icons.check_rounded) : null, onTap: () => Navigator.pop(ctx, v)),
+            ListTile(title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)), trailing: v == current ? const Icon(PhB.check) : null, onTap: () => Navigator.pop(ctx, v)),
         ]),
       ]),
     );

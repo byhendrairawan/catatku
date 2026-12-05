@@ -1,57 +1,131 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Kunci ikon (disimpan di database) → ikon Material Rounded.
-const appIcons = <String, IconData>{
-  'food': Icons.restaurant_rounded,
-  'cart': Icons.shopping_cart_rounded,
-  'bus': Icons.directions_bus_rounded,
-  'home': Icons.home_rounded,
-  'receipt': Icons.receipt_long_rounded,
-  'bolt': Icons.bolt_rounded,
-  'film': Icons.movie_rounded,
-  'health': Icons.favorite_rounded,
-  'shirt': Icons.checkroom_rounded,
-  'edu': Icons.school_rounded,
-  'wifi': Icons.wifi_rounded,
-  'coffee': Icons.local_cafe_rounded,
-  'plane': Icons.flight_rounded,
-  'baby': Icons.child_care_rounded,
-  'paw': Icons.pets_rounded,
-  'gym': Icons.fitness_center_rounded,
-  'car': Icons.directions_car_rounded,
-  'game': Icons.sports_esports_rounded,
-  'gift': Icons.card_giftcard_rounded,
-  'dots': Icons.more_horiz_rounded,
-  'brief': Icons.work_rounded,
-  'coins': Icons.monetization_on_rounded,
-  'trend': Icons.trending_up_rounded,
-  'wallet': Icons.account_balance_wallet_rounded,
-  'piggy': Icons.savings_rounded,
-  'cash': Icons.payments_rounded,
-  'card': Icons.credit_card_rounded,
-  'bank': Icons.account_balance_rounded,
-  'phone': Icons.phone_android_rounded,
-  'book': Icons.menu_book_rounded,
-  'repeat': Icons.repeat_rounded,
-  'tag': Icons.sell_rounded,
-  'star': Icons.star_rounded,
-  'target': Icons.track_changes_rounded,
-  'swap': Icons.swap_horiz_rounded,
-  'cal': Icons.calendar_month_rounded,
-  'user': Icons.person_rounded,
-  'layers': Icons.layers_rounded,
+import 'ph.dart';
+
+/// Ikon vektor duotone dari set SVG Phosphor (lisensi MIT), dikemas sebagai
+/// font vektor kecil (hanya ikon yang dipakai) supaya ringan dan tajam di semua layar.
+/// Kunci teks disimpan di database supaya data lama tetap terbaca.
+const appIcons = <String, Duo>{
+  // makan & belanja
+  'food': PhD.forkKnife,
+  'pizza': PhD.pizza,
+  'noodle': PhD.bowlFood,
+  'burger': PhD.hamburger,
+  'coffee': PhD.coffee,
+  'cook': PhD.cookingPot,
+  'cart': PhD.shoppingCart,
+  'store': PhD.storefront,
+  // transport
+  'bus': PhD.bus,
+  'car': PhD.car,
+  'motor': PhD.motorcycle,
+  'train': PhD.train,
+  'taxi': PhD.taxi,
+  'fuel': PhD.gasPump,
+  'plane': PhD.airplaneTilt,
+  // rumah & tagihan
+  'home': PhD.houseLine,
+  'receipt': PhD.receipt,
+  'bolt': PhD.lightning,
+  'water': PhD.drop,
+  'wifi': PhD.wifiHigh,
+  'phone': PhD.deviceMobile,
+  'tv': PhD.television,
+  'tools': PhD.wrench,
+  // gaya hidup
+  'film': PhD.filmStrip,
+  'popcorn': PhD.popcorn,
+  'music': PhD.musicNotes,
+  'game': PhD.gameController,
+  'health': PhD.heartbeat,
+  'pill': PhD.pill,
+  'aid': PhD.firstAid,
+  'shirt': PhD.tShirt,
+  'cosmetic': PhD.sparkle,
+  'cut': PhD.scissors,
+  'edu': PhD.graduationCap,
+  'baby': PhD.baby,
+  'paw': PhD.pawPrint,
+  'gym': PhD.barbell,
+  'gift': PhD.gift,
+  'plant': PhD.plant,
+  'shield': PhD.shieldCheck,
+  'umbrella': PhD.umbrella,
+  'dots': PhD.dotsThreeOutline,
+  // pemasukan & keuangan
+  'brief': PhD.briefcase,
+  'coins': PhD.coins,
+  'trend': PhD.trendUp,
+  'wallet': PhD.wallet,
+  'piggy': PhD.piggyBank,
+  'cash': PhD.money,
+  'card': PhD.creditCard,
+  'bank': PhD.bank,
+  'handcoins': PhD.handCoins,
+  'handshake': PhD.handshake,
+  'rocket': PhD.rocket,
+  'medal': PhD.medal,
+  'crown': PhD.crown,
+  'flag': PhD.flag,
+  // navigasi & utilitas
+  'book': PhD.notebook,
+  'books': PhD.books,
+  'repeat': PhD.repeat,
+  'tag': PhD.tag,
+  'star': PhD.star,
+  'target': PhD.target,
+  'swap': PhD.arrowsLeftRight,
+  'cal': PhD.calendarBlank,
+  'calcheck': PhD.calendarCheck,
+  'user': PhD.user,
+  'layers': PhD.stack,
+  'chart': PhD.chartLineUp,
+  'pie': PhD.chartPieSlice,
+  'bar': PhD.chartBar,
+  'bulb': PhD.lightbulb,
+  'gear': PhD.gear,
+  'grid': PhD.squaresFour,
+  'bell': PhD.bell,
+  'lock': PhD.lock,
+  'eye': PhD.eyeSlash,
+  'sun': PhD.sun,
+  'vibrate': PhD.vibrate,
+  'csv': PhD.fileCsv,
+  'export': PhD.export,
+  'restore': PhD.clockCounterClockwise,
+  'bookmark': PhD.bookmarkSimple,
+  'list': PhD.listBullets,
 };
 
-IconData iconOf(String key) => appIcons[key] ?? Icons.more_horiz_rounded;
+Duo iconOf(String key) => appIcons[key] ?? PhD.dotsThreeOutline;
 
-/// Semua kunci ikon punya gambar berwarna di `assets/icons/<kunci>.png`.
-const iconAssetKeys = {
-  'food', 'cart', 'bus', 'home', 'receipt', 'bolt', 'film', 'health', 'shirt', 'edu', 'wifi', 'coffee', 'plane', 'baby', 'paw', 'gym', 'car', 'game', 'gift', 'dots',
-  'brief', 'coins', 'trend', 'wallet', 'piggy', 'cash', 'card', 'bank', 'phone', 'book', 'repeat', 'tag', 'star', 'target', 'swap', 'cal', 'user', 'layers',
-  'pizza', 'noodle', 'fuel', 'water', 'cosmetic', 'tools', 'music', 'popcorn',
-};
-String iconAsset(String key) => 'assets/icons/${iconAssetKeys.contains(key) ? key : 'dots'}.png';
+/// Menggambar ikon duotone: lapisan isi transparan di belakang garis.
+class DuoIcon extends StatelessWidget {
+  const DuoIcon(this.icon, {super.key, this.size = 24, this.color, this.secondaryOpacity = .28, this.secondaryColor});
+  final Duo icon;
+  final double size;
+  final Color? color;
+  final Color? secondaryColor;
+  final double secondaryOpacity;
+  @override
+  Widget build(BuildContext context) {
+    final c = color ?? IconTheme.of(context).color ?? const Color(0xFF000000);
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(alignment: Alignment.center, children: [
+        Icon(icon.secondary, size: size, color: (secondaryColor ?? c).withValues(alpha: secondaryOpacity)),
+        Icon(icon.primary, size: size, color: c),
+      ]),
+    );
+  }
+}
 
-const categoryIconKeys = ['food', 'pizza', 'noodle', 'coffee', 'cart', 'bus', 'car', 'fuel', 'home', 'receipt', 'bolt', 'water', 'wifi', 'phone', 'film', 'popcorn', 'music', 'game', 'health', 'shirt', 'cosmetic', 'edu', 'plane', 'baby', 'paw', 'gym', 'tools', 'gift', 'brief', 'coins', 'trend', 'wallet', 'piggy', 'dots'];
-const bookIconKeys = ['book', 'home', 'plane', 'brief', 'baby', 'car', 'gift', 'piggy', 'edu', 'paw'];
-const accountIconKeys = ['wallet', 'cash', 'card', 'bank', 'piggy', 'coins', 'trend', 'phone', 'home', 'car'];
+const categoryIconKeys = [
+  'food', 'burger', 'pizza', 'noodle', 'coffee', 'cook', 'cart', 'store', 'bus', 'car', 'motor', 'train', 'taxi', 'fuel', 'plane', 'home', 'receipt', 'bolt', 'water',
+  'wifi', 'phone', 'tv', 'tools', 'film', 'popcorn', 'music', 'game', 'health', 'pill', 'aid', 'shirt', 'cosmetic', 'cut', 'edu', 'baby', 'paw', 'gym', 'gift',
+  'plant', 'shield', 'umbrella', 'brief', 'coins', 'trend', 'wallet', 'piggy', 'handcoins', 'rocket', 'dots',
+];
+const bookIconKeys = ['book', 'books', 'home', 'plane', 'brief', 'baby', 'car', 'gift', 'piggy', 'edu', 'paw', 'rocket'];
+const accountIconKeys = ['wallet', 'cash', 'card', 'bank', 'piggy', 'coins', 'trend', 'phone', 'home', 'car', 'shield'];
+const goalIconKeys = ['target', 'flag', 'plane', 'home', 'car', 'motor', 'edu', 'baby', 'phone', 'gift', 'shield', 'umbrella', 'rocket', 'medal', 'crown', 'piggy'];
