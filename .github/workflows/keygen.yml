@@ -1,0 +1,35 @@
+name: Buat kunci rilis (sekali saja)
+
+# Jalankan SEKALI dari tab Actions. Hasilnya berupa artifact "kunci-rilis"
+# (hanya bisa diunduh pemilik repo, terhapus otomatis setelah 1 hari).
+# Isi tiga nilainya ke Settings > Secrets and variables > Actions:
+#   ANDROID_KEYSTORE_BASE64   = isi file ANDROID_KEYSTORE_BASE64.txt
+#   ANDROID_KEYSTORE_PASSWORD = isi file ANDROID_KEYSTORE_PASSWORD.txt
+#   ANDROID_KEY_ALIAS         = catatku
+# Simpan juga file .jks dan kata sandinya di tempat aman sebagai cadangan.
+on:
+  workflow_dispatch:
+
+jobs:
+  keygen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Buat keystore
+        run: |
+          mkdir out
+          PW=$(openssl rand -base64 24 | tr -d '/+=' | head -c 28)
+          keytool -genkeypair -keystore out/catatku-release.jks -storetype JKS -alias catatku \
+            -keyalg RSA -keysize 2048 -validity 10000 -storepass "$PW" -keypass "$PW" \
+            -dname "CN=Catatku, O=Catatku, C=ID"
+          printf '%s' "$PW" > out/ANDROID_KEYSTORE_PASSWORD.txt
+          base64 -w0 out/catatku-release.jks > out/ANDROID_KEYSTORE_BASE64.txt
+          printf 'catatku' > out/ANDROID_KEY_ALIAS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kunci-rilis
+          path: out/
+          retention-days: 1
