@@ -69,21 +69,25 @@ class Repository extends ChangeNotifier {
     runRecurring();
   }
 
-  // ---------- akses
-  Iterable<T> _live<T extends Entity>(String t) => _data[t]!.values.where((e) => !e.deleted).cast<T>();
-  List<Book> get books => _live<Book>(tBooks).toList()..sort((a, b) => a.sort.compareTo(b.sort));
-  List<Book> get activeBooks => books.where((b) => !b.archived).toList();
-  List<Account> get accounts => _live<Account>(tAccounts).toList()..sort((a, b) => a.sort.compareTo(b.sort));
-  List<Category> get categories => _live<Category>(tCategories).toList()..sort((a, b) => a.sort.compareTo(b.sort));
-  List<Category> categoriesOf(TxKind k) => categories.where((c) => c.kind == k).toList();
-  List<Txn> get allTxns => _live<Txn>(tTxns).toList();
-  List<Budget> get budgets => _live<Budget>(tBudgets).toList();
-  List<RecurringRule> get recurring => _live<RecurringRule>(tRecurring).toList();
+  // ---------- akses (hasil di-cache sampai ada perubahan, supaya build tetap ringan)
+  final Map<String, Object> _memo = {};
+  T _m<T extends Object>(String k, T Function() f) => _memo.putIfAbsent(k, f) as T;
+  void _invalidate() => _memo.clear();
 
-  /// Transaksi pada buku yang dipilih (atau semua buku).
+  Iterable<T> _live<T extends Entity>(String t) => _data[t]!.values.where((e) => !e.deleted).cast<T>();
+  List<Book> get books => _m('books', () => _live<Book>(tBooks).toList()..sort((a, b) => a.sort.compareTo(b.sort)));
+  List<Book> get activeBooks => _m('activeBooks', () => books.where((b) => !b.archived).toList());
+  List<Account> get accounts => _m('accounts', () => _live<Account>(tAccounts).toList()..sort((a, b) => a.sort.compareTo(b.sort)));
+  List<Category> get categories => _m('categories', () => _live<Category>(tCategories).toList()..sort((a, b) => a.sort.compareTo(b.sort)));
+  List<Category> categoriesOf(TxKind k) => _m('cat:${k.name}', () => categories.where((c) => c.kind == k).toList());
+  List<Txn> get allTxns => _m('allTxns', () => _live<Txn>(tTxns).toList()..sort((a, b) => b.occurredAt.compareTo(a.occurredAt)));
+  List<Budget> get budgets => _m('budgets', () => _live<Budget>(tBudgets).toList());
+  List<RecurringRule> get recurring => _m('recurring', () => _live<RecurringRule>(tRecurring).toList());
+
+  /// Transaksi pada buku yang dipilih (atau semua buku), terbaru di atas.
   List<Txn> get txns {
     final sel = settings.selectedBookId;
-    return allTxns.where((t) => sel == null || t.bookId == sel).toList();
+    return _m('txns:$sel', () => allTxns.where((t) => sel == null || t.bookId == sel).toList());
   }
 
   Book? book(String? id) => _data[tBooks]![id] as Book?;
@@ -93,7 +97,7 @@ class Repository extends ChangeNotifier {
   Iterable<Entity> dirtyOf(String table) => _data[table]!.values.where((e) => e.dirty);
   bool get hasDirty => syncTables.any((t) => dirtyOf(t).isNotEmpty);
 
-  int balanceOf(Account a) => accountBalance(a, allTxns);
+  int balanceOf(Account a) => _m('bal:${a.id}', () => accountBalance(a, allTxns));
 
   // ---------- perubahan lokal
   Future<void> upsert(Entity e, {bool notify = true}) async {
@@ -117,6 +121,7 @@ class Repository extends ChangeNotifier {
 
   Future<void> _put(String table, Entity e) async {
     _data[table]![e.id] = e;
+    _invalidate();
     final db = _db;
     if (db != null) await stringMapStoreFactory.store(table).record(e.id).put(db, e.toJson());
   }
@@ -127,6 +132,7 @@ class Repository extends ChangeNotifier {
   }
 
   Future<void> saveSettings() async {
+    _invalidate();
     final db = _db;
     if (db != null) await _settingsStore.record('settings').put(db, settings.toJson());
     notifyListeners();
@@ -159,6 +165,7 @@ class Repository extends ChangeNotifier {
   Future<void> clearAll() async {
     for (final t in syncTables) {
       _data[t]!.clear();
+      _invalidate();
       final db = _db;
       if (db != null) await stringMapStoreFactory.store(t).delete(db);
     }

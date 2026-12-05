@@ -219,7 +219,7 @@ class _StatsScreenState extends State<StatsScreen> {
       Container(
         decoration: BoxDecoration(color: context.c.bg, borderRadius: const BorderRadius.vertical(top: Radius.circular(28))),
         transform: Matrix4.translationValues(0, -24, 0),
-        padding: EdgeInsets.fromLTRB(context.wide ? 32 : 16, 20, context.wide ? 32 : 16, 100),
+        padding: EdgeInsets.fromLTRB(context.wide ? 32 : 16, 20, context.wide ? 32 : 16, 130),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1180),
@@ -248,7 +248,7 @@ class _StatsScreenState extends State<StatsScreen> {
                 onChanged: (v) => setState(() => q = v),
               ),
               const SizedBox(height: 14),
-              if (context.wide)
+              if (context.twoCol)
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(flex: 23, child: left), const SizedBox(width: 16), Expanded(flex: 20, child: right)])
               else ...[left, const SizedBox(height: 14), right],
             ]),

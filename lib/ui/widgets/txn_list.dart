@@ -26,7 +26,7 @@ class TxnTile extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         child: Row(children: [
-          IconTile(icon: isTr ? 'swap' : (cat?.icon ?? 'dots'), color: isTr ? 0xFFE3D3FB : (cat?.color ?? 0xFFE5E5E5)),
+          IconTile(icon: isTr ? 'swap' : (cat?.icon ?? 'dots'), color: isTr ? 0xFFE3D3FB : (cat?.color ?? 0xFFE5E5E5), size: 46),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -76,8 +76,9 @@ class TxnList extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       for (final g in groups.entries) ...[
         Container(
-          padding: const EdgeInsets.fromLTRB(2, 10, 2, 6),
-          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: context.c.line))),
+          margin: const EdgeInsets.only(top: 10, bottom: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(color: context.c.soft, borderRadius: BorderRadius.circular(12)),
           child: Row(children: [
             Expanded(child: Text(fday(parseYmd(g.key)), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: context.c.mute))),
             _dayTotal(context, m, g.value, TxKind.expense),
@@ -112,6 +113,9 @@ class SummaryBand extends StatelessWidget {
       color: context.c.band,
       padding: EdgeInsets.fromLTRB(context.wide ? 32 : 16, 14, context.wide ? 32 : 16, 40),
       child: Stack(clipBehavior: Clip.none, children: [
+        // gelembung dekoratif lembut
+        Positioned(right: context.wide ? 160 : 70, top: -30, child: _Bubble(90, Colors.white.withValues(alpha: .25))),
+        Positioned(right: context.wide ? 60 : -20, top: 30, child: _Bubble(54, Colors.white.withValues(alpha: .2))),
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [left, const Spacer(), right]),
           const SizedBox(height: 14),
@@ -141,6 +145,14 @@ class SummaryBand extends StatelessWidget {
   }
 }
 
+class _Bubble extends StatelessWidget {
+  const _Bubble(this.size, this.color);
+  final double size;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => IgnorePointer(child: Container(width: size, height: size, decoration: BoxDecoration(color: color, shape: BoxShape.circle)));
+}
+
 class Chip2 extends StatelessWidget {
   const Chip2({super.key, required this.icon, required this.color, required this.label, this.onTap});
   final String icon;
@@ -150,7 +162,9 @@ class Chip2 extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
         color: context.c.surface,
-        borderRadius: BorderRadius.circular(16),
+        elevation: 0,
+        shadowColor: Colors.black12,
+        borderRadius: BorderRadius.circular(18),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: onTap,
@@ -166,7 +180,7 @@ class Chip2 extends StatelessWidget {
       );
 }
 
-/// Pemilih buku besar (Semua ledger / tiap buku / Kelola).
+/// Pemilih buku besar (Semua buku / tiap buku / Kelola).
 class BookChip extends StatelessWidget {
   const BookChip({super.key, required this.onManage});
   final VoidCallback onManage;
@@ -175,7 +189,7 @@ class BookChip extends StatelessWidget {
     final r = context.repo;
     final b = r.book(r.settings.selectedBookId);
     return MenuAnchor(
-      builder: (ctx, ctl, _) => Chip2(icon: b?.icon ?? 'layers', color: b?.color ?? 0xFFFFD9A8, label: b?.name ?? 'Semua\nledger', onTap: () => ctl.isOpen ? ctl.close() : ctl.open()),
+      builder: (ctx, ctl, _) => Chip2(icon: b?.icon ?? 'layers', color: b?.color ?? 0xFFFFD9A8, label: b?.name ?? 'Semua buku', onTap: () => ctl.isOpen ? ctl.close() : ctl.open()),
       menuChildren: [
         MenuItemButton(
           leadingIcon: const Icon(Icons.layers_rounded),
@@ -184,7 +198,7 @@ class BookChip extends StatelessWidget {
             r.settings.selectedBookId = null;
             r.saveSettings();
           },
-          child: const Text('Semua ledger'),
+          child: const Text('Semua buku'),
         ),
         for (final x in r.activeBooks)
           MenuItemButton(
@@ -196,7 +210,7 @@ class BookChip extends StatelessWidget {
             },
             child: Text(x.name),
           ),
-        MenuItemButton(leadingIcon: const Icon(Icons.settings_rounded), onPressed: onManage, child: const Text('Mengelola buku besar')),
+        MenuItemButton(leadingIcon: const Icon(Icons.settings_rounded), onPressed: onManage, child: const Text('Kelola buku')),
       ],
     );
   }

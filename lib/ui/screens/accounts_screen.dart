@@ -78,7 +78,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
       Container(
         decoration: BoxDecoration(color: context.c.bg, borderRadius: const BorderRadius.vertical(top: Radius.circular(28))),
         transform: Matrix4.translationValues(0, -24, 0),
-        padding: EdgeInsets.fromLTRB(context.wide ? 32 : 16, 20, context.wide ? 32 : 16, 100),
+        padding: EdgeInsets.fromLTRB(context.wide ? 32 : 16, 20, context.wide ? 32 : 16, 130),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1180),
@@ -87,7 +87,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 title: 'Perubahan aset 30 hari',
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   SegmentedButton<String>(
-                    segments: const [ButtonSegment(value: 'total', label: Text('Total')), ButtonSegment(value: 'exp', label: Text('Pengeluaran')), ButtonSegment(value: 'inc', label: Text('Pendapatan'))],
+                    segments: const [ButtonSegment(value: 'total', label: Text('Total')), ButtonSegment(value: 'exp', label: Text('Keluar')), ButtonSegment(value: 'inc', label: Text('Masuk'))],
                     selected: {mode},
                     showSelectedIcon: false,
                     onSelectionChanged: (s) => setState(() => mode = s.first),
@@ -145,7 +145,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 ),
               ]),
               const SizedBox(height: 14),
-              if (context.wide)
+              if (context.twoCol)
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: block('Aset', assets, false)), const SizedBox(width: 16), Expanded(child: block('Liabilitas', liab, true))])
               else ...[block('Aset', assets, false), const SizedBox(height: 14), block('Liabilitas', liab, true)],
             ]),

@@ -56,6 +56,7 @@ class PanelHeader extends StatelessWidget {
       );
 }
 
+/// Ikon berwarna (Fluent Emoji, lisensi MIT) di atas kotak pastel.
 class IconTile extends StatelessWidget {
   const IconTile({super.key, required this.icon, required this.color, this.size = 42});
   final String icon;
@@ -65,9 +66,26 @@ class IconTile extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: size,
         height: size,
-        decoration: BoxDecoration(color: Color(color), borderRadius: BorderRadius.circular(size * .33)),
-        child: Icon(iconOf(icon), color: Palette.iconInk, size: size * .52),
+        padding: EdgeInsets.all(size * .17),
+        decoration: BoxDecoration(color: Color(color).withValues(alpha: .55), borderRadius: BorderRadius.circular(size * .32)),
+        child: Image.asset(
+          iconAsset(icon),
+          width: size * .66,
+          height: size * .66,
+          filterQuality: FilterQuality.medium,
+          gaplessPlayback: true,
+          errorBuilder: (_, _, _) => Icon(iconOf(icon), color: Palette.iconInk, size: size * .52),
+        ),
       );
+}
+
+/// Ikon emoji saja, tanpa kotak.
+class Emoji extends StatelessWidget {
+  const Emoji(this.icon, {super.key, this.size = 24});
+  final String icon;
+  final double size;
+  @override
+  Widget build(BuildContext context) => Image.asset(iconAsset(icon), width: size, height: size, filterQuality: FilterQuality.medium, gaplessPlayback: true);
 }
 
 class SectionCard extends StatelessWidget {
@@ -79,14 +97,29 @@ class SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
         child: Padding(
-          padding: padding,
+          padding: padding.add(const EdgeInsets.all(2)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [Expanded(child: Text(title, style: Theme.of(context).textTheme.titleLarge)), ?trailing]),
-            const SizedBox(height: 10),
+            Row(children: [Expanded(child: SectionTitle(title)), ?trailing]),
+            const SizedBox(height: 12),
             child,
           ]),
         ),
       );
+}
+
+/// Judul bagian: huruf pertama berwarna aksen, gaya khas Catatku.
+class SectionTitle extends StatelessWidget {
+  const SectionTitle(this.text, {super.key});
+  final String text;
+  @override
+  Widget build(BuildContext context) {
+    final st = const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, height: 1.2);
+    if (text.isEmpty) return const SizedBox.shrink();
+    return Text.rich(TextSpan(children: [
+      TextSpan(text: text.substring(0, 1), style: st.copyWith(color: context.c.expense)),
+      TextSpan(text: text.substring(1), style: st),
+    ]));
+  }
 }
 
 /// Maskot hamster Catatku (digambar dengan kode, bukan aset pihak lain).

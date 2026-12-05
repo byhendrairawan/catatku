@@ -27,7 +27,8 @@ class RecordsScreen extends StatelessWidget {
       ('Bookmark', 'star', 0xFFFDE59A, () => openTxnSheet(context, 'Bookmark', (r) => r.allTxns.where((t) => t.bookmarked).toList())),
     ];
     final recent = Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text('Catatan terbaru', style: Theme.of(context).textTheme.titleLarge),
+      const SectionTitle('Catatan terbaru'),
+      const SizedBox(height: 4),
       TxnList(r.txns, limit: 80),
     ])));
     final budgets = SectionCard(
@@ -48,7 +49,7 @@ class RecordsScreen extends StatelessWidget {
       Container(
         decoration: BoxDecoration(color: context.c.bg, borderRadius: const BorderRadius.vertical(top: Radius.circular(28))),
         transform: Matrix4.translationValues(0, -24, 0),
-        padding: EdgeInsets.fromLTRB(context.wide ? 32 : 16, 20, context.wide ? 32 : 16, 100),
+        padding: EdgeInsets.fromLTRB(context.wide ? 32 : 16, 20, context.wide ? 32 : 16, 130),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1180),
@@ -73,7 +74,7 @@ class RecordsScreen extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 6),
                         child: Column(children: [
-                          IconTile(icon: s.$2, color: s.$3, size: 48),
+                          IconTile(icon: s.$2, color: s.$3, size: 54),
                           const SizedBox(height: 6),
                           Text(s.$1, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
                         ]),
@@ -82,7 +83,7 @@ class RecordsScreen extends StatelessWidget {
                   ),
               ]),
               const SizedBox(height: 12),
-              if (context.wide)
+              if (context.twoCol)
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(flex: 23, child: recent), const SizedBox(width: 16), Expanded(flex: 20, child: budgets)])
               else ...[recent, const SizedBox(height: 14), budgets],
             ]),

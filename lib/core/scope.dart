@@ -16,5 +16,12 @@ class AppScope extends InheritedNotifier<Repository> {
 extension Ctx on BuildContext {
   Repository get repo => AppScope.repo(this);
   SyncService get sync => AppScope.syncOf(this);
-  bool get wide => MediaQuery.sizeOf(this).width >= 900;
+  /// Pakai sidebar (tablet landscape/portrait besar, desktop, web).
+  bool get wide => MediaQuery.sizeOf(this).width >= 720;
+
+  /// Sidebar ringkas (ikon saja) di tablet; sidebar penuh di layar lebar.
+  bool get rail => MediaQuery.sizeOf(this).width < 1200;
+
+  /// Konten dua kolom bila ruangnya cukup.
+  bool get twoCol => MediaQuery.sizeOf(this).width >= 1080;
 }

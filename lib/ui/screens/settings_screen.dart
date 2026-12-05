@@ -105,7 +105,7 @@ class SettingsScreen extends StatelessWidget {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1180),
-            child: context.wide
+            child: context.twoCol
                 ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Expanded(child: custom),
                     const SizedBox(width: 16),

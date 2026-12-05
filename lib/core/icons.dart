@@ -44,6 +44,14 @@ const appIcons = <String, IconData>{
 
 IconData iconOf(String key) => appIcons[key] ?? Icons.more_horiz_rounded;
 
-const categoryIconKeys = ['food', 'cart', 'bus', 'home', 'receipt', 'bolt', 'film', 'health', 'shirt', 'edu', 'wifi', 'coffee', 'plane', 'baby', 'paw', 'gym', 'car', 'game', 'gift', 'brief', 'coins', 'trend', 'wallet', 'piggy', 'phone', 'dots'];
+/// Semua kunci ikon punya gambar berwarna di `assets/icons/<kunci>.png`.
+const iconAssetKeys = {
+  'food', 'cart', 'bus', 'home', 'receipt', 'bolt', 'film', 'health', 'shirt', 'edu', 'wifi', 'coffee', 'plane', 'baby', 'paw', 'gym', 'car', 'game', 'gift', 'dots',
+  'brief', 'coins', 'trend', 'wallet', 'piggy', 'cash', 'card', 'bank', 'phone', 'book', 'repeat', 'tag', 'star', 'target', 'swap', 'cal', 'user', 'layers',
+  'pizza', 'noodle', 'fuel', 'water', 'cosmetic', 'tools', 'music', 'popcorn',
+};
+String iconAsset(String key) => 'assets/icons/${iconAssetKeys.contains(key) ? key : 'dots'}.png';
+
+const categoryIconKeys = ['food', 'pizza', 'noodle', 'coffee', 'cart', 'bus', 'car', 'fuel', 'home', 'receipt', 'bolt', 'water', 'wifi', 'phone', 'film', 'popcorn', 'music', 'game', 'health', 'shirt', 'cosmetic', 'edu', 'plane', 'baby', 'paw', 'gym', 'tools', 'gift', 'brief', 'coins', 'trend', 'wallet', 'piggy', 'dots'];
 const bookIconKeys = ['book', 'home', 'plane', 'brief', 'baby', 'car', 'gift', 'piggy', 'edu', 'paw'];
 const accountIconKeys = ['wallet', 'cash', 'card', 'bank', 'piggy', 'coins', 'trend', 'phone', 'home', 'car'];
