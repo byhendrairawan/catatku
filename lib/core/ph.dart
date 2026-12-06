@@ -47,6 +47,7 @@ class PhB {
   static const arrowLeft = IconData(0xe058, fontFamily: 'PhosphorBold');
   static const arrowUp = IconData(0xe08e, fontFamily: 'PhosphorBold');
   static const arrowUpRight = IconData(0xe092, fontFamily: 'PhosphorBold');
+  static const arrowsClockwise = IconData(0xe094, fontFamily: 'PhosphorBold');
   static const arrowsLeftRight = IconData(0xe0a0, fontFamily: 'PhosphorBold');
   static const calendarCheck = IconData(0xe712, fontFamily: 'PhosphorBold');
   static const camera = IconData(0xe10e, fontFamily: 'PhosphorBold');
@@ -77,6 +78,7 @@ class PhB {
 
 class PhF {
   static const chartPieSlice = IconData(0xe15a, fontFamily: 'PhosphorFill');
+  static const checkCircle = IconData(0xe184, fontFamily: 'PhosphorFill');
   static const fire = IconData(0xe242, fontFamily: 'PhosphorFill');
   static const gearSix = IconData(0xe272, fontFamily: 'PhosphorFill');
   static const house = IconData(0xe2c2, fontFamily: 'PhosphorFill');
@@ -91,6 +93,10 @@ class PhD {
   static const airplaneTilt = Duo(
     IconData(0xe5d7, fontFamily: 'PhosphorDuotone'),
     IconData(0xe5d6, fontFamily: 'PhosphorDuotone'),
+  );
+  static const arrowsClockwise = Duo(
+    IconData(0xe095, fontFamily: 'PhosphorDuotone'),
+    IconData(0xe094, fontFamily: 'PhosphorDuotone'),
   );
   static const arrowsLeftRight = Duo(
     IconData(0xe0a1, fontFamily: 'PhosphorDuotone'),

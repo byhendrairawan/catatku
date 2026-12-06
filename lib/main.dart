@@ -7,6 +7,7 @@ import 'core/theme.dart';
 import 'data/db_factory.dart';
 import 'data/repository.dart';
 import 'platform/services.dart';
+import 'platform/sync.dart';
 import 'ui/shell.dart';
 
 Future<void> main() async {
@@ -15,6 +16,7 @@ Future<void> main() async {
   final repo = await Repository.open(() => openAppDatabase('catatku.db'));
   runApp(CatatkuApp(repo: repo));
   startServices(repo);
+  SyncService(repo).start();
 }
 
 class CatatkuApp extends StatelessWidget {

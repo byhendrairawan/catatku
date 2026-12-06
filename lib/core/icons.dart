@@ -138,6 +138,7 @@ const appIcons = <String, Duo>{
   'charity': PhD.handHeart,
   'teach': PhD.chalkboardTeacher,
   'gauge': PhD.gauge,
+  'sync': PhD.arrowsClockwise,
   'idcard': PhD.identificationCard,
   'fire': PhD.fire,
   'scales': PhD.scales,

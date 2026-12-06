@@ -1,0 +1,249 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../data/repository.dart';
+import '../data/seed.dart';
+import '../data/vault.dart';
+
+/// Alamat server Supabase bawaan aplikasi. Kunci publishable memang dirancang
+/// untuk ditanam di aplikasi; keamanan data dijaga oleh RLS + enkripsi di perangkat.
+const builtInSupabaseUrl = String.fromEnvironment('SUPABASE_URL');
+const builtInSupabaseKey = String.fromEnvironment('SUPABASE_KEY');
+
+enum SyncState { off, signedOut, needsPassphrase, idle, syncing, error }
+
+/// Sinkronisasi terenkripsi antar perangkat lewat Supabase.
+class SyncService extends ChangeNotifier {
+  SyncService(this.repo);
+  final Repository repo;
+
+  static SyncService? instance;
+
+  SyncState state = SyncState.off;
+  String? lastError;
+  DateTime? lastSynced;
+  Vault? _vault;
+  Timer? _debounce, _timer;
+  bool _running = false, _again = false, _ready = false;
+  StreamSubscription<AuthState>? _authSub;
+
+  String get url =>
+      (repo.settings.extra['sb_url'] as String?) ?? builtInSupabaseUrl;
+  String get key =>
+      (repo.settings.extra['sb_key'] as String?) ?? builtInSupabaseKey;
+  bool get configured => url.isNotEmpty && key.isNotEmpty;
+  SupabaseClient? get _client => _ready ? Supabase.instance.client : null;
+  User? get user => _client?.auth.currentUser;
+
+  void _set(SyncState s, [String? err]) {
+    state = s;
+    lastError = err;
+    notifyListeners();
+  }
+
+  Future<void> start() async {
+    instance = this;
+    if (!configured) return _set(SyncState.off);
+    if (!_ready) {
+      try {
+        await Supabase.initialize(url: url, publishableKey: key);
+        _ready = true;
+      } catch (e) {
+        return _set(SyncState.error, 'Server tidak bisa dihubungi: $e');
+      }
+    }
+    final k = repo.settings.extra['vault_key'] as String?;
+    if (k != null) _vault = Vault.fromKey(k);
+    repo.onLocalChange = _schedule;
+    _authSub ??= _client!.auth.onAuthStateChange.listen((_) => _refresh());
+    _timer ??= Timer.periodic(const Duration(minutes: 2), (_) => syncNow());
+    _refresh();
+    if (state == SyncState.idle) unawaited(syncNow());
+  }
+
+  void _refresh() {
+    if (!configured) return _set(SyncState.off);
+    if (user == null) return _set(SyncState.signedOut);
+    if (_vault == null) return _set(SyncState.needsPassphrase);
+    if (state != SyncState.syncing) _set(SyncState.idle, lastError);
+  }
+
+  /// Menyimpan alamat server sendiri (bila tidak memakai bawaan).
+  Future<void> configure(String url, String key) async {
+    repo.settings.extra['sb_url'] = url.trim();
+    repo.settings.extra['sb_key'] = key.trim();
+    await repo.saveSettings();
+    if (_ready) {
+      // Supabase hanya bisa diinisialisasi sekali per sesi aplikasi.
+      return _set(
+        SyncState.error,
+        'Tutup lalu buka lagi aplikasi untuk memakai server baru.',
+      );
+    }
+    await start();
+  }
+
+  // ---------------------------------------------------------------- akun
+  Future<void> sendCode(String email) =>
+      _client!.auth.signInWithOtp(email: email.trim(), shouldCreateUser: true);
+
+  Future<void> verifyCode(String email, String code) async {
+    await _client!.auth.verifyOTP(
+      email: email.trim(),
+      token: code.trim(),
+      type: OtpType.email,
+    );
+    _refresh();
+  }
+
+  /// Apakah akun ini sudah punya brankas (berarti ini perangkat kedua dst.).
+  Future<bool> hasVault() async {
+    final row = await _client!.from('vault_meta').select().maybeSingle();
+    return row != null;
+  }
+
+  /// Membuat brankas baru (perangkat pertama) atau membuka brankas yang ada.
+  /// Mengembalikan pesan galat, atau null bila berhasil.
+  Future<String?> unlock(String passphrase) async {
+    final c = _client!;
+    final meta = await c.from('vault_meta').select().maybeSingle();
+    Vault v;
+    var firstDevice = false;
+    if (meta == null) {
+      final salt = Vault.newSalt();
+      v = await Vault.derive(passphrase, salt);
+      await c.from('vault_meta').insert({
+        'salt': salt,
+        'check_blob': await v.checkBlob(),
+      });
+      firstDevice = true;
+    } else {
+      v = await Vault.derive(passphrase, meta['salt'] as String);
+      if (!await v.verify(meta['check_blob'] as String)) {
+        return 'Kata sandi sinkron salah';
+      }
+    }
+    _vault = v;
+    repo.settings.extra['vault_key'] = await v.exportKey();
+    repo.settings.extra.remove('sync_cursor');
+    await repo.saveSettings();
+    if (!firstDevice && repo.isPristine) {
+      // Perangkat baru: pakai data akun, jangan gandakan data bawaan.
+      await repo.clearAll();
+    } else {
+      _markAllDirty();
+    }
+    _set(SyncState.idle);
+    await syncNow();
+    if (repo.books.isEmpty) {
+      await seedDefaults(repo);
+      await syncNow();
+    }
+    return null;
+  }
+
+  void _markAllDirty() {
+    for (final t in dataTables) {
+      for (final e in repo.allOf(t)) {
+        e.dirty = true;
+      }
+    }
+  }
+
+  Future<void> signOut() async {
+    await _client?.auth.signOut();
+    _vault = null;
+    repo.settings.extra
+      ..remove('vault_key')
+      ..remove('sync_cursor');
+    await repo.saveSettings();
+    _refresh();
+  }
+
+  // ---------------------------------------------------------------- sinkron
+  void _schedule() {
+    if (state != SyncState.idle && state != SyncState.error) return;
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(seconds: 3), syncNow);
+  }
+
+  Future<void> syncNow() async {
+    final c = _client;
+    final v = _vault;
+    if (c == null || v == null || user == null) return;
+    if (_running) {
+      _again = true;
+      return;
+    }
+    _running = true;
+    _set(SyncState.syncing);
+    try {
+      do {
+        _again = false;
+        await _pull(c, v);
+        await _push(c, v);
+      } while (_again);
+      lastSynced = DateTime.now();
+      _set(SyncState.idle);
+    } catch (e) {
+      debugPrint('Sinkron gagal: $e');
+      _set(SyncState.error, '$e');
+    } finally {
+      _running = false;
+    }
+  }
+
+  Future<void> _pull(SupabaseClient c, Vault v) async {
+    var cursor = repo.settings.extra['sync_cursor'] as String?;
+    var changed = false;
+    while (true) {
+      var q = c.from('vault_items').select('tbl,id,blob,server_ts');
+      if (cursor != null) q = q.gt('server_ts', cursor);
+      final rows = await q.order('server_ts').limit(500);
+      for (final r in rows) {
+        final t = r['tbl'] as String;
+        if (!dataTables.contains(t)) continue;
+        try {
+          final j = jsonDecode(await v.decrypt(r['blob'] as String));
+          changed |= await repo.applyRemote(t, Map<String, dynamic>.from(j));
+        } catch (e) {
+          debugPrint('Baris $t/${r['id']} tidak bisa dibuka: $e');
+        }
+      }
+      if (rows.isEmpty) break;
+      cursor = rows.last['server_ts'] as String;
+      if (rows.length < 500) break;
+    }
+    if (cursor != null) repo.settings.extra['sync_cursor'] = cursor;
+    await repo.saveSettings();
+    if (changed) repo.notifyRemote();
+  }
+
+  Future<void> _push(SupabaseClient c, Vault v) async {
+    for (final t in dataTables) {
+      final dirty = repo.dirtyOf(t);
+      for (var i = 0; i < dirty.length; i += 200) {
+        final chunk = dirty.sublist(i, (i + 200).clamp(0, dirty.length));
+        final sent = {for (final e in chunk) e.id: e.updatedAt};
+        final rows = [
+          for (final e in chunk)
+            {
+              'tbl': t,
+              'id': e.id,
+              'blob': await v.encrypt(
+                jsonEncode({...e.toJson(), 'dirty': false}),
+              ),
+              'client_updated_at': e.updatedAt.toIso8601String(),
+            },
+        ];
+        await c.from('vault_items').upsert(rows, onConflict: 'user_id,tbl,id');
+        for (final e in chunk) {
+          await repo.markClean(t, e.id, sent[e.id]!);
+        }
+      }
+    }
+  }
+}

@@ -326,7 +326,64 @@ class Repository extends ChangeNotifier {
     }
   }
 
-  void _changed() => notifyListeners();
+  void _changed() {
+    notifyListeners();
+    onLocalChange?.call();
+  }
+
+  // ---------- sinkronisasi
+  /// Dipanggil setiap ada perubahan lokal (untuk menjadwalkan sinkron).
+  void Function()? onLocalChange;
+
+  /// Semua entitas satu tabel, termasuk yang terhapus (untuk sinkron).
+  List<Entity> allOf(String table) => _data[table]!.values.toList();
+
+  /// Entitas yang belum terkirim ke server.
+  List<Entity> dirtyOf(String table) =>
+      _data[table]!.values.where((e) => e.dirty).toList();
+
+  /// Menandai entitas sudah terkirim, bila belum diubah lagi sejak dikirim.
+  Future<void> markClean(String table, String id, DateTime sentAt) async {
+    final e = _data[table]![id];
+    if (e == null || e.updatedAt != sentAt) return;
+    e.dirty = false;
+    await _put(table, e);
+  }
+
+  /// Menerapkan baris dari perangkat lain (menang yang paling baru).
+  Future<bool> applyRemote(String table, Json j) async {
+    final remote = entityFromJson(table, j);
+    final local = _data[table]![remote.id];
+    if (local != null && !remote.updatedAt.isAfter(local.updatedAt)) {
+      return false;
+    }
+    remote.dirty = false;
+    await _put(table, remote);
+    return true;
+  }
+
+  /// Memberi tahu UI tanpa memicu sinkron lagi.
+  void notifyRemote() => notifyListeners();
+
+  /// Belum ada catatan buatan pengguna (hanya data bawaan/contoh).
+  bool get isPristine =>
+      !allTxns.any((t) => t.extra['sample'] != true) &&
+      goals.every((g) => g.extra['sample'] == true) &&
+      debts.every((d) => d.extra['sample'] == true) &&
+      vehicles.every((v) => v.extra['sample'] == true) &&
+      _data[tInvoices]!.isEmpty &&
+      _data[tProducts]!.isEmpty;
+
+  /// Menghapus semua data lokal (dipakai sebelum menarik data akun ke perangkat baru).
+  Future<void> clearAll() async {
+    final db = _db;
+    for (final t in dataTables) {
+      _data[t]!.clear();
+      if (db != null) await stringMapStoreFactory.store(t).drop(db);
+    }
+    _invalidate();
+    notifyListeners();
+  }
 
   Future<void> saveSettings() async {
     _invalidate();
