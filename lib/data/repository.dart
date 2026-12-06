@@ -16,7 +16,10 @@ const tBooks = 'books',
     tRecurring = 'recurring_rules',
     tGoals = 'goals',
     tDebts = 'debts',
-    tVehicles = 'vehicles';
+    tVehicles = 'vehicles',
+    tProducts = 'products',
+    tContacts = 'contacts',
+    tInvoices = 'invoices';
 
 /// Semua tabel lokal (dipakai saat memuat, mencadangkan, dan memulihkan).
 const dataTables = [
@@ -29,6 +32,9 @@ const dataTables = [
   tGoals,
   tDebts,
   tVehicles,
+  tProducts,
+  tContacts,
+  tInvoices,
 ];
 
 Entity entityFromJson(String table, Json j) => switch (table) {
@@ -41,6 +47,9 @@ Entity entityFromJson(String table, Json j) => switch (table) {
   tGoals => Goal.fromJson(j),
   tDebts => Debt.fromJson(j),
   tVehicles => Vehicle.fromJson(j),
+  tProducts => Product.fromJson(j),
+  tContacts => Contact.fromJson(j),
+  tInvoices => Invoice.fromJson(j),
   _ => throw ArgumentError(table),
 };
 
@@ -54,6 +63,9 @@ String tableOf(Entity e) => switch (e) {
   Goal() => tGoals,
   Debt() => tDebts,
   Vehicle() => tVehicles,
+  Product() => tProducts,
+  Contact() => tContacts,
+  Invoice() => tInvoices,
   _ => throw ArgumentError(e.runtimeType.toString()),
 };
 
@@ -242,6 +254,27 @@ class Repository extends ChangeNotifier {
         _live<Vehicle>(tVehicles).toList()
           ..sort((a, b) => a.sort.compareTo(b.sort)),
   );
+  List<Product> productsOf(String bookId) => _m(
+    'prod:$bookId',
+    () => _live<Product>(tProducts).where((p) => p.bookId == bookId).toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())),
+  );
+  List<Contact> contactsOf(String bookId) => _m(
+    'cont:$bookId',
+    () => _live<Contact>(tContacts).where((c) => c.bookId == bookId).toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())),
+  );
+  List<Invoice> invoicesOf(String bookId) => _m(
+    'inv:$bookId',
+    () =>
+        _live<Invoice>(tInvoices).where((i) => i.bookId == bookId).toList()
+          ..sort((a, b) => b.date.compareTo(a.date)),
+  );
+  List<Book> get businessBooks =>
+      _m('bizBooks', () => activeBooks.where((b) => b.business).toList());
+  Product? product(String? id) => _data[tProducts]![id] as Product?;
+  Contact? contact(String? id) => _data[tContacts]![id] as Contact?;
+  Invoice? invoice(String? id) => _data[tInvoices]![id] as Invoice?;
   Vehicle? vehicle(String? id) => _data[tVehicles]![id] as Vehicle?;
   Debt? debt(String? id) => _data[tDebts]![id] as Debt?;
 

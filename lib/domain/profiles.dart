@@ -1,3 +1,4 @@
+import '../data/business_ops.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import '../data/seed.dart';
@@ -164,7 +165,7 @@ const starterProfiles = [
     'business',
     'Usaha',
     'shop',
-    'Buku usaha terpisah dan kategori usaha',
+    'Buku usaha dengan nota, stok, dan laporan laba rugi',
     [
       StarterItem(StarterKind.book, 'Buku "Usaha" terpisah', icon: 'shop'),
       StarterItem(StarterKind.category, 'Bahan baku', icon: 'package'),
@@ -244,7 +245,8 @@ Future<int> applyStarter(
         .where((b) => b.name.toLowerCase() == 'usaha')
         .firstOrNull;
     if (existing != null) {
-      book = existing;
+      book = existing..business = true;
+      out.add(existing);
     } else {
       book = Book(
         id: newId(),
@@ -252,7 +254,7 @@ Future<int> applyStarter(
         icon: 'shop',
         color: palette[5],
         sort: r.books.length,
-      );
+      )..business = true;
       out.add(book);
     }
   }
@@ -308,6 +310,7 @@ Future<int> applyStarter(
     }
   }
   if (out.isNotEmpty) await r.upsertAll(out);
+  if (hasBookItem) await ensureBusinessCategories(r);
   r.settings.extra['profile'] = p.key;
   await r.saveSettings();
   return out.length;

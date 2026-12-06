@@ -12,6 +12,7 @@ import '../sheets/managers.dart';
 import '../sheets/plans.dart';
 import '../sheets/profile.dart';
 import '../sheets/vehicles.dart';
+import 'business_screen.dart';
 import '../sheets/txn_editor.dart';
 import '../widgets/common.dart';
 import '../shell.dart';
@@ -62,7 +63,10 @@ class RecordsScreen extends StatelessWidget {
       ),
       ('Target', 'piggy', 0xFF0CA678, () => openGoals(context)),
       ('Utang', 'handcoins', 0xFFE8590C, () => openDebts(context)),
-      ('Reimburse', 'receipt', 0xFF1C7ED6, () => openReimburse(context)),
+      if (context.repo.businessBooks.isNotEmpty)
+        ('Usaha', 'shop', 0xFF0F5C4D, () => openBusiness(context))
+      else
+        ('Reimburse', 'receipt', 0xFF1C7ED6, () => openReimburse(context)),
     ];
 
     final hero = HeroCard(
