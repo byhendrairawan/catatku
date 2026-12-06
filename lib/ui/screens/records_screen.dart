@@ -11,6 +11,7 @@ import '../sheets/extras.dart';
 import '../sheets/managers.dart';
 import '../sheets/plans.dart';
 import '../sheets/profile.dart';
+import '../sheets/vehicles.dart';
 import '../sheets/txn_editor.dart';
 import '../widgets/common.dart';
 import '../shell.dart';
@@ -255,7 +256,14 @@ class RecordsScreen extends StatelessWidget {
                               flex: 10,
                               child: Column(
                                 children: [
-                                  FadeIn(delay: 2, child: bills),
+                                  FadeIn(
+                                    delay: 2,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [const DueSoonCard(), bills],
+                                    ),
+                                  ),
                                   const SizedBox(height: 18),
                                   FadeIn(delay: 3, child: budgets),
                                   const SizedBox(height: 18),
@@ -266,6 +274,7 @@ class RecordsScreen extends StatelessWidget {
                           ],
                         )
                       else ...[
+                        const DueSoonCard(),
                         FadeIn(delay: 2, child: insight),
                         const SizedBox(height: 16),
                         FadeIn(delay: 3, child: recent),

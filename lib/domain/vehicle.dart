@@ -1,0 +1,140 @@
+import '../data/models.dart';
+import 'calc.dart';
+
+/// Pengingat kendaraan (pajak, STNK 5 tahunan, servis).
+class VehicleAlert {
+  const VehicleAlert(this.kind, this.label, this.days, {this.kmLeft});
+  final String kind; // tax | plate | service
+  final String label;
+
+  /// Hari tersisa (negatif = terlambat). Null bila hanya berdasarkan km.
+  final int? days;
+  final int? kmLeft;
+
+  bool get overdue =>
+      (days != null && days! < 0) || (kmLeft != null && kmLeft! <= 0);
+  bool get soon =>
+      overdue ||
+      (days != null && days! <= 30) ||
+      (kmLeft != null && kmLeft! <= 300);
+}
+
+int _daysTo(DateTime d, DateTime now) => DateTime(
+  d.year,
+  d.month,
+  d.day,
+).difference(DateTime(now.year, now.month, now.day)).inDays;
+
+/// Tanggal servis berikutnya menurut waktu.
+DateTime? nextServiceDate(Vehicle v) => v.lastServiceAt == null
+    ? null
+    : DateTime(
+        v.lastServiceAt!.year,
+        v.lastServiceAt!.month + v.serviceMonths,
+        v.lastServiceAt!.day,
+      );
+
+/// Odometer saat servis berikutnya.
+int? nextServiceKm(Vehicle v) =>
+    v.lastServiceKm == null ? null : v.lastServiceKm! + v.serviceKm;
+
+List<VehicleAlert> vehicleAlerts(Vehicle v, DateTime now) {
+  final out = <VehicleAlert>[];
+  if (v.taxDue != null) {
+    out.add(VehicleAlert('tax', 'Pajak tahunan', _daysTo(v.taxDue!, now)));
+  }
+  if (v.plateDue != null) {
+    out.add(VehicleAlert('plate', 'STNK 5 tahunan', _daysTo(v.plateDue!, now)));
+  }
+  final sd = nextServiceDate(v);
+  final sk = nextServiceKm(v);
+  if (sd != null || sk != null) {
+    out.add(
+      VehicleAlert(
+        'service',
+        'Servis berkala',
+        sd == null ? null : _daysTo(sd, now),
+        kmLeft: sk == null || v.odometer <= 0 ? null : sk - v.odometer,
+      ),
+    );
+  }
+  return out;
+}
+
+/// Jenis biaya kendaraan → nama subkategori bawaan di bawah induknya.
+enum VehicleCost { fuel, service, part, tax, plate, wash, parking, other }
+
+const vehicleCostInfo = {
+  VehicleCost.fuel: ('Bensin', 'fuel', 'Transportasi/Bensin'),
+  VehicleCost.service: ('Servis', 'tools', 'Kendaraan/Servis'),
+  VehicleCost.part: ('Ganti part', 'tire', 'Kendaraan/Ganti part'),
+  VehicleCost.tax: ('Pajak tahunan', 'scales', 'Kendaraan/Pajak kendaraan'),
+  VehicleCost.plate: ('STNK 5 tahunan', 'scales', 'Kendaraan/Pajak kendaraan'),
+  VehicleCost.wash: ('Cuci', 'water', 'Kendaraan/Cuci'),
+  VehicleCost.parking: ('Parkir & tol', 'parking', 'Transportasi/Parkir'),
+  VehicleCost.other: ('Lainnya', 'dots', 'Kendaraan'),
+};
+
+/// Memperbarui jadwal kendaraan setelah satu biaya dicatat.
+void applyVehicleCost(Vehicle v, VehicleCost c, DateTime at, int? km) {
+  if (km != null && km > v.odometer) v.odometer = km;
+  switch (c) {
+    case VehicleCost.service:
+      v.lastServiceAt = at;
+      if (km != null) v.lastServiceKm = km;
+    case VehicleCost.tax:
+      final base = v.taxDue ?? at;
+      v.taxDue = DateTime(base.year + 1, base.month, base.day);
+    case VehicleCost.plate:
+      final base = v.plateDue ?? at;
+      v.plateDue = DateTime(base.year + 5, base.month, base.day);
+      // Perpanjangan 5 tahunan sekaligus membayar pajak tahun itu.
+      final t = v.taxDue ?? at;
+      v.taxDue = DateTime(t.year + 1, t.month, t.day);
+    default:
+      break;
+  }
+}
+
+class VehicleSummary {
+  VehicleSummary(this.total, this.byCategory, this.perMonth, this.count);
+  final int total;
+  final Map<String?, int> byCategory;
+
+  /// Rata-rata biaya per bulan selama 12 bulan terakhir.
+  final int perMonth;
+  final int count;
+}
+
+VehicleSummary vehicleSummary(Vehicle v, List<Txn> txns, DateTime now) {
+  final mine = txns.where((t) => !t.deleted && t.vehicleId == v.id).toList();
+  final since = DateTime(now.year - 1, now.month, now.day);
+  final year = mine.where((t) => t.occurredAt.isAfter(since));
+  final total = mine.fold(0, (a, t) => a + t.amount);
+  final yearTotal = year.fold(0, (a, t) => a + t.amount);
+  return VehicleSummary(
+    total,
+    byCategory(mine, TxKind.expense),
+    (yearTotal / 12).round(),
+    mine.length,
+  );
+}
+
+// ---------------------------------------------------------------- cicilan bertenor
+
+/// Tanggal jatuh tempo cicilan berikutnya (null bila lunas atau bukan cicilan).
+DateTime? nextInstallmentDue(Debt d) {
+  if (!d.isInstallment || d.settled || d.paidCount >= d.tenor) return null;
+  final s = d.startDate;
+  final n = d.paidCount + 1; // cicilan pertama sebulan setelah mulai
+  final last = DateTime(s.year, s.month + n + 1, 0).day;
+  return DateTime(s.year, s.month + n, d.payDay.clamp(1, last));
+}
+
+/// Bulan pelunasan terakhir.
+DateTime? installmentEnd(Debt d) {
+  if (!d.isInstallment) return null;
+  final s = d.startDate;
+  final last = DateTime(s.year, s.month + d.tenor + 1, 0).day;
+  return DateTime(s.year, s.month + d.tenor, d.payDay.clamp(1, last));
+}

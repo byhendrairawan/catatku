@@ -10,6 +10,7 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../domain/calc.dart';
+import '../../domain/vehicle.dart';
 import '../widgets/common.dart';
 import 'managers.dart';
 
@@ -55,7 +56,7 @@ Widget moneyField(
   ),
 );
 
-Widget _dateChip(
+Widget dateChip(
   BuildContext context,
   String label,
   DateTime? d,
@@ -511,7 +512,7 @@ class _GoalEditorState extends State<GoalEditor> {
         const SizedBox(height: 12),
         moneyField(context, saved, 'Sudah terkumpul'),
         const SizedBox(height: 12),
-        _dateChip(
+        dateChip(
           context,
           'Tenggat',
           g.deadline,
@@ -728,7 +729,11 @@ class DebtList extends StatelessWidget {
                             d.kind == DebtKind.owe
                                 ? 'Saya berutang'
                                 : 'Meminjamkan',
-                            if (d.due != null && !d.settled)
+                            if (d.isInstallment)
+                              'Cicilan ${d.paidCount}/${d.tenor}',
+                            if (nextInstallmentDue(d) != null)
+                              'bayar ${fshort(nextInstallmentDue(d)!)}'
+                            else if (d.due != null && !d.settled)
                               'tempo ${fshort(d.due!)}',
                             if (d.memo.isNotEmpty) d.memo,
                           ].join(' · '),
@@ -790,6 +795,50 @@ class _DebtEditorState extends State<DebtEditor> {
   late final person = TextEditingController(text: d.person);
   late final amount = TextEditingController(text: fmtInput(d.amount));
   late final memo = TextEditingController(text: d.memo);
+  late bool tenorOn = d.isInstallment;
+  late final tenor = TextEditingController(
+    text: d.tenor > 0 ? '${d.tenor}' : '',
+  );
+  late final inst = TextEditingController(text: fmtInput(d.installment));
+  late final payDay = TextEditingController(text: '${d.payDay}');
+  late final paidTimes = TextEditingController(
+    text: d.isInstallment ? '${d.paidCount}' : '0',
+  );
+
+  /// Pembayaran baru di sesi ini, dicatat juga sebagai pengeluaran saat disimpan.
+  final pending = <int>[];
+  bool recordTxn = true;
+  late String? payAccount = context.repo.accounts.firstOrNull?.id;
+
+  void pay(int v) => setState(() {
+    final x = v.clamp(0, d.remaining);
+    if (x <= 0) return;
+    d.paid += x;
+    d.payments.add(GoalDeposit(DateTime.now(), x));
+    pending.add(x);
+  });
+
+  /// Menyelaraskan jumlah & pembayaran dari isian tenor.
+  void syncTenor() {
+    if (!tenorOn) {
+      d
+        ..tenor = 0
+        ..installment = 0;
+      return;
+    }
+    d
+      ..tenor = parseAmount(tenor.text)
+      ..installment = parseAmount(inst.text)
+      ..payDay = parseAmount(payDay.text).clamp(1, 31);
+    if (d.isInstallment) {
+      d.amount = d.tenor * d.installment;
+      if (widget.existing == null || !widget.existing!.isInstallment) {
+        final times = parseAmount(paidTimes.text).clamp(0, d.tenor);
+        d.paid = times * d.installment;
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final m = moneyOf(context);
@@ -821,14 +870,84 @@ class _DebtEditorState extends State<DebtEditor> {
             ),
           ),
           const SizedBox(height: 12),
-          moneyField(context, amount, 'Jumlah pinjaman'),
-          const SizedBox(height: 12),
-          _dateChip(
-            context,
-            'Jatuh tempo',
-            d.due,
-            (v) => setState(() => d.due = v),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: tenorOn,
+            onChanged: (v) => setState(() => tenorOn = v),
+            title: const Text('Cicilan bertenor'),
+            subtitle: const Text('Kredit motor, HP, KPR, pinjaman bank'),
           ),
+          if (tenorOn) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: tenor,
+                    keyboardType: TextInputType.number,
+                    onChanged: (_) => setState(() {}),
+                    decoration: const InputDecoration(
+                      labelText: 'Tenor',
+                      suffixText: 'bulan',
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    controller: payDay,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Bayar tiap tanggal',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            moneyField(context, inst, 'Cicilan per bulan'),
+            const SizedBox(height: 6),
+            Builder(
+              builder: (context) {
+                final t = parseAmount(tenor.text);
+                final i = parseAmount(inst.text);
+                return Text(
+                  t > 0 && i > 0
+                      ? 'Total ${m(t * i)} selama $t bulan'
+                      : 'Isi tenor dan cicilan per bulan',
+                  style: TextStyle(color: context.c.mute, fontSize: 13),
+                );
+              },
+            ),
+            const SizedBox(height: 10),
+            dateChip(
+              context,
+              'Mulai kredit',
+              d.startDate,
+              (v) => setState(() => d.startDate = v ?? d.startDate),
+              clearable: false,
+            ),
+            if (isNew || !widget.existing!.isInstallment) ...[
+              const SizedBox(height: 10),
+              TextField(
+                controller: paidTimes,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Sudah dibayar',
+                  suffixText: 'kali',
+                  helperText: 'Contoh: sudah jalan 12 dari 36 bulan, isi 12',
+                ),
+              ),
+            ],
+          ] else ...[
+            moneyField(context, amount, 'Jumlah pinjaman'),
+            const SizedBox(height: 12),
+            dateChip(
+              context,
+              'Jatuh tempo',
+              d.due,
+              (v) => setState(() => d.due = v),
+            ),
+          ],
           const SizedBox(height: 12),
           TextField(
             controller: memo,
@@ -867,8 +986,30 @@ class _DebtEditorState extends State<DebtEditor> {
                     value: d.amount == 0 ? 0 : d.paid / d.amount,
                     color: context.c.brand,
                   ),
+                  if (d.isInstallment) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      [
+                        'Cicilan ${d.paidCount} dari ${d.tenor}',
+                        if (nextInstallmentDue(d) != null)
+                          'berikutnya ${fdate(nextInstallmentDue(d)!)}',
+                        if (installmentEnd(d) != null)
+                          'lunas ${bulan[installmentEnd(d)!.month - 1]} ${installmentEnd(d)!.year}',
+                      ].join(' · '),
+                      style: TextStyle(color: context.c.mute, fontSize: 13),
+                    ),
+                  ],
                   if (!d.settled) ...[
                     const SizedBox(height: 12),
+                    if (d.isInstallment) ...[
+                      FilledButton.tonal(
+                        onPressed: () => pay(d.installment),
+                        child: Text(
+                          'Bayar cicilan ke-${d.paidCount + 1} (${m(d.installment)})',
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                     Row(
                       children: [
                         Expanded(
@@ -876,31 +1017,49 @@ class _DebtEditorState extends State<DebtEditor> {
                             onPressed: () async {
                               final v = await askAmount(
                                 context,
-                                'Bayar cicilan',
+                                'Bayar sebagian',
                               );
                               if (v == null || v <= 0) return;
-                              setState(() {
-                                d.paid = (d.paid + v).clamp(0, d.amount);
-                                d.payments.add(GoalDeposit(DateTime.now(), v));
-                              });
+                              pay(v);
                             },
-                            child: const Text('Catat cicilan'),
+                            child: const Text('Bayar jumlah lain'),
                           ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: OutlinedButton(
-                            onPressed: () => setState(() {
-                              d.payments.add(
-                                GoalDeposit(DateTime.now(), d.remaining),
-                              );
-                              d.paid = d.amount;
-                            }),
+                            onPressed: () => pay(d.remaining),
                             child: const Text('Tandai lunas'),
                           ),
                         ),
                       ],
                     ),
+                  ],
+                  if (pending.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      value: recordTxn,
+                      onChanged: (v) => setState(() => recordTxn = v!),
+                      title: Text(
+                        d.kind == DebtKind.owe
+                            ? 'Catat ${m(pending.fold(0, (a, b) => a + b))} sebagai pengeluaran'
+                            : 'Catat ${m(pending.fold(0, (a, b) => a + b))} sebagai uang masuk',
+                      ),
+                    ),
+                    if (recordTxn)
+                      DropdownButtonFormField<String>(
+                        initialValue: payAccount,
+                        decoration: const InputDecoration(
+                          labelText: 'Dari akun',
+                        ),
+                        items: [
+                          for (final a in context.repo.accounts)
+                            DropdownMenuItem(value: a.id, child: Text(a.name)),
+                        ],
+                        onChanged: (v) => payAccount = v,
+                      ),
                   ],
                 ],
               ),
@@ -909,15 +1068,40 @@ class _DebtEditorState extends State<DebtEditor> {
           saveRow(
             context,
             onSave: () async {
+              final r = context.repo;
               d
                 ..person = person.text.trim()
-                ..amount = parseAmount(amount.text)
                 ..memo = memo.text.trim();
+              if (!tenorOn) d.amount = parseAmount(amount.text);
+              syncTenor();
               if (d.person.isEmpty || d.amount <= 0) {
                 return toast(context, 'Isi nama dan jumlah');
               }
               if (d.paid > d.amount) d.paid = d.amount;
-              await context.repo.upsert(d);
+              final out = <Entity>[d];
+              if (recordTxn && pending.isNotEmpty) {
+                final owe = d.kind == DebtKind.owe;
+                final cat = owe
+                    ? r.byPath(TxKind.expense, 'Cicilan')
+                    : r.byPath(TxKind.income, 'Lainnya');
+                for (final p in pending) {
+                  out.add(
+                    Txn(
+                      id: newId(),
+                      bookId: r.defaultBookId,
+                      kind: owe ? TxKind.expense : TxKind.income,
+                      amount: p,
+                      categoryId: cat?.id,
+                      accountId: payAccount,
+                      occurredAt: DateTime.now(),
+                      memo: owe
+                          ? 'Bayar ${d.isInstallment ? 'cicilan' : 'utang'} ${d.person}'
+                          : 'Pelunasan dari ${d.person}',
+                    ),
+                  );
+                }
+              }
+              await r.upsertAll(out);
               if (context.mounted) Navigator.pop(context);
             },
             onDelete: isNew

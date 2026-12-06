@@ -354,6 +354,26 @@ Future<void> seedDefaults(Repository repo, {bool withSamples = false}) async {
         memo: 'Isi tabungan',
         extra: {...s},
       ),
+      for (final (days, path, amt, memo, km) in [
+        (2, 'Transportasi/Bensin', 30000, 'Isi pertalite', 18420),
+        (9, 'Transportasi/Bensin', 28000, 'Isi pertalite', 18210),
+        (16, 'Transportasi/Bensin', 30000, 'Isi pertalite', 17990),
+        (50, 'Kendaraan/Servis', 185000, 'Servis rutin + ganti oli', 16600),
+        (50, 'Kendaraan/Ganti part', 95000, 'Kampas rem depan', 16600),
+      ])
+        Txn(
+            id: newId(),
+            bookId: personal.id,
+            kind: TxKind.expense,
+            amount: amt,
+            categoryId: cats['e:$path']!.id,
+            accountId: cash.id,
+            occurredAt: at(days, 17, 10),
+            memo: memo,
+            extra: {...s},
+          )
+          ..vehicleId = 'sample-vario'
+          ..km = km,
       Txn(
         id: newId(),
         bookId: trip.id,
@@ -474,6 +494,31 @@ Future<void> seedDefaults(Repository repo, {bool withSamples = false}) async {
         sort: 2,
         extra: {...s},
       ),
+      Vehicle(
+        id: 'sample-vario',
+        name: 'Vario 125',
+        plate: 'DD 4821 KQ',
+        color: 0xFF1C7ED6,
+        odometer: 18450,
+        taxDue: DateTime(now.year, now.month, now.day + 19),
+        plateDue: DateTime(now.year + 3, 4, 12),
+        lastServiceAt: DateTime(now.year, now.month - 1, now.day - 20),
+        lastServiceKm: 16600,
+        debtId: 'sample-kredit',
+        extra: {...s},
+      ),
+      Debt(
+          id: 'sample-kredit',
+          person: 'Leasing motor',
+          amount: 36 * 980000,
+          paid: 12 * 980000,
+          startDate: DateTime(now.year - 1, now.month - 1, 5),
+          memo: 'Vario 125',
+          extra: {...s},
+        )
+        ..tenor = 36
+        ..installment = 980000
+        ..payDay = 5,
       Debt(
         id: newId(),
         person: 'Raka',
@@ -482,16 +527,6 @@ Future<void> seedDefaults(Repository repo, {bool withSamples = false}) async {
         paid: 200000,
         due: DateTime(now.year, now.month, now.day + 9),
         memo: 'Patungan konser',
-        extra: {...s},
-      ),
-      Debt(
-        id: newId(),
-        person: 'Cicilan motor',
-        kind: DebtKind.owe,
-        amount: 9600000,
-        paid: 4800000,
-        due: DateTime(now.year, now.month + 1, 10),
-        memo: 'Leasing',
         extra: {...s},
       ),
     ]);

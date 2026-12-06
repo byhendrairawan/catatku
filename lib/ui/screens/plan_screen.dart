@@ -8,6 +8,7 @@ import '../../data/models.dart';
 import '../sheets/extras.dart';
 import '../sheets/managers.dart';
 import '../sheets/plans.dart';
+import '../sheets/vehicles.dart';
 import '../widgets/common.dart';
 
 /// Tab Rencana: target tabungan, anggaran, utang-piutang, dan tagihan rutin.
@@ -74,6 +75,16 @@ class PlanScreen extends StatelessWidget {
         children: [DebtSummary(), SizedBox(height: 8), DebtList(max: 5)],
       ),
     );
+    final vehicles = SectionCard(
+      title: 'Kendaraan',
+      subtitle: 'Pajak, STNK 5 tahunan, servis, dan biaya',
+      trailing: LinkButton(
+        'Tambah',
+        icon: PhB.plus,
+        onPressed: () => showPanel(context, (_) => const VehicleEditor()),
+      ),
+      child: const VehicleList(),
+    );
     final reimb = SectionCard(
       title: 'Reimburse',
       subtitle: 'Uang kantor yang menunggu diganti',
@@ -113,7 +124,7 @@ class PlanScreen extends StatelessWidget {
                         style: Theme.of(context).textTheme.headlineSmall,
                       ),
                       Text(
-                        'Target, anggaran, utang, tagihan, dan reimburse',
+                        'Target, anggaran, utang, tagihan, kendaraan, dan reimburse',
                         style: TextStyle(color: context.c.mute, fontSize: 13),
                       ),
                     ],
@@ -131,6 +142,8 @@ class PlanScreen extends StatelessWidget {
                             FadeIn(delay: 1, child: goals),
                             const SizedBox(height: 18),
                             FadeIn(delay: 2, child: budgets),
+                            const SizedBox(height: 18),
+                            FadeIn(delay: 3, child: vehicles),
                           ],
                         ),
                       ),
@@ -156,6 +169,8 @@ class PlanScreen extends StatelessWidget {
                   subs,
                   const SizedBox(height: 16),
                   debts,
+                  const SizedBox(height: 16),
+                  vehicles,
                   const SizedBox(height: 16),
                   reimb,
                 ],
