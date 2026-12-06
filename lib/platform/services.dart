@@ -27,6 +27,7 @@ Future<void> rescheduleReminders(Repository r) async {
       settings: r.settings,
       rules: r.recurring,
       debts: r.debts,
+      vehicles: r.vehicles,
       money: m.plain,
     );
   } catch (_) {

@@ -5,6 +5,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../data/models.dart';
 import '../domain/calc.dart';
+import '../domain/vehicle.dart';
 
 /// Pengingat lokal (tanpa server): catat harian, tagihan H-1, utang jatuh tempo.
 /// Terjadwal di Android, iOS, dan macOS. Di platform lain tidak melakukan apa-apa.
@@ -98,6 +99,7 @@ class Notifier {
     required Settings settings,
     required List<RecurringRule> rules,
     required List<Debt> debts,
+    List<Vehicle> vehicles = const [],
     required String Function(int) money,
   }) async {
     if (!await _init()) return;
@@ -140,6 +142,57 @@ class Notifier {
           notificationDetails: _details,
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         );
+      }
+      // Cicilan bertenor: sehari sebelum tanggal bayar.
+      for (final d in debts) {
+        final due = nextInstallmentDue(d);
+        if (due == null) continue;
+        final day = due.subtract(const Duration(days: 1));
+        final at = tz.TZDateTime(tz.local, day.year, day.month, day.day, 9);
+        if (!at.isAfter(now) || id > 60) continue;
+        await _p.zonedSchedule(
+          id: id++,
+          title: 'Besok bayar cicilan ${d.person}',
+          body:
+              'Cicilan ke-${d.paidCount + 1} dari ${d.tenor}: ${money(d.installment)}.',
+          scheduledDate: at,
+          notificationDetails: _details,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        );
+      }
+      // Kendaraan: pajak & STNK seminggu sebelumnya.
+      for (final v in vehicles) {
+        for (final (due, what) in [
+          (v.taxDue, 'Pajak tahunan'),
+          (v.plateDue, 'STNK 5 tahunan'),
+        ]) {
+          if (due == null) continue;
+          final day = due.subtract(const Duration(days: 7));
+          final at = tz.TZDateTime(tz.local, day.year, day.month, day.day, 9);
+          if (!at.isAfter(now) || id > 60) continue;
+          await _p.zonedSchedule(
+            id: id++,
+            title: '$what ${v.name} seminggu lagi',
+            body: 'Jatuh tempo ${due.day}/${due.month}/${due.year}.',
+            scheduledDate: at,
+            notificationDetails: _details,
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          );
+        }
+        final sd = nextServiceDate(v);
+        if (sd != null) {
+          final at = tz.TZDateTime(tz.local, sd.year, sd.month, sd.day, 9);
+          if (at.isAfter(now) && id <= 60) {
+            await _p.zonedSchedule(
+              id: id++,
+              title: 'Waktunya servis ${v.name}',
+              body: 'Sudah ${v.serviceMonths} bulan sejak servis terakhir.',
+              scheduledDate: at,
+              notificationDetails: _details,
+              androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+            );
+          }
+        }
       }
       for (final d in debts.where((d) => !d.settled && d.due != null)) {
         final day = d.due!.subtract(const Duration(days: 1));

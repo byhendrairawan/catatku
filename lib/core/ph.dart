@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 class PhR {
   static const arrowsSplit = IconData(0xed3c, fontFamily: 'PhosphorRegular');
   static const backspace = IconData(0xe0ae, fontFamily: 'PhosphorRegular');
+  static const bell = IconData(0xe0ce, fontFamily: 'PhosphorRegular');
   static const briefcase = IconData(0xe0ee, fontFamily: 'PhosphorRegular');
   static const calendarBlank = IconData(0xe10a, fontFamily: 'PhosphorRegular');
   static const camera = IconData(0xe10e, fontFamily: 'PhosphorRegular');
@@ -22,6 +23,7 @@ class PhR {
   );
   static const eye = IconData(0xe220, fontFamily: 'PhosphorRegular');
   static const eyeSlash = IconData(0xe224, fontFamily: 'PhosphorRegular');
+  static const gauge = IconData(0xe628, fontFamily: 'PhosphorRegular');
   static const gearSix = IconData(0xe272, fontFamily: 'PhosphorRegular');
   static const house = IconData(0xe2c2, fontFamily: 'PhosphorRegular');
   static const magnifyingGlass = IconData(
@@ -45,6 +47,7 @@ class PhB {
   static const arrowsLeftRight = IconData(0xe0a0, fontFamily: 'PhosphorBold');
   static const calendarCheck = IconData(0xe712, fontFamily: 'PhosphorBold');
   static const camera = IconData(0xe10e, fontFamily: 'PhosphorBold');
+  static const car = IconData(0xe112, fontFamily: 'PhosphorBold');
   static const caretDown = IconData(0xe136, fontFamily: 'PhosphorBold');
   static const caretLeft = IconData(0xe138, fontFamily: 'PhosphorBold');
   static const caretRight = IconData(0xe13a, fontFamily: 'PhosphorBold');
@@ -57,6 +60,7 @@ class PhB {
   static const image = IconData(0xe2ca, fontFamily: 'PhosphorBold');
   static const lightning = IconData(0xe2de, fontFamily: 'PhosphorBold');
   static const minus = IconData(0xe32a, fontFamily: 'PhosphorBold');
+  static const motorcycle = IconData(0xe80a, fontFamily: 'PhosphorBold');
   static const notebook = IconData(0xe34e, fontFamily: 'PhosphorBold');
   static const paperclip = IconData(0xe39a, fontFamily: 'PhosphorBold');
   static const plus = IconData(0xe3d4, fontFamily: 'PhosphorBold');
@@ -75,6 +79,7 @@ class PhF {
   static const star = IconData(0xe46a, fontFamily: 'PhosphorFill');
   static const target = IconData(0xe47c, fontFamily: 'PhosphorFill');
   static const wallet = IconData(0xe68a, fontFamily: 'PhosphorFill');
+  static const warningCircle = IconData(0xe4e2, fontFamily: 'PhosphorFill');
 }
 
 class PhD {
@@ -294,6 +299,10 @@ class PhD {
     IconData(0xe769, fontFamily: 'PhosphorDuotone'),
     IconData(0xe768, fontFamily: 'PhosphorDuotone'),
   );
+  static const gauge = Duo(
+    IconData(0xe629, fontFamily: 'PhosphorDuotone'),
+    IconData(0xe628, fontFamily: 'PhosphorDuotone'),
+  );
   static const gear = Duo(
     IconData(0xe271, fontFamily: 'PhosphorDuotone'),
     IconData(0xe270, fontFamily: 'PhosphorDuotone'),
@@ -333,6 +342,10 @@ class PhD {
   static const houseLine = Duo(
     IconData(0xe2c5, fontFamily: 'PhosphorDuotone'),
     IconData(0xe2c4, fontFamily: 'PhosphorDuotone'),
+  );
+  static const identificationCard = Duo(
+    IconData(0xe2c9, fontFamily: 'PhosphorDuotone'),
+    IconData(0xe2c8, fontFamily: 'PhosphorDuotone'),
   );
   static const image = Duo(
     IconData(0xe2cb, fontFamily: 'PhosphorDuotone'),

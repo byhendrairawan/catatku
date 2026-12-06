@@ -13,6 +13,8 @@ import '../../domain/receipt.dart';
 import '../../platform/attach.dart';
 import '../../platform/ocr.dart';
 import '../widgets/common.dart';
+import 'vehicles.dart';
+import '../../domain/vehicle.dart';
 import 'extras.dart';
 
 Future<void> openTxnEditor(
@@ -233,6 +235,19 @@ class _TxnEditorState extends State<TxnEditor> {
     final nav = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     await r.upsert(d);
+    final veh = r.vehicle(d.vehicleId);
+    if (isNew && veh != null && d.kind == TxKind.expense) {
+      final name = r.category(d.categoryId)?.name.toLowerCase();
+      final cost = switch (name) {
+        'servis' => VehicleCost.service,
+        'pajak kendaraan' => VehicleCost.tax,
+        _ => null,
+      };
+      if (cost != null) {
+        applyVehicleCost(veh, cost, d.occurredAt, null);
+        await r.upsert(veh);
+      }
+    }
     nav.pop();
     final warn = _budgetWarning(r, d);
     messenger.showSnackBar(
@@ -523,6 +538,25 @@ class _TxnEditorState extends State<TxnEditor> {
                               (a.id, a.name, a.icon, a.color),
                           ],
                           on: (v) => setState(() => d.accountId = v),
+                        ),
+                      if (d.kind == TxKind.expense &&
+                          r.vehicles.isNotEmpty &&
+                          const [
+                            'kendaraan',
+                            'transportasi',
+                          ].contains(r.category(selRoot)?.name.toLowerCase()))
+                        menuChip<String>(
+                          label: r.vehicle(d.vehicleId)?.name ?? 'Kendaraan?',
+                          icon: r.vehicle(d.vehicleId) == null
+                              ? 'motor'
+                              : vehicleIcon(r.vehicle(d.vehicleId)!),
+                          options: [
+                            ('', 'Tidak terkait', 'dots', 0xFFADB5BD),
+                            ...vehicleOptions(r),
+                          ],
+                          on: (v) => setState(
+                            () => d.vehicleId = v.isEmpty ? null : v,
+                          ),
                         ),
                       menuChip<String>(
                         label: book?.name ?? 'Buku',

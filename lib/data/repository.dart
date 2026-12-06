@@ -15,7 +15,8 @@ const tBooks = 'books',
     tBudgets = 'budgets',
     tRecurring = 'recurring_rules',
     tGoals = 'goals',
-    tDebts = 'debts';
+    tDebts = 'debts',
+    tVehicles = 'vehicles';
 
 /// Semua tabel lokal (dipakai saat memuat, mencadangkan, dan memulihkan).
 const dataTables = [
@@ -27,6 +28,7 @@ const dataTables = [
   tBudgets,
   tGoals,
   tDebts,
+  tVehicles,
 ];
 
 Entity entityFromJson(String table, Json j) => switch (table) {
@@ -38,6 +40,7 @@ Entity entityFromJson(String table, Json j) => switch (table) {
   tRecurring => RecurringRule.fromJson(j),
   tGoals => Goal.fromJson(j),
   tDebts => Debt.fromJson(j),
+  tVehicles => Vehicle.fromJson(j),
   _ => throw ArgumentError(table),
 };
 
@@ -50,6 +53,7 @@ String tableOf(Entity e) => switch (e) {
   RecurringRule() => tRecurring,
   Goal() => tGoals,
   Debt() => tDebts,
+  Vehicle() => tVehicles,
   _ => throw ArgumentError(e.runtimeType.toString()),
 };
 
@@ -149,6 +153,27 @@ class Repository extends ChangeNotifier {
     ],
   );
 
+  /// Kategori menurut jalur "Induk/Sub" (nama induk boleh memuat "/"); jatuh ke induk bila sub tidak ada.
+  Category? byPath(TxKind k, String path) {
+    final roots = rootsOf(k);
+    Category? named(Iterable<Category> l, String n) =>
+        l.where((c) => c.name.toLowerCase() == n.toLowerCase()).firstOrNull;
+    final whole = named(roots, path);
+    if (whole != null) return whole;
+    final i = path.indexOf('/');
+    if (i < 0) return null;
+    final root = named(roots, path.substring(0, i));
+    if (root == null) return null;
+    return named(childrenOf(root.id), path.substring(i + 1)) ?? root;
+  }
+
+  /// Buku bawaan untuk catatan baru.
+  String get defaultBookId =>
+      (book(settings.selectedBookId)?.archived == false
+          ? settings.selectedBookId
+          : null) ??
+      activeBooks.first.id;
+
   /// Nama lengkap kategori, mis. "Makanan › Nasi & lauk".
   String catLabel(String? id) {
     final c = category(id);
@@ -210,6 +235,15 @@ class Repository extends ChangeNotifier {
         (a, b) => (a.due ?? DateTime(9999)).compareTo(b.due ?? DateTime(9999)),
       ),
   );
+
+  List<Vehicle> get vehicles => _m(
+    'vehicles',
+    () =>
+        _live<Vehicle>(tVehicles).toList()
+          ..sort((a, b) => a.sort.compareTo(b.sort)),
+  );
+  Vehicle? vehicle(String? id) => _data[tVehicles]![id] as Vehicle?;
+  Debt? debt(String? id) => _data[tDebts]![id] as Debt?;
 
   /// Transaksi pada buku yang dipilih (atau semua buku), terbaru di atas.
   List<Txn> get txns {
@@ -299,6 +333,7 @@ class Repository extends ChangeNotifier {
       ...recurring,
       ...goals,
       ...debts,
+      ...vehicles,
     ].where((e) => e.extra['sample'] == true)) {
       e.deleted = true;
       list.add(e);

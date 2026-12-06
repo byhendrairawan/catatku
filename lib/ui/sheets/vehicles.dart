@@ -1,0 +1,841 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/format.dart';
+import '../../core/ph.dart';
+import '../../core/scope.dart';
+import '../../core/theme.dart';
+import '../../data/models.dart';
+import '../../data/repository.dart';
+import '../../domain/vehicle.dart';
+import '../widgets/common.dart';
+import '../widgets/txn_list.dart';
+import 'managers.dart';
+import 'plans.dart';
+
+String vehicleIcon(Vehicle v) => v.kind == VehicleKind.motor ? 'motor' : 'car';
+
+String alertText(VehicleAlert a) {
+  if (a.kind == 'service' &&
+      a.kmLeft != null &&
+      (a.days == null || a.kmLeft! <= 300)) {
+    return a.kmLeft! <= 0
+        ? 'Servis lewat ${fmtKm(-a.kmLeft!)}'
+        : 'Servis ${fmtKm(a.kmLeft!)} lagi';
+  }
+  final d = a.days!;
+  final what = switch (a.kind) {
+    'tax' => 'Pajak',
+    'plate' => 'STNK 5 th',
+    _ => 'Servis',
+  };
+  if (d < 0) return '$what telat ${-d} hari';
+  if (d == 0) return '$what hari ini';
+  if (d <= 60) return '$what $d hari lagi';
+  final at = DateTime.now().add(Duration(days: d));
+  return '$what ${bulan[at.month - 1]} ${at.year}';
+}
+
+String fmtKm(int km) {
+  final s = '$km';
+  final b = StringBuffer();
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) b.write('.');
+    b.write(s[i]);
+  }
+  return '$b km';
+}
+
+Color alertColor(BuildContext c, VehicleAlert a) => a.overdue
+    ? c.c.expense
+    : a.soon
+    ? c.c.gold
+    : c.c.mute;
+
+// ================================================================ daftar (tab Rencana)
+class VehicleList extends StatelessWidget {
+  const VehicleList({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final r = context.repo;
+    final m = moneyOf(context);
+    final now = DateTime.now();
+    if (r.vehicles.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Text(
+          'Tambahkan motor atau mobil untuk mengingat pajak, STNK 5 tahunan, dan servis, serta melihat total biayanya.',
+          style: TextStyle(color: context.c.mute),
+        ),
+      );
+    }
+    return Column(
+      children: [
+        for (final v in r.vehicles)
+          Builder(
+            builder: (context) {
+              final alerts = vehicleAlerts(v, now);
+              final sum = vehicleSummary(v, r.allTxns, now);
+              final debt = r.debt(v.debtId);
+              return InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () => openVehicle(context, v),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      IconTile(icon: vehicleIcon(v), color: v.color, size: 44),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              v.name,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              [
+                                if (v.plate.isNotEmpty) v.plate,
+                                if (v.odometer > 0) fmtKm(v.odometer),
+                                if (debt != null && debt.isInstallment)
+                                  debt.settled
+                                      ? 'Lunas'
+                                      : 'Kredit ${debt.paidCount}/${debt.tenor}',
+                              ].join(' · '),
+                              style: TextStyle(
+                                color: context.c.mute,
+                                fontSize: 12.5,
+                              ),
+                            ),
+                            if (alerts.isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                children: [
+                                  for (final a in alerts)
+                                    Pill(
+                                      alertText(a),
+                                      color: alertColor(context, a),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            m(sum.perMonth),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: moneyFeatures,
+                            ),
+                          ),
+                          Text(
+                            'per bulan',
+                            style: TextStyle(
+                              color: context.c.mute,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+      ],
+    );
+  }
+}
+
+// ================================================================ detail
+Future<void> openVehicle(BuildContext c, Vehicle v) =>
+    showPanel(c, (_) => VehicleDetail(id: v.id));
+
+class VehicleDetail extends StatelessWidget {
+  const VehicleDetail({super.key, required this.id});
+  final String id;
+  @override
+  Widget build(BuildContext context) {
+    final r = context.repo;
+    final v = r.vehicle(id);
+    if (v == null || v.deleted) return const SizedBox(height: 80);
+    final m = moneyOf(context);
+    final now = DateTime.now();
+    final alerts = vehicleAlerts(v, now);
+    final sum = vehicleSummary(v, r.allTxns, now);
+    final debt = r.debt(v.debtId);
+    final list =
+        r.allTxns.where((t) => !t.deleted && t.vehicleId == v.id).toList()
+          ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
+    final cats = sum.byCategory.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PanelHeader(
+          v.name,
+          subtitle: [
+            v.kind == VehicleKind.motor ? 'Motor' : 'Mobil',
+            if (v.plate.isNotEmpty) v.plate,
+            if (v.odometer > 0) fmtKm(v.odometer),
+          ].join(' · '),
+          trailing: IconButton(
+            tooltip: 'Ubah',
+            icon: const Icon(PhR.pencilSimple),
+            onPressed: () =>
+                showPanel(context, (_) => VehicleEditor(existing: v)),
+          ),
+        ),
+        panelBody([
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: () => openVehicleCost(context, v),
+                  icon: const Icon(PhB.plus),
+                  label: const Text('Catat biaya'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final km = await askKm(context, v.odometer);
+                  if (km == null || km <= 0) return;
+                  v.odometer = km;
+                  await r.upsert(v);
+                },
+                icon: const Icon(PhR.gauge),
+                label: const Text('Update km'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          for (final a in alerts)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                children: [
+                  Icon(
+                    a.overdue ? PhF.warningCircle : PhR.bell,
+                    size: 18,
+                    color: alertColor(context, a),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(a.label)),
+                  Text(
+                    alertText(a),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: alertColor(context, a),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (alerts.isEmpty)
+            Text(
+              'Isi tanggal pajak dan servis terakhir supaya diingatkan.',
+              style: TextStyle(color: context.c.mute, fontSize: 13),
+            ),
+          if (debt != null && debt.isInstallment) ...[
+            const SizedBox(height: 10),
+            AppCard(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          debt.settled
+                              ? 'Kredit lunas'
+                              : 'Cicilan ${debt.paidCount} dari ${debt.tenor}',
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      Text(
+                        'Sisa ${m(debt.remaining)}',
+                        style: TextStyle(color: context.c.mute),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  ProgressBar(
+                    value: debt.paidCount / debt.tenor,
+                    color: context.c.brand,
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(child: _Box('Total biaya', m(sum.total))),
+              const SizedBox(width: 8),
+              Expanded(child: _Box('Rata-rata/bulan', m(sum.perMonth))),
+            ],
+          ),
+          const SizedBox(height: 10),
+          for (final e in cats)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(
+                children: [
+                  Glyph(
+                    r.category(e.key)?.icon ?? 'dots',
+                    size: 18,
+                    color: context.c.mute,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(r.category(e.key)?.name ?? '-')),
+                  Text(
+                    m(e.value),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: moneyFeatures,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 12),
+          Text(
+            'Riwayat',
+            style: TextStyle(fontWeight: FontWeight.w700, color: context.c.ink),
+          ),
+          if (list.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                'Belum ada biaya tercatat.',
+                style: TextStyle(color: context.c.mute),
+              ),
+            ),
+          for (final t in list.take(60)) TxnTile(t, showDate: true),
+        ]),
+      ],
+    );
+  }
+}
+
+class _Box extends StatelessWidget {
+  const _Box(this.label, this.value);
+  final String label, value;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: context.c.soft,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: TextStyle(color: context.c.mute, fontSize: 12.5)),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: const TextStyle(
+            fontWeight: FontWeight.w700,
+            fontFeatures: moneyFeatures,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+Future<int?> askKm(BuildContext context, int current) {
+  final c = TextEditingController(text: current > 0 ? '$current' : '');
+  return showPanel<int>(
+    context,
+    maxWidth: 420,
+    (ctx) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const PanelHeader('Angka odometer'),
+        panelBody([
+          TextField(
+            controller: c,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(suffixText: 'km'),
+          ),
+          const SizedBox(height: 14),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, parseAmount(c.text)),
+            child: const Text('Simpan'),
+          ),
+        ]),
+      ],
+    ),
+  );
+}
+
+// ================================================================ catat biaya
+Future<void> openVehicleCost(BuildContext c, Vehicle v) =>
+    showPanel(c, (_) => VehicleCostSheet(vehicle: v));
+
+class VehicleCostSheet extends StatefulWidget {
+  const VehicleCostSheet({super.key, required this.vehicle});
+  final Vehicle vehicle;
+  @override
+  State<VehicleCostSheet> createState() => _VehicleCostSheetState();
+}
+
+class _VehicleCostSheetState extends State<VehicleCostSheet> {
+  VehicleCost kind = VehicleCost.fuel;
+  final amount = TextEditingController();
+  late final km = TextEditingController(
+    text: widget.vehicle.odometer > 0 ? '${widget.vehicle.odometer}' : '',
+  );
+  final memo = TextEditingController();
+  DateTime at = DateTime.now();
+  late String? accountId = context.repo.accounts.firstOrNull?.id;
+
+  Future<void> save() async {
+    final r = context.repo;
+    final v = Vehicle.fromJson(widget.vehicle.toJson());
+    final a = parseAmount(amount.text);
+    if (a <= 0) return toast(context, 'Isi jumlah');
+    final k = parseAmount(km.text);
+    final info = vehicleCostInfo[kind]!;
+    final cat = r.byPath(TxKind.expense, info.$3);
+    final t =
+        Txn(
+            id: newId(),
+            bookId: r.defaultBookId,
+            kind: TxKind.expense,
+            amount: a,
+            categoryId: cat?.id,
+            accountId: accountId,
+            occurredAt: at,
+            memo: memo.text.trim().isEmpty
+                ? '${info.$1} ${v.name}'
+                : memo.text.trim(),
+          )
+          ..vehicleId = v.id
+          ..km = k;
+    applyVehicleCost(v, kind, at, k > 0 ? k : null);
+    final nav = Navigator.of(context);
+    await r.upsertAll([t, v]);
+    nav.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = context.repo;
+    final acc = r.account(accountId);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PanelHeader('Biaya ${widget.vehicle.name}'),
+        panelBody([
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final c in VehicleCost.values)
+                ChoiceChip(
+                  avatar: Glyph(
+                    vehicleCostInfo[c]!.$2,
+                    size: 15,
+                    color: kind == c ? context.c.onBrand : context.c.mute,
+                  ),
+                  label: Text(vehicleCostInfo[c]!.$1),
+                  selected: kind == c,
+                  showCheckmark: false,
+                  onSelected: (_) => setState(() => kind = c),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          moneyField(context, amount, 'Jumlah', autofocus: true),
+          const SizedBox(height: 10),
+          TextField(
+            controller: km,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Odometer (opsional)',
+              suffixText: 'km',
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ActionChip(
+                avatar: const Icon(PhR.calendarBlank, size: 18),
+                label: Text(fdate(at)),
+                onPressed: () async {
+                  final p = await showDatePicker(
+                    context: context,
+                    initialDate: at,
+                    firstDate: DateTime(2000),
+                    lastDate: DateTime(2100),
+                  );
+                  if (p != null) setState(() => at = p);
+                },
+              ),
+              PopupMenuButton<String>(
+                onSelected: (v) => setState(() => accountId = v),
+                itemBuilder: (_) => [
+                  for (final a in r.accounts)
+                    PopupMenuItem(value: a.id, child: Text(a.name)),
+                ],
+                child: Chip(
+                  avatar: Glyph(acc?.icon ?? 'wallet', size: 16),
+                  label: Text(acc?.name ?? 'Pilih akun'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: memo,
+            maxLength: 80,
+            decoration: const InputDecoration(
+              labelText: 'Catatan (opsional)',
+              hintText: 'Contoh: ganti oli + kampas rem',
+              counterText: '',
+            ),
+          ),
+          if (kind == VehicleCost.service ||
+              kind == VehicleCost.tax ||
+              kind == VehicleCost.plate)
+            Text(switch (kind) {
+              VehicleCost.service =>
+                'Jadwal servis berikutnya dihitung dari tanggal dan km ini.',
+              VehicleCost.tax => 'Tanggal pajak berikutnya maju 1 tahun.',
+              _ => 'Tanggal STNK maju 5 tahun dan pajak tahunan maju 1 tahun.',
+            }, style: TextStyle(color: context.c.mute, fontSize: 13)),
+          const SizedBox(height: 14),
+          FilledButton.icon(
+            onPressed: save,
+            icon: const Icon(PhB.check),
+            label: const Text('Simpan'),
+          ),
+        ]),
+      ],
+    );
+  }
+}
+
+// ================================================================ editor
+class VehicleEditor extends StatefulWidget {
+  const VehicleEditor({super.key, this.existing});
+  final Vehicle? existing;
+  @override
+  State<VehicleEditor> createState() => _VehicleEditorState();
+}
+
+class _VehicleEditorState extends State<VehicleEditor> {
+  late final Vehicle v = widget.existing != null
+      ? Vehicle.fromJson(widget.existing!.toJson())
+      : Vehicle(id: newId(), name: '', sort: context.repo.vehicles.length);
+  late final name = TextEditingController(text: v.name);
+  late final plate = TextEditingController(text: v.plate);
+  late final odo = TextEditingController(
+    text: v.odometer > 0 ? '${v.odometer}' : '',
+  );
+  late final sKm = TextEditingController(text: '${v.serviceKm}');
+  late final sMonths = TextEditingController(text: '${v.serviceMonths}');
+  late final lastKm = TextEditingController(
+    text: v.lastServiceKm == null ? '' : '${v.lastServiceKm}',
+  );
+
+  void setKind(VehicleKind k) => setState(() {
+    v.kind = k;
+    sKm.text = k == VehicleKind.motor ? '2000' : '5000';
+    sMonths.text = k == VehicleKind.motor ? '2' : '6';
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final r = context.repo;
+    final isNew = widget.existing == null;
+    final loans = r.debts.where((d) => d.kind == DebtKind.owe).toList();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PanelHeader(isNew ? 'Kendaraan baru' : 'Ubah kendaraan'),
+        panelBody([
+          SegmentedButton<VehicleKind>(
+            segments: const [
+              ButtonSegment(
+                value: VehicleKind.motor,
+                icon: Icon(PhB.motorcycle),
+                label: Text('Motor'),
+              ),
+              ButtonSegment(
+                value: VehicleKind.car,
+                icon: Icon(PhB.car),
+                label: Text('Mobil'),
+              ),
+            ],
+            selected: {v.kind},
+            showSelectedIcon: false,
+            onSelectionChanged: (s) => setKind(s.first),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: name,
+            maxLength: 30,
+            decoration: const InputDecoration(
+              labelText: 'Nama',
+              hintText: 'Contoh: Vario 125',
+              counterText: '',
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: plate,
+                  textCapitalization: TextCapitalization.characters,
+                  decoration: const InputDecoration(
+                    labelText: 'Plat nomor',
+                    hintText: 'DD 1234 XY',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextField(
+                  controller: odo,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Odometer',
+                    suffixText: 'km',
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'Pajak & STNK',
+            style: TextStyle(fontWeight: FontWeight.w700, color: context.c.ink),
+          ),
+          const SizedBox(height: 6),
+          dateChip(
+            context,
+            'Pajak tahunan',
+            v.taxDue,
+            (d) => setState(() => v.taxDue = d),
+          ),
+          const SizedBox(height: 6),
+          dateChip(
+            context,
+            'STNK 5 tahunan',
+            v.plateDue,
+            (d) => setState(() => v.plateDue = d),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'Servis berkala',
+            style: TextStyle(fontWeight: FontWeight.w700, color: context.c.ink),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: sKm,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Setiap',
+                    suffixText: 'km',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextField(
+                  controller: sMonths,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'atau setiap',
+                    suffixText: 'bulan',
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: dateChip(
+                  context,
+                  'Servis terakhir',
+                  v.lastServiceAt,
+                  (d) => setState(() => v.lastServiceAt = d),
+                ),
+              ),
+              SizedBox(
+                width: 130,
+                child: TextField(
+                  controller: lastKm,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'di km',
+                    suffixText: 'km',
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          DropdownButtonFormField<String?>(
+            initialValue: loans.any((d) => d.id == v.debtId) ? v.debtId : null,
+            decoration: const InputDecoration(
+              labelText: 'Status',
+              helperText: 'Masih kredit? Buat dulu cicilannya di Utang & piutang, lalu pilih di sini.',
+              helperMaxLines: 2,
+            ),
+            items: [
+              const DropdownMenuItem(
+                value: null,
+                child: Text('Milik sendiri / lunas'),
+              ),
+              for (final d in loans)
+                DropdownMenuItem(
+                  value: d.id,
+                  child: Text(
+                    d.isInstallment
+                        ? 'Kredit: ${d.person} (${d.paidCount}/${d.tenor})'
+                        : 'Utang: ${d.person}',
+                  ),
+                ),
+            ],
+            onChanged: (x) => setState(() => v.debtId = x),
+          ),
+          saveRow(
+            context,
+            onSave: () async {
+              v
+                ..name = name.text.trim()
+                ..plate = plate.text.trim().toUpperCase()
+                ..odometer = parseAmount(odo.text)
+                ..serviceKm = parseAmount(sKm.text).clamp(100, 100000)
+                ..serviceMonths = parseAmount(sMonths.text).clamp(1, 60)
+                ..lastServiceKm = lastKm.text.trim().isEmpty
+                    ? null
+                    : parseAmount(lastKm.text);
+              if (v.name.isEmpty) return toast(context, 'Isi nama kendaraan');
+              await r.upsert(v);
+              if (context.mounted) Navigator.pop(context);
+            },
+            onDelete: isNew
+                ? null
+                : () async {
+                    final nav = Navigator.of(context);
+                    await r.remove(widget.existing!);
+                    nav.pop();
+                  },
+          ),
+        ]),
+      ],
+    );
+  }
+}
+
+/// Kendaraan sebagai pilihan untuk transaksi (dipakai di editor transaksi).
+List<(String, String, String, int)> vehicleOptions(Repository r) => [
+  for (final v in r.vehicles) (v.id, v.name, vehicleIcon(v), v.color),
+];
+
+/// Kartu Beranda: pengingat kendaraan dan cicilan yang sudah dekat.
+class DueSoonCard extends StatelessWidget {
+  const DueSoonCard({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final r = context.repo;
+    final m = moneyOf(context);
+    final now = DateTime.now();
+    final rows = <(String, int, String, String, Color, VoidCallback)>[];
+    for (final v in r.vehicles) {
+      for (final a in vehicleAlerts(v, now).where((a) => a.soon)) {
+        rows.add((
+          vehicleIcon(v),
+          v.color,
+          '${a.label} ${v.name}',
+          alertText(a),
+          alertColor(context, a),
+          () => openVehicle(context, v),
+        ));
+      }
+    }
+    for (final d in r.debts) {
+      final due = nextInstallmentDue(d);
+      if (due == null || due.difference(now).inDays > 7) continue;
+      rows.add((
+        'credit',
+        0xFF7048E8,
+        'Cicilan ${d.person} ke-${d.paidCount + 1}',
+        '${m(d.installment)} · ${dueLabel(due)}',
+        due.isBefore(now) ? context.c.expense : context.c.gold,
+        () => showPanel(context, (_) => DebtEditor(existing: d)),
+      ));
+    }
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: SectionCard(
+        title: 'Perlu diurus',
+        child: Column(
+          children: [
+            for (final x in rows)
+              InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: x.$6,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    children: [
+                      IconTile(icon: x.$1, color: x.$2, size: 38),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          x.$3,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      Text(
+                        x.$4,
+                        style: TextStyle(
+                          color: x.$5,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
