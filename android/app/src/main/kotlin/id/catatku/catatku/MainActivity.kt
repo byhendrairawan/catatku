@@ -1,5 +1,6 @@
 package id.catatku.catatku
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// FragmentActivity dibutuhkan untuk buka kunci sidik jari/wajah (local_auth).
+class MainActivity : FlutterFragmentActivity()

@@ -15,12 +15,14 @@ val keyProps = Properties().apply {
 
 android {
     namespace = "id.catatku.catatku"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // Dibutuhkan flutter_local_notifications untuk notifikasi terjadwal.
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -49,8 +51,15 @@ android {
         }
     }
 
+    // Lint "vital" saat build rilis crash di dalam plugin image_picker_android
+    // (NoSuchMethodError di JavaDocParser, bug alat lint). Lint tetap bisa dijalankan manual.
+    lint {
+        checkReleaseBuilds = false
+    }
+
     buildTypes {
         release {
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = if (keyProps.isNotEmpty()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }
@@ -64,4 +73,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

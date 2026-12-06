@@ -9,6 +9,7 @@ import 'screens/plan_screen.dart';
 import 'screens/records_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/stats_screen.dart';
+import 'sheets/extras.dart';
 import 'sheets/txn_editor.dart';
 import 'widgets/common.dart';
 
@@ -80,6 +81,8 @@ class ShellState extends State<Shell> {
     );
     return CallbackShortcuts(
       bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyQ): () =>
+            openQuickEntry(context),
         const SingleActivator(LogicalKeyboardKey.keyN): () =>
             openTxnEditor(context),
         for (var i = 0; i < _tabs.length; i++)
@@ -359,30 +362,37 @@ class _BottomBar extends StatelessWidget {
             item(1),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: Pressable(
-                onTap: () => openTxnEditor(context),
-                child: Semantics(
-                  button: true,
-                  label: 'Catat transaksi',
-                  child: Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [c.hero[1], c.hero[2]],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(18),
-                      boxShadow: [
-                        BoxShadow(
-                          color: c.hero[1].withValues(alpha: .35),
-                          blurRadius: 14,
-                          offset: const Offset(0, 6),
+              child: GestureDetector(
+                onLongPress: () => openQuickEntry(context),
+                child: Pressable(
+                  onTap: () => openTxnEditor(context),
+                  child: Semantics(
+                    button: true,
+                    label: 'Catat transaksi',
+                    child: Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [c.hero[1], c.hero[2]],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
                         ),
-                      ],
+                        borderRadius: BorderRadius.circular(18),
+                        boxShadow: [
+                          BoxShadow(
+                            color: c.hero[1].withValues(alpha: .35),
+                            blurRadius: 14,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        PhB.plus,
+                        color: Colors.white,
+                        size: 24,
+                      ),
                     ),
-                    child: const Icon(PhB.plus, color: Colors.white, size: 24),
                   ),
                 ),
               ),

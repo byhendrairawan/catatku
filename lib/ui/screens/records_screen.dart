@@ -7,6 +7,7 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../domain/calc.dart';
+import '../sheets/extras.dart';
 import '../sheets/managers.dart';
 import '../sheets/plans.dart';
 import '../sheets/txn_editor.dart';
@@ -50,16 +51,16 @@ class RecordsScreen extends StatelessWidget {
     final pad = context.wide ? 28.0 : 16.0;
 
     final actions = [
+      ('Cepat', 'quick', 0xFFF59F00, () => openQuickEntry(context)),
       (
         'Transfer',
         'swap',
         0xFF6366F1,
         () => openTxnEditor(context, kind: TxKind.transfer),
       ),
-      ('Anggaran', 'target', 0xFF0CA678, () => openBudgets(context)),
-      ('Target', 'piggy', 0xFFF59F00, () => openGoals(context)),
+      ('Target', 'piggy', 0xFF0CA678, () => openGoals(context)),
       ('Utang', 'handcoins', 0xFFE8590C, () => openDebts(context)),
-      ('Tagihan', 'calcheck', 0xFF1C7ED6, () => openBills(context)),
+      ('Reimburse', 'receipt', 0xFF1C7ED6, () => openReimburse(context)),
     ];
 
     final hero = HeroCard(
@@ -256,6 +257,8 @@ class RecordsScreen extends StatelessWidget {
                                   FadeIn(delay: 2, child: bills),
                                   const SizedBox(height: 18),
                                   FadeIn(delay: 3, child: budgets),
+                                  const SizedBox(height: 18),
+                                  const FadeIn(delay: 3, child: NoSpendCard()),
                                 ],
                               ),
                             ),
@@ -269,6 +272,8 @@ class RecordsScreen extends StatelessWidget {
                         bills,
                         const SizedBox(height: 16),
                         budgets,
+                        const SizedBox(height: 16),
+                        const NoSpendCard(),
                       ],
                     ],
                   ),

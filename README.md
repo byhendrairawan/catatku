@@ -4,18 +4,29 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 
 ## Fitur
 
-- **Beranda**: sisa uang bulan ini, batas aman belanja per hari, wawasan bulanan (proyeksi akhir bulan, perbandingan dengan bulan lalu, kategori terbesar), tagihan yang segera jatuh tempo, dan ringkasan anggaran.
-- **Catatan**: pengeluaran, pendapatan, dan transfer. Keypad bisa menghitung (+ − × ÷), ada catatan, tanggal, jam, bookmark, dan tanda reimburse.
-- **Rencana**:
-  - Target tabungan dengan setoran/penarikan, tenggat, dan kebutuhan per bulan.
-  - Utang & piutang dengan cicilan dan jatuh tempo.
-  - Tagihan & langganan rutin beserta total biaya bulanan.
-  - Anggaran per kategori.
-- **Statistik**: donut per kategori, kalender, kurva, histogram, pencarian, dan perbandingan periode.
-- **Dompet**: kekayaan bersih, aset & liabilitas, arus 30 hari, transfer.
-- **Buku besar**: buku terpisah (pribadi, keluarga, bisnis) dan arsip.
-- **Pengaturan**: tema terang/gelap, periode, kunci PIN, sembunyikan jumlah, ekspor CSV, cadangkan/pulihkan file JSON.
-- **Responsif**: bilah bawah di HP; sidebar dan pintasan keyboard (N = catat, 1–5 = pindah tab) di tablet, desktop, dan web.
+- **Beranda**: sisa uang bulan ini, batas aman belanja per hari, insight bulanan, tagihan terdekat, ringkasan anggaran, dan hari tanpa belanja.
+- **Catat**:
+  - **Scan struk otomatis** di HP: foto struk, lalu total, tanggal, dan nama toko terisi sendiri (dibaca di perangkat, tanpa internet).
+  - Pengeluaran, pemasukan, dan transfer, dengan keypad kalkulator.
+  - **Catat cepat** dari teks ("makan siang 25rb", "gaji 8jt"). Tekan lama tombol +, atau tombol Q di desktop.
+  - **Split** satu transaksi ke beberapa kategori, **#tag** di catatan, **mata uang asing** dengan kurs, dan **foto struk**.
+- **Rencana**: target tabungan, utang & piutang, tagihan & langganan, anggaran (bisa **bergulir**), dan **reimburse**.
+  - Reimburse tidak dihitung ke statistik pribadi.
+  - Saat ditandai diganti, uang masuknya tercatat otomatis.
+- **Dompet**:
+  - Jenis akun: tunai, bank, e-wallet, investasi, kartu kredit, dan paylater, dengan pilihan cepat bank/e-wallet Indonesia.
+  - **Grafik kekayaan bersih** 12 bulan.
+  - Kartu kredit dengan limit, tanggal cetak tagihan, dan jatuh tempo.
+- **Statistik**: donut pengeluaran dan **pemasukan per sumber**, kalender, kurva, histogram, dan pencarian.
+- **Alat**: kalkulator **zakat maal**, ringkasan tag, bookmark.
+- **Data**:
+  - **Laporan PDF** bulanan/tahunan.
+  - **Impor CSV** mutasi bank/e-wallet, ekspor CSV.
+  - Cadangan ke berkas JSON, plus **cadangan otomatis harian** (5 salinan terakhir).
+- **Keamanan & pengingat**:
+  - PIN plus **sidik jari/wajah**.
+  - **Notifikasi** pengingat mencatat harian, serta pengingat H-1 untuk tagihan dan utang (Android/iOS/macOS).
+- **Responsif**: bilah bawah di HP; sidebar dan pintasan keyboard (N = catat, Q = catat cepat, 1–5 = pindah tab) di tablet, desktop, dan web.
 
 ## Desain
 

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/ph.dart';
 import '../../core/format.dart';
 import '../../core/icons.dart';
+import '../../core/presets.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
@@ -11,6 +12,7 @@ import '../../data/seed.dart';
 import '../../domain/calc.dart';
 import '../widgets/common.dart';
 import '../widgets/txn_list.dart';
+import 'plans.dart' show moneyField, fmtInput;
 
 // ---------------------------------------------------------------- pemilih ikon & warna
 class IconColorPicker extends StatelessWidget {
@@ -494,62 +496,149 @@ class AccountEditor extends StatefulWidget {
 
 class _AccountEditorState extends State<AccountEditor> {
   late Account a = widget.existing == null
-      ? Account(
+      ? (Account(
           id: newId(),
           name: '',
+          icon: 'bank',
           color: palette[3],
           sort: context.repo.accounts.length,
-        )
+        )..kind = 'bank')
       : Account.fromJson(widget.existing!.toJson());
   late final name = TextEditingController(text: a.name);
   late final init = TextEditingController(
-    text: a.initialBalance == 0 ? '' : '${a.initialBalance.abs()}',
+    text: a.initialBalance == 0 ? '' : fmtInput(a.initialBalance.abs()),
   );
+  late final limit = TextEditingController(
+    text: a.creditLimit == 0 ? '' : fmtInput(a.creditLimit),
+  );
+
+  void _setKind(String k) {
+    final kind = kindOf(k);
+    setState(() {
+      final iconWasKind = accountKinds.any((x) => x.icon == a.icon);
+      a.kind = k;
+      a.type = kind.liability ? AccountType.liability : AccountType.asset;
+      if (iconWasKind || widget.existing == null) a.icon = kind.icon;
+    });
+  }
+
+  Widget _dayField(String label, int value, ValueChanged<int> on) =>
+      DropdownButtonFormField<int>(
+        initialValue: value,
+        decoration: InputDecoration(labelText: label),
+        items: [
+          const DropdownMenuItem(value: 0, child: Text('Tidak diatur')),
+          for (var d = 1; d <= 31; d++)
+            DropdownMenuItem(value: d, child: Text('Tanggal $d')),
+        ],
+        onChanged: (v) => setState(() => on(v ?? 0)),
+      );
+
   @override
   Widget build(BuildContext context) {
     final r = context.repo;
     final m = moneyOf(context);
+    final kind = kindOf(a.kind);
+    final presets = accountPresets.where((p) => p.$2 == a.kind).toList();
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PanelHeader(widget.existing == null ? 'Akun baru' : 'Ubah akun'),
         panelBody([
+          Text(
+            'Jenis',
+            style: TextStyle(
+              color: context.c.mute,
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final k in accountKinds)
+                ChoiceChip(
+                  avatar: Glyph(
+                    k.icon,
+                    size: 16,
+                    color: a.kind == k.key ? context.c.onBrand : context.c.mute,
+                  ),
+                  label: Text(k.label),
+                  selected: a.kind == k.key,
+                  showCheckmark: false,
+                  onSelected: (_) => _setKind(k.key),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
           TextField(
             controller: name,
             maxLength: 30,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'Nama akun',
-              hintText: 'Contoh: E-wallet',
+              hintText: presets.isEmpty
+                  ? 'Contoh: Dompet harian'
+                  : 'Contoh: ${presets.first.$1}',
               counterText: '',
             ),
           ),
-          const SizedBox(height: 8),
-          SegmentedButton<AccountType>(
-            segments: const [
-              ButtonSegment(value: AccountType.asset, label: Text('Aset')),
-              ButtonSegment(
-                value: AccountType.liability,
-                label: Text('Liabilitas (utang)'),
-              ),
-            ],
-            selected: {a.type},
-            showSelectedIcon: false,
-            onSelectionChanged: (s) => setState(() => a.type = s.first),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: init,
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(
-              labelText: a.type == AccountType.liability
-                  ? 'Utang awal'
-                  : 'Saldo awal',
+          if (presets.isNotEmpty && widget.existing == null) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final p in presets)
+                  ActionChip(
+                    avatar: CircleAvatar(
+                      backgroundColor: Color(p.$3),
+                      radius: 6,
+                    ),
+                    label: Text(p.$1),
+                    onPressed: () => setState(() {
+                      name.text = p.$1;
+                      a.color = p.$3;
+                    }),
+                  ),
+              ],
             ),
+          ],
+          const SizedBox(height: 12),
+          moneyField(
+            context,
+            init,
+            kind.liability ? 'Tagihan/utang saat ini' : 'Saldo awal',
           ),
+          if (kind.liability) ...[
+            const SizedBox(height: 10),
+            moneyField(context, limit, 'Limit kredit'),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: _dayField(
+                    'Cetak tagihan',
+                    a.statementDay,
+                    (v) => a.statementDay = v,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _dayField(
+                    'Jatuh tempo',
+                    a.dueDay,
+                    (v) => a.dueDay = v,
+                  ),
+                ),
+              ],
+            ),
+          ],
           if (widget.existing != null)
             Padding(
-              padding: const EdgeInsets.only(top: 6),
+              padding: const EdgeInsets.only(top: 8),
               child: Text(
                 'Saldo sekarang: ${m(r.balanceOf(widget.existing!))}',
                 style: TextStyle(color: context.c.mute),
@@ -571,7 +660,8 @@ class _AccountEditorState extends State<AccountEditor> {
               final v = parseAmount(init.text);
               a
                 ..name = name.text.trim()
-                ..initialBalance = a.type == AccountType.liability ? -v : v;
+                ..initialBalance = a.type == AccountType.liability ? -v : v
+                ..creditLimit = kind.liability ? parseAmount(limit.text) : 0;
               await r.upsert(a);
               if (context.mounted) Navigator.pop(context);
             },
@@ -641,7 +731,7 @@ class BudgetList extends StatelessWidget {
               final col = p >= 1
                   ? context.c.expense
                   : (p >= .8 ? context.c.gold : context.c.brand);
-              final left = b.limit - u.spent;
+              final left = u.cap(b.limit) - u.spent;
               return InkWell(
                 borderRadius: BorderRadius.circular(14),
                 onTap: () =>
@@ -691,7 +781,9 @@ class BudgetList extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                '${m(u.spent)} dari ${m(b.limit)}',
+                                u.carry > 0
+                                    ? '${m(u.spent)} dari ${m(u.cap(b.limit))} (+${m.short(u.carry)} bergulir)'
+                                    : '${m(u.spent)} dari ${m(b.limit)}',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: context.c.mute,
@@ -929,6 +1021,16 @@ class _BudgetEditorState extends State<BudgetEditor> {
                     ),
                 ],
               ),
+            ),
+          if (b.cycle != Cycle.custom)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Anggaran bergulir'),
+              subtitle: const Text(
+                'Sisa periode lalu ditambahkan ke periode ini',
+              ),
+              value: b.rollover,
+              onChanged: (v) => setState(() => b.rollover = v),
             ),
           saveRow(
             context,

@@ -89,6 +89,12 @@ class Repository extends ChangeNotifier {
     );
     if (_data[tBooks]!.isEmpty) {
       await seedDefaults(this, withSamples: true);
+    } else if (settings.extra['catV2'] != true) {
+      await migrateCategories(this);
+    }
+    if (settings.extra['catV2'] != true) {
+      settings.extra['catV2'] = true;
+      await saveSettings();
     }
     runRecurring();
   }
@@ -120,6 +126,10 @@ class Repository extends ChangeNotifier {
         _live<Category>(tCategories).toList()
           ..sort((a, b) => a.sort.compareTo(b.sort)),
   );
+
+  /// Termasuk yang sudah dihapus (untuk migrasi).
+  List<Category> get allCategories =>
+      _data[tCategories]!.values.cast<Category>().toList();
   List<Category> categoriesOf(TxKind k) =>
       _m('cat:${k.name}', () => categories.where((c) => c.kind == k).toList());
   List<Txn> get allTxns => _m(

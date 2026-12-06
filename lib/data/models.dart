@@ -118,6 +118,22 @@ class Account extends Entity {
   String currency;
   int sort;
 
+  /// Jenis akun: cash, bank, ewallet, credit, paylater, investment, other.
+  String get kind =>
+      extra['kind'] as String? ??
+      (type == AccountType.liability ? 'credit' : 'cash');
+  set kind(String v) => extra['kind'] = v;
+
+  /// Limit kartu kredit/paylater (0 = tidak diatur).
+  int get creditLimit => (extra['credit_limit'] as num?)?.toInt() ?? 0;
+  set creditLimit(int v) => extra['credit_limit'] = v;
+
+  /// Tanggal cetak tagihan dan jatuh tempo (1..31, 0 = tidak diatur).
+  int get statementDay => (extra['statement_day'] as num?)?.toInt() ?? 0;
+  set statementDay(int v) => extra['statement_day'] = v;
+  int get dueDay => (extra['due_day'] as num?)?.toInt() ?? 0;
+  set dueDay(int v) => extra['due_day'] = v;
+
   static const _k = [
     'name',
     'icon',
@@ -228,6 +244,51 @@ class Txn extends Entity {
   int reimburse;
   String? recurringId;
 
+  /// Pecahan kategori untuk satu transaksi (split). Kosong = pakai [categoryId].
+  List<TxSplit> get splits => [
+    for (final e in (extra['splits'] as List? ?? const []))
+      TxSplit.fromJson(Map<String, dynamic>.from(e as Map)),
+  ];
+  set splits(List<TxSplit> v) => v.isEmpty
+      ? extra.remove('splits')
+      : extra['splits'] = v.map((e) => e.toJson()).toList();
+
+  /// Tag diambil dari #kata di catatan.
+  List<String> get tags => tagsOf(memo);
+
+  /// Lampiran foto struk: path berkas (native) atau data URI (web).
+  String? get attachment => extra['attachment'] as String?;
+  set attachment(String? v) =>
+      v == null ? extra.remove('attachment') : extra['attachment'] = v;
+
+  /// Mata uang asing: kode (USD, SGD, ...) dan nominal aslinya.
+  String? get fxCurrency => extra['fx_currency'] as String?;
+  double? get fxAmount => (extra['fx_amount'] as num?)?.toDouble();
+  void setFx(String? code, double? value) {
+    if (code == null || value == null) {
+      extra.remove('fx_currency');
+      extra.remove('fx_amount');
+    } else {
+      extra['fx_currency'] = code;
+      extra['fx_amount'] = value;
+    }
+  }
+
+  /// Pemasukan yang dibuat otomatis saat reimburse diganti (id pengeluaran asal).
+  String? get reimburseOf => extra['reimb_of'] as String?;
+  set reimburseOf(String? v) =>
+      v == null ? extra.remove('reimb_of') : extra['reimb_of'] = v;
+
+  /// Tidak dihitung sebagai belanja/pemasukan pribadi (uang kantor).
+  bool get personal => reimburse == 0 && reimburseOf == null;
+
+  /// Pasangan (kategori, jumlah) yang membentuk transaksi ini.
+  List<(String?, int)> get parts {
+    final sp = splits;
+    if (sp.isEmpty) return [(categoryId, amount)];
+    return [for (final x in sp) (x.categoryId, x.amount)];
+  }
+
   static const _k = [
     'book_id',
     'kind',
@@ -275,6 +336,20 @@ class Txn extends Entity {
   );
 }
 
+class TxSplit {
+  TxSplit(this.categoryId, this.amount);
+  String categoryId;
+  int amount;
+  Json toJson() => {'category_id': categoryId, 'amount': amount};
+  factory TxSplit.fromJson(Json j) =>
+      TxSplit(j['category_id'], (j['amount'] as num?)?.toInt() ?? 0);
+}
+
+final _tagRe = RegExp(r'#([\p{L}\p{N}_-]+)', unicode: true);
+List<String> tagsOf(String memo) =>
+    {for (final m in _tagRe.allMatches(memo)) m.group(1)!.toLowerCase()}
+        .toList();
+
 class BudgetItem {
   BudgetItem(this.categoryId, this.limit);
   String categoryId;
@@ -306,6 +381,10 @@ class Budget extends Entity {
   DateTime? startDate;
   DateTime? endDate;
   List<BudgetItem> items;
+
+  /// Sisa anggaran periode lalu ditambahkan ke periode ini.
+  bool get rollover => extra['rollover'] == true;
+  set rollover(bool v) => extra['rollover'] = v;
 
   static const _k = [
     'book_id',
@@ -580,8 +659,17 @@ class Settings {
   bool hideAmounts = false;
   bool haptics = true;
   String? selectedBookId; // null = semua
+  bool biometric = false;
+  bool remindDaily = false;
+  int remindHour = 20;
+  bool remindBills = true;
+  bool autoBackup = true;
+  String? lastBackup; // yyyy-mm-dd
+  int goldPrice = 0; // harga emas per gram untuk nisab zakat
+  Json extra = {}; // penanda migrasi dan kolom versi lain
 
   Json toJson() => {
+    ...extra,
     'theme': theme,
     'currencySymbol': currencySymbol,
     'showSymbol': showSymbol,
@@ -592,10 +680,18 @@ class Settings {
     'hideAmounts': hideAmounts,
     'haptics': haptics,
     'selectedBookId': selectedBookId,
+    'biometric': biometric,
+    'remindDaily': remindDaily,
+    'remindHour': remindHour,
+    'remindBills': remindBills,
+    'autoBackup': autoBackup,
+    'lastBackup': lastBackup,
+    'goldPrice': goldPrice,
   };
   static Settings fromJson(Json? j) {
     final s = Settings();
     if (j == null) return s;
+    s.extra = Map<String, dynamic>.from(j);
     s.theme = j['theme'] ?? s.theme;
     s.currencySymbol = j['currencySymbol'] ?? s.currencySymbol;
     s.showSymbol = j['showSymbol'] ?? s.showSymbol;
@@ -606,6 +702,13 @@ class Settings {
     s.hideAmounts = j['hideAmounts'] ?? false;
     s.haptics = j['haptics'] ?? true;
     s.selectedBookId = j['selectedBookId'];
+    s.biometric = j['biometric'] ?? false;
+    s.remindDaily = j['remindDaily'] ?? false;
+    s.remindHour = j['remindHour'] ?? 20;
+    s.remindBills = j['remindBills'] ?? true;
+    s.autoBackup = j['autoBackup'] ?? true;
+    s.lastBackup = j['lastBackup'];
+    s.goldPrice = j['goldPrice'] ?? 0;
     return s;
   }
 }

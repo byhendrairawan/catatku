@@ -2,6 +2,7 @@ import '../../core/ph.dart';
 
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +12,11 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../domain/calc.dart';
+import '../../platform/biometric.dart';
+import '../../platform/files.dart';
+import '../../platform/notify.dart';
+import '../../platform/services.dart';
+import '../sheets/extras.dart';
 import '../sheets/managers.dart';
 import '../widgets/common.dart';
 
@@ -189,6 +195,27 @@ class SettingsScreen extends StatelessWidget {
             trailing: val(s.pin.isEmpty ? 'Mati' : 'Aktif'),
             onTap: () => showPanel(context, (_) => const PinSetup()),
           ),
+          if (s.pin.isNotEmpty && Biometric.platformOk)
+            sw(
+              'finger',
+              0xFF7048E8,
+              'Sidik jari / wajah',
+              'Buka kunci tanpa mengetik PIN',
+              s.biometric,
+              (v) async {
+                if (v && !await Biometric.available()) {
+                  if (context.mounted) {
+                    toast(
+                      context,
+                      'Perangkat ini belum mengatur sidik jari atau wajah',
+                    );
+                  }
+                  return;
+                }
+                if (v && !await Biometric.authenticate()) return;
+                set(() => s.biometric = v);
+              },
+            ),
           sw(
             'vibrate',
             0xFF5C940D,
@@ -196,6 +223,66 @@ class SettingsScreen extends StatelessWidget {
             'Bergetar halus saat mengetik jumlah',
             s.haptics,
             (v) => set(() => s.haptics = v),
+          ),
+        ],
+      ),
+    );
+    final remind = SectionCard(
+      title: 'Pengingat',
+      subtitle: Notifier.supported ? null : 'Notifikasi pengingat tersedia di aplikasi HP (Android/iOS) dan macOS',
+      child: Column(
+        children: [
+          sw(
+            'bell',
+            0xFFF59F00,
+            'Pengingat harian',
+            'Ingatkan mencatat setiap pukul ${two(s.remindHour)}.00',
+            s.remindDaily,
+            (v) async {
+              if (v &&
+                  Notifier.supported &&
+                  !await Notifier.requestPermission()) {
+                if (context.mounted) {
+                  toast(context, 'Izinkan notifikasi Catatku di pengaturan HP');
+                }
+                return;
+              }
+              set(() => s.remindDaily = v);
+              rescheduleReminders(r);
+            },
+          ),
+          if (s.remindDaily)
+            item(
+              'clock',
+              0xFF1C7ED6,
+              'Jam pengingat',
+              'Waktu notifikasi harian',
+              trailing: val('${two(s.remindHour)}.00'),
+              onTap: () async {
+                final v = await choose(context, 'Jam pengingat', [
+                  for (var h = 6; h <= 23; h++) (h, '${two(h)}.00'),
+                ], s.remindHour);
+                if (v != null) {
+                  set(() => s.remindHour = v);
+                  rescheduleReminders(r);
+                }
+              },
+            ),
+          sw(
+            'calcheck',
+            0xFFE8590C,
+            'Tagihan & utang jatuh tempo',
+            'Notifikasi H-1 untuk tagihan rutin dan utang',
+            s.remindBills,
+            (v) async {
+              if (v &&
+                  Notifier.supported &&
+                  !await Notifier.requestPermission()) {
+                return;
+              }
+              set(() => s.remindBills = v);
+              rescheduleReminders(r);
+            },
           ),
         ],
       ),
@@ -233,6 +320,20 @@ class SettingsScreen extends StatelessWidget {
             onTap: () => openReimburse(context),
           ),
           item(
+            'hash',
+            0xFF7048E8,
+            'Tag',
+            'Ringkasan per #tag dari catatan',
+            onTap: () => openTags(context),
+          ),
+          item(
+            'mosque',
+            0xFF0CA678,
+            'Kalkulator zakat',
+            'Zakat maal 2,5% dari harta yang mencapai nisab',
+            onTap: () => openZakat(context),
+          ),
+          item(
             'bookmark',
             0xFFB7892B,
             'Bookmark',
@@ -253,38 +354,78 @@ class SettingsScreen extends StatelessWidget {
       child: Column(
         children: [
           item(
+            'pdf',
+            0xFFD92D20,
+            'Laporan PDF',
+            'Ringkasan bulanan atau tahunan, siap dicetak',
+            onTap: () => openReport(context),
+          ),
+          item(
+            'import',
+            0xFF7048E8,
+            'Impor CSV',
+            'Mutasi bank, e-wallet, atau aplikasi lain',
+            onTap: () async {
+              final choice = await choose(context, 'Impor CSV', [
+                (true, 'Pilih berkas .csv'),
+                (false, 'Tempel teks CSV'),
+              ], null);
+              if (choice == null || !context.mounted) return;
+              String? text;
+              if (choice) {
+                text = await pickTextFile(['csv', 'txt']);
+                if (text == null) return;
+              }
+              if (context.mounted) openCsvImport(context, initial: text);
+            },
+          ),
+          item(
             'csv',
             0xFF0CA678,
             'Ekspor CSV',
             'Untuk Excel atau Google Sheets',
-            onTap: () => showPanel(
-              context,
-              (_) => CopySheet(
-                title: 'Ekspor CSV',
-                text: exportCsv(r),
-                note: 'Tempel ke Excel atau Google Sheets.',
-              ),
-            ),
+            onTap: () async {
+              final ok = await saveFile(
+                'catatku-${_stamp()}.csv',
+                Uint8List.fromList(utf8.encode(exportCsv(r))),
+                mime: 'text/csv',
+              );
+              if (ok && context.mounted) toast(context, 'Berkas CSV disimpan');
+            },
           ),
           item(
             'export',
             0xFF1C7ED6,
-            'Cadangkan',
-            'Salin seluruh data sebagai teks JSON',
-            onTap: () => showPanel(
-              context,
-              (_) => CopySheet(
-                title: 'Cadangkan',
-                text: exportJson(r),
-                note: 'Simpan teks ini sebagai berkas .json di tempat aman. Gunakan Pulihkan untuk memuatnya lagi.',
-              ),
-            ),
+            'Cadangkan ke berkas',
+            'Simpan seluruh data sebagai .json',
+            onTap: () async {
+              final ok = await saveFile(
+                'catatku-cadangan-${_stamp()}.json',
+                Uint8List.fromList(utf8.encode(exportJson(r))),
+                mime: 'application/json',
+              );
+              if (ok && context.mounted) toast(context, 'Cadangan disimpan');
+            },
           ),
+          if (!kIsWeb)
+            sw(
+              'vault',
+              0xFF0B7285,
+              'Cadangan otomatis',
+              s.lastBackup == null
+                  ? 'Simpan salinan harian di perangkat (5 terakhir)'
+                  : 'Terakhir ${s.lastBackup}, 5 salinan terakhir disimpan',
+              s.autoBackup,
+              (v) {
+                set(() => s.autoBackup = v);
+                if (v) runAutoBackup(r, force: true);
+              },
+            ),
           item(
             'restore',
             0xFF495057,
             'Pulihkan',
-            'Muat data dari teks cadangan',
+            'Muat data dari berkas atau teks cadangan',
             onTap: () => showPanel(context, (_) => const RestoreSheet()),
           ),
         ],
@@ -360,6 +501,8 @@ class SettingsScreen extends StatelessWidget {
                             FadeIn(delay: 1, child: look),
                             const SizedBox(height: 16),
                             FadeIn(delay: 2, child: period),
+                            const SizedBox(height: 16),
+                            FadeIn(delay: 3, child: remind),
                           ],
                         ),
                       ),
@@ -380,6 +523,8 @@ class SettingsScreen extends StatelessWidget {
                   const SizedBox(height: 16),
                   FadeIn(delay: 2, child: period),
                   const SizedBox(height: 16),
+                  remind,
+                  const SizedBox(height: 16),
                   manage,
                   const SizedBox(height: 16),
                   data,
@@ -387,7 +532,7 @@ class SettingsScreen extends StatelessWidget {
                 const SizedBox(height: 20),
                 Center(
                   child: Text(
-                    'Catatku 1.1.0',
+                    'Catatku 1.2.0',
                     style: TextStyle(color: context.c.faint, fontSize: 12.5),
                   ),
                 ),
@@ -443,6 +588,22 @@ String exportJson(Repository r) => const JsonEncoder.withIndent(' ').convert({
 });
 
 Iterable<Entity> _all(Repository r, String t) => r.all(t);
+
+/// Membaca teks cadangan JSON menjadi daftar entitas.
+List<Entity> parseBackup(String text) {
+  final j = jsonDecode(text) as Map<String, dynamic>;
+  if (j['app'] != 'catatku') throw const FormatException();
+  return [
+    for (final t in dataTables)
+      for (final row in (j[t] as List? ?? []))
+        entityFromJson(t, Map<String, dynamic>.from(row)),
+  ];
+}
+
+String _stamp() {
+  final n = DateTime.now();
+  return '${n.year}${two(n.month)}${two(n.day)}';
+}
 
 class CopySheet extends StatelessWidget {
   const CopySheet({
@@ -515,19 +676,21 @@ class _RestoreSheetState extends State<RestoreSheet> {
           maxLines: 8,
           style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
         ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: () async {
+            final t = await pickTextFile(['json']);
+            if (t != null) setState(() => ctl.text = t);
+          },
+          icon: const Icon(PhB.folderOpen),
+          label: const Text('Pilih berkas .json'),
+        ),
         const SizedBox(height: 12),
         FilledButton.icon(
           onPressed: () async {
             final r = context.repo;
             try {
-              final j = jsonDecode(ctl.text) as Map<String, dynamic>;
-              if (j['app'] != 'catatku') throw const FormatException();
-              final list = <Entity>[];
-              for (final t in dataTables) {
-                for (final row in (j[t] as List? ?? [])) {
-                  list.add(entityFromJson(t, Map<String, dynamic>.from(row)));
-                }
-              }
+              final list = parseBackup(ctl.text);
               await r.upsertAll(list);
               if (context.mounted) {
                 Navigator.pop(context);
@@ -704,6 +867,19 @@ class LockScreen extends StatefulWidget {
 
 class _LockScreenState extends State<LockScreen> {
   String a = '';
+
+  @override
+  void initState() {
+    super.initState();
+    if (context.repo.settings.biometric) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _bio());
+    }
+  }
+
+  Future<void> _bio() async {
+    if (await Biometric.authenticate()) widget.onUnlock();
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: context.c.bg,
@@ -735,6 +911,14 @@ class _LockScreenState extends State<LockScreen> {
                 }
               },
             ),
+            if (context.repo.settings.biometric && Biometric.platformOk) ...[
+              const SizedBox(height: 12),
+              TextButton.icon(
+                onPressed: _bio,
+                icon: const Icon(PhB.fingerprint),
+                label: const Text('Pakai sidik jari / wajah'),
+              ),
+            ],
           ],
         ),
       ),

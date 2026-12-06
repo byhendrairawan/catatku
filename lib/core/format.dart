@@ -65,6 +65,10 @@ class Money {
     return '$sg$p${num(v)}';
   }
 
+  /// Selalu tampil (untuk laporan/ekspor), mengabaikan "sembunyikan jumlah".
+  String plain(int v) =>
+      '${v < 0 ? '-' : ''}${s.currencySymbol} ${_sep.format(v.abs())}';
+
   String short(int v) {
     if (s.hideAmounts) return '•';
     final a = v.abs();

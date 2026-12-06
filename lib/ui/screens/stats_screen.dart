@@ -46,14 +46,14 @@ class _StatsScreenState extends State<StatsScreen> {
   ) {
     if (per == PeriodType.year) {
       final v = List.filled(12, 0);
-      for (final t in l.where((t) => t.kind == k)) {
+      for (final t in l.where((t) => t.kind == k && t.personal)) {
         v[t.occurredAt.month - 1] += t.amount;
       }
       return (labels: bulan, values: v);
     }
     final days = r.days;
     final m = <String, int>{};
-    for (final t in l.where((t) => t.kind == k)) {
+    for (final t in l.where((t) => t.kind == k && t.personal)) {
       m.update(
         ymd(t.occurredAt),
         (x) => x + t.amount,
@@ -89,10 +89,7 @@ class _StatsScreenState extends State<StatsScreen> {
   Widget catBlock(String title, TxKind kind, List<Txn> list, DateRange range) {
     final r = context.repo;
     final m = moneyOf(context);
-    final agg = <String?, int>{};
-    for (final t in list) {
-      agg.update(t.categoryId, (x) => x + t.amount, ifAbsent: () => t.amount);
-    }
+    final agg = byCategory(list, kind);
     final total = agg.values.fold(0, (a, b) => a + b);
     final slices = [
       for (final e in agg.entries)
@@ -139,7 +136,7 @@ class _StatsScreenState extends State<StatsScreen> {
                 (r) => r.txns
                     .where(
                       (t) =>
-                          t.categoryId == s.id &&
+                          t.parts.any((p) => p.$1 == s.id) &&
                           t.kind == kind &&
                           range.contains(t.occurredAt),
                     )
@@ -322,8 +319,12 @@ class _StatsScreenState extends State<StatsScreen> {
           )
           .toList();
     }
-    final ex = list.where((t) => t.kind == TxKind.expense).toList();
-    final inc = list.where((t) => t.kind == TxKind.income).toList();
+    final ex = list
+        .where((t) => t.kind == TxKind.expense && t.personal)
+        .toList();
+    final inc = list
+        .where((t) => t.kind == TxKind.income && t.personal)
+        .toList();
     final e = sumKind(ex, TxKind.expense), i = sumKind(inc, TxKind.income);
     final prev = periodRange(
       per,
