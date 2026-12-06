@@ -27,12 +27,13 @@ class SyncSheet extends StatefulWidget {
 
 class _SyncSheetState extends State<SyncSheet> {
   final email = TextEditingController();
-  final code = TextEditingController();
+  final accPass = TextEditingController();
   final pass = TextEditingController();
   final pass2 = TextEditingController();
   final url = TextEditingController();
   final key = TextEditingController();
-  bool codeSent = false,
+  String? info;
+  bool register = false,
       busy = false,
       firstDevice = false,
       checkedVault = false;
@@ -48,7 +49,16 @@ class _SyncSheetState extends State<SyncSheet> {
     try {
       await f();
     } catch (e) {
-      err = '$e'.replaceFirst('AuthApiException', '').trim();
+      final m = '$e';
+      err = m.contains('Invalid login credentials')
+          ? 'Email atau kata sandi akun salah.'
+          : m.contains('Email not confirmed')
+          ? 'Email belum dikonfirmasi. Buka tautan di email dulu.'
+          : m.contains('already registered')
+          ? 'Email ini sudah terdaftar. Silakan masuk.'
+          : m.contains('rate limit')
+          ? 'Terlalu banyak email terkirim. Coba lagi sekitar satu jam lagi.'
+          : m.replaceFirst('AuthApiException', '').trim();
     }
     if (mounted) setState(() => busy = false);
   }
@@ -129,41 +139,71 @@ class _SyncSheetState extends State<SyncSheet> {
   ];
 
   List<Widget> _login(BuildContext context, SyncService svc) => [
+    Text(
+      register
+          ? 'Buat akun sinkron. Kami kirim tautan konfirmasi ke email ini; '
+                'buka sekali, lalu kembali ke sini dan masuk.'
+          : 'Masuk dengan akun sinkron yang sama di semua perangkat.',
+    ),
+    const SizedBox(height: 12),
     TextField(
       controller: email,
-      enabled: !codeSent,
       keyboardType: TextInputType.emailAddress,
+      autofillHints: const [AutofillHints.email],
       decoration: const InputDecoration(labelText: 'Email'),
     ),
     const SizedBox(height: 10),
-    if (!codeSent)
-      FilledButton(
-        onPressed: busy
-            ? null
-            : () => run(() async {
-                await svc.sendCode(email.text);
-                codeSent = true;
-              }),
-        child: const Text('Kirim kode masuk'),
-      )
-    else ...[
-      TextField(
-        controller: code,
-        keyboardType: TextInputType.number,
-        decoration: const InputDecoration(labelText: 'Kode dari email'),
+    TextField(
+      controller: accPass,
+      obscureText: true,
+      autofillHints: const [AutofillHints.password],
+      decoration: InputDecoration(
+        labelText: 'Kata sandi akun',
+        helperText: register ? 'Minimal 8 karakter' : null,
       ),
+    ),
+    if (info != null) ...[
       const SizedBox(height: 10),
-      FilledButton(
-        onPressed: busy
-            ? null
-            : () => run(() => svc.verifyCode(email.text, code.text)),
-        child: const Text('Masuk'),
-      ),
-      TextButton(
-        onPressed: busy ? null : () => setState(() => codeSent = false),
-        child: const Text('Ganti email'),
+      Text(
+        info!,
+        style: TextStyle(color: Theme.of(context).colorScheme.primary),
       ),
     ],
+    const SizedBox(height: 12),
+    FilledButton(
+      onPressed: busy
+          ? null
+          : () => run(() async {
+              info = null;
+              if (register) {
+                if (accPass.text.length < 8) {
+                  throw 'Kata sandi akun minimal 8 karakter';
+                }
+                final inNow = await svc.signUp(email.text, accPass.text);
+                if (!inNow) {
+                  register = false;
+                  info =
+                      'Cek email dan buka tautan konfirmasi, lalu tekan Masuk. '
+                      'Halaman yang terbuka setelahnya boleh diabaikan.';
+                }
+              } else {
+                await svc.signIn(email.text, accPass.text);
+              }
+            }),
+      child: Text(register ? 'Daftar' : 'Masuk'),
+    ),
+    TextButton(
+      onPressed: busy
+          ? null
+          : () => setState(() {
+              register = !register;
+              err = null;
+              info = null;
+            }),
+      child: Text(
+        register ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar',
+      ),
+    ),
   ];
 
   List<Widget> _unlock(BuildContext context, SyncService svc) => [

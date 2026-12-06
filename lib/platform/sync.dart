@@ -10,8 +10,16 @@ import '../data/vault.dart';
 
 /// Alamat server Supabase bawaan aplikasi. Kunci publishable memang dirancang
 /// untuk ditanam di aplikasi; keamanan data dijaga oleh RLS + enkripsi di perangkat.
-const builtInSupabaseUrl = String.fromEnvironment('SUPABASE_URL');
-const builtInSupabaseKey = String.fromEnvironment('SUPABASE_KEY');
+// Server sinkron bawaan. Kunci publishable memang boleh ada di aplikasi:
+// aksesnya dibatasi RLS, dan isinya terenkripsi di perangkat.
+const builtInSupabaseUrl = String.fromEnvironment(
+  'SUPABASE_URL',
+  defaultValue: 'https://tsbxbqbahgalenvhmhkk.supabase.co',
+);
+const builtInSupabaseKey = String.fromEnvironment(
+  'SUPABASE_KEY',
+  defaultValue: 'sb_publishable_gqHiz2YS5xiHVTjU1ce87w_rYC8C8rW',
+);
 
 enum SyncState { off, signedOut, needsPassphrase, idle, syncing, error }
 
@@ -87,17 +95,27 @@ class SyncService extends ChangeNotifier {
   }
 
   // ---------------------------------------------------------------- akun
-  Future<void> sendCode(String email) =>
-      _client!.auth.signInWithOtp(email: email.trim(), shouldCreateUser: true);
-
-  Future<void> verifyCode(String email, String code) async {
-    await _client!.auth.verifyOTP(
+  /// Mendaftar akun baru. Mengembalikan true bila langsung masuk; false bila
+  /// perlu konfirmasi lewat tautan di email terlebih dahulu.
+  Future<bool> signUp(String email, String password) async {
+    final res = await _client!.auth.signUp(
       email: email.trim(),
-      token: code.trim(),
-      type: OtpType.email,
+      password: password,
+    );
+    _refresh();
+    return res.session != null;
+  }
+
+  Future<void> signIn(String email, String password) async {
+    await _client!.auth.signInWithPassword(
+      email: email.trim(),
+      password: password,
     );
     _refresh();
   }
+
+  Future<void> resetPassword(String email) =>
+      _client!.auth.resetPasswordForEmail(email.trim());
 
   /// Apakah akun ini sudah punya brankas (berarti ini perangkat kedua dst.).
   Future<bool> hasVault() async {

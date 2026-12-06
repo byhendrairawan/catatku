@@ -54,7 +54,7 @@ jobs:
         run: echo "BUILD_NO=${{ github.run_number }}" >> $GITHUB_ENV
 
       - name: Build APK universal
-        run: flutter build apk --release --build-number=$BUILD_NO --dart-define=SUPABASE_URL=${{ vars.SUPABASE_URL }} --dart-define=SUPABASE_KEY=${{ vars.SUPABASE_KEY }}
+        run: flutter build apk --release --build-number=$BUILD_NO
       - run: cp build/app/outputs/flutter-apk/app-release.apk Catatku-${TAG}.apk
 
       - name: Terbitkan di GitHub Releases
@@ -85,7 +85,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build linux --release --dart-define=SUPABASE_URL=${{ vars.SUPABASE_URL }} --dart-define=SUPABASE_KEY=${{ vars.SUPABASE_KEY }}
+      - run: flutter build linux --release
       - run: tool/package_linux.sh "$TAG"
       - name: Tambahkan ke rilis
         env:
