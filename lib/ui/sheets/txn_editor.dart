@@ -73,9 +73,11 @@ class _TxnEditorState extends State<TxnEditor> {
 
   void _fixCategory() {
     if (d.kind == TxKind.transfer) return;
-    final cs = context.repo.categoriesOf(d.kind);
+    final r = context.repo;
+    final cs = r.categoriesOf(d.kind);
     if (!cs.any((c) => c.id == d.categoryId)) {
-      d.categoryId = cs.isEmpty ? null : cs.first.id;
+      final roots = r.rootsOf(d.kind);
+      d.categoryId = roots.isEmpty ? null : roots.first.id;
     }
   }
 
@@ -242,13 +244,18 @@ class _TxnEditorState extends State<TxnEditor> {
     if (t.kind != TxKind.expense) return null;
     for (final b in r.budgets) {
       final ids = b.items.map((e) => e.categoryId);
-      if (ids.isNotEmpty && !ids.contains(t.categoryId)) continue;
+      if (ids.isNotEmpty &&
+          !ids.contains(t.categoryId) &&
+          !ids.contains(r.parentMap[t.categoryId])) {
+        continue;
+      }
       final u = budgetUsage(
         b,
         r.allTxns,
         DateTime.now(),
         monthStart: r.settings.monthStart,
         weekStart: r.settings.weekStart,
+        parents: r.parentMap,
       );
       if (!u.range.contains(t.occurredAt)) continue;
       final p = (u.ratio(b.limit) * 100).round();
@@ -296,7 +303,9 @@ class _TxnEditorState extends State<TxnEditor> {
   Widget build(BuildContext context) {
     final r = context.repo;
     final m = moneyOf(context);
-    final cats = r.categoriesOf(d.kind);
+    final cats = r.rootsOf(d.kind);
+    final selRoot = r.rootId(d.categoryId);
+    final subs = r.childrenOf(selRoot);
     Widget accountPicker(
       String label,
       String? value,
@@ -424,7 +433,7 @@ class _TxnEditorState extends State<TxnEditor> {
                         itemCount: cats.length,
                         itemBuilder: (_, i) {
                           final c = cats[i];
-                          final on = c.id == d.categoryId;
+                          final on = c.id == selRoot;
                           return InkWell(
                             borderRadius: BorderRadius.circular(14),
                             onTap: () {
@@ -468,6 +477,38 @@ class _TxnEditorState extends State<TxnEditor> {
                         },
                       ),
                     ),
+                  if (d.kind != TxKind.transfer && subs.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 36,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        children: [
+                          for (final c in [r.category(selRoot)!, ...subs])
+                            Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: ChoiceChip(
+                                avatar: Glyph(
+                                  c.id == selRoot ? 'dots' : c.icon,
+                                  size: 15,
+                                  color: c.id == d.categoryId
+                                      ? context.c.onBrand
+                                      : Color(c.color),
+                                ),
+                                label: Text(c.id == selRoot ? 'Umum' : c.name),
+                                selected: c.id == d.categoryId,
+                                showCheckmark: false,
+                                visualDensity: VisualDensity.compact,
+                                onSelected: (_) {
+                                  haptic(context);
+                                  setState(() => d.categoryId = c.id);
+                                },
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 10),
                   Wrap(
                     spacing: 8,

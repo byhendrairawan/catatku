@@ -89,11 +89,11 @@ class Repository extends ChangeNotifier {
     );
     if (_data[tBooks]!.isEmpty) {
       await seedDefaults(this, withSamples: true);
-    } else if (settings.extra['catV2'] != true) {
+    } else if (settings.extra['catV3'] != true) {
       await migrateCategories(this);
     }
-    if (settings.extra['catV2'] != true) {
-      settings.extra['catV2'] = true;
+    if (settings.extra['catV3'] != true) {
+      settings.extra['catV3'] = true;
       await saveSettings();
     }
     runRecurring();
@@ -130,6 +130,58 @@ class Repository extends ChangeNotifier {
   /// Termasuk yang sudah dihapus (untuk migrasi).
   List<Category> get allCategories =>
       _data[tCategories]!.values.cast<Category>().toList();
+
+  /// Kategori utama (tanpa induk) untuk satu jenis.
+  List<Category> rootsOf(TxKind k) => _m(
+    'roots:${k.name}',
+    () => categoriesOf(k)
+        .where(
+          (c) => c.parentId == null || category(c.parentId)?.deleted != false,
+        )
+        .toList(),
+  );
+
+  /// Kategori utama diikuti subkategorinya (urutan pohon) untuk daftar pilihan.
+  List<Category> treeOf(TxKind k) => _m(
+    'tree:${k.name}',
+    () => [
+      for (final c in rootsOf(k)) ...[c, ...childrenOf(c.id)],
+    ],
+  );
+
+  /// Nama lengkap kategori, mis. "Makanan › Nasi & lauk".
+  String catLabel(String? id) {
+    final c = category(id);
+    if (c == null) return 'Tanpa kategori';
+    final p = category(c.parentId);
+    return p == null || p.deleted ? c.name : '${p.name} › ${c.name}';
+  }
+
+  /// Subkategori dari [parentId].
+  List<Category> childrenOf(String? parentId) => parentId == null
+      ? const []
+      : _m(
+          'kids:$parentId',
+          () => categories.where((c) => c.parentId == parentId).toList(),
+        );
+
+  /// Kategori utama dari [id] (dirinya sendiri bila bukan subkategori).
+  String? rootId(String? id) {
+    final c = category(id);
+    if (c == null) return id;
+    final p = category(c.parentId);
+    return p == null || p.deleted ? id : p.id;
+  }
+
+  /// Peta subkategori → induk, untuk anggaran.
+  Map<String, String> get parentMap => _m(
+    'parents',
+    () => {
+      for (final c in categories)
+        if (c.parentId != null) c.id: c.parentId!,
+    },
+  );
+
   List<Category> categoriesOf(TxKind k) =>
       _m('cat:${k.name}', () => categories.where((c) => c.kind == k).toList());
   List<Txn> get allTxns => _m(

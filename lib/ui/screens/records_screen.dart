@@ -10,6 +10,7 @@ import '../../domain/calc.dart';
 import '../sheets/extras.dart';
 import '../sheets/managers.dart';
 import '../sheets/plans.dart';
+import '../sheets/profile.dart';
 import '../sheets/txn_editor.dart';
 import '../widgets/common.dart';
 import '../shell.dart';
@@ -302,7 +303,7 @@ class _SampleBanner extends StatelessWidget {
         const SizedBox(width: 10),
         Expanded(
           child: Text(
-            'Ini data contoh supaya kamu bisa mencoba semua fitur.',
+            'Ini data contoh. Pilih profilmu untuk mulai.',
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w500,
@@ -313,6 +314,10 @@ class _SampleBanner extends StatelessWidget {
         TextButton(
           onPressed: () => context.repo.removeSamples(),
           child: const Text('Hapus'),
+        ),
+        FilledButton.tonal(
+          onPressed: () => openStarter(context),
+          child: const Text('Mulai'),
         ),
       ],
     ),

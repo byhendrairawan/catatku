@@ -159,6 +159,16 @@ Map<String?, int> byCategory(Iterable<Txn> txns, TxKind kind) {
   return out;
 }
 
+/// Menggabungkan subkategori ke kategori utamanya.
+Map<String?, int> rollUp(Map<String?, int> agg, Map<String, String> parents) {
+  final out = <String?, int>{};
+  for (final e in agg.entries) {
+    final k = parents[e.key] ?? e.key;
+    out[k] = (out[k] ?? 0) + e.value;
+  }
+  return out;
+}
+
 class BudgetUsage {
   BudgetUsage(this.range, this.spent, this.items, {this.carry = 0});
   final DateRange range;
@@ -177,6 +187,7 @@ BudgetUsage budgetUsage(
   DateTime now, {
   int monthStart = 1,
   int weekStart = DateTime.monday,
+  Map<String, String> parents = const {},
 }) {
   final r = cycleRange(b, now, monthStart: monthStart, weekStart: weekStart);
   final ids = b.items.map((e) => e.categoryId).toSet();
@@ -187,7 +198,11 @@ BudgetUsage budgetUsage(
       if (t.deleted || t.kind != TxKind.expense || !t.personal) continue;
       if (!r.contains(t.occurredAt)) continue;
       if (b.bookId != null && t.bookId != b.bookId) continue;
-      for (final (c, a) in t.parts) {
+      for (final (raw, a) in t.parts) {
+        // Subkategori dihitung ke anggaran induknya.
+        final c = raw != null && !ids.contains(raw) && parents.containsKey(raw)
+            ? parents[raw]
+            : raw;
         if (ids.isEmpty || ids.contains(c)) spent += a;
         if (c != null && per.containsKey(c)) per[c] = per[c]! + a;
       }
@@ -213,12 +228,13 @@ BudgetUsage budgetUsage(
   return BudgetUsage(r, spent, per, carry: carry);
 }
 
-DateTime advance(DateTime d, Frequency f, {int? anchorDay}) => switch (f) {
-  Frequency.day => DateTime(d.year, d.month, d.day + 1),
-  Frequency.week => DateTime(d.year, d.month, d.day + 7),
-  Frequency.month => _addMonths(d, 1, anchorDay ?? d.day),
-  Frequency.year => _addMonths(d, 12, anchorDay ?? d.day),
-};
+DateTime advance(DateTime d, Frequency f, {int? anchorDay, int every = 1}) =>
+    switch (f) {
+      Frequency.day => DateTime(d.year, d.month, d.day + every),
+      Frequency.week => DateTime(d.year, d.month, d.day + 7 * every),
+      Frequency.month => _addMonths(d, every, anchorDay ?? d.day),
+      Frequency.year => _addMonths(d, 12 * every, anchorDay ?? d.day),
+    };
 
 DateTime _addMonths(DateTime d, int n, int day) {
   final first = DateTime(d.year, d.month + n, 1);
@@ -255,7 +271,12 @@ List<Txn> dueRecurring(
         dirty: true,
       ),
     );
-    r.nextDate = advance(r.nextDate, r.frequency, anchorDay: r.anchorDay);
+    r.nextDate = advance(
+      r.nextDate,
+      r.frequency,
+      anchorDay: r.anchorDay,
+      every: r.every,
+    );
     guard++;
   }
   return out;
@@ -352,10 +373,10 @@ MonthInsight monthInsight(
 
 /// Biaya aturan berulang bila disetarakan per bulan.
 int monthlyCost(RecurringRule r) => switch (r.frequency) {
-  Frequency.day => r.amount * 30,
-  Frequency.week => (r.amount * 52 / 12).round(),
-  Frequency.month => r.amount,
-  Frequency.year => (r.amount / 12).round(),
+  Frequency.day => (r.amount * 30 / r.every).round(),
+  Frequency.week => (r.amount * 52 / 12 / r.every).round(),
+  Frequency.month => (r.amount / r.every).round(),
+  Frequency.year => (r.amount / 12 / r.every).round(),
 };
 
 class Upcoming {
@@ -378,7 +399,7 @@ List<Upcoming> upcomingBills(
     var guard = 0;
     while (!d.isAfter(until) && guard < 400) {
       if (!d.isBefore(today)) out.add(Upcoming(r, d));
-      d = advance(d, r.frequency, anchorDay: r.anchorDay);
+      d = advance(d, r.frequency, anchorDay: r.anchorDay, every: r.every);
       guard++;
     }
   }

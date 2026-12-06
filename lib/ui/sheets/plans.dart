@@ -1066,7 +1066,7 @@ class BillsView extends StatelessWidget {
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         Text(
-                          '${freqLabel[x.frequency]} · berikutnya ${fshort(x.nextDate)} (${dueLabel(x.nextDate)})',
+                          '${freqText(x)} · berikutnya ${fshort(x.nextDate)} (${dueLabel(x.nextDate)})',
                           style: TextStyle(
                             color: context.c.mute,
                             fontSize: 12.5,

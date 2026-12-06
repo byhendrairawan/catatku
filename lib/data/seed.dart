@@ -41,8 +41,70 @@ const _expense = [
   ['Cicilan', 'credit'],
   ['Asuransi', 'shield'],
   ['Pajak', 'scales'],
+  ['Sosial', 'people'],
   ['Lainnya', 'dots'],
 ];
+
+/// Subkategori bawaan (khas kebutuhan sehari-hari di Indonesia), per kategori utama.
+const subcategories = <String, List<List<String>>>{
+  'Makanan': [
+    ['Nasi & lauk', 'food'],
+    ['Minuman & es', 'drink'],
+    ['Jajan & camilan', 'snack'],
+    ['Air galon', 'galon'],
+    ['Bahan masak', 'cook'],
+  ],
+  'Transportasi': [
+    ['Bensin', 'fuel'],
+    ['Parkir', 'parking'],
+    ['Tol', 'toll'],
+    ['Ojek online', 'motor'],
+    ['Angkutan umum', 'train'],
+  ],
+  'Kendaraan': [
+    ['Servis', 'tools'],
+    ['Ganti part', 'tire'],
+    ['Pajak kendaraan', 'scales'],
+    ['Cuci', 'water'],
+  ],
+  'Rumah': [
+    ['Sewa kos/kontrakan', 'home'],
+    ['Gas LPG', 'gas'],
+    ['Perabot', 'sofa'],
+  ],
+  'Tagihan': [
+    ['PDAM', 'water'],
+    ['BPJS', 'shield'],
+    ['Iuran RT', 'people'],
+  ],
+  'Internet & Pulsa': [
+    ['Pulsa', 'phone'],
+    ['Paket data', 'wifi'],
+    ['WiFi rumah', 'wifi'],
+  ],
+  'Pendidikan': [
+    ['SPP/UKT', 'student'],
+    ['Uang semester', 'edu'],
+    ['Buku & ATK', 'bookopen'],
+    ['Kursus', 'teach'],
+    ['Fotokopi & print', 'print'],
+  ],
+  'Kesehatan': [
+    ['Obat', 'pill'],
+    ['Dokter', 'doctor'],
+    ['Vitamin', 'aid'],
+  ],
+  'Belanja': [
+    ['Kebutuhan harian', 'cart'],
+    ['Online shop', 'package'],
+    ['Elektronik', 'phone'],
+  ],
+  'Sosial': [
+    ['Kondangan', 'party'],
+    ['Arisan', 'coins'],
+    ['Sumbangan', 'charity'],
+  ],
+};
 const _income = [
   ['Gaji', 'brief'],
   ['Bonus', 'coins'],
@@ -55,34 +117,48 @@ const _income = [
   ['Sampingan', 'wallet'],
   ['Hadiah', 'gift'],
   ['Reimburse', 'receipt'],
+  ['Kiriman/uang saku', 'handcoins'],
+  ['Beasiswa', 'edu'],
   ['Lainnya', 'dots'],
 ];
 
-/// Menambahkan kategori bawaan yang baru (v1.2) bagi pengguna lama, tanpa duplikat.
+/// Menambahkan kategori & subkategori bawaan yang baru bagi pengguna lama, tanpa duplikat.
 Future<void> migrateCategories(Repository repo) async {
-  final have = {
-    for (final c in repo.allCategories)
-      '${c.kind.name}:${c.name.toLowerCase()}',
+  final all = repo.allCategories;
+  String key(TxKind k, String? parent, String name) =>
+      '${k.name}:${parent ?? ''}:${name.toLowerCase()}';
+  final have = <String, Category>{
+    for (final c in all) key(c.kind, c.parentId, c.name): c,
   };
-  final add = <Entity>[];
-  var i = repo.allCategories.length;
+  final add = <Category>[];
+  var i = all.length;
+  Category ensure(TxKind kind, List<String> c, {Category? parent}) {
+    final k = key(kind, parent?.id, c[0]);
+    final found = have[k];
+    if (found != null) return found;
+    final cat = Category(
+      id: newId(),
+      name: c[0],
+      icon: c[1],
+      color: parent?.color ?? palette[i % palette.length],
+      kind: kind,
+      sort: i++,
+    )..parentId = parent?.id;
+    have[k] = cat;
+    add.add(cat);
+    return cat;
+  }
+
   for (final (list, kind) in [
     (_expense, TxKind.expense),
     (_income, TxKind.income),
   ]) {
     for (final c in list) {
-      if (have.contains('${kind.name}:${c[0].toLowerCase()}')) continue;
-      add.add(
-        Category(
-          id: newId(),
-          name: c[0],
-          icon: c[1],
-          color: palette[i % palette.length],
-          kind: kind,
-          sort: i,
-        ),
-      );
-      i++;
+      final root = ensure(kind, c);
+      if (root.deleted) continue;
+      for (final sub in subcategories[c[0]] ?? const <List<String>>[]) {
+        ensure(kind, sub, parent: root);
+      }
     }
   }
   if (add.isNotEmpty) await repo.upsertAll(add);
@@ -112,6 +188,18 @@ Future<void> seedDefaults(Repository repo, {bool withSamples = false}) async {
     cats['e:${c[0]}'] = cat;
     list.add(cat);
     i++;
+    for (final sub in subcategories[c[0]] ?? const <List<String>>[]) {
+      final sc = Category(
+        id: newId(),
+        name: sub[0],
+        icon: sub[1],
+        color: cat.color,
+        kind: TxKind.expense,
+        sort: i++,
+      )..parentId = cat.id;
+      cats['e:${c[0]}/${sub[0]}'] = sc;
+      list.add(sc);
+    }
   }
   for (final c in _income) {
     final cat = Category(
@@ -180,14 +268,14 @@ Future<void> seedDefaults(Repository repo, {bool withSamples = false}) async {
     DateTime at(int daysAgo, int h, int m) =>
         DateTime(now.year, now.month, now.day - daysAgo, h, m);
     const picks = [
-      ['Makanan', 25000, 'Nasi padang'],
+      ['Makanan/Nasi & lauk', 25000, 'Nasi padang'],
       ['Kopi', 22000, 'Es kopi susu'],
-      ['Transportasi', 15000, 'Ojek ke kantor'],
+      ['Transportasi/Ojek online', 15000, 'Ojek ke kantor'],
       ['Makanan', 38000, 'Makan malam'],
-      ['Belanja', 87000, 'Belanja mingguan'],
-      ['Internet & Pulsa', 55000, 'Paket data'],
+      ['Belanja/Kebutuhan harian', 87000, 'Belanja mingguan'],
+      ['Internet & Pulsa/Paket data', 55000, 'Paket data'],
       ['Hiburan', 50000, 'Nonton'],
-      ['Kesehatan', 42000, 'Vitamin'],
+      ['Kesehatan/Vitamin', 42000, 'Vitamin'],
     ];
     for (var d = 0; d < 40; d++) {
       final n = 1 + (d * 7 % 3);
@@ -312,7 +400,7 @@ Future<void> seedDefaults(Repository repo, {bool withSamples = false}) async {
         id: newId(),
         bookId: personal.id,
         amount: 1250000,
-        categoryId: cats['e:Rumah']!.id,
+        categoryId: cats['e:Rumah/Sewa kos/kontrakan']!.id,
         accountId: bank.id,
         nextDate: DateTime(now.year, now.month + 1, 5),
         memo: 'Sewa kos',
