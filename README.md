@@ -53,4 +53,4 @@ flutter test
 | Web | `flutter build web` (bisa dihosting di Vercel/Netlify) |
 | Windows | `flutter build windows` |
 | macOS | `flutter build macos` |
-| Linux | `flutter build linux` |
+| Linux | `flutter build linux` lalu `tool/package_linux.sh vX.Y.Z` (.deb + .tar.gz) |
