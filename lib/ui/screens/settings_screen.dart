@@ -18,6 +18,7 @@ import '../../platform/notify.dart';
 import '../../platform/services.dart';
 import '../sheets/extras.dart';
 import '../sheets/managers.dart';
+import '../sheets/profile.dart';
 import '../widgets/common.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -299,6 +300,13 @@ class SettingsScreen extends StatelessWidget {
             onTap: () => openCategories(context),
           ),
           item(
+            'user',
+            0xFF0CA678,
+            'Profil awal',
+            'Mahasiswa, pekerja, keluarga, atau usaha',
+            onTap: () => openStarter(context),
+          ),
+          item(
             'book',
             0xFFF59F00,
             'Buku',
@@ -532,7 +540,7 @@ class SettingsScreen extends StatelessWidget {
                 const SizedBox(height: 20),
                 Center(
                   child: Text(
-                    'Catatku 1.2.0',
+                    'Catatku 1.3.0',
                     style: TextStyle(color: context.c.faint, fontSize: 12.5),
                   ),
                 ),

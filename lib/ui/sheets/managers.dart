@@ -341,7 +341,8 @@ class _CategoriesSheetState extends State<CategoriesSheet> {
   TxKind kind = TxKind.expense;
   @override
   Widget build(BuildContext context) {
-    final cats = context.repo.categoriesOf(kind);
+    final r = context.repo;
+    final cats = r.rootsOf(kind);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -378,18 +379,49 @@ class _CategoriesSheetState extends State<CategoriesSheet> {
             },
             children: [
               for (final c in cats)
-                ListTile(
+                Column(
                   key: ValueKey(c.id),
-                  contentPadding: EdgeInsets.zero,
-                  leading: IconTile(icon: c.icon, color: c.color),
-                  title: Text(
-                    c.name,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  onTap: () => showPanel(
-                    context,
-                    (_) => CategoryEditor(existing: c, kind: kind),
-                  ),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: IconTile(icon: c.icon, color: c.color),
+                      title: Text(
+                        c.name,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: r.childrenOf(c.id).isEmpty
+                          ? null
+                          : Text('${r.childrenOf(c.id).length} subkategori'),
+                      trailing: IconButton(
+                        tooltip: 'Tambah subkategori',
+                        icon: const Icon(PhB.plus, size: 18),
+                        onPressed: () => showPanel(
+                          context,
+                          (_) => CategoryEditor(kind: kind, parentId: c.id),
+                        ),
+                      ),
+                      onTap: () => showPanel(
+                        context,
+                        (_) => CategoryEditor(existing: c, kind: kind),
+                      ),
+                    ),
+                    for (final sc in r.childrenOf(c.id))
+                      ListTile(
+                        dense: true,
+                        contentPadding: const EdgeInsets.only(left: 36),
+                        leading: IconTile(
+                          icon: sc.icon,
+                          color: sc.color,
+                          size: 30,
+                        ),
+                        title: Text(sc.name),
+                        onTap: () => showPanel(
+                          context,
+                          (_) => CategoryEditor(existing: sc, kind: kind),
+                        ),
+                      ),
+                  ],
                 ),
             ],
           ),
@@ -410,9 +442,15 @@ class _CategoriesSheetState extends State<CategoriesSheet> {
 }
 
 class CategoryEditor extends StatefulWidget {
-  const CategoryEditor({super.key, this.existing, required this.kind});
+  const CategoryEditor({
+    super.key,
+    this.existing,
+    required this.kind,
+    this.parentId,
+  });
   final Category? existing;
   final TxKind kind;
+  final String? parentId;
   @override
   State<CategoryEditor> createState() => _CategoryEditorState();
 }
@@ -423,10 +461,11 @@ class _CategoryEditorState extends State<CategoryEditor> {
           id: newId(),
           name: '',
           kind: widget.kind,
-          color: palette[0],
+          color: context.repo.category(widget.parentId)?.color ?? palette[0],
           sort: context.repo.categories.length,
         )
       : Category.fromJson(widget.existing!.toJson());
+  late String? parent = widget.existing?.parentId ?? widget.parentId;
   late final name = TextEditingController(text: c.name);
   @override
   Widget build(BuildContext context) {
@@ -447,6 +486,28 @@ class _CategoryEditorState extends State<CategoryEditor> {
               counterText: '',
             ),
           ),
+          if (r.childrenOf(c.id).isEmpty) ...[
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String?>(
+              initialValue: r.rootsOf(c.kind).any((x) => x.id == parent)
+                  ? parent
+                  : null,
+              decoration: const InputDecoration(
+                labelText: 'Induk (opsional)',
+                helperText: 'Pilih induk untuk menjadikannya subkategori',
+              ),
+              items: [
+                const DropdownMenuItem(
+                  value: null,
+                  child: Text('— Kategori utama —'),
+                ),
+                for (final p in r.rootsOf(c.kind).where((x) => x.id != c.id))
+                  DropdownMenuItem(value: p.id, child: Text(p.name)),
+              ],
+              onChanged: (v) => setState(() => parent = v),
+            ),
+            const SizedBox(height: 6),
+          ],
           IconColorPicker(
             icons: categoryIconKeys,
             icon: c.icon,
@@ -461,6 +522,7 @@ class _CategoryEditorState extends State<CategoryEditor> {
                 return toast(context, 'Isi nama kategori');
               }
               c.name = name.text.trim();
+              c.parentId = parent;
               await r.upsert(c);
               if (context.mounted) Navigator.pop(context);
             },
@@ -470,6 +532,12 @@ class _CategoryEditorState extends State<CategoryEditor> {
                     final n = r.allTxns
                         .where((t) => t.categoryId == c.id)
                         .length;
+                    if (r.childrenOf(c.id).isNotEmpty) {
+                      return toast(
+                        context,
+                        'Hapus atau pindahkan subkategorinya dulu',
+                      );
+                    }
                     if (n > 0) {
                       return toast(
                         context,
@@ -726,6 +794,7 @@ class BudgetList extends StatelessWidget {
                 DateTime.now(),
                 monthStart: r.settings.monthStart,
                 weekStart: r.settings.weekStart,
+                parents: r.parentMap,
               );
               final p = u.ratio(b.limit);
               final col = p >= 1
@@ -986,9 +1055,13 @@ class _BudgetEditorState extends State<BudgetEditor> {
               fontSize: 13,
             ),
           ),
-          for (final c in r.categoriesOf(TxKind.expense))
+          for (final c in r.treeOf(TxKind.expense))
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 3),
+              padding: EdgeInsets.only(
+                top: 3,
+                bottom: 3,
+                left: c.parentId == null ? 0 : 28,
+              ),
               child: Row(
                 children: [
                   Checkbox(
@@ -1073,6 +1146,17 @@ const freqLabel = {
   Frequency.month: 'Setiap bulan',
   Frequency.year: 'Setiap tahun',
 };
+const _unit = {
+  Frequency.day: 'hari',
+  Frequency.week: 'minggu',
+  Frequency.month: 'bulan',
+  Frequency.year: 'tahun',
+};
+
+/// Mis. "Setiap bulan" atau "Setiap 6 bulan".
+String freqText(RecurringRule r) => r.every <= 1
+    ? freqLabel[r.frequency]!
+    : 'Setiap ${r.every} ${_unit[r.frequency]}';
 
 Future<void> openRecurring(BuildContext c) => showPanel(c, (ctx) {
   final r = ctx.repo;
@@ -1099,9 +1183,7 @@ Future<void> openRecurring(BuildContext c) => showPanel(c, (ctx) {
               x.memo.isEmpty ? (r.category(x.categoryId)?.name ?? '') : x.memo,
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
-            subtitle: Text(
-              '${freqLabel[x.frequency]} · berikutnya ${fdate(x.nextDate)}',
-            ),
+            subtitle: Text('${freqText(x)} · berikutnya ${fdate(x.nextDate)}'),
             trailing: Text(
               m(x.amount),
               style: TextStyle(
@@ -1141,7 +1223,7 @@ class _RecurringEditorState extends State<RecurringEditor> {
               context.repo.settings.selectedBookId ??
               context.repo.activeBooks.first.id,
           amount: 0,
-          categoryId: context.repo.categoriesOf(TxKind.expense).firstOrNull?.id,
+          categoryId: context.repo.rootsOf(TxKind.expense).firstOrNull?.id,
           accountId: context.repo.accounts.firstOrNull?.id,
           nextDate: DateTime.now().add(const Duration(days: 1)),
         );
@@ -1149,6 +1231,7 @@ class _RecurringEditorState extends State<RecurringEditor> {
     text: x.amount == 0 ? '' : '${x.amount}',
   );
   late final memo = TextEditingController(text: x.memo);
+  late final every = TextEditingController(text: '${x.every}');
   @override
   Widget build(BuildContext context) {
     final r = context.repo;
@@ -1169,7 +1252,7 @@ class _RecurringEditorState extends State<RecurringEditor> {
             showSelectedIcon: false,
             onSelectionChanged: (s) => setState(() {
               x.kind = s.first;
-              x.categoryId = r.categoriesOf(x.kind).firstOrNull?.id;
+              x.categoryId = r.rootsOf(x.kind).firstOrNull?.id;
             }),
           ),
           const SizedBox(height: 10),
@@ -1184,8 +1267,11 @@ class _RecurringEditorState extends State<RecurringEditor> {
             initialValue: x.categoryId,
             decoration: const InputDecoration(labelText: 'Kategori'),
             items: [
-              for (final c in r.categoriesOf(x.kind))
-                DropdownMenuItem(value: c.id, child: Text(c.name)),
+              for (final c in r.treeOf(x.kind))
+                DropdownMenuItem(
+                  value: c.id,
+                  child: Text(c.parentId == null ? c.name : '    ${c.name}'),
+                ),
             ],
             onChanged: (v) => x.categoryId = v,
           ),
@@ -1200,14 +1286,61 @@ class _RecurringEditorState extends State<RecurringEditor> {
             onChanged: (v) => x.accountId = v,
           ),
           const SizedBox(height: 10),
-          DropdownButtonFormField<Frequency>(
-            initialValue: x.frequency,
-            decoration: const InputDecoration(labelText: 'Frekuensi'),
-            items: [
-              for (final f in Frequency.values)
-                DropdownMenuItem(value: f, child: Text(freqLabel[f]!)),
+          Row(
+            children: [
+              SizedBox(
+                width: 96,
+                child: TextField(
+                  controller: every,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Setiap'),
+                  onChanged: (v) =>
+                      setState(() => x.every = int.tryParse(v) ?? 1),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: DropdownButtonFormField<Frequency>(
+                  initialValue: x.frequency,
+                  decoration: const InputDecoration(labelText: 'Satuan'),
+                  items: [
+                    for (final f in Frequency.values)
+                      DropdownMenuItem(value: f, child: Text(_unit[f]!)),
+                  ],
+                  onChanged: (v) => setState(() => x.frequency = v!),
+                ),
+              ),
             ],
-            onChanged: (v) => x.frequency = v!,
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final (n, f, l) in [
+                (1, Frequency.month, 'Bulanan'),
+                (3, Frequency.month, '3 bulan'),
+                (6, Frequency.month, 'Semester'),
+                (1, Frequency.year, 'Tahunan'),
+                (5, Frequency.year, '5 tahun'),
+              ])
+                ChoiceChip(
+                  label: Text(l),
+                  selected: x.every == n && x.frequency == f,
+                  showCheckmark: false,
+                  visualDensity: VisualDensity.compact,
+                  onSelected: (_) => setState(() {
+                    x.frequency = f;
+                    x.every = n;
+                    every.text = '$n';
+                  }),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            freqText(x),
+            style: TextStyle(fontSize: 13, color: context.c.mute),
           ),
           const SizedBox(height: 10),
           Align(

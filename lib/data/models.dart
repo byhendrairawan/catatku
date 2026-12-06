@@ -188,6 +188,11 @@ class Category extends Entity {
   TxKind kind; // expense | income
   int sort;
 
+  /// Induk untuk subkategori (null = kategori utama).
+  String? get parentId => extra['parent_id'] as String?;
+  set parentId(String? v) =>
+      v == null ? extra.remove('parent_id') : extra['parent_id'] = v;
+
   static const _k = ['name', 'icon', 'color', 'kind', 'sort'];
   @override
   Json fields() => {
@@ -448,6 +453,10 @@ class RecurringRule extends Entity {
   Frequency frequency;
   DateTime nextDate;
   String memo;
+
+  /// Kelipatan frekuensi, mis. setiap 6 bulan (uang semester). Minimal 1.
+  int get every => ((extra['every'] as num?)?.toInt() ?? 1).clamp(1, 120);
+  set every(int v) => v <= 1 ? extra.remove('every') : extra['every'] = v;
 
   /// Tanggal acuan untuk aturan bulanan/tahunan (mis. 31 tetap 31 walau Februari dipotong ke 28).
   int anchorDay;

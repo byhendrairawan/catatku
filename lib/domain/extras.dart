@@ -92,6 +92,78 @@ const _keywords = <String, List<String>>{
   'Investasi': ['dividen', 'bunga', 'investasi'],
 };
 
+/// Kata kunci untuk subkategori bawaan (dicek sebelum kata kunci kategori utama).
+const _subKeywords = <String, List<String>>{
+  'Air galon': ['galon'],
+  'Nasi & lauk': [
+    'nasi',
+    'lauk',
+    'warteg',
+    'padang',
+    'bakso',
+    'soto',
+    'sate',
+    'mie ayam',
+    'pecel',
+    'gado',
+  ],
+  'Minuman & es': ['es', 'teh', 'jus', 'boba', 'minum', 'thai tea'],
+  'Jajan & camilan': [
+    'jajan',
+    'camilan',
+    'snack',
+    'gorengan',
+    'cilok',
+    'martabak',
+    'seblak',
+  ],
+  'Bahan masak': ['sayur', 'beras', 'telur', 'minyak goreng', 'bumbu', 'pasar'],
+  'Bensin': ['bensin', 'pertalite', 'pertamax', 'solar', 'spbu'],
+  'Parkir': ['parkir'],
+  'Tol': ['tol', 'e-toll', 'etoll'],
+  'Ojek online': ['gojek', 'grab', 'ojek', 'ojol', 'maxim', 'gocar'],
+  'Angkutan umum': [
+    'krl',
+    'kereta',
+    'bus',
+    'angkot',
+    'transjakarta',
+    'mrt',
+    'lrt',
+  ],
+  'Servis': ['servis', 'service', 'bengkel', 'oli'],
+  'Ganti part': ['ban', 'aki', 'kampas', 'sparepart', 'rantai', 'busi'],
+  'Pajak kendaraan': [
+    'stnk',
+    'samsat',
+    'pajak motor',
+    'pajak mobil',
+    'ganti plat',
+  ],
+  'Cuci': ['cuci motor', 'cuci mobil', 'steam'],
+  'Sewa kos/kontrakan': ['kos', 'kost', 'kontrakan', 'sewa'],
+  'Gas LPG': ['gas', 'lpg', 'elpiji'],
+  'PDAM': ['pdam'],
+  'BPJS': ['bpjs'],
+  'Iuran RT': ['iuran', 'sampah', 'ronda'],
+  'Pulsa': ['pulsa'],
+  'Paket data': ['kuota', 'paket data'],
+  'WiFi rumah': ['wifi', 'indihome', 'biznet'],
+  'SPP/UKT': ['spp', 'ukt'],
+  'Uang semester': ['semester'],
+  'Buku & ATK': ['buku', 'atk', 'pulpen', 'pensil'],
+  'Kursus': ['kursus', 'les', 'bimbel'],
+  'Fotokopi & print': ['fotokopi', 'fotocopy', 'print', 'jilid'],
+  'Obat': ['obat', 'apotek'],
+  'Dokter': ['dokter', 'klinik', 'puskesmas', 'rumah sakit'],
+  'Vitamin': ['vitamin', 'suplemen'],
+  'Online shop': ['shopee', 'tokopedia', 'lazada', 'tiktok shop'],
+  'Kebutuhan harian': ['indomaret', 'alfamart', 'sabun', 'sampo', 'deterjen'],
+  'Kondangan': ['kondangan', 'nikahan', 'resepsi'],
+  'Arisan': ['arisan'],
+  'Sumbangan': ['sumbangan', 'donasi', 'takziah', 'layat'],
+};
+
 const _incomeHints = [
   'gaji',
   'bonus',
@@ -141,14 +213,39 @@ QuickParse? parseQuick(String text, List<Category> categories) {
   final memo = words.replaceFirst(RegExp(r'^[+-]\s*'), '');
 
   String? pick(TxKind k) {
-    final cs = categories.where((c) => c.kind == k && !c.deleted).toList();
+    final cs = categories.where((c) => c.kind == k && !c.deleted).toList()
+      ..sort((a, b) => b.name.length.compareTo(a.name.length));
     // 1) nama kategori muncul di teks
-    for (final c in cs) {
-      if (c.name.length > 2 && lower.contains(c.name.toLowerCase())) {
-        return c.id;
+    final nameHit = cs
+        .where((c) => c.name.length > 2 && lower.contains(c.name.toLowerCase()))
+        .firstOrNull;
+    // 2) kata kunci subkategori
+    Category? subHit;
+    var specific = false;
+    for (final e in _subKeywords.entries) {
+      final w = e.value
+          .where((w) => RegExp('\\b$w\\b').hasMatch(lower))
+          .firstOrNull;
+      if (w == null) continue;
+      final c = cs
+          .where(
+            (c) =>
+                c.parentId != null &&
+                c.name.toLowerCase() == e.key.toLowerCase(),
+          )
+          .firstOrNull;
+      if (c != null) {
+        subHit = c;
+        specific = w.contains(' ');
+        break;
       }
     }
-    // 2) kata kunci
+    if (subHit != null &&
+        (nameHit == null || subHit.parentId == nameHit.id || specific)) {
+      return subHit.id;
+    }
+    if (nameHit != null) return nameHit.id;
+    // 3) kata kunci kategori utama
     for (final e in _keywords.entries) {
       if (e.value.any((w) => RegExp('\\b$w').hasMatch(lower))) {
         final c = cs

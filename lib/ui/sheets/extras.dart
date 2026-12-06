@@ -1228,7 +1228,7 @@ Future<List<TxSplit>?> editSplits(
   String? fallbackCategory,
 }) {
   final r = context.repo;
-  final cats = r.categoriesOf(TxKind.expense);
+  final cats = r.treeOf(TxKind.expense);
   final items = initial.isNotEmpty
       ? [for (final s in initial) TxSplit(s.categoryId, s.amount)]
       : [
@@ -1253,7 +1253,7 @@ Future<List<TxSplit>?> editSplits(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             PanelHeader(
-              'TxSplit transaksi',
+              'Bagi transaksi',
               subtitle: 'Total ${m(total)} dibagi ke beberapa kategori',
             ),
             panelBody([
@@ -1274,6 +1274,8 @@ Future<List<TxSplit>?> editSplits(
                                 value: c.id,
                                 child: Row(
                                   children: [
+                                    if (c.parentId != null)
+                                      const SizedBox(width: 16),
                                     Glyph(
                                       c.icon,
                                       size: 18,

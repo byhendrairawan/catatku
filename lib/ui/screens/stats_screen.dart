@@ -29,6 +29,7 @@ class _StatsScreenState extends State<StatsScreen> {
   int off = 0;
   String q = '';
   TxKind calK = TxKind.expense, curK = TxKind.expense, histK = TxKind.expense;
+  final Set<String> expanded = {};
 
   String label(DateRange r) {
     if (per == PeriodType.month && context.repo.settings.monthStart == 1) {
@@ -89,7 +90,9 @@ class _StatsScreenState extends State<StatsScreen> {
   Widget catBlock(String title, TxKind kind, List<Txn> list, DateRange range) {
     final r = context.repo;
     final m = moneyOf(context);
-    final agg = byCategory(list, kind);
+    final raw = byCategory(list, kind);
+    final parents = r.parentMap;
+    final agg = rollUp(raw, parents);
     final total = agg.values.fold(0, (a, b) => a + b);
     final slices = [
       for (final e in agg.entries)
@@ -127,7 +130,7 @@ class _StatsScreenState extends State<StatsScreen> {
             ],
           ),
           const SizedBox(height: 12),
-          for (final s in slices)
+          for (final s in slices) ...[
             InkWell(
               borderRadius: BorderRadius.circular(14),
               onTap: () => openTxnSheet(
@@ -136,7 +139,9 @@ class _StatsScreenState extends State<StatsScreen> {
                 (r) => r.txns
                     .where(
                       (t) =>
-                          t.parts.any((p) => p.$1 == s.id) &&
+                          t.parts.any(
+                            (p) => p.$1 == s.id || parents[p.$1] == s.id,
+                          ) &&
                           t.kind == kind &&
                           range.contains(t.occurredAt),
                     )
@@ -152,9 +157,39 @@ class _StatsScreenState extends State<StatsScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            s.label,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  s.label,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              if (subsOf(raw, parents, s.id).isNotEmpty)
+                                InkResponse(
+                                  radius: 18,
+                                  onTap: () => setState(
+                                    () => expanded.contains(s.id)
+                                        ? expanded.remove(s.id)
+                                        : expanded.add(s.id!),
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                    ),
+                                    child: Icon(
+                                      expanded.contains(s.id)
+                                          ? PhB.caretUp
+                                          : PhB.caretDown,
+                                      size: 14,
+                                      color: context.c.mute,
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                           const SizedBox(height: 6),
                           ProgressBar(
@@ -186,9 +221,73 @@ class _StatsScreenState extends State<StatsScreen> {
                 ),
               ),
             ),
+            if (expanded.contains(s.id))
+              for (final e in subsOf(raw, parents, s.id))
+                InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => openTxnSheet(
+                    context,
+                    '${e.key == s.id ? '${s.label} (umum)' : r.category(e.key)?.name} · ${label(range)}',
+                    (r) => r.txns
+                        .where(
+                          (t) =>
+                              t.parts.any((p) => p.$1 == e.key) &&
+                              t.kind == kind &&
+                              range.contains(t.occurredAt),
+                        )
+                        .toList(),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(54, 4, 0, 4),
+                    child: Row(
+                      children: [
+                        Glyph(
+                          r.category(e.key)?.icon ?? 'dots',
+                          size: 16,
+                          color: toneOf(s.color, dark: context.c.dark),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            e.key == s.id
+                                ? 'Umum'
+                                : (r.category(e.key)?.name ?? '-'),
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: context.c.mute,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          m(e.value),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: moneyFeatures,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+          ],
         ],
       ),
     );
+  }
+
+  /// Rincian subkategori (termasuk "umum" = langsung di kategori utama) bila ada subkategori terpakai.
+  List<MapEntry<String?, int>> subsOf(
+    Map<String?, int> raw,
+    Map<String, String> parents,
+    String? root,
+  ) {
+    if (root == null) return const [];
+    final l = raw.entries
+        .where((e) => e.key == root || parents[e.key] == root)
+        .toList();
+    if (!l.any((e) => e.key != root)) return const [];
+    return l..sort((a, b) => b.value.compareTo(a.value));
   }
 
   Widget calendar(List<Txn> l, DateRange r) {
