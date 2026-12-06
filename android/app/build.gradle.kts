@@ -51,6 +51,12 @@ android {
         }
     }
 
+    // Lint "vital" saat build rilis crash di dalam plugin image_picker_android
+    // (NoSuchMethodError di JavaDocParser, bug alat lint). Lint tetap bisa dijalankan manual.
+    lint {
+        checkReleaseBuilds = false
+    }
+
     buildTypes {
         release {
             signingConfig = if (keyProps.isNotEmpty()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")

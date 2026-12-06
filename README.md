@@ -6,6 +6,7 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 
 - **Beranda**: sisa uang bulan ini, batas aman belanja per hari, insight bulanan, tagihan terdekat, ringkasan anggaran, dan hari tanpa belanja.
 - **Catat**:
+  - **Scan struk otomatis** di HP: foto struk, lalu total, tanggal, dan nama toko terisi sendiri (dibaca di perangkat, tanpa internet).
   - Pengeluaran, pemasukan, dan transfer, dengan keypad kalkulator.
   - **Catat cepat** dari teks ("makan siang 25rb", "gaji 8jt"). Tekan lama tombol +, atau tombol Q di desktop.
   - **Split** satu transaksi ke beberapa kategori, **#tag** di catatan, **mata uang asing** dengan kurs, dan **foto struk**.

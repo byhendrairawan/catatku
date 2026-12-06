@@ -8,7 +8,10 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../domain/calc.dart';
+import '../../domain/extras.dart';
+import '../../domain/receipt.dart';
 import '../../platform/attach.dart';
+import '../../platform/ocr.dart';
 import '../widgets/common.dart';
 import 'extras.dart';
 
@@ -93,6 +96,72 @@ class _TxnEditorState extends State<TxnEditor> {
         expr += k;
       }
     });
+  }
+
+  bool scanning = false;
+
+  /// Foto struk → baca teks di perangkat → isi jumlah, tanggal, toko, dan kategori.
+  Future<void> _scan() async {
+    final src = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(PhB.camera),
+              title: const Text('Foto struk sekarang'),
+              onTap: () => Navigator.pop(ctx, true),
+            ),
+            ListTile(
+              leading: const Icon(PhB.image),
+              title: const Text('Pilih foto dari galeri'),
+              onTap: () => Navigator.pop(ctx, false),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (src == null) return;
+    setState(() => scanning = true);
+    try {
+      final ref = await pickReceipt(d.id, camera: src);
+      if (ref == null) return;
+      final text = await recognizeText(ref);
+      if (!mounted) return;
+      final g = parseReceipt(text ?? '');
+      final r = context.repo;
+      setState(() {
+        d.attachment = ref;
+        if (g.total != null) expr = '${g.total}';
+        if (g.date != null) {
+          d.occurredAt = DateTime(
+            g.date!.year,
+            g.date!.month,
+            g.date!.day,
+            d.occurredAt.hour,
+            d.occurredAt.minute,
+          );
+        }
+        if (g.merchant.isNotEmpty && memo.text.trim().isEmpty) {
+          memo.text = g.merchant;
+        }
+        final guess = parseQuick('${g.merchant} ${text ?? ''} 1', r.categories);
+        if (guess?.kind == TxKind.expense && guess?.categoryId != null) {
+          d.categoryId = guess!.categoryId;
+        }
+      });
+      toast(
+        context,
+        g.total == null
+            ? 'Total tidak terbaca. Foto tetap dilampirkan, isi jumlah manual.'
+            : 'Terbaca ${moneyOf(context)(g.total!)}${g.merchant.isEmpty ? '' : ' · ${g.merchant}'}. Periksa lagi sebelum simpan.',
+      );
+    } catch (e) {
+      if (mounted) toast(context, 'Gagal membaca struk: $e');
+    } finally {
+      if (mounted) setState(() => scanning = false);
+    }
   }
 
   Future<void> _attach() async {
@@ -540,6 +609,20 @@ class _TxnEditorState extends State<TxnEditor> {
                               expr = '${(res.$2 * res.$3).round()}';
                             });
                           },
+                        ),
+                      if (ocrSupported && d.kind == TxKind.expense)
+                        ActionChip(
+                          avatar: scanning
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(PhR.scan, size: 18),
+                          label: const Text('Scan struk'),
+                          onPressed: scanning ? null : _scan,
                         ),
                       FilterChip(
                         label: Text(
