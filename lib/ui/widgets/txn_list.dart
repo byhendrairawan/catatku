@@ -22,8 +22,11 @@ class TxnTile extends StatelessWidget {
         ? t.memo
         : (isTr ? 'Transfer' : (cat?.name ?? 'Tanpa kategori'));
     final sub = [
-      if (t.memo.isNotEmpty)
+      if (t.splits.isNotEmpty)
+        'Split ${t.splits.length} kategori'
+      else if (t.memo.isNotEmpty)
         isTr ? 'Transfer' : (cat?.name ?? 'Tanpa kategori'),
+      if (t.fxCurrency != null) '${t.fxCurrency} ${t.fxAmount}',
       isTr
           ? '${r.account(t.accountId)?.name ?? '—'} → ${r.account(t.toAccountId)?.name ?? '—'}'
           : (r.account(t.accountId)?.name ?? '—'),
@@ -66,6 +69,15 @@ class TxnTile extends StatelessWidget {
                             PhF.star,
                             size: 13,
                             color: context.c.gold,
+                          ),
+                        ),
+                      if (t.attachment != null)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 6),
+                          child: Icon(
+                            PhB.paperclip,
+                            size: 13,
+                            color: context.c.mute,
                           ),
                         ),
                       if (t.reimburse == 1)

@@ -8,7 +8,9 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../domain/calc.dart';
+import '../../platform/attach.dart';
 import '../widgets/common.dart';
+import 'extras.dart';
 
 Future<void> openTxnEditor(
   BuildContext context, {
@@ -93,6 +95,39 @@ class _TxnEditorState extends State<TxnEditor> {
     });
   }
 
+  Future<void> _attach() async {
+    final cam = canUseCamera;
+    final src = !cam
+        ? false
+        : await showModalBottomSheet<bool>(
+            context: context,
+            builder: (ctx) => SafeArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ListTile(
+                    leading: const Icon(PhB.camera),
+                    title: const Text('Ambil foto'),
+                    onTap: () => Navigator.pop(ctx, true),
+                  ),
+                  ListTile(
+                    leading: const Icon(PhB.image),
+                    title: const Text('Pilih dari galeri'),
+                    onTap: () => Navigator.pop(ctx, false),
+                  ),
+                ],
+              ),
+            ),
+          );
+    if (src == null) return;
+    try {
+      final ref = await pickReceipt(d.id, camera: src);
+      if (ref != null) setState(() => d.attachment = ref);
+    } catch (e) {
+      if (mounted) toast(context, 'Foto tidak bisa diambil: $e');
+    }
+  }
+
   Future<void> save() async {
     final r = context.repo;
     final v = evalExpression(expr);
@@ -108,7 +143,22 @@ class _TxnEditorState extends State<TxnEditor> {
     } else {
       d.toAccountId = null;
     }
-    if (d.kind != TxKind.expense) d.reimburse = 0;
+    if (d.kind != TxKind.expense) {
+      d.reimburse = 0;
+      d.splits = [];
+    }
+    if (d.kind == TxKind.transfer) d.setFx(null, null);
+    final sp = d.splits;
+    if (sp.isNotEmpty) {
+      final sum = sp.fold(0, (a, x) => a + x.amount);
+      if (sum != v) {
+        return toast(
+          context,
+          'Total split (${moneyOf(context)(sum)}) belum sama dengan jumlah',
+        );
+      }
+      d.categoryId = sp.first.categoryId;
+    }
     final nav = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     await r.upsert(d);
@@ -433,15 +483,109 @@ class _TxnEditorState extends State<TxnEditor> {
                           onSelected: (v) =>
                               setState(() => d.reimburse = v ? 1 : 0),
                         ),
+                      if (d.kind == TxKind.expense)
+                        FilterChip(
+                          label: Text(
+                            d.splits.isEmpty
+                                ? 'Split'
+                                : 'Split · ${d.splits.length}',
+                          ),
+                          avatar: const Icon(PhR.arrowsSplit, size: 18),
+                          selected: d.splits.isNotEmpty,
+                          onSelected: (_) async {
+                            final total = evalExpression(expr);
+                            if (total <= 0) {
+                              return toast(
+                                context,
+                                'Isi jumlah dulu, lalu bagi ke beberapa kategori',
+                              );
+                            }
+                            final res = await editSplits(
+                              context,
+                              total: total,
+                              initial: d.splits,
+                              fallbackCategory: d.categoryId,
+                            );
+                            if (res != null) {
+                              setState(
+                                () => d.splits = res.length < 2 ? [] : res,
+                              );
+                            }
+                          },
+                        ),
+                      if (d.kind != TxKind.transfer)
+                        FilterChip(
+                          label: Text(
+                            d.fxCurrency == null
+                                ? 'Mata uang asing'
+                                : '${d.fxCurrency} ${d.fxAmount}',
+                          ),
+                          avatar: const Icon(
+                            PhR.currencyCircleDollar,
+                            size: 18,
+                          ),
+                          selected: d.fxCurrency != null,
+                          onSelected: (_) async {
+                            final res = await askForeign(
+                              context,
+                              code: d.fxCurrency,
+                              amount: d.fxAmount,
+                              rate: d.fxAmount == null || d.fxAmount == 0
+                                  ? null
+                                  : evalExpression(expr) / d.fxAmount!,
+                            );
+                            if (res == null) return;
+                            setState(() {
+                              d.setFx(res.$1, res.$2);
+                              expr = '${(res.$2 * res.$3).round()}';
+                            });
+                          },
+                        ),
+                      FilterChip(
+                        label: Text(
+                          d.attachment == null
+                              ? 'Foto struk'
+                              : 'Struk terlampir',
+                        ),
+                        avatar: const Icon(PhR.camera, size: 18),
+                        selected: d.attachment != null,
+                        onSelected: (_) => _attach(),
+                      ),
                     ],
                   ),
+                  if (d.attachment != null) ...[
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        GestureDetector(
+                          onTap: () => showReceipt(context, d.attachment!),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: SizedBox(
+                              width: 64,
+                              height: 64,
+                              child: receiptImage(d.attachment!),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        TextButton.icon(
+                          onPressed: () => setState(() => d.attachment = null),
+                          icon: const Icon(PhB.trash, size: 18),
+                          label: const Text('Hapus foto'),
+                        ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 10),
                   TextField(
                     controller: memo,
                     maxLength: 120,
                     decoration: const InputDecoration(
                       labelText: 'Catatan',
-                      hintText: 'Contoh: makan siang',
+                      hintText: 'Contoh: makan siang #kantor',
+                      helperText:
+                          'Tulis #tag untuk mengelompokkan, mis. #liburan',
                       counterText: '',
                     ),
                   ),

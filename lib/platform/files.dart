@@ -1,0 +1,36 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
+
+import 'files_io.dart' if (dart.library.js_interop) 'files_web.dart' as impl;
+
+/// Pilih berkas teks (CSV/JSON) dan kembalikan isinya.
+Future<String?> pickTextFile(List<String> extensions) async {
+  final f = await FilePicker.pickFile(
+    type: FileType.custom,
+    allowedExtensions: extensions,
+  );
+  if (f == null) return null;
+  return utf8.decode(await f.xFile.readAsBytes(), allowMalformed: true);
+}
+
+/// Simpan berkas: dialog "Simpan sebagai" di desktop/HP, unduhan di web.
+Future<bool> saveFile(
+  String name,
+  Uint8List bytes, {
+  String mime = 'application/octet-stream',
+}) async =>
+    await FilePicker.saveFile(
+      fileName: name,
+      bytes: bytes,
+      mimeType: mime,
+      dialogTitle: 'Simpan $name',
+    ) !=
+    null;
+
+/// Cadangan otomatis ke folder aplikasi (bukan web). Menyimpan 5 terakhir.
+Future<String?> autoBackup(String json) => impl.autoBackup(json);
+
+/// Folder tempat cadangan otomatis disimpan (null di web).
+Future<String?> backupDir() => impl.backupDir();

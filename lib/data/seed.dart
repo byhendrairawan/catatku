@@ -37,16 +37,56 @@ const _expense = [
   ['Kendaraan', 'car'],
   ['Game', 'game'],
   ['Hadiah', 'gift'],
+  ['Zakat & sedekah', 'mosque'],
+  ['Cicilan', 'credit'],
+  ['Asuransi', 'shield'],
+  ['Pajak', 'scales'],
   ['Lainnya', 'dots'],
 ];
 const _income = [
   ['Gaji', 'brief'],
   ['Bonus', 'coins'],
+  ['Bonus penjualan', 'shop'],
+  ['Komisi', 'percent'],
+  ['THR', 'gift'],
+  ['Lembur', 'clock'],
+  ['Penjualan', 'store'],
   ['Investasi', 'trend'],
-  ['Hadiah', 'gift'],
   ['Sampingan', 'wallet'],
+  ['Hadiah', 'gift'],
+  ['Reimburse', 'receipt'],
   ['Lainnya', 'dots'],
 ];
+
+/// Menambahkan kategori bawaan yang baru (v1.2) bagi pengguna lama, tanpa duplikat.
+Future<void> migrateCategories(Repository repo) async {
+  final have = {
+    for (final c in repo.allCategories)
+      '${c.kind.name}:${c.name.toLowerCase()}',
+  };
+  final add = <Entity>[];
+  var i = repo.allCategories.length;
+  for (final (list, kind) in [
+    (_expense, TxKind.expense),
+    (_income, TxKind.income),
+  ]) {
+    for (final c in list) {
+      if (have.contains('${kind.name}:${c[0].toLowerCase()}')) continue;
+      add.add(
+        Category(
+          id: newId(),
+          name: c[0],
+          icon: c[1],
+          color: palette[i % palette.length],
+          kind: kind,
+          sort: i,
+        ),
+      );
+      i++;
+    }
+  }
+  if (add.isNotEmpty) await repo.upsertAll(add);
+}
 
 /// Isi data bawaan untuk pengguna baru. [withSamples] menambahkan catatan contoh yang bisa dihapus.
 Future<void> seedDefaults(Repository repo, {bool withSamples = false}) async {
@@ -92,21 +132,21 @@ Future<void> seedDefaults(Repository repo, {bool withSamples = false}) async {
     icon: 'cash',
     color: palette[0],
     sort: 0,
-  );
+  )..kind = 'cash';
   final bank = Account(
     id: newId(),
-    name: 'Kartu bank',
-    icon: 'card',
-    color: palette[3],
+    name: 'Rekening bank',
+    icon: 'bank',
+    color: 0xFF0060AF,
     sort: 1,
-  );
+  )..kind = 'bank';
   final save = Account(
     id: newId(),
-    name: 'Tabungan',
-    icon: 'piggy',
-    color: palette[2],
+    name: 'E-wallet',
+    icon: 'ewallet',
+    color: 0xFF00AED6,
     sort: 2,
-  );
+  )..kind = 'ewallet';
   list.addAll([cash, bank, save]);
 
   if (withSamples) {
@@ -118,18 +158,23 @@ Future<void> seedDefaults(Repository repo, {bool withSamples = false}) async {
       color: palette[3],
       sort: 1,
     );
-    final credit = Account(
-      id: newId(),
-      name: 'Kartu kredit',
-      icon: 'card',
-      color: palette[1],
-      type: AccountType.liability,
-      initialBalance: -850000,
-      sort: 3,
-    );
+    final credit =
+        Account(
+            id: newId(),
+            name: 'Kartu kredit',
+            icon: 'credit',
+            color: 0xFF343A40,
+            type: AccountType.liability,
+            initialBalance: -850000,
+            sort: 3,
+          )
+          ..kind = 'credit'
+          ..creditLimit = 10000000
+          ..statementDay = 20
+          ..dueDay = 5;
     cash.initialBalance = 3500000;
     bank.initialBalance = 4200000;
-    save.initialBalance = 12000000;
+    save.initialBalance = 850000;
     list.addAll([trip, credit]);
     final now = DateTime.now();
     DateTime at(int daysAgo, int h, int m) =>

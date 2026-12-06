@@ -1,0 +1,421 @@
+/// Logika murni untuk fitur tambahan: catat cepat, kekayaan bersih,
+/// hari tanpa belanja, zakat, kartu kredit, dan impor CSV.
+library;
+
+import '../data/models.dart';
+import 'calc.dart';
+
+// ---------------------------------------------------------------- catat cepat
+
+class QuickParse {
+  QuickParse({
+    required this.kind,
+    required this.amount,
+    this.categoryId,
+    this.memo = '',
+  });
+  final TxKind kind;
+  final int amount;
+  final String? categoryId;
+  final String memo;
+}
+
+final _amountRe = RegExp(
+  r'(\d+(?:[.,]\d+)*)\s*(rb|ribu|k|jt|juta|m)?\b',
+  caseSensitive: false,
+);
+
+/// Kata kunci → nama kategori bawaan. Dicocokkan juga ke nama kategori pengguna.
+const _keywords = <String, List<String>>{
+  'Makanan': [
+    'makan',
+    'nasi',
+    'bakso',
+    'mie',
+    'sarapan',
+    'siang',
+    'malam',
+    'ayam',
+    'warteg',
+    'gofood',
+    'grabfood',
+    'snack',
+    'jajan',
+  ],
+  'Kopi': ['kopi', 'coffee', 'starbucks', 'latte', 'teh', 'boba'],
+  'Belanja': [
+    'belanja',
+    'indomaret',
+    'alfamart',
+    'supermarket',
+    'shopee',
+    'tokopedia',
+    'sabun',
+    'pasar',
+  ],
+  'Transportasi': [
+    'bensin',
+    'pertalite',
+    'pertamax',
+    'parkir',
+    'tol',
+    'gojek',
+    'grab',
+    'ojek',
+    'taksi',
+    'kereta',
+    'krl',
+    'bus',
+    'angkot',
+  ],
+  'Listrik': ['listrik', 'pln', 'token'],
+  'Internet & Pulsa': [
+    'pulsa',
+    'kuota',
+    'internet',
+    'wifi',
+    'indihome',
+    'paket data',
+  ],
+  'Tagihan': ['tagihan', 'bpjs', 'pdam', 'air', 'cicilan', 'iuran'],
+  'Rumah': ['kos', 'kost', 'sewa', 'kontrakan', 'rumah'],
+  'Hiburan': ['nonton', 'bioskop', 'netflix', 'spotify', 'konser', 'game'],
+  'Kesehatan': ['obat', 'apotek', 'dokter', 'klinik', 'vitamin', 'rumah sakit'],
+  'Pakaian': ['baju', 'celana', 'sepatu', 'kaos', 'jaket'],
+  'Pendidikan': ['buku', 'kursus', 'sekolah', 'kuliah', 'spp'],
+  'Hadiah': ['kado', 'hadiah', 'sumbangan', 'sedekah', 'infak', 'zakat'],
+  'Gaji': ['gaji', 'salary', 'payroll'],
+  'Bonus': ['bonus', 'thr', 'insentif'],
+  'Bonus penjualan': ['penjualan', 'komisi', 'fee'],
+  'Lembur': ['lembur'],
+  'Sampingan': ['freelance', 'proyek', 'sampingan', 'jualan'],
+  'Investasi': ['dividen', 'bunga', 'investasi'],
+};
+
+const _incomeHints = [
+  'gaji',
+  'bonus',
+  'thr',
+  'komisi',
+  'terima',
+  'dapat',
+  'masuk',
+  'lembur',
+  'dividen',
+  'jual',
+  'penjualan',
+  'freelance',
+  'fee',
+  'insentif',
+  'salary',
+];
+
+int _toAmount(String num, String? unit) {
+  var n = num.replaceAll(RegExp(r'[.,](?=\d{3}\b)'), '').replaceAll(',', '.');
+  final v = double.tryParse(n) ?? 0;
+  final mult = switch (unit?.toLowerCase()) {
+    'rb' || 'ribu' || 'k' => 1000,
+    'jt' || 'juta' => 1000000,
+    'm' => 1000000,
+    _ => 1,
+  };
+  return (v * mult).round();
+}
+
+/// Mengurai teks seperti "makan siang 25rb", "gaji 8jt", "+150000 jual buku".
+QuickParse? parseQuick(String text, List<Category> categories) {
+  final raw = text.trim();
+  if (raw.isEmpty) return null;
+  final m = _amountRe.allMatches(raw).lastOrNull;
+  if (m == null) return null;
+  final amount = _toAmount(m.group(1)!, m.group(2));
+  if (amount <= 0) return null;
+  final words = (raw.substring(0, m.start) + raw.substring(m.end))
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+  final lower = raw.toLowerCase();
+  var kind = raw.startsWith('+') || _incomeHints.any(lower.contains)
+      ? TxKind.income
+      : TxKind.expense;
+  if (raw.startsWith('-')) kind = TxKind.expense;
+  final memo = words.replaceFirst(RegExp(r'^[+-]\s*'), '');
+
+  String? pick(TxKind k) {
+    final cs = categories.where((c) => c.kind == k && !c.deleted).toList();
+    // 1) nama kategori muncul di teks
+    for (final c in cs) {
+      if (c.name.length > 2 && lower.contains(c.name.toLowerCase())) {
+        return c.id;
+      }
+    }
+    // 2) kata kunci
+    for (final e in _keywords.entries) {
+      if (e.value.any((w) => RegExp('\\b$w').hasMatch(lower))) {
+        final c = cs
+            .where((c) => c.name.toLowerCase() == e.key.toLowerCase())
+            .firstOrNull;
+        if (c != null) return c.id;
+      }
+    }
+    return null;
+  }
+
+  var cat = pick(kind);
+  if (cat == null && kind == TxKind.expense) {
+    final alt = pick(TxKind.income);
+    if (alt != null) {
+      kind = TxKind.income;
+      cat = alt;
+    }
+  }
+  return QuickParse(kind: kind, amount: amount, categoryId: cat, memo: memo);
+}
+
+// ---------------------------------------------------------------- kekayaan bersih
+
+/// Kekayaan bersih di akhir setiap bulan, [months] bulan terakhir (termasuk bulan ini).
+List<(DateTime, int)> netWorthHistory(
+  List<Account> accounts,
+  List<Txn> txns,
+  DateTime now, {
+  int months = 12,
+}) {
+  final out = <(DateTime, int)>[];
+  for (var i = months - 1; i >= 0; i--) {
+    final monthStart = DateTime(now.year, now.month - i, 1);
+    final end = i == 0
+        ? now
+        : DateTime(
+            now.year,
+            now.month - i + 1,
+            1,
+          ).subtract(const Duration(seconds: 1));
+    final upTo = txns.where((t) => !t.occurredAt.isAfter(end)).toList();
+    var total = 0;
+    for (final a in accounts) {
+      total += accountBalance(a, upTo);
+    }
+    out.add((monthStart, total));
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- hari tanpa belanja
+
+class NoSpend {
+  NoSpend(this.streak, this.daysThisMonth, this.days);
+  final int streak; // hari berturut-turut sampai kemarin/hari ini
+  final int daysThisMonth;
+  final Set<int> days; // tanggal tanpa belanja bulan ini (sampai hari ini)
+}
+
+NoSpend noSpend(Iterable<Txn> txns, DateTime now) {
+  final spent = <String>{
+    for (final t in txns)
+      if (!t.deleted && t.kind == TxKind.expense && t.personal)
+        ymd(t.occurredAt),
+  };
+  final today = DateTime(now.year, now.month, now.day);
+  final first = txns
+      .where((t) => !t.deleted)
+      .map((t) => t.occurredAt)
+      .fold<DateTime?>(null, (a, b) => a == null || b.isBefore(a) ? b : a);
+  var streak = 0;
+  // Hari ini dihitung bila belum ada belanja; kalau ada, streak = 0.
+  for (var d = today; ; d = d.subtract(const Duration(days: 1))) {
+    if (first == null ||
+        d.isBefore(DateTime(first.year, first.month, first.day))) {
+      break;
+    }
+    if (spent.contains(ymd(d))) break;
+    streak++;
+    if (streak > 3650) break;
+  }
+  final days = <int>{};
+  for (var day = 1; day <= now.day; day++) {
+    final d = DateTime(now.year, now.month, day);
+    if (first != null &&
+        d.isBefore(DateTime(first.year, first.month, first.day))) {
+      continue;
+    }
+    if (!spent.contains(ymd(d))) days.add(day);
+  }
+  return NoSpend(streak, days.length, days);
+}
+
+// ---------------------------------------------------------------- zakat maal
+
+class Zakat {
+  Zakat(this.wealth, this.nisab, this.due);
+  final int wealth;
+  final int nisab;
+  final int due; // 0 bila di bawah nisab
+  bool get obligatory => nisab > 0 && wealth >= nisab;
+}
+
+/// Zakat maal 2,5% dari harta bersih bila mencapai nisab 85 gram emas.
+Zakat zakatMaal({
+  required int assets,
+  int debts = 0,
+  required int goldPricePerGram,
+}) {
+  final wealth = assets - debts < 0 ? 0 : assets - debts;
+  final nisab = goldPricePerGram * 85;
+  final due = nisab > 0 && wealth >= nisab ? (wealth * 0.025).round() : 0;
+  return Zakat(wealth, nisab, due);
+}
+
+// ---------------------------------------------------------------- kartu kredit & paylater
+
+class CreditInfo {
+  CreditInfo({
+    required this.used,
+    required this.limit,
+    this.nextStatement,
+    this.nextDue,
+  });
+  final int used;
+  final int limit;
+  final DateTime? nextStatement;
+  final DateTime? nextDue;
+  int get available => (limit - used).clamp(0, limit);
+  double get ratio => limit <= 0 ? 0 : used / limit;
+}
+
+DateTime _nextDay(DateTime today, int day) {
+  DateTime at(int y, int m) {
+    final last = DateTime(y, m + 1, 0).day;
+    return DateTime(y, m, day > last ? last : day);
+  }
+
+  final thisMonth = at(today.year, today.month);
+  return thisMonth.isBefore(today)
+      ? at(today.year, today.month + 1)
+      : thisMonth;
+}
+
+CreditInfo creditInfo(Account a, Iterable<Txn> txns, DateTime now) {
+  final bal = accountBalance(a, txns);
+  final today = DateTime(now.year, now.month, now.day);
+  return CreditInfo(
+    used: bal < 0 ? -bal : 0,
+    limit: a.creditLimit,
+    nextStatement: a.statementDay > 0 ? _nextDay(today, a.statementDay) : null,
+    nextDue: a.dueDay > 0 ? _nextDay(today, a.dueDay) : null,
+  );
+}
+
+// ---------------------------------------------------------------- impor CSV
+
+/// Memecah CSV sederhana (koma, titik koma, atau tab; mendukung tanda kutip).
+List<List<String>> parseCsv(String text) {
+  final lines = text
+      .replaceAll('\r\n', '\n')
+      .replaceAll('\r', '\n')
+      .split('\n');
+  final head = lines.firstWhere((l) => l.trim().isNotEmpty, orElse: () => '');
+  final sep = [
+    ';',
+    '\t',
+    ',',
+  ].reduce((a, b) => head.split(a).length >= head.split(b).length ? a : b);
+  final rows = <List<String>>[];
+  for (final line in lines) {
+    if (line.trim().isEmpty) continue;
+    final cells = <String>[];
+    final buf = StringBuffer();
+    var q = false;
+    for (var i = 0; i < line.length; i++) {
+      final ch = line[i];
+      if (ch == '"') {
+        if (q && i + 1 < line.length && line[i + 1] == '"') {
+          buf.write('"');
+          i++;
+        } else {
+          q = !q;
+        }
+      } else if (ch == sep && !q) {
+        cells.add(buf.toString().trim());
+        buf.clear();
+      } else {
+        buf.write(ch);
+      }
+    }
+    cells.add(buf.toString().trim());
+    rows.add(cells);
+  }
+  return rows;
+}
+
+/// Tanggal dari format umum mutasi bank: 2026-12-05, 05/12/2026, 05-12-26, 05 Des 2026.
+DateTime? parseLooseDate(String s) {
+  s = s.trim();
+  final iso = RegExp(r'^(\d{4})-(\d{1,2})-(\d{1,2})').firstMatch(s);
+  if (iso != null) {
+    return DateTime(int.parse(iso[1]!), int.parse(iso[2]!), int.parse(iso[3]!));
+  }
+  final dmy = RegExp(r'^(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2,4}))?')
+      .firstMatch(s);
+  if (dmy != null) {
+    var y = dmy[3] == null ? DateTime.now().year : int.parse(dmy[3]!);
+    if (y < 100) y += 2000;
+    return DateTime(y, int.parse(dmy[2]!), int.parse(dmy[1]!));
+  }
+  const bulan = [
+    'jan',
+    'feb',
+    'mar',
+    'apr',
+    'mei',
+    'jun',
+    'jul',
+    'agu',
+    'sep',
+    'okt',
+    'nov',
+    'des',
+  ];
+  const month = [
+    'jan',
+    'feb',
+    'mar',
+    'apr',
+    'may',
+    'jun',
+    'jul',
+    'aug',
+    'sep',
+    'oct',
+    'nov',
+    'dec',
+  ];
+  final txt = RegExp(r'^(\d{1,2})\s+([A-Za-z]{3})[A-Za-z]*\s+(\d{4})')
+      .firstMatch(s);
+  if (txt != null) {
+    final k = txt[2]!.toLowerCase();
+    var mi = bulan.indexOf(k);
+    if (mi < 0) mi = month.indexOf(k);
+    if (mi >= 0) {
+      return DateTime(int.parse(txt[3]!), mi + 1, int.parse(txt[1]!));
+    }
+  }
+  return null;
+}
+
+/// Nominal dari teks mutasi: "1.250.000", "-25,000.00", "25000 DB", "(15.000)".
+int? parseLooseAmount(String s) {
+  var t = s.trim();
+  if (t.isEmpty) return null;
+  var neg =
+      t.startsWith('-') ||
+      (t.startsWith('(') && t.endsWith(')')) ||
+      RegExp(r'\b(DB|D|DR)\b', caseSensitive: false).hasMatch(t);
+  t = t.replaceAll(RegExp(r'[^0-9.,]'), '');
+  if (t.isEmpty) return null;
+  // Desimal 2 digit di akhir (",00" atau ".00") dibuang.
+  t = t.replaceFirst(RegExp(r'[.,]\d{2}$'), '');
+  t = t.replaceAll(RegExp(r'[.,]'), '');
+  final v = int.tryParse(t);
+  if (v == null) return null;
+  return neg ? -v : v;
+}

@@ -4,9 +4,11 @@
 import 'package:flutter/widgets.dart';
 
 class PhR {
+  static const arrowsSplit = IconData(0xed3c, fontFamily: 'PhosphorRegular');
   static const backspace = IconData(0xe0ae, fontFamily: 'PhosphorRegular');
   static const briefcase = IconData(0xe0ee, fontFamily: 'PhosphorRegular');
   static const calendarBlank = IconData(0xe10a, fontFamily: 'PhosphorRegular');
+  static const camera = IconData(0xe10e, fontFamily: 'PhosphorRegular');
   static const chartPieSlice = IconData(0xe15a, fontFamily: 'PhosphorRegular');
   static const clock = IconData(0xe19a, fontFamily: 'PhosphorRegular');
   static const clockCounterClockwise = IconData(
@@ -14,6 +16,10 @@ class PhR {
     fontFamily: 'PhosphorRegular',
   );
   static const copy = IconData(0xe1ca, fontFamily: 'PhosphorRegular');
+  static const currencyCircleDollar = IconData(
+    0xe54c,
+    fontFamily: 'PhosphorRegular',
+  );
   static const eye = IconData(0xe220, fontFamily: 'PhosphorRegular');
   static const eyeSlash = IconData(0xe224, fontFamily: 'PhosphorRegular');
   static const gearSix = IconData(0xe272, fontFamily: 'PhosphorRegular');
@@ -36,21 +42,30 @@ class PhB {
   static const arrowUpRight = IconData(0xe092, fontFamily: 'PhosphorBold');
   static const arrowsLeftRight = IconData(0xe0a0, fontFamily: 'PhosphorBold');
   static const calendarCheck = IconData(0xe712, fontFamily: 'PhosphorBold');
+  static const camera = IconData(0xe10e, fontFamily: 'PhosphorBold');
   static const caretDown = IconData(0xe136, fontFamily: 'PhosphorBold');
   static const caretLeft = IconData(0xe138, fontFamily: 'PhosphorBold');
   static const caretRight = IconData(0xe13a, fontFamily: 'PhosphorBold');
   static const check = IconData(0xe182, fontFamily: 'PhosphorBold');
   static const creditCard = IconData(0xe1d2, fontFamily: 'PhosphorBold');
+  static const fingerprint = IconData(0xe23e, fontFamily: 'PhosphorBold');
+  static const folderOpen = IconData(0xe256, fontFamily: 'PhosphorBold');
   static const handCoins = IconData(0xea8c, fontFamily: 'PhosphorBold');
+  static const image = IconData(0xe2ca, fontFamily: 'PhosphorBold');
+  static const lightning = IconData(0xe2de, fontFamily: 'PhosphorBold');
   static const minus = IconData(0xe32a, fontFamily: 'PhosphorBold');
   static const notebook = IconData(0xe34e, fontFamily: 'PhosphorBold');
+  static const paperclip = IconData(0xe39a, fontFamily: 'PhosphorBold');
   static const plus = IconData(0xe3d4, fontFamily: 'PhosphorBold');
   static const scales = IconData(0xe750, fontFamily: 'PhosphorBold');
+  static const trash = IconData(0xe4a6, fontFamily: 'PhosphorBold');
   static const trendUp = IconData(0xe4ae, fontFamily: 'PhosphorBold');
+  static const x = IconData(0xe4f6, fontFamily: 'PhosphorBold');
 }
 
 class PhF {
   static const chartPieSlice = IconData(0xe15a, fontFamily: 'PhosphorFill');
+  static const fire = IconData(0xe242, fontFamily: 'PhosphorFill');
   static const gearSix = IconData(0xe272, fontFamily: 'PhosphorFill');
   static const house = IconData(0xe2c2, fontFamily: 'PhosphorFill');
   static const shieldCheck = IconData(0xe40c, fontFamily: 'PhosphorFill');
@@ -67,6 +82,10 @@ class PhD {
   static const arrowsLeftRight = Duo(
     IconData(0xe0a1, fontFamily: 'PhosphorDuotone'),
     IconData(0xe0a0, fontFamily: 'PhosphorDuotone'),
+  );
+  static const arrowsSplit = Duo(
+    IconData(0xed3d, fontFamily: 'PhosphorDuotone'),
+    IconData(0xed3c, fontFamily: 'PhosphorDuotone'),
   );
   static const baby = Duo(
     IconData(0xe775, fontFamily: 'PhosphorDuotone'),
@@ -112,6 +131,14 @@ class PhD {
     IconData(0xe713, fontFamily: 'PhosphorDuotone'),
     IconData(0xe712, fontFamily: 'PhosphorDuotone'),
   );
+  static const calendarX = Duo(
+    IconData(0xe10d, fontFamily: 'PhosphorDuotone'),
+    IconData(0xe10c, fontFamily: 'PhosphorDuotone'),
+  );
+  static const camera = Duo(
+    IconData(0xe10f, fontFamily: 'PhosphorDuotone'),
+    IconData(0xe10e, fontFamily: 'PhosphorDuotone'),
+  );
   static const car = Duo(
     IconData(0xe113, fontFamily: 'PhosphorDuotone'),
     IconData(0xe112, fontFamily: 'PhosphorDuotone'),
@@ -128,6 +155,14 @@ class PhD {
     IconData(0xe15b, fontFamily: 'PhosphorDuotone'),
     IconData(0xe15a, fontFamily: 'PhosphorDuotone'),
   );
+  static const clock = Duo(
+    IconData(0xe19b, fontFamily: 'PhosphorDuotone'),
+    IconData(0xe19a, fontFamily: 'PhosphorDuotone'),
+  );
+  static const clockCountdown = Duo(
+    IconData(0xed2d, fontFamily: 'PhosphorDuotone'),
+    IconData(0xed2c, fontFamily: 'PhosphorDuotone'),
+  );
   static const clockCounterClockwise = Duo(
     IconData(0xe1a1, fontFamily: 'PhosphorDuotone'),
     IconData(0xe1a0, fontFamily: 'PhosphorDuotone'),
@@ -135,6 +170,10 @@ class PhD {
   static const coffee = Duo(
     IconData(0xe1c3, fontFamily: 'PhosphorDuotone'),
     IconData(0xe1c2, fontFamily: 'PhosphorDuotone'),
+  );
+  static const coin = Duo(
+    IconData(0xe60f, fontFamily: 'PhosphorDuotone'),
+    IconData(0xe60e, fontFamily: 'PhosphorDuotone'),
   );
   static const coins = Duo(
     IconData(0xe78f, fontFamily: 'PhosphorDuotone'),
@@ -151,6 +190,10 @@ class PhD {
   static const crown = Duo(
     IconData(0xe615, fontFamily: 'PhosphorDuotone'),
     IconData(0xe614, fontFamily: 'PhosphorDuotone'),
+  );
+  static const currencyCircleDollar = Duo(
+    IconData(0xe54d, fontFamily: 'PhosphorDuotone'),
+    IconData(0xe54c, fontFamily: 'PhosphorDuotone'),
   );
   static const deviceMobile = Duo(
     IconData(0xe1e1, fontFamily: 'PhosphorDuotone'),
@@ -172,13 +215,29 @@ class PhD {
     IconData(0xe225, fontFamily: 'PhosphorDuotone'),
     IconData(0xe224, fontFamily: 'PhosphorDuotone'),
   );
+  static const fileArrowUp = Duo(
+    IconData(0xe61f, fontFamily: 'PhosphorDuotone'),
+    IconData(0xe61e, fontFamily: 'PhosphorDuotone'),
+  );
   static const fileCsv = Duo(
     IconData(0xeb1d, fontFamily: 'PhosphorDuotone'),
     IconData(0xeb1c, fontFamily: 'PhosphorDuotone'),
   );
+  static const filePdf = Duo(
+    IconData(0xe703, fontFamily: 'PhosphorDuotone'),
+    IconData(0xe702, fontFamily: 'PhosphorDuotone'),
+  );
   static const filmStrip = Duo(
     IconData(0xe793, fontFamily: 'PhosphorDuotone'),
     IconData(0xe792, fontFamily: 'PhosphorDuotone'),
+  );
+  static const fingerprint = Duo(
+    IconData(0xe23f, fontFamily: 'PhosphorDuotone'),
+    IconData(0xe23e, fontFamily: 'PhosphorDuotone'),
+  );
+  static const fire = Duo(
+    IconData(0xe243, fontFamily: 'PhosphorDuotone'),
+    IconData(0xe242, fontFamily: 'PhosphorDuotone'),
   );
   static const firstAid = Duo(
     IconData(0xe56f, fontFamily: 'PhosphorDuotone'),
@@ -224,6 +283,10 @@ class PhD {
     IconData(0xe583, fontFamily: 'PhosphorDuotone'),
     IconData(0xe582, fontFamily: 'PhosphorDuotone'),
   );
+  static const hash = Duo(
+    IconData(0xe2a3, fontFamily: 'PhosphorDuotone'),
+    IconData(0xe2a2, fontFamily: 'PhosphorDuotone'),
+  );
   static const heartbeat = Duo(
     IconData(0xe2ad, fontFamily: 'PhosphorDuotone'),
     IconData(0xe2ac, fontFamily: 'PhosphorDuotone'),
@@ -231,6 +294,10 @@ class PhD {
   static const houseLine = Duo(
     IconData(0xe2c5, fontFamily: 'PhosphorDuotone'),
     IconData(0xe2c4, fontFamily: 'PhosphorDuotone'),
+  );
+  static const image = Duo(
+    IconData(0xe2cb, fontFamily: 'PhosphorDuotone'),
+    IconData(0xe2ca, fontFamily: 'PhosphorDuotone'),
   );
   static const lightbulb = Duo(
     IconData(0xe2dd, fontFamily: 'PhosphorDuotone'),
@@ -256,6 +323,10 @@ class PhD {
     IconData(0xe589, fontFamily: 'PhosphorDuotone'),
     IconData(0xe588, fontFamily: 'PhosphorDuotone'),
   );
+  static const mosque = Duo(
+    IconData(0xecef, fontFamily: 'PhosphorDuotone'),
+    IconData(0xecee, fontFamily: 'PhosphorDuotone'),
+  );
   static const motorcycle = Duo(
     IconData(0xe80b, fontFamily: 'PhosphorDuotone'),
     IconData(0xe80a, fontFamily: 'PhosphorDuotone'),
@@ -271,6 +342,10 @@ class PhD {
   static const pawPrint = Duo(
     IconData(0xe649, fontFamily: 'PhosphorDuotone'),
     IconData(0xe648, fontFamily: 'PhosphorDuotone'),
+  );
+  static const percent = Duo(
+    IconData(0xe3b7, fontFamily: 'PhosphorDuotone'),
+    IconData(0xe3b6, fontFamily: 'PhosphorDuotone'),
   );
   static const piggyBank = Duo(
     IconData(0xea05, fontFamily: 'PhosphorDuotone'),
@@ -303,6 +378,14 @@ class PhD {
   static const rocket = Duo(
     IconData(0xe3ff, fontFamily: 'PhosphorDuotone'),
     IconData(0xe3fc, fontFamily: 'PhosphorDuotone'),
+  );
+  static const scales = Duo(
+    IconData(0xe751, fontFamily: 'PhosphorDuotone'),
+    IconData(0xe750, fontFamily: 'PhosphorDuotone'),
+  );
+  static const scan = Duo(
+    IconData(0xebb7, fontFamily: 'PhosphorDuotone'),
+    IconData(0xebb6, fontFamily: 'PhosphorDuotone'),
   );
   static const scissors = Duo(
     IconData(0xeae1, fontFamily: 'PhosphorDuotone'),
@@ -368,6 +451,10 @@ class PhD {
     IconData(0xe4af, fontFamily: 'PhosphorDuotone'),
     IconData(0xe4ae, fontFamily: 'PhosphorDuotone'),
   );
+  static const trophy = Duo(
+    IconData(0xe67f, fontFamily: 'PhosphorDuotone'),
+    IconData(0xe67e, fontFamily: 'PhosphorDuotone'),
+  );
   static const umbrella = Duo(
     IconData(0xe685, fontFamily: 'PhosphorDuotone'),
     IconData(0xe684, fontFamily: 'PhosphorDuotone'),
@@ -375,6 +462,10 @@ class PhD {
   static const user = Duo(
     IconData(0xe4c3, fontFamily: 'PhosphorDuotone'),
     IconData(0xe4c2, fontFamily: 'PhosphorDuotone'),
+  );
+  static const vault = Duo(
+    IconData(0xe76f, fontFamily: 'PhosphorDuotone'),
+    IconData(0xe76e, fontFamily: 'PhosphorDuotone'),
   );
   static const vibrate = Duo(
     IconData(0xe4d9, fontFamily: 'PhosphorDuotone'),

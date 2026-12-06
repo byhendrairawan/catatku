@@ -5,6 +5,8 @@ import '../../core/format.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
+import '../../core/presets.dart';
+import '../sheets/extras.dart';
 import '../sheets/managers.dart';
 import '../sheets/txn_editor.dart';
 import '../widgets/common.dart';
@@ -142,7 +144,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                   IconTile(icon: a.icon, color: a.color, size: 36),
                   const Spacer(),
                   Pill(
-                    liability ? 'Liabilitas' : 'Aset',
+                    kindOf(a.kind).label,
                     color: liability ? context.c.expense : tone,
                   ),
                 ],
@@ -292,10 +294,41 @@ class _AccountsScreenState extends State<AccountsScreen> {
                     spacing: 12,
                     runSpacing: 12,
                     children: [
-                      for (final e in bal.entries) accountCard(e.key, e.value),
+                      for (final k in accountKinds)
+                        for (final e in bal.entries.where(
+                          (e) => e.key.kind == k.key,
+                        ))
+                          accountCard(e.key, e.value),
                     ],
                   ),
                 ),
+                const SizedBox(height: 18),
+                if (context.wide)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Expanded(
+                        child: FadeIn(delay: 2, child: NetWorthCard()),
+                      ),
+                      if (r.accounts.any(
+                        (a) => a.kind == 'credit' || a.kind == 'paylater',
+                      )) ...[
+                        const SizedBox(width: 18),
+                        const Expanded(
+                          child: FadeIn(delay: 2, child: CreditCards()),
+                        ),
+                      ],
+                    ],
+                  )
+                else ...[
+                  const NetWorthCard(),
+                  const SizedBox(height: 16),
+                  const CreditCards(),
+                  if (r.accounts.any(
+                    (a) => a.kind == 'credit' || a.kind == 'paylater',
+                  ))
+                    const SizedBox(height: 16),
+                ],
                 const SizedBox(height: 18),
                 if (context.wide)
                   Row(

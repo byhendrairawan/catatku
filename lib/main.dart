@@ -6,6 +6,7 @@ import 'core/scope.dart';
 import 'core/theme.dart';
 import 'data/db_factory.dart';
 import 'data/repository.dart';
+import 'platform/services.dart';
 import 'ui/shell.dart';
 
 Future<void> main() async {
@@ -13,6 +14,7 @@ Future<void> main() async {
   await initializeDateFormatting('id_ID');
   final repo = await Repository.open(() => openAppDatabase('catatku.db'));
   runApp(CatatkuApp(repo: repo));
+  startServices(repo);
 }
 
 class CatatkuApp extends StatelessWidget {

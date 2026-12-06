@@ -5,6 +5,7 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../domain/calc.dart';
 import '../../data/models.dart';
+import '../sheets/extras.dart';
 import '../sheets/managers.dart';
 import '../sheets/plans.dart';
 import '../widgets/common.dart';
@@ -73,6 +74,11 @@ class PlanScreen extends StatelessWidget {
         children: [DebtSummary(), SizedBox(height: 8), DebtList(max: 5)],
       ),
     );
+    final reimb = SectionCard(
+      title: 'Reimburse',
+      subtitle: 'Uang kantor yang menunggu diganti',
+      child: const ReimburseView(),
+    );
     final subs = SectionCard(
       title: 'Langganan & tagihan',
       trailing: LinkButton(
@@ -107,7 +113,7 @@ class PlanScreen extends StatelessWidget {
                         style: Theme.of(context).textTheme.headlineSmall,
                       ),
                       Text(
-                        'Target, anggaran, utang, dan tagihan dalam satu tempat',
+                        'Target, anggaran, utang, tagihan, dan reimburse',
                         style: TextStyle(color: context.c.mute, fontSize: 13),
                       ),
                     ],
@@ -135,6 +141,8 @@ class PlanScreen extends StatelessWidget {
                             FadeIn(delay: 1, child: subs),
                             const SizedBox(height: 18),
                             FadeIn(delay: 2, child: debts),
+                            const SizedBox(height: 18),
+                            FadeIn(delay: 3, child: reimb),
                           ],
                         ),
                       ),
@@ -148,6 +156,8 @@ class PlanScreen extends StatelessWidget {
                   subs,
                   const SizedBox(height: 16),
                   debts,
+                  const SizedBox(height: 16),
+                  reimb,
                 ],
               ],
             ),

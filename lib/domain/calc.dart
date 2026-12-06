@@ -142,16 +142,33 @@ int accountBalance(Account a, Iterable<Txn> txns) {
   return b;
 }
 
+/// Jumlah pemasukan/pengeluaran pribadi (reimburse kantor tidak dihitung).
 int sumKind(Iterable<Txn> txns, TxKind kind) => txns
-    .where((t) => !t.deleted && t.kind == kind)
+    .where((t) => !t.deleted && t.kind == kind && t.personal)
     .fold(0, (s, t) => s + t.amount);
 
+/// Total per kategori, memperhitungkan split. Hanya transaksi pribadi.
+Map<String?, int> byCategory(Iterable<Txn> txns, TxKind kind) {
+  final out = <String?, int>{};
+  for (final t in txns) {
+    if (t.deleted || t.kind != kind || !t.personal) continue;
+    for (final (c, a) in t.parts) {
+      out[c] = (out[c] ?? 0) + a;
+    }
+  }
+  return out;
+}
+
 class BudgetUsage {
-  BudgetUsage(this.range, this.spent, this.items);
+  BudgetUsage(this.range, this.spent, this.items, {this.carry = 0});
   final DateRange range;
   final int spent;
   final Map<String, int> items; // categoryId -> terpakai
-  double ratio(int limit) => limit <= 0 ? 0 : spent / limit;
+
+  /// Sisa periode lalu yang dibawa (anggaran bergulir).
+  final int carry;
+  int cap(int limit) => limit + carry;
+  double ratio(int limit) => cap(limit) <= 0 ? 0 : spent / cap(limit);
 }
 
 BudgetUsage budgetUsage(
@@ -163,19 +180,37 @@ BudgetUsage budgetUsage(
 }) {
   final r = cycleRange(b, now, monthStart: monthStart, weekStart: weekStart);
   final ids = b.items.map((e) => e.categoryId).toSet();
-  var spent = 0;
-  final per = <String, int>{for (final id in ids) id: 0};
-  for (final t in txns) {
-    if (t.deleted || t.kind != TxKind.expense || !r.contains(t.occurredAt)) {
-      continue;
+  (int, Map<String, int>) tally(DateRange r) {
+    var spent = 0;
+    final per = <String, int>{for (final id in ids) id: 0};
+    for (final t in txns) {
+      if (t.deleted || t.kind != TxKind.expense || !t.personal) continue;
+      if (!r.contains(t.occurredAt)) continue;
+      if (b.bookId != null && t.bookId != b.bookId) continue;
+      for (final (c, a) in t.parts) {
+        if (ids.isEmpty || ids.contains(c)) spent += a;
+        if (c != null && per.containsKey(c)) per[c] = per[c]! + a;
+      }
     }
-    if (b.bookId != null && t.bookId != b.bookId) continue;
-    if (ids.isEmpty || ids.contains(t.categoryId)) spent += t.amount;
-    if (t.categoryId != null && per.containsKey(t.categoryId)) {
-      per[t.categoryId!] = per[t.categoryId!]! + t.amount;
+    return (spent, per);
+  }
+
+  final (spent, per) = tally(r);
+  var carry = 0;
+  if (b.rollover && b.cycle != Cycle.custom) {
+    final prev = cycleRange(
+      b,
+      r.start.subtract(const Duration(days: 1)),
+      monthStart: monthStart,
+      weekStart: weekStart,
+    );
+    final created = b.startDate;
+    if (created == null || !prev.end.isBefore(created)) {
+      final (ps, _) = tally(prev);
+      carry = (b.limit - ps).clamp(0, b.limit);
     }
   }
-  return BudgetUsage(r, spent, per);
+  return BudgetUsage(r, spent, per, carry: carry);
 }
 
 DateTime advance(DateTime d, Frequency f, {int? anchorDay}) => switch (f) {
@@ -292,13 +327,8 @@ MonthInsight monthInsight(
     ),
     TxKind.expense,
   );
-  final per = <String, int>{};
-  for (final t in inCur.where(
-    (t) => t.kind == TxKind.expense && t.categoryId != null,
-  )) {
-    per[t.categoryId!] = (per[t.categoryId!] ?? 0) + t.amount;
-  }
-  final top = per.entries.fold<MapEntry<String, int>?>(
+  final per = byCategory(inCur, TxKind.expense)..remove(null);
+  final top = per.entries.fold<MapEntry<String?, int>?>(
     null,
     (a, e) => a == null || e.value > a.value ? e : a,
   );
