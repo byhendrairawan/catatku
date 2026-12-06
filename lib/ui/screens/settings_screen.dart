@@ -369,6 +369,17 @@ class SettingsScreen extends StatelessWidget {
               (r) => r.allTxns.where((t) => t.bookmarked).toList(),
             ),
           ),
+          item(
+            'archive',
+            0xFF64748B,
+            'Arsip',
+            'Catatan yang diarsipkan (tetap dihitung di saldo)',
+            onTap: () => openTxnSheet(
+              context,
+              'Arsip',
+              (r) => r.allTxns.where((t) => t.archived).toList(),
+            ),
+          ),
         ],
       ),
     );

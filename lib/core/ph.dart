@@ -4,12 +4,14 @@
 import 'package:flutter/widgets.dart';
 
 class PhR {
+  static const archive = IconData(0xe00c, fontFamily: 'PhosphorRegular');
   static const arrowsSplit = IconData(0xed3c, fontFamily: 'PhosphorRegular');
   static const backspace = IconData(0xe0ae, fontFamily: 'PhosphorRegular');
   static const bell = IconData(0xe0ce, fontFamily: 'PhosphorRegular');
   static const briefcase = IconData(0xe0ee, fontFamily: 'PhosphorRegular');
   static const calendarBlank = IconData(0xe10a, fontFamily: 'PhosphorRegular');
   static const camera = IconData(0xe10e, fontFamily: 'PhosphorRegular');
+  static const car = IconData(0xe112, fontFamily: 'PhosphorRegular');
   static const chartPieSlice = IconData(0xe15a, fontFamily: 'PhosphorRegular');
   static const chatCircleText = IconData(0xe16e, fontFamily: 'PhosphorRegular');
   static const clock = IconData(0xe19a, fontFamily: 'PhosphorRegular');
@@ -33,8 +35,10 @@ class PhR {
     0xe30c,
     fontFamily: 'PhosphorRegular',
   );
+  static const notebook = IconData(0xe34e, fontFamily: 'PhosphorRegular');
   static const pencilSimple = IconData(0xe3b4, fontFamily: 'PhosphorRegular');
   static const scan = IconData(0xebb6, fontFamily: 'PhosphorRegular');
+  static const star = IconData(0xe46a, fontFamily: 'PhosphorRegular');
   static const target = IconData(0xe47c, fontFamily: 'PhosphorRegular');
   static const trash = IconData(0xe4a6, fontFamily: 'PhosphorRegular');
   static const wallet = IconData(0xe68a, fontFamily: 'PhosphorRegular');
@@ -58,6 +62,7 @@ class PhB {
   static const caretUp = IconData(0xe13c, fontFamily: 'PhosphorBold');
   static const check = IconData(0xe182, fontFamily: 'PhosphorBold');
   static const creditCard = IconData(0xe1d2, fontFamily: 'PhosphorBold');
+  static const dotsThree = IconData(0xe1fe, fontFamily: 'PhosphorBold');
   static const fingerprint = IconData(0xe23e, fontFamily: 'PhosphorBold');
   static const folderOpen = IconData(0xe256, fontFamily: 'PhosphorBold');
   static const handCoins = IconData(0xea8c, fontFamily: 'PhosphorBold');
@@ -93,6 +98,10 @@ class PhD {
   static const airplaneTilt = Duo(
     IconData(0xe5d7, fontFamily: 'PhosphorDuotone'),
     IconData(0xe5d6, fontFamily: 'PhosphorDuotone'),
+  );
+  static const archive = Duo(
+    IconData(0xe00d, fontFamily: 'PhosphorDuotone'),
+    IconData(0xe00c, fontFamily: 'PhosphorDuotone'),
   );
   static const arrowsClockwise = Duo(
     IconData(0xe095, fontFamily: 'PhosphorDuotone'),

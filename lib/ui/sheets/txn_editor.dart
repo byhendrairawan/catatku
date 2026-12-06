@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/icons.dart';
 import '../../core/ph.dart';
 import '../../core/format.dart';
 import '../../core/scope.dart';
@@ -16,6 +17,8 @@ import '../widgets/common.dart';
 import 'vehicles.dart';
 import '../../domain/vehicle.dart';
 import 'extras.dart';
+import 'managers.dart';
+import 'txn_detail.dart';
 
 Future<void> openTxnEditor(
   BuildContext context, {
@@ -215,7 +218,7 @@ class _TxnEditorState extends State<TxnEditor> {
     }
   }
 
-  Future<void> save() async {
+  Future<void> save({bool again = false}) async {
     final r = context.repo;
     final v = evalExpression(expr);
     if (v <= 0) return toast(context, 'Masukkan jumlah lebih dari 0');
@@ -262,12 +265,44 @@ class _TxnEditorState extends State<TxnEditor> {
         await r.upsert(veh);
       }
     }
-    nav.pop();
     final warn = _budgetWarning(r, d);
+    if (again && isNew) {
+      // Simpan & catat lagi: kosongkan jumlah dan catatan, pertahankan jenis,
+      // kategori, akun, buku, dan tanggal supaya transaksi berikutnya cepat.
+      final prev = d;
+      setState(() {
+        d = Txn(
+          id: newId(),
+          bookId: prev.bookId,
+          kind: prev.kind,
+          amount: 0,
+          categoryId: prev.categoryId,
+          accountId: prev.accountId,
+          toAccountId: prev.toAccountId,
+          occurredAt: prev.occurredAt,
+        );
+        expr = '';
+        memo.clear();
+        savedCount++;
+      });
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 2),
+          content: Text(
+            warn ?? 'Tersimpan ($savedCount). Lanjut catat berikutnya.',
+          ),
+        ),
+      );
+      return;
+    }
+    nav.pop();
     messenger.showSnackBar(
       SnackBar(content: Text(warn ?? (isNew ? 'Tersimpan' : 'Diperbarui'))),
     );
   }
+
+  int savedCount = 0;
 
   String? _budgetWarning(Repository r, Txn t) {
     if (t.kind != TxKind.expense) return null;
@@ -296,8 +331,8 @@ class _TxnEditorState extends State<TxnEditor> {
 
   Future<void> delete() async {
     final nav = Navigator.of(context);
-    await context.repo.remove(widget.existing!);
-    nav.pop();
+    final ok = await confirmDeleteTxn(context, widget.existing!);
+    if (ok) nav.pop();
   }
 
   KeyEventResult onKey(FocusNode n, KeyEvent e) {
@@ -328,13 +363,236 @@ class _TxnEditorState extends State<TxnEditor> {
     return KeyEventResult.handled;
   }
 
+  // ---------------------------------------------------------------- aksi opsi
+
+  String _dateLabel(DateTime t) {
+    final now = DateTime.now();
+    final day = DateTime(t.year, t.month, t.day);
+    final today = DateTime(now.year, now.month, now.day);
+    final diff = today.difference(day).inDays;
+    if (diff == 0) return 'Hari ini';
+    if (diff == 1) return 'Kemarin';
+    return fshort(t);
+  }
+
+  void _setDay(DateTime p) => setState(
+    () => d.occurredAt = DateTime(
+      p.year,
+      p.month,
+      p.day,
+      d.occurredAt.hour,
+      d.occurredAt.minute,
+    ),
+  );
+
+  Future<void> _pickDate() async {
+    final p = await showDatePicker(
+      context: context,
+      initialDate: d.occurredAt,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (p != null) _setDay(p);
+  }
+
+  Future<void> _pickTime() async {
+    final p = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(d.occurredAt),
+    );
+    if (p != null) {
+      setState(
+        () => d.occurredAt = DateTime(
+          d.occurredAt.year,
+          d.occurredAt.month,
+          d.occurredAt.day,
+          p.hour,
+          p.minute,
+        ),
+      );
+    }
+  }
+
+  Future<void> _split() async {
+    final total = evalExpression(expr);
+    if (total <= 0) {
+      return toast(context, 'Isi jumlah dulu, lalu bagi ke beberapa kategori');
+    }
+    final res = await editSplits(
+      context,
+      total: total,
+      initial: d.splits,
+      fallbackCategory: d.categoryId,
+    );
+    if (res != null) setState(() => d.splits = res.length < 2 ? [] : res);
+  }
+
+  Future<void> _foreign() async {
+    final res = await askForeign(
+      context,
+      code: d.fxCurrency,
+      amount: d.fxAmount,
+      rate: d.fxAmount == null || d.fxAmount == 0
+          ? null
+          : evalExpression(expr) / d.fxAmount!,
+    );
+    if (res == null) return;
+    setState(() {
+      d.setFx(res.$1, res.$2);
+      expr = '${(res.$2 * res.$3).round()}';
+    });
+  }
+
+  Future<void> _newCategory({String? parentId}) async {
+    final c = await showPanel<Category>(
+      context,
+      (_) => CategoryEditor(kind: d.kind, parentId: parentId),
+    );
+    if (c != null && mounted) setState(() => d.categoryId = c.id);
+  }
+
+  Future<void> _editCategory(Category c) async {
+    await showPanel<Category>(
+      context,
+      (_) => CategoryEditor(existing: c, kind: d.kind),
+    );
+    if (mounted) setState(_fixCategory);
+  }
+
+  Future<void> _pickBook() async {
+    final r = context.repo;
+    final v = await choose<String>(context, 'Buku', [
+      for (final b in r.books.where((b) => !b.archived || b.id == d.bookId))
+        (b.id, b.name),
+    ], d.bookId);
+    if (v != null) setState(() => d.bookId = v);
+  }
+
+  Future<void> _pickVehicle() async {
+    final r = context.repo;
+    final v = await choose<String>(context, 'Kendaraan', [
+      ('', 'Tidak terkait'),
+      for (final o in vehicleOptions(r)) (o.$1, o.$2),
+    ], d.vehicleId ?? '');
+    if (v != null) setState(() => d.vehicleId = v.isEmpty ? null : v);
+  }
+
+  /// Lembar "Lainnya": opsi yang jarang dipakai supaya layar utama tetap ringkas.
+  Future<void> _more() async {
+    final r = context.repo;
+    final book = r.book(d.bookId);
+    final veh = r.vehicle(d.vehicleId);
+    final exp = d.kind == TxKind.expense;
+    final items = <(String, IconData, String, String?, bool)>[
+      ('time', PhR.clock, 'Jam', ftime(d.occurredAt), false),
+      ('date', PhR.calendarBlank, 'Pilih tanggal', fdate(d.occurredAt), false),
+      if (r.books.length > 1) ('book', PhR.notebook, 'Buku', book?.name, false),
+      (
+        'star',
+        PhR.star,
+        'Bookmark',
+        d.bookmarked ? 'Ditandai' : null,
+        d.bookmarked,
+      ),
+      if (d.kind == TxKind.income)
+        ('reimb', PhR.briefcase, 'Reimburse', null, false),
+      if (exp)
+        (
+          'split',
+          PhR.arrowsSplit,
+          'Bagi ke beberapa kategori',
+          d.splits.isEmpty ? null : '${d.splits.length} kategori',
+          d.splits.isNotEmpty,
+        ),
+      if (d.kind != TxKind.transfer)
+        (
+          'fx',
+          PhR.currencyCircleDollar,
+          'Mata uang asing',
+          d.fxCurrency == null ? null : '${d.fxCurrency} ${d.fxAmount}',
+          d.fxCurrency != null,
+        ),
+      if (exp && r.vehicles.isNotEmpty)
+        ('veh', PhR.car, 'Kendaraan', veh?.name, veh != null),
+      if (ocrSupported && exp) ('scan', PhR.scan, 'Scan struk', null, false),
+      (
+        'photo',
+        PhR.camera,
+        'Foto struk',
+        d.attachment == null ? null : 'Terlampir',
+        d.attachment != null,
+      ),
+    ];
+    final a = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final it in items)
+                if (it.$1 != 'reimb')
+                  ListTile(
+                    leading: Icon(
+                      it.$5 && it.$1 == 'star' ? PhF.star : it.$2,
+                      color: it.$5 ? ctx.c.brand : null,
+                    ),
+                    title: Text(it.$3),
+                    trailing: it.$4 == null
+                        ? null
+                        : Text(
+                            it.$4!,
+                            style: TextStyle(
+                              color: ctx.c.mute,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                    onTap: () => Navigator.pop(ctx, it.$1),
+                  ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || a == null) return;
+    switch (a) {
+      case 'time':
+        await _pickTime();
+      case 'date':
+        await _pickDate();
+      case 'book':
+        await _pickBook();
+      case 'star':
+        setState(() => d.bookmarked = !d.bookmarked);
+      case 'split':
+        await _split();
+      case 'fx':
+        await _foreign();
+      case 'veh':
+        await _pickVehicle();
+      case 'scan':
+        await _scan();
+      case 'photo':
+        await _attach();
+    }
+  }
+
+  // ---------------------------------------------------------------- tampilan
+
   @override
   Widget build(BuildContext context) {
     final r = context.repo;
     final m = moneyOf(context);
     final cats = r.rootsOf(d.kind);
     final selRoot = r.rootId(d.categoryId);
+    final root = r.category(selRoot);
     final subs = r.childrenOf(selRoot);
+    final keyboardUp = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final acc = r.account(d.accountId);
+    final veh = r.vehicle(d.vehicleId);
+    final width = MediaQuery.sizeOf(context).width;
+    final cols = context.wide ? 5 : (width < 340 ? 3 : 4);
+
     Widget accountPicker(
       String label,
       String? value,
@@ -351,43 +609,146 @@ class _TxnEditorState extends State<TxnEditor> {
       ],
       onChanged: on,
     );
-    Widget menuChip<T>({
-      required String label,
-      String? icon,
-      int color = 0xFFE3F1EA,
-      required List<(T, String, String?, int)> options,
-      required ValueChanged<T> on,
-    }) => MenuAnchor(
-      builder: (_, ctl, _) => ActionChip(
-        avatar: icon == null
-            ? null
-            : Glyph(icon, size: 18, color: context.c.brand),
-        label: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 130),
-              child: Text(label, overflow: TextOverflow.ellipsis),
+
+    // Penanda opsi yang sedang aktif, supaya terlihat tanpa membuka "Lainnya".
+    final active = <(IconData, String, VoidCallback)>[
+      if (r.books.length > 1 && r.book(d.bookId) != null)
+        (PhR.notebook, r.book(d.bookId)!.name, _pickBook),
+      if (d.splits.isNotEmpty)
+        (PhR.arrowsSplit, 'Split ${d.splits.length} kategori', _split),
+      if (d.fxCurrency != null)
+        (PhR.currencyCircleDollar, '${d.fxCurrency} ${d.fxAmount}', _foreign),
+      if (veh != null) (PhR.car, veh.name, _pickVehicle),
+    ];
+
+    final top = d.kind == TxKind.transfer
+        ? Row(
+            children: [
+              Expanded(
+                child: accountPicker(
+                  'Dari akun',
+                  d.accountId,
+                  (v) => setState(() => d.accountId = v),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: accountPicker(
+                  'Ke akun',
+                  d.toAccountId,
+                  (v) => setState(() => d.toAccountId = v),
+                ),
+              ),
+            ],
+          )
+        : GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: EdgeInsets.zero,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: cols,
+              mainAxisExtent: 96,
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 8,
             ),
-            const Icon(PhB.caretDown, size: 18),
-          ],
-        ),
-        onPressed: () => ctl.isOpen ? ctl.close() : ctl.open(),
+            itemCount: cats.length + 1,
+            itemBuilder: (_, i) {
+              if (i == cats.length) {
+                return _CategoryCard(
+                  name: 'Kategori baru',
+                  icon: null,
+                  color: 0xFF94A3B8,
+                  selected: false,
+                  onTap: () => _newCategory(),
+                );
+              }
+              final c = cats[i];
+              return _CategoryCard(
+                name: c.name,
+                icon: c.icon,
+                color: c.color,
+                selected: c.id == selRoot,
+                onTap: () {
+                  haptic(context);
+                  setState(() => d.categoryId = c.id);
+                },
+                onLongPress: () => _editCategory(c),
+              );
+            },
+          );
+
+    final dateOpt = MenuAnchor(
+      builder: (_, ctl, _) => _OptButton(
+        icon: PhR.calendarBlank,
+        label: _dateLabel(d.occurredAt),
+        active: _dateLabel(d.occurredAt) != 'Hari ini',
+        onTap: () => ctl.isOpen ? ctl.close() : ctl.open(),
       ),
       menuChildren: [
-        for (final o in options)
+        MenuItemButton(
+          onPressed: () => _setDay(DateTime.now()),
+          child: const Text('Hari ini'),
+        ),
+        MenuItemButton(
+          onPressed: () =>
+              _setDay(DateTime.now().subtract(const Duration(days: 1))),
+          child: const Text('Kemarin'),
+        ),
+        MenuItemButton(
+          onPressed: _pickDate,
+          child: const Text('Pilih tanggal…'),
+        ),
+        MenuItemButton(
+          onPressed: _pickTime,
+          child: Text('Jam ${ftime(d.occurredAt)}'),
+        ),
+      ],
+    );
+    final walletOpt = MenuAnchor(
+      builder: (_, ctl, _) => _OptButton(
+        icon: PhR.wallet,
+        label: acc?.name ?? 'Dompet',
+        onTap: () => ctl.isOpen ? ctl.close() : ctl.open(),
+      ),
+      menuChildren: [
+        for (final a in r.accounts)
           MenuItemButton(
-            leadingIcon: o.$3 == null
-                ? null
-                : IconTile(icon: o.$3!, color: o.$4, size: 28),
-            onPressed: () => on(o.$1),
-            child: Text(o.$2),
+            leadingIcon: IconTile(icon: a.icon, color: a.color, size: 28),
+            trailingIcon: a.id == d.accountId
+                ? const Icon(PhB.check, size: 16)
+                : null,
+            onPressed: () => setState(() => d.accountId = a.id),
+            child: Text(a.name),
           ),
       ],
     );
-    final keyboardUp = MediaQuery.viewInsetsOf(context).bottom > 0;
-    final acc = r.accounts.where((a) => a.id == d.accountId).firstOrNull;
-    final book = r.book(d.bookId);
+    final options = <Widget>[
+      dateOpt,
+      if (d.kind != TxKind.transfer)
+        walletOpt
+      else
+        _OptButton(
+          icon: PhR.notebook,
+          label: r.book(d.bookId)?.name ?? 'Buku',
+          onTap: _pickBook,
+        ),
+      if (d.kind == TxKind.expense)
+        _OptButton(
+          icon: PhR.briefcase,
+          label: 'Reimburse',
+          active: d.reimburse > 0,
+          onTap: () => setState(() => d.reimburse = d.reimburse > 0 ? 0 : 1),
+        )
+      else
+        _OptButton(
+          icon: d.bookmarked ? PhF.star : PhR.star,
+          label: 'Bookmark',
+          active: d.bookmarked,
+          onTap: () => setState(() => d.bookmarked = !d.bookmarked),
+        ),
+      _OptButton(icon: PhB.dotsThree, label: 'Lainnya', onTap: _more),
+    ];
+
     return Focus(
       focusNode: focus,
       autofocus: true,
@@ -397,377 +758,75 @@ class _TxnEditorState extends State<TxnEditor> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           PanelHeader(isNew ? 'Catat transaksi' : 'Ubah transaksi'),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+            child: SegmentedButton<TxKind>(
+              segments: const [
+                ButtonSegment(
+                  value: TxKind.expense,
+                  label: Text('Pengeluaran'),
+                ),
+                ButtonSegment(value: TxKind.income, label: Text('Pendapatan')),
+                ButtonSegment(value: TxKind.transfer, label: Text('Transfer')),
+              ],
+              selected: {d.kind},
+              showSelectedIcon: false,
+              onSelectionChanged: (s) => setState(() {
+                d.kind = s.first;
+                _fixCategory();
+              }),
+            ),
+          ),
           Flexible(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SegmentedButton<TxKind>(
-                    segments: const [
-                      ButtonSegment(
-                        value: TxKind.expense,
-                        label: Text('Pengeluaran'),
-                      ),
-                      ButtonSegment(
-                        value: TxKind.income,
-                        label: Text('Pendapatan'),
-                      ),
-                      ButtonSegment(
-                        value: TxKind.transfer,
-                        label: Text('Transfer'),
-                      ),
-                    ],
-                    selected: {d.kind},
-                    showSelectedIcon: false,
-                    onSelectionChanged: (s) => setState(() {
-                      d.kind = s.first;
-                      _fixCategory();
-                    }),
-                  ),
-                  const SizedBox(height: 14),
-                  if (d.kind == TxKind.transfer)
-                    Row(
-                      children: [
-                        Expanded(
-                          child: accountPicker(
-                            'Dari akun',
-                            d.accountId,
-                            (v) => setState(() => d.accountId = v),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: accountPicker(
-                            'Ke akun',
-                            d.toAccountId,
-                            (v) => setState(() => d.toAccountId = v),
-                          ),
-                        ),
-                      ],
-                    )
-                  else
-                    SizedBox(
-                      height: MediaQuery.sizeOf(context).height < 700
-                          ? 100
-                          : 182,
-                      child: GridView.builder(
-                        gridDelegate:
-                            const SliverGridDelegateWithMaxCrossAxisExtent(
-                              maxCrossAxisExtent: 84,
-                              mainAxisExtent: 82,
-                              crossAxisSpacing: 6,
-                              mainAxisSpacing: 6,
-                            ),
-                        itemCount: cats.length,
-                        itemBuilder: (_, i) {
-                          final c = cats[i];
-                          final on = c.id == selRoot;
-                          return InkWell(
-                            borderRadius: BorderRadius.circular(14),
-                            onTap: () {
-                              haptic(context);
-                              setState(() => d.categoryId = c.id);
-                            },
-                            child: Padding(
-                              padding: const EdgeInsets.all(4),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  AnimatedScale(
-                                    scale: on ? 1.06 : 1,
-                                    duration: const Duration(milliseconds: 160),
-                                    child: IconTile(
-                                      icon: c.icon,
-                                      color: c.color,
-                                      size: 48,
-                                      filled: on,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    c.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: on
-                                          ? FontWeight.w700
-                                          : FontWeight.w500,
-                                      color: on
-                                          ? context.c.ink
-                                          : context.c.mute,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  if (d.kind != TxKind.transfer && subs.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      height: 36,
-                      child: ListView(
-                        scrollDirection: Axis.horizontal,
-                        children: [
-                          for (final c in [r.category(selRoot)!, ...subs])
-                            Padding(
-                              padding: const EdgeInsets.only(right: 6),
-                              child: ChoiceChip(
-                                avatar: Glyph(
-                                  c.id == selRoot ? 'dots' : c.icon,
-                                  size: 15,
-                                  color: c.id == d.categoryId
-                                      ? context.c.onBrand
-                                      : Color(c.color),
-                                ),
-                                label: Text(c.id == selRoot ? 'Umum' : c.name),
-                                selected: c.id == d.categoryId,
-                                showCheckmark: false,
-                                visualDensity: VisualDensity.compact,
-                                onSelected: (_) {
-                                  haptic(context);
-                                  setState(() => d.categoryId = c.id);
-                                },
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      if (d.kind != TxKind.transfer)
-                        menuChip<String>(
-                          label: acc?.name ?? 'Pilih akun',
-                          icon: acc?.icon ?? 'wallet',
-                          options: [
-                            for (final a in r.accounts)
-                              (a.id, a.name, a.icon, a.color),
-                          ],
-                          on: (v) => setState(() => d.accountId = v),
-                        ),
-                      if (d.kind == TxKind.expense &&
-                          r.vehicles.isNotEmpty &&
-                          const [
-                            'kendaraan',
-                            'transportasi',
-                          ].contains(r.category(selRoot)?.name.toLowerCase()))
-                        menuChip<String>(
-                          label: r.vehicle(d.vehicleId)?.name ?? 'Kendaraan?',
-                          icon: r.vehicle(d.vehicleId) == null
-                              ? 'motor'
-                              : vehicleIcon(r.vehicle(d.vehicleId)!),
-                          options: [
-                            ('', 'Tidak terkait', 'dots', 0xFFADB5BD),
-                            ...vehicleOptions(r),
-                          ],
-                          on: (v) => setState(
-                            () => d.vehicleId = v.isEmpty ? null : v,
-                          ),
-                        ),
-                      menuChip<String>(
-                        label: book?.name ?? 'Buku',
-                        icon: book?.icon ?? 'book',
-                        options: [
-                          for (final b in r.books.where(
-                            (b) => !b.archived || b.id == d.bookId,
-                          ))
-                            (b.id, b.name, b.icon, b.color),
-                        ],
-                        on: (v) => setState(() => d.bookId = v),
-                      ),
-                      ActionChip(
-                        avatar: const Icon(PhR.calendarBlank, size: 18),
-                        label: Text(fdate(d.occurredAt)),
-                        onPressed: () async {
-                          final p = await showDatePicker(
-                            context: context,
-                            initialDate: d.occurredAt,
-                            firstDate: DateTime(2000),
-                            lastDate: DateTime(2100),
-                          );
-                          if (p != null) {
-                            setState(
-                              () => d.occurredAt = DateTime(
-                                p.year,
-                                p.month,
-                                p.day,
-                                d.occurredAt.hour,
-                                d.occurredAt.minute,
-                              ),
-                            );
-                          }
-                        },
-                      ),
-                      ActionChip(
-                        avatar: const Icon(PhR.clock, size: 18),
-                        label: Text(ftime(d.occurredAt)),
-                        onPressed: () async {
-                          final p = await showTimePicker(
-                            context: context,
-                            initialTime: TimeOfDay.fromDateTime(d.occurredAt),
-                          );
-                          if (p != null) {
-                            setState(
-                              () => d.occurredAt = DateTime(
-                                d.occurredAt.year,
-                                d.occurredAt.month,
-                                d.occurredAt.day,
-                                p.hour,
-                                p.minute,
-                              ),
-                            );
-                          }
-                        },
-                      ),
-                      FilterChip(
-                        label: const Text('Bookmark'),
-                        avatar: const Icon(PhF.star, size: 18),
-                        selected: d.bookmarked,
-                        onSelected: (v) => setState(() => d.bookmarked = v),
-                      ),
-                      if (d.kind == TxKind.expense)
-                        FilterChip(
-                          label: const Text('Reimburse'),
-                          avatar: const Icon(PhR.briefcase, size: 18),
-                          selected: d.reimburse > 0,
-                          onSelected: (v) =>
-                              setState(() => d.reimburse = v ? 1 : 0),
-                        ),
-                      if (d.kind == TxKind.expense)
-                        FilterChip(
-                          label: Text(
-                            d.splits.isEmpty
-                                ? 'Split'
-                                : 'Split · ${d.splits.length}',
-                          ),
-                          avatar: const Icon(PhR.arrowsSplit, size: 18),
-                          selected: d.splits.isNotEmpty,
-                          onSelected: (_) async {
-                            final total = evalExpression(expr);
-                            if (total <= 0) {
-                              return toast(
-                                context,
-                                'Isi jumlah dulu, lalu bagi ke beberapa kategori',
-                              );
-                            }
-                            final res = await editSplits(
-                              context,
-                              total: total,
-                              initial: d.splits,
-                              fallbackCategory: d.categoryId,
-                            );
-                            if (res != null) {
-                              setState(
-                                () => d.splits = res.length < 2 ? [] : res,
-                              );
-                            }
-                          },
-                        ),
-                      if (d.kind != TxKind.transfer)
-                        FilterChip(
-                          label: Text(
-                            d.fxCurrency == null
-                                ? 'Mata uang asing'
-                                : '${d.fxCurrency} ${d.fxAmount}',
-                          ),
-                          avatar: const Icon(
-                            PhR.currencyCircleDollar,
-                            size: 18,
-                          ),
-                          selected: d.fxCurrency != null,
-                          onSelected: (_) async {
-                            final res = await askForeign(
-                              context,
-                              code: d.fxCurrency,
-                              amount: d.fxAmount,
-                              rate: d.fxAmount == null || d.fxAmount == 0
-                                  ? null
-                                  : evalExpression(expr) / d.fxAmount!,
-                            );
-                            if (res == null) return;
-                            setState(() {
-                              d.setFx(res.$1, res.$2);
-                              expr = '${(res.$2 * res.$3).round()}';
-                            });
-                          },
-                        ),
-                      if (ocrSupported && d.kind == TxKind.expense)
-                        ActionChip(
-                          avatar: scanning
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Icon(PhR.scan, size: 18),
-                          label: const Text('Scan struk'),
-                          onPressed: scanning ? null : _scan,
-                        ),
-                      FilterChip(
-                        label: Text(
-                          d.attachment == null
-                              ? 'Foto struk'
-                              : 'Struk terlampir',
-                        ),
-                        avatar: const Icon(PhR.camera, size: 18),
-                        selected: d.attachment != null,
-                        onSelected: (_) => _attach(),
-                      ),
-                    ],
-                  ),
-                  if (d.attachment != null) ...[
+                  top,
+                  if (active.isNotEmpty || d.attachment != null) ...[
                     const SizedBox(height: 10),
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        GestureDetector(
-                          onTap: () => showReceipt(context, d.attachment!),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: SizedBox(
-                              width: 64,
-                              height: 64,
-                              child: receiptImage(d.attachment!),
+                        for (final a in active)
+                          ActionChip(
+                            avatar: Icon(a.$1, size: 16),
+                            label: Text(a.$2),
+                            visualDensity: VisualDensity.compact,
+                            onPressed: a.$3,
+                          ),
+                        if (d.attachment != null) ...[
+                          GestureDetector(
+                            onTap: () => showReceipt(context, d.attachment!),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: SizedBox(
+                                width: 40,
+                                height: 40,
+                                child: receiptImage(d.attachment!),
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        TextButton.icon(
-                          onPressed: () => setState(() => d.attachment = null),
-                          icon: const Icon(PhB.trash, size: 18),
-                          label: const Text('Hapus foto'),
-                        ),
+                          TextButton.icon(
+                            onPressed: () =>
+                                setState(() => d.attachment = null),
+                            icon: const Icon(PhB.trash, size: 16),
+                            label: const Text('Hapus foto'),
+                          ),
+                        ],
                       ],
                     ),
                   ],
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: memo,
-                    maxLength: 120,
-                    decoration: const InputDecoration(
-                      labelText: 'Catatan',
-                      hintText: 'Contoh: makan siang #kantor',
-                      helperText:
-                          'Tulis #tag untuk mengelompokkan, mis. #liburan',
-                      counterText: '',
-                    ),
-                  ),
                 ],
               ),
             ),
           ),
-          // Keypad & tombol simpan selalu terlihat di bawah, konten di atasnya bisa digulir.
+          // Bagian bawah selalu terlihat: subkategori, jumlah + catatan, keypad, simpan.
           Container(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
             decoration: BoxDecoration(
               color: context.c.surface,
               border: Border(top: BorderSide(color: context.c.line)),
@@ -778,163 +837,191 @@ class _TxnEditorState extends State<TxnEditor> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Row(
-                      children: [
-                        if (d.kind != TxKind.transfer &&
-                            r.category(d.categoryId) != null) ...[
-                          IconTile(
-                            icon: r.category(d.categoryId)!.icon,
-                            color: r.category(d.categoryId)!.color,
-                            size: 40,
-                          ),
-                          const SizedBox(width: 12),
-                        ] else if (d.kind == TxKind.transfer) ...[
-                          const IconTile(
-                            icon: 'swap',
-                            color: 0xFF6366F1,
-                            size: 40,
-                          ),
-                          const SizedBox(width: 12),
-                        ],
-                        Expanded(
-                          flex: 2,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                d.kind == TxKind.transfer
-                                    ? 'Transfer'
-                                    : (r.category(d.categoryId)?.name ??
-                                          'Jumlah'),
-                                style: TextStyle(
-                                  color: context.c.mute,
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 12.5,
+                  if (d.kind != TxKind.transfer && root != null) ...[
+                    SizedBox(
+                      height: 36,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        children: [
+                          for (final c in [root, ...subs])
+                            Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: ChoiceChip(
+                                avatar: Glyph(
+                                  c.icon,
+                                  size: 15,
+                                  color: c.id == d.categoryId
+                                      ? context.c.ink
+                                      : toneOf(c.color, dark: context.c.dark),
                                 ),
+                                label: Text(
+                                  c.id == selRoot ? '${c.name} (umum)' : c.name,
+                                ),
+                                selected: c.id == d.categoryId,
+                                showCheckmark: false,
+                                visualDensity: VisualDensity.compact,
+                                onSelected: (_) {
+                                  haptic(context);
+                                  setState(() => d.categoryId = c.id);
+                                },
                               ),
-                              Text(
-                                expr.contains(RegExp(r'[+−×÷]'))
-                                    ? expr
-                                    : (expr.isEmpty ? 'Ketik jumlah' : ' '),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: context.c.faint,
-                                  fontWeight: FontWeight.w500,
-                                  fontSize: 12.5,
+                            ),
+                          ActionChip(
+                            avatar: const Icon(PhB.plus, size: 15),
+                            label: const Text('Subkategori'),
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => _newCategory(parentId: selRoot),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        flex: 5,
+                        child: Container(
+                          height: 52,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          decoration: BoxDecoration(
+                            color: context.c.soft,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              if (expr.contains(RegExp(r'[+−×÷]')))
+                                Text(
+                                  expr,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: context.c.faint,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerRight,
+                                child: Text.rich(
+                                  TextSpan(
+                                    children: [
+                                      TextSpan(
+                                        text: '${r.settings.currencySymbol} ',
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w600,
+                                          color: context.c.mute,
+                                        ),
+                                      ),
+                                      TextSpan(
+                                        text: m.num(evalExpression(expr)),
+                                        style: TextStyle(
+                                          fontSize: 26,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: -.5,
+                                          color: d.kind == TxKind.income
+                                              ? context.c.income
+                                              : context.c.ink,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  style: const TextStyle(
+                                    fontFeatures: moneyFeatures,
+                                  ),
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          flex: 3,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerRight,
-                            child: Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: '${r.settings.currencySymbol} ',
-                                    style: TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w600,
-                                      color: context.c.mute,
-                                    ),
-                                  ),
-                                  TextSpan(
-                                    text: m.num(evalExpression(expr)),
-                                    style: TextStyle(
-                                      fontSize: 34,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: -1,
-                                      color: d.kind == TxKind.income
-                                          ? context.c.income
-                                          : context.c.ink,
-                                    ),
-                                  ),
-                                ],
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        flex: 4,
+                        child: SizedBox(
+                          height: 52,
+                          child: TextField(
+                            controller: memo,
+                            maxLength: 120,
+                            textInputAction: TextInputAction.done,
+                            onSubmitted: (_) => focus.requestFocus(),
+                            style: const TextStyle(fontSize: 14),
+                            decoration: InputDecoration(
+                              hintText: 'Catatan…',
+                              counterText: '',
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 16,
                               ),
-                              style: const TextStyle(
-                                fontFeatures: moneyFeatures,
-                              ),
+                              suffixIcon: d.bookmarked
+                                  ? Icon(
+                                      PhF.star,
+                                      size: 16,
+                                      color: context.c.gold,
+                                    )
+                                  : null,
                             ),
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 4),
                   const SizedBox(height: 8),
-                  if (!keyboardUp) ...[
-                    for (final row in const [
+                  if (!keyboardUp)
+                    for (final (ri, row) in const [
                       ['7', '8', '9', '⌫'],
                       ['4', '5', '6', '+'],
                       ['1', '2', '3', '−'],
                       ['000', '0', '×', '÷'],
-                    ])
+                    ].indexed)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Row(
-                          children: [
-                            for (final (i, k) in row.indexed) ...[
-                              if (i > 0) const SizedBox(width: 8),
-                              Expanded(
-                                child: SizedBox(
-                                  height: 50,
-                                  child: Material(
-                                    color: '+−×÷⌫'.contains(k)
-                                        ? context.c.brandSoft
-                                        : context.c.soft,
-                                    borderRadius: BorderRadius.circular(14),
-                                    child: InkWell(
-                                      borderRadius: BorderRadius.circular(14),
-                                      onTap: () => press(k),
-                                      child: Center(
-                                        child: k == '⌫'
-                                            ? Icon(
-                                                PhR.backspace,
-                                                semanticLabel: 'Hapus',
-                                                color: context.c.brand,
-                                              )
-                                            : Text(
-                                                k,
-                                                style: TextStyle(
-                                                  fontSize: 21,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: '+−×÷'.contains(k)
-                                                      ? context.c.brand
-                                                      : context.c.ink,
-                                                ),
-                                              ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: SizedBox(
+                          height: 48,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final k in row) ...[
+                                Expanded(child: _Key(k, onTap: () => press(k))),
+                                const SizedBox(width: 6),
+                              ],
+                              Expanded(flex: 2, child: options[ri]),
                             ],
-                          ],
+                          ),
                         ),
                       ),
-                  ],
+                  const SizedBox(height: 2),
                   Row(
                     children: [
-                      if (!isNew) ...[
+                      if (!isNew)
                         OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 50),
+                          ),
                           onPressed: delete,
                           icon: Icon(PhR.trash, color: context.c.expense),
                           label: const Text('Hapus'),
+                        )
+                      else
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 50),
+                          ),
+                          onPressed: () => save(again: true),
+                          icon: const Icon(PhB.plus),
+                          label: const Text('Catat lagi'),
                         ),
-                        const SizedBox(width: 8),
-                      ],
+                      const SizedBox(width: 8),
                       Expanded(
                         child: FilledButton.icon(
                           style: FilledButton.styleFrom(
-                            minimumSize: const Size.fromHeight(52),
+                            minimumSize: const Size.fromHeight(50),
                           ),
                           onPressed: save,
                           icon: const Icon(PhB.check),
@@ -951,4 +1038,163 @@ class _TxnEditorState extends State<TxnEditor> {
       ),
     );
   }
+}
+
+/// Kartu kategori berwarna: ikon di atas, nama utuh (sampai 2 baris) di bawah.
+class _CategoryCard extends StatelessWidget {
+  const _CategoryCard({
+    required this.name,
+    required this.icon,
+    required this.color,
+    required this.selected,
+    required this.onTap,
+    this.onLongPress,
+  });
+  final String name;
+  final String? icon;
+  final int color;
+  final bool selected;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+  @override
+  Widget build(BuildContext context) {
+    final dark = context.c.dark;
+    final tone = toneOf(color, dark: dark);
+    final onTone = dark ? const Color(0xFF0B1220) : Colors.white;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+        color: selected ? tone : tone.withValues(alpha: dark ? .14 : .09),
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          onLongPress: onLongPress,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(4, 10, 4, 6),
+            child: Column(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: selected ? onTone.withValues(alpha: .22) : tone,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: icon == null
+                      ? Icon(PhB.plus, size: 20, color: onTone)
+                      : DuoIcon(
+                          iconOf(icon!),
+                          size: 22,
+                          color: onTone,
+                          secondaryOpacity: .35,
+                        ),
+                ),
+                const SizedBox(height: 6),
+                Expanded(
+                  child: Text(
+                    name,
+                    maxLines: 2,
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.2,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                      color: selected ? onTone : context.c.ink,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Key extends StatelessWidget {
+  const _Key(this.k, {required this.onTap});
+  final String k;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final op = '+−×÷⌫'.contains(k);
+    return Material(
+      color: op ? context.c.brandSoft : context.c.soft,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Center(
+          child: k == '⌫'
+              ? Icon(
+                  PhR.backspace,
+                  semanticLabel: 'Hapus',
+                  color: context.c.brand,
+                )
+              : Text(
+                  k,
+                  style: TextStyle(
+                    fontSize: k == '000' ? 18 : 21,
+                    fontWeight: FontWeight.w600,
+                    color: op ? context.c.brand : context.c.ink,
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tombol opsi di samping keypad (tanggal, dompet, reimburse, lainnya).
+class _OptButton extends StatelessWidget {
+  const _OptButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.active = false,
+  });
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool active;
+  @override
+  Widget build(BuildContext context) => Material(
+    color: active ? context.c.brand : context.c.soft,
+    borderRadius: BorderRadius.circular(14),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Row(
+          children: [
+            Icon(
+              icon,
+              size: 18,
+              color: active ? context.c.onBrand : context.c.brand,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.15,
+                  fontWeight: FontWeight.w600,
+                  color: active ? context.c.onBrand : context.c.ink,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

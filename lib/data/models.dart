@@ -303,6 +303,11 @@ class Txn extends Entity {
     }
   }
 
+  /// Diarsipkan: disembunyikan dari daftar catatan terbaru, tetap dihitung di saldo & statistik.
+  bool get archived => extra['archived'] == true;
+  set archived(bool v) =>
+      v ? extra['archived'] = true : extra.remove('archived');
+
   /// Kendaraan yang terkait (bensin, servis, pajak, dll.).
   String? get vehicleId => extra['vehicle_id'] as String?;
   set vehicleId(String? v) =>

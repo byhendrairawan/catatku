@@ -94,6 +94,7 @@ const appIcons = <String, Duo>{
   'export': PhD.export,
   'restore': PhD.clockCounterClockwise,
   'bookmark': PhD.bookmarkSimple,
+  'archive': PhD.archive,
   'list': PhD.listBullets,
   'ewallet': PhD.deviceMobile,
   'paylater': PhD.clockCountdown,

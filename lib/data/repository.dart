@@ -112,6 +112,7 @@ class Repository extends ChangeNotifier {
       settings.extra['catV3'] = true;
       await saveSettings();
     }
+    await mergeDuplicateCategories(this);
     runRecurring();
   }
 
