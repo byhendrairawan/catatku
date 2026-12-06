@@ -66,6 +66,8 @@ jobs:
 
           **Linux (Mint, Ubuntu, Debian):** unduh file `.deb`, klik dua kali, lalu pilih Instal. Atau lewat terminal: `sudo apt install ./catatku_*.deb`. Untuk distro lain, ekstrak file `.tar.gz` lalu jalankan `catatku/catatku`.
 
+          **Windows 10/11:** unduh `Catatku-…-windows-setup.exe` lalu jalankan. Bila muncul layar biru "Windows protected your PC", pilih *More info* lalu *Run anyway* (aplikasi belum bertanda tangan digital). Tanpa pemasang: ekstrak file `.zip` lalu jalankan `catatku.exe`.
+
           Versi berikutnya bisa dipasang di atas versi lama tanpa kehilangan data.
           NOTES
           gh release create "$TAG" Catatku-${TAG}.apk \
@@ -91,3 +93,31 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "$TAG" dist/*.deb dist/*.tar.gz --clobber
+
+  windows:
+    needs: apk
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build windows --release
+      - name: Pasang Inno Setup
+        run: choco install innosetup -y --no-progress
+      - name: Bungkus pemasang dan zip
+        shell: pwsh
+        run: |
+          $ver = "${env:TAG}".TrimStart('v')
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$ver" "/DTag=${env:TAG}" tool\catatku.iss
+          Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath "dist\Catatku-${env:TAG}-windows-x64.zip"
+          Get-ChildItem dist
+      - name: Tambahkan ke rilis
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${env:TAG}" (Get-ChildItem dist\*.exe).FullName (Get-ChildItem dist\*.zip).FullName --clobber

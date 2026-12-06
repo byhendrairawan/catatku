@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "id.catatku" "\0"
-            VALUE "FileDescription", "catatku" "\0"
+            VALUE "CompanyName", "Catatku" "\0"
+            VALUE "FileDescription", "Catatku - catatan keuangan" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "catatku" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 id.catatku. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Catatku. All rights reserved." "\0"
             VALUE "OriginalFilename", "catatku.exe" "\0"
-            VALUE "ProductName", "catatku" "\0"
+            VALUE "ProductName", "Catatku" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

@@ -60,3 +60,30 @@ jobs:
         with:
           name: linux-deb
           path: dist/*.deb
+
+  windows:
+    runs-on: windows-latest
+    needs: test
+    env:
+      TAG: v0.0.0-ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build windows --release
+      - name: Pasang Inno Setup
+        run: choco install innosetup -y --no-progress
+      - name: Bungkus pemasang dan zip
+        shell: pwsh
+        run: |
+          $ver = "${env:TAG}".TrimStart('v')
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$ver" "/DTag=${env:TAG}" tool\catatku.iss
+          Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath "dist\Catatku-${env:TAG}-windows-x64.zip"
+          Get-ChildItem dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-setup
+          path: dist/*.exe
