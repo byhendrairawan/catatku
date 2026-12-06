@@ -22,14 +22,27 @@ Future<void> openTxnEditor(
   Txn? existing,
   TxKind? kind,
   DateTime? date,
+  String? bookId,
 }) => showPanel(
   context,
-  (ctx) => TxnEditor(existing: existing, presetKind: kind, presetDate: date),
+  (ctx) => TxnEditor(
+    existing: existing,
+    presetKind: kind,
+    presetDate: date,
+    presetBook: bookId,
+  ),
 );
 
 class TxnEditor extends StatefulWidget {
-  const TxnEditor({super.key, this.existing, this.presetKind, this.presetDate});
+  const TxnEditor({
+    super.key,
+    this.existing,
+    this.presetKind,
+    this.presetDate,
+    this.presetBook,
+  });
   final Txn? existing;
+  final String? presetBook;
   final TxKind? presetKind;
   final DateTime? presetDate;
   @override
@@ -58,6 +71,7 @@ class _TxnEditorState extends State<TxnEditor> {
       d = Txn(
         id: newId(),
         bookId:
+            widget.presetBook ??
             r.settings.selectedBookId ??
             (books.isNotEmpty ? books.first.id : r.books.first.id),
         kind: widget.presetKind ?? TxKind.expense,

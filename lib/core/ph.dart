@@ -11,6 +11,7 @@ class PhR {
   static const calendarBlank = IconData(0xe10a, fontFamily: 'PhosphorRegular');
   static const camera = IconData(0xe10e, fontFamily: 'PhosphorRegular');
   static const chartPieSlice = IconData(0xe15a, fontFamily: 'PhosphorRegular');
+  static const chatCircleText = IconData(0xe16e, fontFamily: 'PhosphorRegular');
   static const clock = IconData(0xe19a, fontFamily: 'PhosphorRegular');
   static const clockCounterClockwise = IconData(
     0xe1a0,
@@ -23,7 +24,9 @@ class PhR {
   );
   static const eye = IconData(0xe220, fontFamily: 'PhosphorRegular');
   static const eyeSlash = IconData(0xe224, fontFamily: 'PhosphorRegular');
+  static const filePdf = IconData(0xe702, fontFamily: 'PhosphorRegular');
   static const gauge = IconData(0xe628, fontFamily: 'PhosphorRegular');
+  static const gear = IconData(0xe270, fontFamily: 'PhosphorRegular');
   static const gearSix = IconData(0xe272, fontFamily: 'PhosphorRegular');
   static const house = IconData(0xe2c2, fontFamily: 'PhosphorRegular');
   static const magnifyingGlass = IconData(
@@ -67,6 +70,8 @@ class PhB {
   static const scales = IconData(0xe750, fontFamily: 'PhosphorBold');
   static const trash = IconData(0xe4a6, fontFamily: 'PhosphorBold');
   static const trendUp = IconData(0xe4ae, fontFamily: 'PhosphorBold');
+  static const userPlus = IconData(0xe4d0, fontFamily: 'PhosphorBold');
+  static const wallet = IconData(0xe68a, fontFamily: 'PhosphorBold');
   static const x = IconData(0xe4f6, fontFamily: 'PhosphorBold');
 }
 

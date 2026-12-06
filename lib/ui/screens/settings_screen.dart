@@ -19,6 +19,7 @@ import '../../platform/services.dart';
 import '../sheets/extras.dart';
 import '../sheets/managers.dart';
 import '../sheets/profile.dart';
+import 'business_screen.dart';
 import '../widgets/common.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -307,6 +308,13 @@ class SettingsScreen extends StatelessWidget {
             onTap: () => openStarter(context),
           ),
           item(
+            'shop',
+            0xFF0F5C4D,
+            'Mode usaha',
+            'Nota, stok, piutang, laba rugi, pajak UMKM',
+            onTap: () => openBusiness(context),
+          ),
+          item(
             'book',
             0xFFF59F00,
             'Buku',
@@ -540,7 +548,7 @@ class SettingsScreen extends StatelessWidget {
                 const SizedBox(height: 20),
                 Center(
                   child: Text(
-                    'Catatku 1.4.0',
+                    'Catatku 1.5.0',
                     style: TextStyle(color: context.c.faint, fontSize: 12.5),
                   ),
                 ),
