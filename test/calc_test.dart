@@ -62,39 +62,75 @@ void main() {
     expect(csvEscape('kata "kutip"'), '"kata ""kutip"""');
   });
 
-  group('sinkron', () {
-    test('baris server diterima bila lokal bersih', () {
-      final l = Book(id: '1', name: 'A', updatedAt: DateTime.utc(2026, 12, 5, 10));
-      expect(shouldAcceptRemote(l, DateTime.utc(2026, 12, 5, 9)), isTrue);
+  test('model bolak-balik JSON tanpa kehilangan kolom tambahan', () {
+    final t = Txn.fromJson({
+      'id': 'x', 'book_id': 'b', 'kind': 'expense', 'amount': 1500, 'occurred_at': '2026-12-05T03:00:00.000Z', 'sample': true,
+      'updated_at': '2026-12-05T03:00:01.000Z', 'deleted': false, 'reimburse': 1,
     });
-    test('perubahan lokal yang lebih baru dipertahankan', () {
-      final l = Book(id: '1', name: 'A', updatedAt: DateTime.utc(2026, 12, 5, 10), dirty: true);
-      expect(shouldAcceptRemote(l, DateTime.utc(2026, 12, 5, 9)), isFalse);
-      expect(shouldAcceptRemote(l, DateTime.utc(2026, 12, 5, 11)), isTrue);
+    final j = t.toJson();
+    expect(j['sample'], isTrue);
+    expect(Txn.fromJson(j).reimburse, 1);
+    final g = Goal.fromJson(Goal(id: 'g', name: 'Dana darurat', target: 1000, saved: 250, deadline: DateTime(2027, 6, 1), deposits: [GoalDeposit(DateTime(2026, 12, 1), 250)]).toJson());
+    expect(g.deposits.single.amount, 250);
+    expect(g.deadline, DateTime(2027, 6, 1));
+    final d = Debt.fromJson(Debt(id: 'd', person: 'Budi', kind: DebtKind.lend, amount: 500, paid: 200).toJson());
+    expect(d.kind, DebtKind.lend);
+    expect(d.remaining, 300);
+  });
+
+  group('insight', () {
+    final cur = DateRange(DateTime(2026, 12, 1), DateTime(2026, 12, 31));
+    final prev = DateRange(DateTime(2026, 11, 1), DateTime(2026, 11, 30));
+    Txn e(int d, int m, int a, {String cat = 'c1'}) => Txn(id: '$m-$d-$a', bookId: 'b', kind: TxKind.expense, amount: a, categoryId: cat, occurredAt: DateTime(2026, m, d, 10));
+    final list = [
+      e(1, 12, 100000), e(5, 12, 50000, cat: 'c2'), e(10, 12, 60000), // Desember
+      e(2, 11, 80000), e(9, 11, 70000), e(20, 11, 500000), // November
+      Txn(id: 'i', bookId: 'b', kind: TxKind.income, amount: 3100000, occurredAt: DateTime(2026, 12, 1)),
+    ];
+    final x = monthInsight(list, cur, prev, DateTime(2026, 12, 10, 15));
+    test('pengeluaran & perbandingan di hari yang sama', () {
+      expect(x.spent, 210000);
+      expect(x.prevSpentToDate, 150000); // 20 Nov belum dihitung
+      expect(x.changePct, closeTo(.4, 1e-9));
     });
-    test('model bolak-balik JSON tanpa kehilangan kolom server', () {
-      final t = Txn.fromJson({
-        'id': 'x', 'book_id': 'b', 'kind': 'expense', 'amount': 1500, 'occurred_at': '2026-12-05T03:00:00.000Z', 'user_id': 'u1',
-        'updated_at': '2026-12-05T03:00:01.000Z', 'deleted': false, 'reimburse': 1,
-      });
-      final row = t.toRow();
-      expect(row['user_id'], 'u1');
-      expect(row['amount'], 1500);
-      expect(row.containsKey('dirty'), isFalse);
-      expect(Txn.fromJson(t.toJson()).reimburse, 1);
+    test('proyeksi, rata-rata, dan batas aman per hari', () {
+      expect(x.dailyAvg, 21000);
+      expect(x.projected, 651000);
+      expect(x.daysLeft, 22);
+      expect(x.safePerDay, ((3100000 - 210000) / 22).floor());
+      expect(x.topCategoryId, 'c1');
+      expect(x.topAmount, 160000);
+    });
+    test('batas aman memakai anggaran bila ada', () {
+      expect(monthInsight(list, cur, prev, DateTime(2026, 12, 10), budget: 430000).safePerDay, 10000);
     });
   });
 
-  test('repository: upsert menandai dirty, applyRemote menggabungkan', () async {
+  test('tagihan mendatang & biaya per bulan', () {
+    final r = RecurringRule(id: 'r', bookId: 'b', amount: 120000, frequency: Frequency.month, nextDate: DateTime(2026, 12, 20));
+    final w = RecurringRule(id: 'w', bookId: 'b', amount: 10000, frequency: Frequency.week, nextDate: DateTime(2026, 12, 7));
+    final up = upcomingBills([r, w], DateTime(2026, 12, 5), days: 30);
+    expect(up.map((u) => u.date.day).toList(), [7, 14, 20, 21, 28, 4]);
+    expect(monthlyCost(r), 120000);
+    expect(monthlyCost(w), 43333);
+  });
+
+  test('kebutuhan setoran bulanan target', () {
+    final g = Goal(id: 'g', name: 'Laptop', target: 12000000, saved: 3000000, deadline: DateTime(2027, 5, 31));
+    expect(goalMonthlyNeed(g, DateTime(2026, 12, 5)), 1500000); // 6 bulan (Des–Mei)
+    expect(goalMonthlyNeed(Goal(id: 'x', name: 'x', target: 10), DateTime(2026, 12, 5)), isNull);
+  });
+
+  test('repository menyimpan dan menyaring target, utang, data contoh', () async {
     final repo = Repository(null);
-    final b = Book(id: 'b1', name: 'Pribadi');
-    await repo.upsert(b);
-    expect(repo.books.single.dirty, isTrue);
-    final sentAt = b.updatedAt;
-    await repo.markClean(tBooks, 'b1', DateTime.now().toUtc(), sentAt);
-    expect(repo.books.single.dirty, isFalse);
-    final changed = await repo.applyRemote(tBooks, {...b.toJson(), 'name': 'Keluarga', 'updated_at': DateTime.now().toUtc().add(const Duration(seconds: 5)).toIso8601String()});
-    expect(changed, isTrue);
-    expect(repo.books.single.name, 'Keluarga');
+    await repo.upsertAll([
+      Goal(id: 'g1', name: 'Liburan', target: 5000000, extra: {'sample': true}),
+      Debt(id: 'd1', person: 'Ani', amount: 200000),
+    ]);
+    expect(repo.goals.single.name, 'Liburan');
+    expect(repo.debts.single.person, 'Ani');
+    await repo.removeSamples();
+    expect(repo.goals, isEmpty);
+    expect(repo.debts, hasLength(1));
   });
 }

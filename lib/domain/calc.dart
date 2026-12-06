@@ -16,14 +16,19 @@ class DateRange {
 
   List<DateTime> get days {
     final out = <DateTime>[];
-    for (var d = start; !d.isAfter(end); d = DateTime(d.year, d.month, d.day + 1)) {
+    for (
+      var d = start;
+      !d.isAfter(end);
+      d = DateTime(d.year, d.month, d.day + 1)
+    ) {
       out.add(d);
     }
     return out;
   }
 
   @override
-  bool operator ==(Object other) => other is DateRange && other.start == start && other.end == end;
+  bool operator ==(Object other) =>
+      other is DateRange && other.start == start && other.end == end;
   @override
   int get hashCode => Object.hash(start, end);
   @override
@@ -32,7 +37,13 @@ class DateRange {
 
 /// Rentang periode yang memuat [now], digeser [offset] periode.
 /// [monthStart] = tanggal awal bulan keuangan (1..28), [weekStart] = 1 (Senin) .. 7 (Minggu).
-DateRange periodRange(PeriodType type, int offset, DateTime now, {int monthStart = 1, int weekStart = DateTime.monday}) {
+DateRange periodRange(
+  PeriodType type,
+  int offset,
+  DateTime now, {
+  int monthStart = 1,
+  int weekStart = DateTime.monday,
+}) {
   final t = DateTime(now.year, now.month, now.day);
   switch (type) {
     case PeriodType.day:
@@ -49,22 +60,44 @@ DateRange periodRange(PeriodType type, int offset, DateTime now, {int monthStart
       final b = DateTime(t.year, m + offset + 1, monthStart - 1);
       return DateRange(a, b);
     case PeriodType.year:
-      return DateRange(DateTime(t.year + offset, 1, 1), DateTime(t.year + offset, 12, 31));
+      return DateRange(
+        DateTime(t.year + offset, 1, 1),
+        DateTime(t.year + offset, 12, 31),
+      );
   }
 }
 
-DateRange cycleRange(Budget b, DateTime now, {int monthStart = 1, int weekStart = DateTime.monday}) {
+DateRange cycleRange(
+  Budget b,
+  DateTime now, {
+  int monthStart = 1,
+  int weekStart = DateTime.monday,
+}) {
   if (b.cycle == Cycle.custom) {
     return DateRange(b.startDate ?? now, b.endDate ?? now);
   }
-  final type = {Cycle.day: PeriodType.day, Cycle.week: PeriodType.week, Cycle.month: PeriodType.month, Cycle.year: PeriodType.year}[b.cycle]!;
-  return periodRange(type, 0, now, monthStart: monthStart, weekStart: weekStart);
+  final type = {
+    Cycle.day: PeriodType.day,
+    Cycle.week: PeriodType.week,
+    Cycle.month: PeriodType.month,
+    Cycle.year: PeriodType.year,
+  }[b.cycle]!;
+  return periodRange(
+    type,
+    0,
+    now,
+    monthStart: monthStart,
+    weekStart: weekStart,
+  );
 }
 
 /// Menghitung ekspresi keypad, mis. "12000+3500×2". Perkalian/pembagian didahulukan.
 /// Hasil dibulatkan ke bilangan bulat; ekspresi tidak valid menghasilkan 0.
 int evalExpression(String s) {
-  final tokens = RegExp(r'\d+(?:\.\d+)?|[+\-×÷*/]').allMatches(s).map((m) => m.group(0)!).toList();
+  final tokens = RegExp(r'\d+(?:\.\d+)?|[+\-×÷*/]')
+      .allMatches(s)
+      .map((m) => m.group(0)!)
+      .toList();
   if (tokens.isEmpty) return 0;
   final terms = <double>[];
   var sign = 1.0;
@@ -109,7 +142,9 @@ int accountBalance(Account a, Iterable<Txn> txns) {
   return b;
 }
 
-int sumKind(Iterable<Txn> txns, TxKind kind) => txns.where((t) => !t.deleted && t.kind == kind).fold(0, (s, t) => s + t.amount);
+int sumKind(Iterable<Txn> txns, TxKind kind) => txns
+    .where((t) => !t.deleted && t.kind == kind)
+    .fold(0, (s, t) => s + t.amount);
 
 class BudgetUsage {
   BudgetUsage(this.range, this.spent, this.items);
@@ -119,26 +154,36 @@ class BudgetUsage {
   double ratio(int limit) => limit <= 0 ? 0 : spent / limit;
 }
 
-BudgetUsage budgetUsage(Budget b, Iterable<Txn> txns, DateTime now, {int monthStart = 1, int weekStart = DateTime.monday}) {
+BudgetUsage budgetUsage(
+  Budget b,
+  Iterable<Txn> txns,
+  DateTime now, {
+  int monthStart = 1,
+  int weekStart = DateTime.monday,
+}) {
   final r = cycleRange(b, now, monthStart: monthStart, weekStart: weekStart);
   final ids = b.items.map((e) => e.categoryId).toSet();
   var spent = 0;
   final per = <String, int>{for (final id in ids) id: 0};
   for (final t in txns) {
-    if (t.deleted || t.kind != TxKind.expense || !r.contains(t.occurredAt)) continue;
+    if (t.deleted || t.kind != TxKind.expense || !r.contains(t.occurredAt)) {
+      continue;
+    }
     if (b.bookId != null && t.bookId != b.bookId) continue;
     if (ids.isEmpty || ids.contains(t.categoryId)) spent += t.amount;
-    if (t.categoryId != null && per.containsKey(t.categoryId)) per[t.categoryId!] = per[t.categoryId!]! + t.amount;
+    if (t.categoryId != null && per.containsKey(t.categoryId)) {
+      per[t.categoryId!] = per[t.categoryId!]! + t.amount;
+    }
   }
   return BudgetUsage(r, spent, per);
 }
 
 DateTime advance(DateTime d, Frequency f, {int? anchorDay}) => switch (f) {
-      Frequency.day => DateTime(d.year, d.month, d.day + 1),
-      Frequency.week => DateTime(d.year, d.month, d.day + 7),
-      Frequency.month => _addMonths(d, 1, anchorDay ?? d.day),
-      Frequency.year => _addMonths(d, 12, anchorDay ?? d.day),
-    };
+  Frequency.day => DateTime(d.year, d.month, d.day + 1),
+  Frequency.week => DateTime(d.year, d.month, d.day + 7),
+  Frequency.month => _addMonths(d, 1, anchorDay ?? d.day),
+  Frequency.year => _addMonths(d, 12, anchorDay ?? d.day),
+};
 
 DateTime _addMonths(DateTime d, int n, int day) {
   final first = DateTime(d.year, d.month + n, 1);
@@ -147,15 +192,34 @@ DateTime _addMonths(DateTime d, int n, int day) {
 }
 
 /// Membuat transaksi yang jatuh tempo dari aturan berulang dan memajukan next_date.
-List<Txn> dueRecurring(RecurringRule r, DateTime today, String Function() newId) {
+List<Txn> dueRecurring(
+  RecurringRule r,
+  DateTime today,
+  String Function() newId,
+) {
   final out = <Txn>[];
   final limit = DateTime(today.year, today.month, today.day);
   var guard = 0;
   while (!r.nextDate.isAfter(limit) && guard < 400) {
-    out.add(Txn(
-      id: newId(), bookId: r.bookId, kind: r.kind, amount: r.amount, categoryId: r.categoryId, accountId: r.accountId,
-      occurredAt: DateTime(r.nextDate.year, r.nextDate.month, r.nextDate.day, 8), memo: r.memo, recurringId: r.id, dirty: true,
-    ));
+    out.add(
+      Txn(
+        id: newId(),
+        bookId: r.bookId,
+        kind: r.kind,
+        amount: r.amount,
+        categoryId: r.categoryId,
+        accountId: r.accountId,
+        occurredAt: DateTime(
+          r.nextDate.year,
+          r.nextDate.month,
+          r.nextDate.day,
+          8,
+        ),
+        memo: r.memo,
+        recurringId: r.id,
+        dirty: true,
+      ),
+    );
     r.nextDate = advance(r.nextDate, r.frequency, anchorDay: r.anchorDay);
     guard++;
   }
@@ -167,10 +231,140 @@ String csvEscape(Object? v) {
   return RegExp(r'[",\n;]').hasMatch(s) ? '"${s.replaceAll('"', '""')}"' : s;
 }
 
-/// Gabungkan baris dari server ke data lokal: menang yang paling baru;
-/// perubahan lokal yang belum terkirim (dirty) dan lebih baru tetap dipertahankan.
-bool shouldAcceptRemote(Entity? local, DateTime remoteUpdatedAt) {
-  if (local == null) return true;
-  if (!local.dirty) return true;
-  return remoteUpdatedAt.isAfter(local.updatedAt);
+// ---------- insight bulanan
+
+class MonthInsight {
+  MonthInsight({
+    required this.spent,
+    required this.income,
+    required this.prevSpentToDate,
+    required this.projected,
+    required this.dailyAvg,
+    required this.safePerDay,
+    required this.daysLeft,
+    required this.topCategoryId,
+    required this.topAmount,
+  });
+  final int spent,
+      income,
+      prevSpentToDate,
+      projected,
+      dailyAvg,
+      safePerDay,
+      daysLeft,
+      topAmount;
+  final String? topCategoryId;
+
+  /// Perubahan pengeluaran dibanding periode lalu pada titik hari yang sama (null bila periode lalu kosong).
+  double? get changePct =>
+      prevSpentToDate <= 0 ? null : (spent - prevSpentToDate) / prevSpentToDate;
+  int get net => income - spent;
+}
+
+/// Ringkasan cerdas untuk periode berjalan:
+/// proyeksi akhir periode, rata-rata harian, batas aman per hari, dan kategori terbesar.
+/// [budget] bila diisi dipakai sebagai acuan batas aman; tanpa itu dipakai pemasukan periode ini.
+MonthInsight monthInsight(
+  Iterable<Txn> txns,
+  DateRange cur,
+  DateRange prev,
+  DateTime now, {
+  int? budget,
+}) {
+  final today = DateTime(now.year, now.month, now.day);
+  final elapsed = today.difference(cur.start).inDays + 1;
+  final total = cur.end.difference(cur.start).inDays + 1;
+  final daysLeft = (total - elapsed + 1).clamp(1, total);
+  final inCur = txns.where((t) => cur.contains(t.occurredAt));
+  final spent = sumKind(inCur, TxKind.expense);
+  final income = sumKind(inCur, TxKind.income);
+  final prevCut = DateTime(
+    prev.start.year,
+    prev.start.month,
+    prev.start.day + elapsed - 1,
+    23,
+    59,
+    59,
+  );
+  final prevSpent = sumKind(
+    txns.where(
+      (t) => prev.contains(t.occurredAt) && !t.occurredAt.isAfter(prevCut),
+    ),
+    TxKind.expense,
+  );
+  final per = <String, int>{};
+  for (final t in inCur.where(
+    (t) => t.kind == TxKind.expense && t.categoryId != null,
+  )) {
+    per[t.categoryId!] = (per[t.categoryId!] ?? 0) + t.amount;
+  }
+  final top = per.entries.fold<MapEntry<String, int>?>(
+    null,
+    (a, e) => a == null || e.value > a.value ? e : a,
+  );
+  final dailyAvg = (spent / elapsed.clamp(1, total)).round();
+  final cap = budget ?? income;
+  final safe = cap <= spent ? 0 : ((cap - spent) / daysLeft).floor();
+  return MonthInsight(
+    spent: spent,
+    income: income,
+    prevSpentToDate: prevSpent,
+    projected: (spent / elapsed.clamp(1, total) * total).round(),
+    dailyAvg: dailyAvg,
+    safePerDay: safe,
+    daysLeft: daysLeft,
+    topCategoryId: top?.key,
+    topAmount: top?.value ?? 0,
+  );
+}
+
+// ---------- langganan & tagihan
+
+/// Biaya aturan berulang bila disetarakan per bulan.
+int monthlyCost(RecurringRule r) => switch (r.frequency) {
+  Frequency.day => r.amount * 30,
+  Frequency.week => (r.amount * 52 / 12).round(),
+  Frequency.month => r.amount,
+  Frequency.year => (r.amount / 12).round(),
+};
+
+class Upcoming {
+  Upcoming(this.rule, this.date);
+  final RecurringRule rule;
+  final DateTime date;
+}
+
+/// Jadwal tagihan/langganan dalam [days] hari ke depan, urut tanggal.
+List<Upcoming> upcomingBills(
+  Iterable<RecurringRule> rules,
+  DateTime now, {
+  int days = 30,
+}) {
+  final today = DateTime(now.year, now.month, now.day);
+  final until = today.add(Duration(days: days));
+  final out = <Upcoming>[];
+  for (final r in rules.where((r) => !r.deleted && r.kind == TxKind.expense)) {
+    var d = r.nextDate;
+    var guard = 0;
+    while (!d.isAfter(until) && guard < 400) {
+      if (!d.isBefore(today)) out.add(Upcoming(r, d));
+      d = advance(d, r.frequency, anchorDay: r.anchorDay);
+      guard++;
+    }
+  }
+  out.sort((a, b) => a.date.compareTo(b.date));
+  return out;
+}
+
+// ---------- target tabungan
+
+/// Setoran per bulan yang dibutuhkan agar target tercapai tepat waktu (null bila tanpa tenggat/sudah tercapai).
+int? goalMonthlyNeed(Goal g, DateTime now) {
+  if (g.deadline == null || g.done) return null;
+  final months =
+      (g.deadline!.year - now.year) * 12 +
+      g.deadline!.month -
+      now.month +
+      (g.deadline!.day >= now.day ? 1 : 0);
+  return ((g.target - g.saved) / months.clamp(1, 1200)).ceil();
 }

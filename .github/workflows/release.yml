@@ -54,13 +54,40 @@ jobs:
         run: echo "BUILD_NO=${{ github.run_number }}" >> $GITHUB_ENV
 
       - name: Build APK universal
-        run: flutter build apk --release --build-number=$BUILD_NO --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+        run: flutter build apk --release --build-number=$BUILD_NO
       - run: cp build/app/outputs/flutter-apk/app-release.apk Catatku-${TAG}.apk
 
       - name: Terbitkan di GitHub Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          cat > notes.md <<'NOTES'
+          **Android:** unduh file `.apk` di HP, buka filenya, lalu izinkan instal dari sumber ini.
+
+          **Linux (Mint, Ubuntu, Debian):** unduh file `.deb`, klik dua kali, lalu pilih Instal. Atau lewat terminal: `sudo apt install ./catatku_*.deb`. Untuk distro lain, ekstrak file `.tar.gz` lalu jalankan `catatku/catatku`.
+
+          Versi berikutnya bisa dipasang di atas versi lama tanpa kehilangan data.
+          NOTES
           gh release create "$TAG" Catatku-${TAG}.apk \
-            --target "${{ github.sha }}" --title "Catatku $TAG" \
-            --notes "Unduh **Catatku-${TAG}.apk** di HP Android, buka filenya, lalu izinkan instal dari sumber ini. Versi berikutnya bisa dipasang langsung di atas versi lama tanpa kehilangan data."
+            --target "${{ github.sha }}" --title "Catatku $TAG" --notes-file notes.md
+
+  linux:
+    needs: apk
+    runs-on: ubuntu-22.04
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pasang dependensi build Linux
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build linux --release
+      - run: tool/package_linux.sh "$TAG"
+      - name: Tambahkan ke rilis
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" dist/*.deb dist/*.tar.gz --clobber

@@ -1,0 +1,1095 @@
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/ph.dart';
+import '../../core/format.dart';
+import '../../core/icons.dart';
+import '../../core/scope.dart';
+import '../../core/theme.dart';
+import '../../data/models.dart';
+import '../../data/repository.dart';
+import '../../domain/calc.dart';
+import '../widgets/common.dart';
+import 'managers.dart';
+
+/// Format angka ribuan saat mengetik: 1500000 → 1.500.000.
+class ThousandsFormatter extends TextInputFormatter {
+  static final _f = NumberFormat.decimalPattern('id_ID');
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final digits = newValue.text.replaceAll(RegExp(r'\D'), '');
+    if (digits.isEmpty) return const TextEditingValue();
+    final t = _f.format(int.parse(digits));
+    return TextEditingValue(
+      text: t,
+      selection: TextSelection.collapsed(offset: t.length),
+    );
+  }
+}
+
+String fmtInput(int v) =>
+    v == 0 ? '' : NumberFormat.decimalPattern('id_ID').format(v);
+
+Widget moneyField(
+  BuildContext context,
+  TextEditingController c,
+  String label, {
+  bool autofocus = false,
+}) => TextField(
+  controller: c,
+  autofocus: autofocus,
+  keyboardType: TextInputType.number,
+  inputFormatters: [ThousandsFormatter()],
+  style: const TextStyle(
+    fontWeight: FontWeight.w700,
+    fontSize: 18,
+    fontFeatures: moneyFeatures,
+  ),
+  decoration: InputDecoration(
+    labelText: label,
+    prefixText: '${context.repo.settings.currencySymbol} ',
+  ),
+);
+
+Widget _dateChip(
+  BuildContext context,
+  String label,
+  DateTime? d,
+  ValueChanged<DateTime?> on, {
+  bool clearable = true,
+}) => Wrap(
+  spacing: 8,
+  children: [
+    ActionChip(
+      avatar: const Icon(PhR.calendarBlank, size: 18),
+      label: Text(d == null ? label : '$label: ${fdate(d)}'),
+      onPressed: () async {
+        final p = await showDatePicker(
+          context: context,
+          initialDate: d ?? DateTime.now().add(const Duration(days: 30)),
+          firstDate: DateTime(2000),
+          lastDate: DateTime(2100),
+        );
+        if (p != null) on(p);
+      },
+    ),
+    if (d != null && clearable)
+      ActionChip(
+        avatar: const Icon(PhR.x, size: 16),
+        label: const Text('Tanpa tenggat'),
+        onPressed: () => on(null),
+      ),
+  ],
+);
+
+// ================================================================ target tabungan
+
+Future<void> openGoals(BuildContext c) => showPanel(
+  c,
+  maxWidth: 720,
+  (ctx) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const PanelHeader(
+        'Target tabungan',
+        subtitle: 'Kumpulkan dana untuk tujuan penting',
+      ),
+      panelBody([
+        const GoalGrid(),
+        const SizedBox(height: 16),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilledButton.icon(
+            onPressed: () => showPanel(ctx, (_) => const GoalEditor()),
+            icon: const Icon(PhB.plus, size: 18),
+            label: const Text('Target baru'),
+          ),
+        ),
+      ]),
+    ],
+  ),
+);
+
+class GoalGrid extends StatelessWidget {
+  const GoalGrid({super.key, this.max});
+  final int? max;
+  @override
+  Widget build(BuildContext context) {
+    final r = context.repo;
+    final list = max == null ? r.goals : r.goals.take(max!).toList();
+    if (list.isEmpty) {
+      return EmptyState(
+        icon: 'piggy',
+        title: 'Belum ada target',
+        subtitle: 'Misalnya dana darurat, liburan, atau gadget baru',
+        action: OutlinedButton.icon(
+          onPressed: () => showPanel(context, (_) => const GoalEditor()),
+          icon: const Icon(PhB.plus, size: 16),
+          label: const Text('Buat target'),
+        ),
+      );
+    }
+    return LayoutBuilder(
+      builder: (context, box) {
+        final cols = box.maxWidth > 640 ? 3 : (box.maxWidth > 380 ? 2 : 1);
+        final w = (box.maxWidth - (cols - 1) * 12) / cols;
+        return Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            for (final g in list) SizedBox(width: w, child: GoalCard(g)),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class GoalCard extends StatelessWidget {
+  const GoalCard(this.g, {super.key});
+  final Goal g;
+  @override
+  Widget build(BuildContext context) {
+    final m = moneyOf(context);
+    final tone = toneOf(g.color, dark: context.c.dark);
+    final p = g.target <= 0 ? 0.0 : g.saved / g.target;
+    final need = goalMonthlyNeed(g, DateTime.now());
+    return Container(
+      decoration: BoxDecoration(
+        color: context.c.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: context.c.line),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () => showPanel(context, (_) => GoalDetail(g.id)),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    IconTile(icon: g.icon, color: g.color, size: 38),
+                    const Spacer(),
+                    Ring(
+                      value: p,
+                      color: tone,
+                      size: 40,
+                      stroke: 4.5,
+                      child: Text(
+                        '${(p * 100).clamp(0, 999).round()}%',
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  g.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 15,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: m(g.saved),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 16,
+                            fontFeatures: moneyFeatures,
+                          ),
+                        ),
+                        TextSpan(
+                          text: ' / ${m.short(g.target)}',
+                          style: TextStyle(
+                            color: context.c.mute,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                ProgressBar(value: p, color: tone, height: 6),
+                const SizedBox(height: 8),
+                Text(
+                  g.done
+                      ? 'Tercapai'
+                      : (need != null
+                            ? '${m.short(need)}/bln · ${fshort(g.deadline!)}'
+                            : 'Tanpa tenggat'),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: g.done ? context.c.income : context.c.mute,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class GoalDetail extends StatelessWidget {
+  const GoalDetail(this.id, {super.key});
+  final String id;
+  @override
+  Widget build(BuildContext context) {
+    final r = context.repo;
+    final g = r.byId(tGoals, id) as Goal?;
+    if (g == null || g.deleted) return const SizedBox(height: 80);
+    final m = moneyOf(context);
+    final tone = toneOf(g.color, dark: context.c.dark);
+    final p = g.target <= 0 ? 0.0 : g.saved / g.target;
+    final need = goalMonthlyNeed(g, DateTime.now());
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PanelHeader(
+          g.name,
+          trailing: IconButton(
+            tooltip: 'Ubah',
+            onPressed: () => showPanel(context, (_) => GoalEditor(existing: g)),
+            icon: Icon(PhR.pencilSimple, color: context.c.mute),
+          ),
+        ),
+        panelBody([
+          Center(
+            child: Ring(
+              value: p,
+              color: tone,
+              size: 150,
+              stroke: 12,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Glyph(g.icon, size: 26, color: tone),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${(p * 100).round()}%',
+                    style: const TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(child: _Stat('Terkumpul', m(g.saved))),
+              Expanded(child: _Stat('Target', m(g.target))),
+              Expanded(
+                child: _Stat(
+                  'Kurang',
+                  m((g.target - g.saved).clamp(0, g.target)),
+                ),
+              ),
+            ],
+          ),
+          if (need != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: context.c.brandSoft,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                children: [
+                  DuoIcon(PhD.lightbulb, color: context.c.brand),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Sisihkan ${m(need)} per bulan agar tercapai pada ${fdate(g.deadline!)}.',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w500,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _move(context, g, -1),
+                  icon: const Icon(PhB.minus, size: 16),
+                  label: const Text('Tarik'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 2,
+                child: FilledButton.icon(
+                  onPressed: () => _move(context, g, 1),
+                  icon: const Icon(PhB.plus, size: 16),
+                  label: const Text('Setor'),
+                ),
+              ),
+            ],
+          ),
+          if (g.deposits.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            Text('Riwayat', style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 4),
+            for (final d in g.deposits.reversed.take(20))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    Icon(
+                      d.amount >= 0 ? PhB.arrowDownLeft : PhB.arrowUpRight,
+                      size: 16,
+                      color: d.amount >= 0
+                          ? context.c.income
+                          : context.c.expense,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        d.amount >= 0 ? 'Setoran' : 'Penarikan',
+                        style: const TextStyle(fontWeight: FontWeight.w500),
+                      ),
+                    ),
+                    Text(
+                      fdate(d.at),
+                      style: TextStyle(color: context.c.mute, fontSize: 12.5),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      m(d.amount.abs(), sign: d.amount >= 0 ? '+' : '-'),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: d.amount >= 0 ? context.c.income : context.c.ink,
+                        fontFeatures: moneyFeatures,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ]),
+      ],
+    );
+  }
+
+  Future<void> _move(BuildContext context, Goal g, int sign) async {
+    final v = await askAmount(
+      context,
+      sign > 0 ? 'Setor ke ${g.name}' : 'Tarik dari ${g.name}',
+    );
+    if (v == null || v <= 0 || !context.mounted) return;
+    final amt = sign > 0 ? v : -v.clamp(0, g.saved);
+    final wasDone = g.done;
+    g
+      ..saved = (g.saved + amt).clamp(0, 999999999999999)
+      ..deposits.add(GoalDeposit(DateTime.now(), amt));
+    await context.repo.upsert(g);
+    if (context.mounted && !wasDone && g.done) {
+      toast(context, 'Selamat! Target "${g.name}" tercapai');
+    }
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat(this.label, this.value);
+  final String label, value;
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      Text(label, style: Theme.of(context).textTheme.labelMedium),
+      const SizedBox(height: 2),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          value,
+          style: const TextStyle(
+            fontWeight: FontWeight.w700,
+            fontSize: 15,
+            fontFeatures: moneyFeatures,
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+/// Dialog kecil untuk memasukkan nominal.
+Future<int?> askAmount(BuildContext context, String title) {
+  final c = TextEditingController();
+  return showPanel<int>(
+    context,
+    maxWidth: 420,
+    (ctx) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PanelHeader(title),
+        panelBody([
+          moneyField(ctx, c, 'Jumlah', autofocus: true),
+          const SizedBox(height: 14),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, parseAmount(c.text)),
+            child: const Text('Simpan'),
+          ),
+        ]),
+      ],
+    ),
+  );
+}
+
+class GoalEditor extends StatefulWidget {
+  const GoalEditor({super.key, this.existing});
+  final Goal? existing;
+  @override
+  State<GoalEditor> createState() => _GoalEditorState();
+}
+
+class _GoalEditorState extends State<GoalEditor> {
+  late final Goal g = widget.existing != null
+      ? Goal.fromJson(widget.existing!.toJson())
+      : Goal(
+          id: newId(),
+          name: '',
+          target: 0,
+          color: 0xFF0CA678,
+          sort: context.repo.goals.length,
+        );
+  late final name = TextEditingController(text: g.name);
+  late final target = TextEditingController(text: fmtInput(g.target));
+  late final saved = TextEditingController(text: fmtInput(g.saved));
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      PanelHeader(widget.existing == null ? 'Target baru' : 'Ubah target'),
+      panelBody([
+        TextField(
+          controller: name,
+          decoration: const InputDecoration(
+            labelText: 'Nama target',
+            hintText: 'Contoh: Dana darurat',
+          ),
+        ),
+        const SizedBox(height: 12),
+        moneyField(context, target, 'Jumlah target'),
+        const SizedBox(height: 12),
+        moneyField(context, saved, 'Sudah terkumpul'),
+        const SizedBox(height: 12),
+        _dateChip(
+          context,
+          'Tenggat',
+          g.deadline,
+          (d) => setState(() => g.deadline = d),
+        ),
+        IconColorPicker(
+          icons: goalIconKeys,
+          icon: g.icon,
+          color: g.color,
+          onIcon: (v) => setState(() => g.icon = v),
+          onColor: (v) => setState(() => g.color = v),
+        ),
+        saveRow(
+          context,
+          onSave: () async {
+            g
+              ..name = name.text.trim()
+              ..target = parseAmount(target.text);
+            final s = parseAmount(saved.text);
+            if (s != g.saved) {
+              g.deposits.add(GoalDeposit(DateTime.now(), s - g.saved));
+              g.saved = s;
+            }
+            if (g.name.isEmpty || g.target <= 0) {
+              return toast(context, 'Isi nama dan jumlah target');
+            }
+            await context.repo.upsert(g);
+            if (context.mounted) Navigator.pop(context);
+          },
+          onDelete: widget.existing == null
+              ? null
+              : () async {
+                  await context.repo.remove(widget.existing!);
+                  if (context.mounted) {
+                    Navigator.of(context)
+                      ..pop()
+                      ..maybePop();
+                  }
+                },
+        ),
+      ]),
+    ],
+  );
+}
+
+// ================================================================ utang & piutang
+
+Future<void> openDebts(BuildContext c) => showPanel(
+  c,
+  (ctx) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const PanelHeader(
+        'Utang & piutang',
+        subtitle: 'Catat pinjaman dan cicilannya',
+      ),
+      panelBody([
+        const DebtSummary(),
+        const SizedBox(height: 12),
+        const DebtList(),
+        const SizedBox(height: 16),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilledButton.icon(
+            onPressed: () => showPanel(ctx, (_) => const DebtEditor()),
+            icon: const Icon(PhB.plus, size: 18),
+            label: const Text('Catat baru'),
+          ),
+        ),
+      ]),
+    ],
+  ),
+);
+
+class DebtSummary extends StatelessWidget {
+  const DebtSummary({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final r = context.repo;
+    final m = moneyOf(context);
+    final owe = r.debts
+        .where((d) => d.kind == DebtKind.owe)
+        .fold<int>(0, (a, d) => a + d.remaining);
+    final lend = r.debts
+        .where((d) => d.kind == DebtKind.lend)
+        .fold<int>(0, (a, d) => a + d.remaining);
+    Widget box(String label, int v, Color col, IconData icon) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: col.withValues(alpha: .08),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: col.withValues(alpha: .18)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 16, color: col),
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12.5,
+                    color: col,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                m(v),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 18,
+                  fontFeatures: moneyFeatures,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    return Row(
+      children: [
+        box('Saya berutang', owe, context.c.expense, PhB.arrowUpRight),
+        const SizedBox(width: 10),
+        box('Piutang saya', lend, context.c.income, PhB.arrowDownLeft),
+      ],
+    );
+  }
+}
+
+class DebtList extends StatelessWidget {
+  const DebtList({super.key, this.max});
+  final int? max;
+  @override
+  Widget build(BuildContext context) {
+    final r = context.repo;
+    final m = moneyOf(context);
+    final active = r.debts.where((d) => !d.settled).toList();
+    final done = r.debts.where((d) => d.settled).toList();
+    final list = [...active, ...done];
+    if (list.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Text(
+          'Belum ada utang atau piutang.',
+          style: TextStyle(color: context.c.mute),
+        ),
+      );
+    }
+    return Column(
+      children: [
+        for (final d in max == null ? list : list.take(max!))
+          InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () => showPanel(context, (_) => DebtEditor(existing: d)),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 21,
+                    backgroundColor:
+                        (d.kind == DebtKind.owe
+                                ? context.c.expense
+                                : context.c.income)
+                            .withValues(alpha: .12),
+                    child: Text(
+                      d.person.isEmpty
+                          ? '?'
+                          : d.person.characters.first.toUpperCase(),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: d.kind == DebtKind.owe
+                            ? context.c.expense
+                            : context.c.income,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                d.person,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            if (d.settled)
+                              Pill('Lunas', color: context.c.income)
+                            else if (d.due != null &&
+                                d.due!.isBefore(DateTime.now()))
+                              Pill('Lewat tempo', color: context.c.expense),
+                          ],
+                        ),
+                        Text(
+                          [
+                            d.kind == DebtKind.owe
+                                ? 'Saya berutang'
+                                : 'Meminjamkan',
+                            if (d.due != null && !d.settled)
+                              'tempo ${fshort(d.due!)}',
+                            if (d.memo.isNotEmpty) d.memo,
+                          ].join(' · '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: context.c.mute,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        ProgressBar(
+                          value: d.amount == 0 ? 0 : d.paid / d.amount,
+                          color: d.kind == DebtKind.owe
+                              ? context.c.expense
+                              : context.c.income,
+                          height: 5,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        m(d.remaining),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: moneyFeatures,
+                        ),
+                      ),
+                      Text(
+                        'dari ${m.short(d.amount)}',
+                        style: TextStyle(color: context.c.mute, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class DebtEditor extends StatefulWidget {
+  const DebtEditor({super.key, this.existing});
+  final Debt? existing;
+  @override
+  State<DebtEditor> createState() => _DebtEditorState();
+}
+
+class _DebtEditorState extends State<DebtEditor> {
+  late final Debt d = widget.existing != null
+      ? Debt.fromJson(widget.existing!.toJson())
+      : Debt(id: newId(), person: '', amount: 0);
+  late final person = TextEditingController(text: d.person);
+  late final amount = TextEditingController(text: fmtInput(d.amount));
+  late final memo = TextEditingController(text: d.memo);
+  @override
+  Widget build(BuildContext context) {
+    final m = moneyOf(context);
+    final isNew = widget.existing == null;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PanelHeader(isNew ? 'Utang / piutang baru' : d.person),
+        panelBody([
+          SegmentedButton<DebtKind>(
+            segments: const [
+              ButtonSegment(value: DebtKind.owe, label: Text('Saya berutang')),
+              ButtonSegment(
+                value: DebtKind.lend,
+                label: Text('Saya meminjamkan'),
+              ),
+            ],
+            selected: {d.kind},
+            showSelectedIcon: false,
+            onSelectionChanged: (s) => setState(() => d.kind = s.first),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: person,
+            decoration: const InputDecoration(
+              labelText: 'Nama orang / lembaga',
+              hintText: 'Contoh: Budi',
+            ),
+          ),
+          const SizedBox(height: 12),
+          moneyField(context, amount, 'Jumlah pinjaman'),
+          const SizedBox(height: 12),
+          _dateChip(
+            context,
+            'Jatuh tempo',
+            d.due,
+            (v) => setState(() => d.due = v),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: memo,
+            maxLength: 80,
+            decoration: const InputDecoration(
+              labelText: 'Catatan',
+              counterText: '',
+            ),
+          ),
+          if (!isNew) ...[
+            const SizedBox(height: 12),
+            AppCard(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Sudah dibayar ${m(d.paid)}',
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      Text(
+                        'Sisa ${m(d.remaining)}',
+                        style: TextStyle(
+                          color: context.c.mute,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  ProgressBar(
+                    value: d.amount == 0 ? 0 : d.paid / d.amount,
+                    color: context.c.brand,
+                  ),
+                  if (!d.settled) ...[
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () async {
+                              final v = await askAmount(
+                                context,
+                                'Bayar cicilan',
+                              );
+                              if (v == null || v <= 0) return;
+                              setState(() {
+                                d.paid = (d.paid + v).clamp(0, d.amount);
+                                d.payments.add(GoalDeposit(DateTime.now(), v));
+                              });
+                            },
+                            child: const Text('Catat cicilan'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () => setState(() {
+                              d.payments.add(
+                                GoalDeposit(DateTime.now(), d.remaining),
+                              );
+                              d.paid = d.amount;
+                            }),
+                            child: const Text('Tandai lunas'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+          saveRow(
+            context,
+            onSave: () async {
+              d
+                ..person = person.text.trim()
+                ..amount = parseAmount(amount.text)
+                ..memo = memo.text.trim();
+              if (d.person.isEmpty || d.amount <= 0) {
+                return toast(context, 'Isi nama dan jumlah');
+              }
+              if (d.paid > d.amount) d.paid = d.amount;
+              await context.repo.upsert(d);
+              if (context.mounted) Navigator.pop(context);
+            },
+            onDelete: isNew
+                ? null
+                : () async {
+                    await context.repo.remove(widget.existing!);
+                    if (context.mounted) Navigator.pop(context);
+                  },
+          ),
+        ]),
+      ],
+    );
+  }
+}
+
+// ================================================================ langganan & tagihan
+
+Future<void> openBills(BuildContext c) => showPanel(
+  c,
+  (ctx) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const PanelHeader(
+        'Langganan & tagihan',
+        subtitle: 'Dicatat otomatis saat jatuh tempo',
+      ),
+      panelBody([
+        const BillsView(),
+        const SizedBox(height: 16),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilledButton.icon(
+            onPressed: () => showPanel(ctx, (_) => const RecurringEditor()),
+            icon: const Icon(PhB.plus, size: 18),
+            label: const Text('Tambah tagihan'),
+          ),
+        ),
+      ]),
+    ],
+  ),
+);
+
+class BillsView extends StatelessWidget {
+  const BillsView({super.key, this.max});
+  final int? max;
+  @override
+  Widget build(BuildContext context) {
+    final r = context.repo;
+    final m = moneyOf(context);
+    final rules = r.recurring;
+    final perMonth = rules
+        .where((x) => x.kind == TxKind.expense)
+        .fold<int>(0, (a, x) => a + monthlyCost(x));
+    final income = rules
+        .where((x) => x.kind == TxKind.income)
+        .fold<int>(0, (a, x) => a + monthlyCost(x));
+    if (rules.isEmpty) {
+      return EmptyState(
+        icon: 'calcheck',
+        title: 'Belum ada tagihan rutin',
+        subtitle: 'Tambahkan sewa, listrik, internet, atau langganan streaming',
+        action: OutlinedButton.icon(
+          onPressed: () => showPanel(context, (_) => const RecurringEditor()),
+          icon: const Icon(PhB.plus, size: 16),
+          label: const Text('Tambah tagihan'),
+        ),
+      );
+    }
+    final list = max == null ? rules : rules.take(max!).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: context.c.soft,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Biaya rutin per bulan',
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
+                    Text(
+                      m(perMonth),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 20,
+                        fontFeatures: moneyFeatures,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (income > 0)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      'Pemasukan rutin',
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
+                    Text(
+                      m(income),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: context.c.income,
+                        fontFeatures: moneyFeatures,
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        for (final x in list)
+          InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () =>
+                showPanel(context, (_) => RecurringEditor(existing: x)),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+              child: Row(
+                children: [
+                  IconTile(
+                    icon: r.category(x.categoryId)?.icon ?? 'receipt',
+                    color: r.category(x.categoryId)?.color ?? 0xFF1C7ED6,
+                    size: 42,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          x.memo.isNotEmpty
+                              ? x.memo
+                              : (r.category(x.categoryId)?.name ?? 'Tagihan'),
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        Text(
+                          '${freqLabel[x.frequency]} · berikutnya ${fshort(x.nextDate)} (${dueLabel(x.nextDate)})',
+                          style: TextStyle(
+                            color: context.c.mute,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    m(x.amount, sign: x.kind == TxKind.income ? '+' : ''),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: x.kind == TxKind.income
+                          ? context.c.income
+                          : context.c.ink,
+                      fontFeatures: moneyFeatures,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
