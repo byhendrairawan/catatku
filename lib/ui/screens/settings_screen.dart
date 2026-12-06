@@ -20,6 +20,8 @@ import '../sheets/extras.dart';
 import '../sheets/managers.dart';
 import '../sheets/profile.dart';
 import 'business_screen.dart';
+import '../sheets/sync_sheet.dart';
+import '../../platform/sync.dart';
 import '../widgets/common.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -306,6 +308,13 @@ class SettingsScreen extends StatelessWidget {
             'Profil awal',
             'Mahasiswa, pekerja, keluarga, atau usaha',
             onTap: () => openStarter(context),
+          ),
+          item(
+            'sync',
+            0xFF1C7ED6,
+            'Sinkronisasi',
+            syncLabel(SyncService.instance),
+            onTap: () => openSync(context),
           ),
           item(
             'shop',
