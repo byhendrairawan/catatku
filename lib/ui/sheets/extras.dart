@@ -393,6 +393,10 @@ class NoSpendCard extends StatelessWidget {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (ns.streak > 0) ...[
+            const Mascot(mood: Mood.happy, size: 40),
+            const SizedBox(width: 4),
+          ],
           Icon(
             PhF.fire,
             color: ns.streak > 0 ? context.c.gold : context.c.faint,

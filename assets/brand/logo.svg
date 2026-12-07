@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B3B33"/>
+      <stop offset=".55" stop-color="#0F6B57"/>
+      <stop offset="1" stop-color="#1FA37F"/>
+    </linearGradient>
+    <linearGradient id="coin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFD66B"/>
+      <stop offset="1" stop-color="#E9A21F"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="22" stdDeviation="26" flood-color="#021814" flood-opacity=".35"/>
+    </filter>
+  </defs>
+  <g id="background">
+    <rect width="1024" height="1024" rx="232" fill="url(#bg)"/>
+    <circle cx="900" cy="110" r="260" fill="#fff" opacity=".06"/>
+  </g>
+  <g id="foreground" transform="rotate(-7 512 540)">
+    <!-- halaman catatan -->
+    <rect x="262" y="236" width="500" height="584" rx="84" fill="#FFFFFF" filter="url(#sh)"/>
+    <!-- cincin jilid -->
+    <g fill="#0F6B57">
+      <rect x="356" y="196" width="40" height="96" rx="20"/>
+      <rect x="492" y="196" width="40" height="96" rx="20"/>
+      <rect x="628" y="196" width="40" height="96" rx="20"/>
+    </g>
+    <!-- huruf C -->
+    <path d="M 640 448 A 150 150 0 1 0 640 652" fill="none" stroke="#0F6B57" stroke-width="84" stroke-linecap="round"/>
+    <!-- koin emas -->
+    <circle cx="628" cy="550" r="52" fill="url(#coin)"/>
+    <circle cx="628" cy="550" r="30" fill="none" stroke="#FFF3C4" stroke-width="9" opacity=".9"/>
+  </g>
+</svg>

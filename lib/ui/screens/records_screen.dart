@@ -69,7 +69,23 @@ class RecordsScreen extends StatelessWidget {
         ('Reimburse', 'receipt', 0xFF1C7ED6, () => openReimburse(context)),
     ];
 
+    // Pengeluaran pribadi 7 hari terakhir (hari ini paling kanan).
+    final today = DateTime(now.year, now.month, now.day);
+    final week = List.filled(7, 0);
+    for (final t in r.txns) {
+      if (t.kind != TxKind.expense || !t.personal) continue;
+      final d = DateTime(
+        t.occurredAt.year,
+        t.occurredAt.month,
+        t.occurredAt.day,
+      );
+      final i = 6 - today.difference(d).inDays;
+      if (i >= 0 && i < 7) week[i] += t.amount;
+    }
+
     final hero = HeroCard(
+      trend: week,
+      trendLabel: 'Belanja 7 hari',
       top: Row(
         children: [
           BookChip(onManage: () => openBooks(context)),
