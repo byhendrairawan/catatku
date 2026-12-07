@@ -200,8 +200,9 @@ class IconTile extends StatelessWidget {
   }
 }
 
-/// Lencana akun: bank/e-wallet populer tampil sebagai kotak berwarna khas
-/// dengan singkatan namanya (tanpa logo resmi); akun lain memakai ikonnya.
+/// Lencana akun: bank/e-wallet populer tampil dengan logonya di atas kotak
+/// putih (mirip ikon aplikasi); yang belum punya logo memakai kotak berwarna
+/// khas dengan singkatan namanya; akun lain memakai ikonnya.
 class AccountBadge extends StatelessWidget {
   const AccountBadge(this.account, {super.key, this.size = 40});
   final Account account;
@@ -212,12 +213,16 @@ class AccountBadge extends StatelessWidget {
     if (mark == null) {
       return IconTile(icon: account.icon, color: account.color, size: size);
     }
-    final base = Color(mark.$2);
+    final asset = mark.asset;
+    if (asset != null) {
+      return _LogoTile(asset: asset, size: size, label: mark.key);
+    }
+    final base = Color(mark.color);
     final hsl = HSLColor.fromColor(base);
     final top = hsl
         .withLightness((hsl.lightness + .1).clamp(0, .62).toDouble())
         .toColor();
-    final txt = mark.$1;
+    final txt = mark.text;
     return Container(
       width: size,
       height: size,
@@ -257,6 +262,57 @@ class AccountBadge extends StatelessWidget {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LogoTile extends StatelessWidget {
+  const _LogoTile({
+    required this.asset,
+    required this.size,
+    required this.label,
+  });
+  final String asset, label;
+  final double size;
+  @override
+  Widget build(BuildContext context) {
+    final dark = context.c.dark;
+    return Semantics(
+      label: label,
+      image: true,
+      child: Container(
+        width: size,
+        height: size,
+        padding: size < 30
+            ? EdgeInsets.all(size * .07)
+            : EdgeInsets.symmetric(
+                horizontal: size * .08,
+                vertical: size * .14,
+              ),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(size * .32),
+          border: dark
+              ? null
+              : Border.all(color: const Color(0x14000000), width: .8),
+          boxShadow: size < 30 || dark
+              ? null
+              : const [
+                  BoxShadow(
+                    color: Color(0x14000000),
+                    blurRadius: 6,
+                    offset: Offset(0, 2),
+                  ),
+                ],
+        ),
+        child: Image.asset(
+          asset,
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.medium,
+          cacheWidth: (size * 3).round(),
+          errorBuilder: (_, _, _) => const SizedBox.shrink(),
         ),
       ),
     );

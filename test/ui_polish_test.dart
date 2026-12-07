@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:catatku/core/presets.dart';
 import 'package:catatku/core/theme.dart';
 import 'package:catatku/ui/widgets/common.dart';
@@ -12,14 +14,30 @@ double _contrast(Color a, Color b) {
 
 void main() {
   test('lencana bank/e-wallet dikenali dari nama akun', () {
-    expect(bankMarkOf('BCA')?.$1, 'BCA');
-    expect(bankMarkOf('bca tabungan')?.$1, 'BCA');
-    expect(bankMarkOf('Rekening BRI')?.$1, 'BRI');
-    expect(bankMarkOf('GoPayLater')?.$1, 'GPL');
-    expect(bankMarkOf('GoPay')?.$1, 'Go');
+    expect(bankMarkOf('BCA')?.key, 'BCA');
+    expect(bankMarkOf('bca tabungan')?.key, 'BCA');
+    expect(bankMarkOf('Rekening BRI')?.key, 'BRI');
+    expect(bankMarkOf('GoPayLater')?.key, 'GoPayLater');
+    expect(bankMarkOf('GoPay')?.key, 'GoPay');
+    expect(bankMarkOf('Sea Bank')?.key, 'SeaBank');
+    expect(bankMarkOf('seabank')?.key, 'SeaBank');
+    expect(bankMarkOf('Super Bank')?.key, 'Superbank');
+    expect(bankMarkOf('Shopee Pay')?.key, 'ShopeePay');
+    expect(bankMarkOf('Danamon')?.key, 'Danamon');
+    expect(bankMarkOf('Bank Jago')?.key, 'Bank Jago');
+    expect(bankMarkOf('Jagoan'), isNull);
+    expect(bankMarkOf('Brian'), isNull);
     expect(bankMarkOf('Dompet harian'), isNull);
     expect(bankMarkOf('Abcabc'), isNull);
     expect(bankMarkOf(''), isNull);
+  });
+
+  test('setiap logo bank ada berkasnya dan setiap preset punya warna', () {
+    for (final m in bankMarks) {
+      expect(accountPresets.any((p) => p.$1 == m.key), isTrue, reason: m.key);
+      final a = m.asset;
+      if (a != null) expect(File(a).existsSync(), isTrue, reason: a);
+    }
   });
 
   test('setiap tema warna: warna merek lolos kontras AA di kartu', () {
