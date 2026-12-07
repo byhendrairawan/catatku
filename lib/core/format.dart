@@ -71,13 +71,21 @@ class Money {
 
   String short(int v) {
     if (s.hideAmounts) return '•';
+    final sg = v < 0 ? '−' : '';
     final a = v.abs();
-    String f(double x) =>
-        x.toStringAsFixed(1).replaceAll('.0', '').replaceAll('.', ',');
-    if (a >= 1000000000) return '${f(a / 1e9)}M';
-    if (a >= 1000000) return '${f(a / 1e6)}jt';
-    if (a >= 1000) return '${(a / 1000).round()}rb';
-    return '$a';
+    String f(double x) {
+      final t = x.toStringAsFixed(1);
+      return (t.endsWith('.0') ? t.substring(0, t.length - 2) : t).replaceAll(
+        '.',
+        ',',
+      );
+    }
+
+    // Ambang memperhitungkan pembulatan: 999.600 jadi "1jt", bukan "1000rb".
+    if (a >= 999950000) return '$sg${f(a / 1e9)}M';
+    if (a >= 999500) return '$sg${f(a / 1e6)}jt';
+    if (a >= 1000) return '$sg${(a / 1000).round()}rb';
+    return '$sg$a';
   }
 }
 
