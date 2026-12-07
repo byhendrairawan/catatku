@@ -100,12 +100,11 @@ SYNC_TEST_URL=http://localhost:3000 flutter test test/integration
 | macOS | `flutter build macos` |
 | Linux | `flutter build linux` lalu `tool/package_linux.sh vX.Y.Z` (.deb + .tar.gz) |
 
-macOS dan iOS dibangun tanpa tanda tangan di CI (`.github/workflows/apple.yml`) untuk memastikan kode tetap terkompilasi. Rilis ke App Store butuh akun Apple Developer.
+macOS dan iOS tidak dibangun di CI (menghemat kuota GitHub Actions); bangun manual di Mac bila perlu. Rilis ke App Store butuh akun Apple Developer.
 
 ## CI
 
 - `ci.yml`: format, analisis, test + ambang coverage (total 40%, `lib/domain` + `lib/data` 85%), audit lisensi, integration test sinkron, lalu build web, Android, Linux, Windows.
-- `apple.yml`: build macOS dan iOS tanpa tanda tangan (saat folder Apple atau dependensi berubah, mingguan, atau manual).
 - Dependabot memperbarui paket pub, GitHub Actions, dan Gradle.
 
 ## Dokumen
