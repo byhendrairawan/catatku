@@ -700,7 +700,7 @@ class SettingsScreen extends StatelessWidget {
                 const SizedBox(height: 20),
                 Center(
                   child: Text(
-                    'Catatku 1.5.0',
+                    'Catatku 1.12.0',
                     style: TextStyle(color: context.c.faint, fontSize: 12.5),
                   ),
                 ),

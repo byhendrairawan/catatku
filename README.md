@@ -11,6 +11,7 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
   - **Catat cepat** dari teks ("makan siang 25rb", "gaji 8jt"). Tekan lama tombol +, atau tombol Q di desktop.
   - **Split** satu transaksi ke beberapa kategori, **#tag** di catatan, **mata uang asing** dengan kurs, dan **foto struk**.
 - **Rencana**: target tabungan, utang & piutang, tagihan & langganan, anggaran (bisa **bergulir**), dan **reimburse**.
+  - **Tantangan hemat** (hari tanpa belanja, batas kategori, batas harian, sisihkan uang), **rangkaian hari mencatat**, dan 12 **lencana**.
   - Reimburse tidak dihitung ke statistik pribadi.
   - Saat ditandai diganti, uang masuknya tercatat otomatis.
 - **Dompet**:
@@ -21,10 +22,13 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 - **Alat**: kalkulator **zakat maal**, ringkasan tag, bookmark.
 - **Data**:
   - **Laporan PDF** bulanan/tahunan.
-  - **Impor CSV** mutasi bank/e-wallet, ekspor CSV.
+  - **Impor CSV** mutasi bank/e-wallet, ekspor **Excel (.xlsx)** dan CSV.
   - Cadangan ke berkas JSON, plus **cadangan otomatis harian** (5 salinan terakhir).
 - **Keamanan & pengingat**:
-  - PIN plus **sidik jari/wajah**.
+  - PIN plus **sidik jari/wajah**, **kunci otomatis** yang bisa diatur, dan batas tebakan PIN.
+  - **Database terenkripsi AES-256** di HP dan desktop (kunci di Keystore/Keychain/keyring/Windows); data lama dipindahkan otomatis.
+  - **Konfirmasi PIN** sebelum ekspor, pulihkan, hapus semua data, dan ganti kata sandi sinkron.
+  - **Peringatan** bila catatan berisi PIN, kata sandi, atau nomor kartu.
   - **Notifikasi** pengingat mencatat harian, serta pengingat H-1 untuk tagihan dan utang (Android/iOS/macOS).
 - **Responsif**: bilah bawah di HP; sidebar dan pintasan keyboard (N = catat, Q = catat cepat, 1–5 = pindah tab) di tablet, desktop, dan web.
 
