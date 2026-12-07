@@ -70,11 +70,12 @@ class RecordsScreen extends StatelessWidget {
     ];
 
     // Pengeluaran pribadi 7 hari terakhir (hari ini paling kanan).
-    final today = DateTime(now.year, now.month, now.day);
+    final today = DateTime.utc(now.year, now.month, now.day);
     final week = List.filled(7, 0);
     for (final t in r.txns) {
       if (t.kind != TxKind.expense || !t.personal) continue;
-      final d = DateTime(
+      // Tanggal UTC supaya selisih hari tidak meleset saat pergantian DST.
+      final d = DateTime.utc(
         t.occurredAt.year,
         t.occurredAt.month,
         t.occurredAt.day,
