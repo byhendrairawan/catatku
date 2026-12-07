@@ -298,7 +298,8 @@ class _StatsScreenState extends State<StatsScreen> {
     final m = moneyOf(context);
     final days = r.days;
     final sums = <String, int>{};
-    for (final t in l.where((t) => t.kind == calK)) {
+    // Sama seperti grafik lain: reimburse kantor/modal tidak dihitung.
+    for (final t in l.where((t) => t.kind == calK && t.personal)) {
       sums.update(
         ymd(t.occurredAt),
         (x) => x + t.amount,
@@ -469,20 +470,16 @@ class _StatsScreenState extends State<StatsScreen> {
     final m = moneyOf(context);
     final n = (r.days.length / 7).ceil();
     final v = List.filled(n, 0);
+    // Hitung selisih hari kalender dalam UTC supaya tidak meleset saat DST.
+    final start = DateTime.utc(r.start.year, r.start.month, r.start.day);
+    int week(DateTime d) =>
+        DateTime.utc(d.year, d.month, d.day).difference(start).inDays ~/ 7;
     for (final t in l.where((t) => t.kind == weekK && t.personal)) {
-      final i =
-          DateTime(
-            t.occurredAt.year,
-            t.occurredAt.month,
-            t.occurredAt.day,
-          ).difference(r.start).inDays ~/
-          7;
+      final i = week(t.occurredAt);
       if (i >= 0 && i < n) v[i] += t.amount;
     }
     final now = DateTime.now();
-    final cur = r.contains(now)
-        ? DateTime(now.year, now.month, now.day).difference(r.start).inDays ~/ 7
-        : -1;
+    final cur = r.contains(now) ? week(now) : -1;
     final mx = v.fold<int>(1, (a, b) => b > a ? b : a);
     final col = kindColor(context, weekK);
     final avg = v.fold<int>(0, (a, b) => a + b) ~/ (cur >= 0 ? cur + 1 : n);

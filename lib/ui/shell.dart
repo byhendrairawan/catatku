@@ -44,7 +44,7 @@ class Shell extends StatefulWidget {
 
 class ShellState extends State<Shell> with WidgetsBindingObserver {
   int tab = 0;
-  late bool locked = context.repo.settings.pin.isNotEmpty;
+  late bool locked = AppScope.read(context).settings.pin.isNotEmpty;
 
   /// Kapan aplikasi ditinggal ke latar belakang (untuk mengunci ulang dengan PIN).
   DateTime? _away;
@@ -56,10 +56,11 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     listenHomeWidget(_fromWidget);
-    final r = context.repo;
+    final r = AppScope.read(context);
     // Pengguna lama yang sudah punya catatan sendiri tidak perlu perkenalan.
-    onboarding = !r.settings.onboarded && r.hasSamples;
-    if (!r.settings.onboarded && !r.hasSamples) {
+    final fresh = r.hasSamples && r.isPristine;
+    onboarding = !r.settings.onboarded && fresh;
+    if (!r.settings.onboarded && !fresh) {
       r.settings.onboarded = true;
       r.saveSettings();
     }

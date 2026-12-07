@@ -334,16 +334,18 @@ class AppCard extends StatelessWidget {
         ),
         boxShadow: c.shadow,
       ),
-      child: onTap == null
-          ? body
-          : Material(
-              type: MaterialType.transparency,
-              child: InkWell(
+      // Material transparan supaya efek sentuh ListTile/InkWell di dalam
+      // kartu tetap terlihat (tidak tertutup warna latar kartu).
+      child: Material(
+        type: MaterialType.transparency,
+        child: onTap == null
+            ? body
+            : InkWell(
                 borderRadius: BorderRadius.circular(20),
                 onTap: onTap,
                 child: body,
               ),
-            ),
+      ),
     );
   }
 }
@@ -1071,12 +1073,16 @@ class Donut extends StatefulWidget {
 }
 
 class _DonutState extends State<Donut> {
-  int? sel;
+  /// Irisan terpilih disimpan menurut id/nama, bukan urutan, supaya saat
+  /// periode atau jenis diganti sorotan tidak pindah ke kategori lain.
+  String? selKey;
 
-  @override
-  void didUpdateWidget(Donut old) {
-    super.didUpdateWidget(old);
-    if (sel != null && sel! >= widget.slices.length) sel = null;
+  static String _key(Slice s) => s.id ?? '#${s.label}';
+
+  int? get sel {
+    if (selKey == null) return null;
+    final i = widget.slices.indexWhere((s) => _key(s) == selKey);
+    return i < 0 ? null : i;
   }
 
   void _tap(Offset p) {
@@ -1085,7 +1091,7 @@ class _DonutState extends State<Donut> {
     final dist = d.distance;
     final stroke = r * .2;
     if (dist < r - stroke * 1.9 || dist > r + 4) {
-      setState(() => sel = null);
+      setState(() => selKey = null);
       return;
     }
     final total = widget.slices.fold<int>(0, (a, x) => a + x.value);
@@ -1093,11 +1099,12 @@ class _DonutState extends State<Donut> {
     var ang = math.atan2(d.dy, d.dx) + math.pi / 2;
     if (ang < 0) ang += math.pi * 2;
     var acc = 0.0;
-    for (final (i, x) in widget.slices.indexed) {
+    for (final x in widget.slices) {
       acc += x.value / total * math.pi * 2;
       if (ang <= acc) {
         haptic(context);
-        setState(() => sel = sel == i ? null : i);
+        final k = _key(x);
+        setState(() => selKey = selKey == k ? null : k);
         return;
       }
     }
@@ -1107,7 +1114,8 @@ class _DonutState extends State<Donut> {
   Widget build(BuildContext context) {
     final slices = widget.slices;
     final total = slices.fold<int>(0, (a, x) => a + x.value);
-    final s = sel == null ? null : slices[sel!];
+    final sel = this.sel;
+    final s = sel == null ? null : slices[sel];
     Widget? center = widget.center;
     if (s != null) {
       final m = moneyOf(context);
