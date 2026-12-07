@@ -96,7 +96,7 @@ void main() {
       shell.go(4);
       await t.pump(const Duration(seconds: 2));
       expect(find.text('Kunci otomatis'), findsOneWidget);
-      expect(find.text('Hapus semua data'), findsOneWidget);
+      expect(find.text('Hapus semua data di perangkat ini'), findsOneWidget);
 
       // Peringatan data rahasia di layar catat.
       openTxnEditor(ctx);

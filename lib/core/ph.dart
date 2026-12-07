@@ -31,11 +31,13 @@ class PhR {
   static const gear = IconData(0xe270, fontFamily: 'PhosphorRegular');
   static const gearSix = IconData(0xe272, fontFamily: 'PhosphorRegular');
   static const house = IconData(0xe2c2, fontFamily: 'PhosphorRegular');
+  static const key = IconData(0xe2d6, fontFamily: 'PhosphorRegular');
   static const magnifyingGlass = IconData(
     0xe30c,
     fontFamily: 'PhosphorRegular',
   );
   static const notebook = IconData(0xe34e, fontFamily: 'PhosphorRegular');
+  static const password = IconData(0xe752, fontFamily: 'PhosphorRegular');
   static const pencilSimple = IconData(0xe3b4, fontFamily: 'PhosphorRegular');
   static const scan = IconData(0xebb6, fontFamily: 'PhosphorRegular');
   static const star = IconData(0xe46a, fontFamily: 'PhosphorRegular');

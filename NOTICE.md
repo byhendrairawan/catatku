@@ -1,0 +1,57 @@
+# NOTICE: komponen pihak ketiga
+
+Catatku (hak cipta © 2026 Hendra Irawan, lihat [LICENSE](LICENSE)) memakai
+komponen pihak ketiga berikut. Masing-masing tetap tunduk pada lisensinya.
+Di aplikasi, daftar lengkap teks lisensi bisa dibuka di
+**Pengaturan › Tentang › Lisensi**.
+
+## Aset yang dipaket di aplikasi
+
+| Aset | Lokasi | Pemilik / sumber | Lisensi | Catatan |
+|---|---|---|---|---|
+| Huruf Plus Jakarta Sans (400–800) | `assets/fonts/PlusJakartaSans-*.ttf` | The Plus Jakarta Sans Project Authors ([tokotype](https://github.com/tokotype/PlusJakartaSans)) | SIL Open Font License 1.1 | Teks lisensi: `assets/fonts/OFL-PlusJakartaSans.txt`. Boleh dipaket dan dipakai komersial; tidak boleh dijual tersendiri. |
+| Ikon Phosphor (regular, bold, fill, duotone) | `assets/fonts/Phosphor*.ttf` | Phosphor Icons ([phosphor-icons/core](https://github.com/phosphor-icons/core)) | MIT | Font subset dibuat `tool/gen_icons.py`. Teks lisensi: `assets/fonts/LICENSE-Phosphor.txt`. |
+| Logo bank dan e-wallet (27 berkas) | `assets/banks/*.png` | Koleksi [idn-finlogos](https://github.com/hafidznoor/idn-finlogos) oleh Hafidz Noor Fauzi; merek milik masing-masing bank/penyedia | **CC BY-NC 4.0** (non-komersial) + hak merek dagang | Hanya untuk pemakaian pribadi. **Wajib diganti atau dihapus** sebelum rilis ke toko aplikasi atau monetisasi. Detail: [docs/logo-bank.md](docs/logo-bank.md). |
+| Logo Catatku | `assets/brand/logo.svg`, `logo-1024.png`, ikon platform | Dibuat untuk Catatku | Milik Catatku (LICENSE) | Ikon semua platform dihasilkan `tool/gen_logo.js`. |
+| Maskot "Cipi" | `lib/ui/widgets/mascot.dart` (digambar dengan kode) | Dibuat untuk Catatku | Milik Catatku (LICENSE) | Desain sendiri, bukan turunan maskot aplikasi lain. |
+| Ilustrasi kategori, grafik | Digambar dengan kode di `lib/ui/` | Dibuat untuk Catatku | Milik Catatku (LICENSE) | Tidak ada gambar stok. |
+
+Tidak ada aset dari aplikasi "Meow: Catatan Keuangan" atau aplikasi lain yang
+disalin. Aplikasi open source yang dipelajari sebatas ide fitur tercantum di
+[docs/referensi.md](docs/referensi.md).
+
+## Paket pustaka (Dart/Flutter)
+
+154 paket dari pub.dev, semuanya berlisensi permisif: BSD-3-Clause, MIT,
+Apache-2.0, BSD-2-Clause, dan satu MPL-2.0 (`dbus`, dipakai plugin Linux,
+tidak diubah; kode sumbernya tersedia di pub.dev). Tidak ada GPL/AGPL/LGPL.
+Daftar per paket: [docs/lisensi-dependensi.md](docs/lisensi-dependensi.md),
+dibuat ulang dengan `python3 tool/audit_licenses.py` dan diperiksa di CI.
+
+Paket langsung yang paling penting:
+
+| Paket | Lisensi | Untuk |
+|---|---|---|
+| Flutter SDK, material_ui | BSD-3-Clause | Kerangka aplikasi |
+| sembast, sembast_web | BSD-3-Clause | Basis data lokal |
+| supabase_flutter | MIT | Sinkronisasi (opsional) |
+| cryptography | Apache-2.0 | Enkripsi AES-256-GCM dan PBKDF2 |
+| pdf | Apache-2.0 | Laporan dan nota PDF |
+| google_mlkit_text_recognition | MIT (plugin) | Scan struk di HP |
+| flutter_local_notifications, local_auth, image_picker, file_picker, share_plus, url_launcher, home_widget | BSD-3-Clause / Apache-2.0 / MIT | Fitur platform |
+
+## Komponen native dan layanan
+
+| Komponen | Lisensi / ketentuan | Catatan |
+|---|---|---|
+| Google ML Kit Text Recognition (Android/iOS) | [Ketentuan Layanan ML Kit](https://developers.google.com/ml-kit/terms) | Berjalan di perangkat. Gambar struk tidak dikirim ke Google. |
+| Mesin Flutter dan pustaka pihak ketiganya (Skia, ICU, dll.) | BSD-3-Clause dan lainnya | Tercantum otomatis di halaman Lisensi aplikasi. |
+| Supabase (server sinkron) | [Ketentuan Supabase](https://supabase.com/terms) | Hanya bila sinkronisasi diaktifkan. Lihat [PRIVACY.md](PRIVACY.md). |
+| Inno Setup (pembuat pemasang Windows, hanya saat build) | [Lisensi Inno Setup](https://jrsoftware.org/files/is/license.txt) | Tidak ikut dipaket sebagai pustaka. |
+
+## Alat dan berkas pengembangan
+
+- `docs/prototype/index.html` memuat huruf Nunito dari Google Fonts (OFL)
+  lewat internet saat dibuka; tidak dipaket di aplikasi.
+- `tool/gen_logo.js` memakai Playwright (Apache-2.0) dan `tool/gen_icons.py`
+  memakai fontTools (MIT) saat membuat aset. Keduanya tidak dipaket.

@@ -1,0 +1,43 @@
+# Pembaruan dependensi otomatis. PR dari Dependabot tetap melewati CI
+# (analisis, test, ambang coverage, audit lisensi) sebelum digabung.
+version: 2
+updates:
+  - package-ecosystem: pub
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Asia/Jakarta
+    open-pull-requests-limit: 5
+    labels: [dependencies]
+    commit-message:
+      prefix: "deps"
+    groups:
+      # Pembaruan kecil digabung jadi satu PR supaya tidak banjir.
+      pub-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+      timezone: Asia/Jakarta
+    labels: [dependencies]
+    commit-message:
+      prefix: "ci"
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: gradle
+    directory: /android
+    schedule:
+      interval: monthly
+      timezone: Asia/Jakarta
+    labels: [dependencies]
+    commit-message:
+      prefix: "deps(android)"
+    groups:
+      gradle:
+        patterns: ["*"]

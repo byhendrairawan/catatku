@@ -1,0 +1,152 @@
+# Kebijakan Privasi Catatku
+
+Berlaku sejak 7 Desember 2026.
+
+Catatku adalah aplikasi catatan keuangan pribadi. Prinsip kami sederhana:
+**data keuangan Anda milik Anda.** Secara bawaan semua data hanya tersimpan di
+perangkat. Sinkronisasi antar perangkat bersifat **opsional** dan isinya
+dienkripsi di perangkat sebelum dikirim.
+
+Kebijakan ini disusun dengan mengacu pada Undang-Undang Nomor 27 Tahun 2022
+tentang Pelindungan Data Pribadi (UU PDP).
+
+## 1. Siapa pengelola data
+
+Pengembang Catatku (Hendra Irawan) adalah pengendali data untuk akun
+sinkronisasi. Untuk data yang hanya ada di perangkat Anda, Anda sendiri yang
+memegang kendali penuh; pengembang tidak bisa melihat atau mengaksesnya.
+
+Kontak: lihat bagian 9.
+
+## 2. Data yang disimpan di perangkat Anda
+
+Tanpa akun dan tanpa internet, Catatku menyimpan di perangkat:
+
+- transaksi, akun/dompet, kategori, anggaran, target, utang, tagihan,
+  kendaraan, data usaha (produk, kontak, nota), dan pengaturan;
+- foto struk yang Anda lampirkan;
+- cadangan otomatis harian (bila diaktifkan), maksimal 5 salinan;
+- PIN aplikasi (bila diaktifkan).
+
+Lokasinya: folder data aplikasi (Android, iOS, Windows, macOS, Linux) atau
+penyimpanan browser/IndexedDB (versi web). Cadangan otomatis di desktop
+disimpan di folder `Dokumen/Catatku/cadangan`, di Android di folder data
+aplikasi pada penyimpanan internal.
+
+Fitur-fitur berikut **berjalan sepenuhnya di perangkat** dan tidak mengirim
+data ke mana pun:
+
+- **Scan struk**: teks dibaca oleh Google ML Kit di perangkat. Gambar tidak
+  diunggah.
+- **Sidik jari/wajah**: diperiksa oleh sistem operasi. Catatku hanya menerima
+  hasil "berhasil/gagal", tidak pernah menerima data biometrik.
+- **Notifikasi pengingat**: dijadwalkan lokal oleh sistem operasi.
+- **Laporan PDF, ekspor CSV/JSON**: berkas dibuat di perangkat dan hanya
+  dibagikan ke tempat yang Anda pilih.
+
+Catatku **tidak** memakai iklan, pelacak, analitik, atau pelaporan crash
+pihak ketiga.
+
+## 3. Data bila Anda mengaktifkan sinkronisasi
+
+Sinkronisasi hanya aktif bila Anda membuat akun di **Pengaturan ›
+Sinkronisasi**. Server sinkron adalah layanan [Supabase](https://supabase.com)
+(wilayah Singapura, `ap-southeast-1`). Yang tersimpan di server:
+
+| Data | Bentuk | Untuk apa |
+|---|---|---|
+| Alamat email | Teks biasa | Masuk akun, konfirmasi, atur ulang kata sandi |
+| Kata sandi akun | Hash (dikelola Supabase Auth) | Masuk akun |
+| Isi catatan keuangan | **Terenkripsi AES-256-GCM** di perangkat | Disalin ke perangkat lain |
+| Salt dan penanda pemeriksa brankas | Acak / terenkripsi | Memeriksa kata sandi sinkron |
+| Jenis tabel, id acak (UUID) tiap baris, waktu ubah | Teks biasa | Mengurutkan dan menggabungkan perubahan |
+| Alamat IP, jenis perangkat/browser, waktu masuk | Log teknis Supabase | Keamanan dan pencegahan penyalahgunaan |
+
+Kunci enkripsi diturunkan dari **kata sandi sinkron** Anda (PBKDF2-HMAC-SHA256,
+150.000 putaran) dan tidak pernah dikirim ke server. Artinya pengembang dan
+Supabase **tidak bisa membaca** nominal, catatan, nama akun, atau isi lain.
+Yang masih terlihat oleh server hanyalah metadata di tabel di atas, misalnya
+berapa banyak baris transaksi yang Anda punya dan kapan diubah.
+
+Foto struk **tidak** ikut tersinkron.
+
+## 4. Dasar dan tujuan pemrosesan
+
+- Data di perangkat: diproses atas tindakan Anda sendiri untuk menjalankan
+  fitur aplikasi.
+- Data sinkronisasi: diproses berdasarkan **persetujuan** Anda saat membuat
+  akun, semata-mata untuk menyalin catatan antar perangkat Anda. Data tidak
+  dijual, tidak dipakai untuk iklan, dan tidak dibagikan ke pihak lain selain
+  Supabase sebagai penyedia infrastruktur (pemroses data).
+
+## 5. Berapa lama data disimpan
+
+- Data di perangkat: sampai Anda menghapusnya atau mencopot aplikasi.
+- Data sinkronisasi: selama akun ada. Saat akun dihapus, email, kata sandi,
+  dan seluruh baris terenkripsi dihapus seketika dari basis data. Salinan di
+  cadangan harian Supabase (bila ada pada paket yang dipakai) ikut terhapus
+  sesuai siklus cadangan penyedia. Log teknis disimpan sesuai masa retensi
+  Supabase untuk paket yang dipakai.
+
+## 6. Cara menghapus data dan akun
+
+**Menghapus akun sinkron beserta seluruh datanya di server**
+
+1. Buka **Pengaturan › Sinkronisasi**.
+2. Ketuk **Hapus akun & data server**, lalu ketik `HAPUS` untuk konfirmasi.
+3. Aplikasi menghapus semua baris terenkripsi, brankas, dan akun login Anda,
+   lalu keluar. Catatan di perangkat ini **tidak** ikut terhapus.
+
+Bila tidak bisa masuk lagi (lupa kata sandi akun), pakai **Lupa kata sandi**
+di layar masuk untuk mengatur ulang lewat email, lalu ulangi langkah di atas.
+Bila tetap tidak bisa, kirim permintaan ke kontak di bagian 9 dari alamat
+email akun; permintaan diproses paling lambat 3 × 24 jam sesuai UU PDP.
+
+**Menghapus data di perangkat**
+
+- **Pengaturan › Tentang & privasi › Hapus semua data di perangkat ini**
+  menghapus seluruh catatan, foto struk, dan pengaturan di perangkat tersebut.
+  Bila sinkronisasi aktif, keluarlah dulu dari akun supaya data di server
+  tidak ikut terhapus.
+- Mencopot aplikasi juga menghapus data aplikasi. Di desktop, folder cadangan
+  otomatis `Dokumen/Catatku/cadangan` perlu dihapus manual.
+- Versi web: hapus data situs di pengaturan browser.
+
+## 7. Hak Anda
+
+Sesuai UU PDP, Anda berhak untuk:
+
+- mendapat informasi tentang pemrosesan data (dokumen ini);
+- mengakses dan mendapat salinan data: **Pengaturan › Data › Cadangkan ke
+  berkas** (JSON) atau **Ekspor CSV**;
+- memperbaiki data: langsung di aplikasi;
+- menghapus data dan menarik persetujuan: bagian 6;
+- membatasi pemrosesan: matikan sinkronisasi dengan keluar dari akun.
+
+## 8. Keamanan
+
+- Enkripsi ujung-ke-ujung untuk semua isi yang disinkronkan.
+- Row Level Security di server: setiap akun hanya bisa membaca dan menulis
+  barisnya sendiri.
+- Koneksi selalu lewat HTTPS.
+- Kunci aplikasi dengan PIN dan biometrik.
+
+Tidak ada sistem yang kebal. Bila terjadi kebocoran yang menyangkut data
+akun, pengembang akan memberi tahu pengguna terdampak lewat email paling
+lambat 3 × 24 jam setelah diketahui, sesuai UU PDP. Cara melaporkan celah
+keamanan: [SECURITY.md](SECURITY.md).
+
+## 9. Kontak
+
+Pertanyaan, permintaan akses, atau penghapusan data:
+GitHub [@byhendrairawan](https://github.com/byhendrairawan).
+
+## 10. Anak-anak
+
+Catatku tidak ditujukan untuk anak di bawah 13 tahun dan tidak dengan sengaja
+mengumpulkan data mereka.
+
+## 11. Perubahan kebijakan
+
+Perubahan penting akan diumumkan di catatan rilis aplikasi. Tanggal berlaku
+di atas selalu menunjukkan versi terbaru.

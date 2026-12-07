@@ -5,6 +5,7 @@ import '../../core/ph.dart';
 import '../../core/theme.dart';
 import '../../platform/sync.dart';
 import '../widgets/common.dart';
+import 'account_sheets.dart';
 import 'managers.dart';
 import '../widgets/guard.dart';
 
@@ -50,16 +51,7 @@ class _SyncSheetState extends State<SyncSheet> {
     try {
       await f();
     } catch (e) {
-      final m = '$e';
-      err = m.contains('Invalid login credentials')
-          ? 'Email atau kata sandi akun salah.'
-          : m.contains('Email not confirmed')
-          ? 'Email belum dikonfirmasi. Buka tautan di email dulu.'
-          : m.contains('already registered')
-          ? 'Email ini sudah terdaftar. Silakan masuk.'
-          : m.contains('rate limit')
-          ? 'Terlalu banyak email terkirim. Coba lagi sekitar satu jam lagi.'
-          : m.replaceFirst('AuthApiException', '').trim();
+      err = friendlyError(e);
     }
     if (mounted) setState(() => busy = false);
   }
@@ -205,24 +197,37 @@ class _SyncSheetState extends State<SyncSheet> {
         register ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar',
       ),
     ),
+    if (!register)
+      TextButton(
+        onPressed: busy ? null : () => openForgotPassword(context, email.text),
+        child: const Text('Lupa kata sandi akun?'),
+      ),
   ];
 
   List<Widget> _unlock(BuildContext context, SyncService svc) => [
-    if (svc.lastError != null) ...[
-      Text(svc.lastError!, style: TextStyle(color: context.c.expense)),
-      const SizedBox(height: 8),
-    ],
     Text(
       firstDevice
           ? 'Buat kata sandi sinkron. Kata sandi ini dipakai untuk membuka data di perangkat lain. Kalau lupa, data di server tidak bisa dibuka, jadi catat baik-baik.'
-          : 'Masukkan kata sandi sinkron yang dibuat di perangkat pertama.',
+          : 'Masukkan kata sandi sinkron yang dibuat di perangkat pertama, '
+                'atau kode pemulihan bila lupa.',
       style: TextStyle(color: context.c.ink),
     ),
+    if (svc.lastError != null) ...[
+      const SizedBox(height: 8),
+      Text(svc.lastError!, style: TextStyle(color: context.c.expense)),
+    ],
     const SizedBox(height: 10),
     TextField(
       controller: pass,
       obscureText: true,
-      decoration: const InputDecoration(labelText: 'Kata sandi sinkron'),
+      decoration: InputDecoration(
+        labelText: firstDevice
+            ? 'Kata sandi sinkron'
+            : 'Kata sandi sinkron atau kode pemulihan',
+        helperText: firstDevice
+            ? 'Berbeda dari kata sandi akun. Minimal 8 karakter.'
+            : null,
+      ),
     ),
     if (firstDevice) ...[
       const SizedBox(height: 10),
@@ -243,6 +248,7 @@ class _SyncSheetState extends State<SyncSheet> {
               }
               final e = await svc.unlock(pass.text);
               if (e != null) throw e;
+              if (firstDevice && context.mounted) openRecoveryCode(context);
             }),
       child: Text(
         busy
@@ -253,88 +259,6 @@ class _SyncSheetState extends State<SyncSheet> {
     TextButton(
       onPressed: busy ? null : () => run(svc.signOut),
       child: Text('Keluar (${svc.user?.email ?? ''})'),
-    ),
-  ];
-
-  bool changing = false;
-  final oldPass = TextEditingController();
-
-  List<Widget> _change(BuildContext context, SyncService svc) => [
-    Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: context.c.soft,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Semua data akan dienkripsi ulang dengan kata sandi baru. Perangkat lain akan diminta memasukkan kata sandi baru sebelum bisa sinkron lagi.',
-            style: TextStyle(color: context.c.mute, fontSize: 12.5),
-          ),
-          const SizedBox(height: 10),
-          TextField(
-            controller: oldPass,
-            obscureText: true,
-            decoration: const InputDecoration(labelText: 'Kata sandi lama'),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: pass,
-            obscureText: true,
-            decoration: const InputDecoration(labelText: 'Kata sandi baru'),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: pass2,
-            obscureText: true,
-            decoration: const InputDecoration(
-              labelText: 'Ulangi kata sandi baru',
-            ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              TextButton(
-                onPressed: busy
-                    ? null
-                    : () => setState(() {
-                        changing = false;
-                        err = null;
-                      }),
-                child: const Text('Batal'),
-              ),
-              const Spacer(),
-              FilledButton(
-                onPressed: busy
-                    ? null
-                    : () => run(() async {
-                        if (pass.text.length < 8) {
-                          throw 'Kata sandi baru minimal 8 karakter';
-                        }
-                        if (pass.text != pass2.text) {
-                          throw 'Kata sandi baru tidak sama';
-                        }
-                        final e = await svc.changePassphrase(
-                          oldPass.text,
-                          pass.text,
-                        );
-                        if (e != null) throw e;
-                        oldPass.clear();
-                        pass.clear();
-                        pass2.clear();
-                        changing = false;
-                        if (context.mounted) {
-                          toast(context, 'Kata sandi sinkron diganti');
-                        }
-                      }),
-                child: Text(busy ? 'Memproses…' : 'Ganti'),
-              ),
-            ],
-          ),
-        ],
-      ),
     ),
   ];
 
@@ -362,25 +286,6 @@ class _SyncSheetState extends State<SyncSheet> {
       label: const Text('Sinkronkan sekarang'),
     ),
     const SizedBox(height: 8),
-    if (!changing)
-      OutlinedButton.icon(
-        onPressed: busy || svc.state == SyncState.syncing
-            ? null
-            : () async {
-                if (await confirmIdentity(
-                      context,
-                      'Ganti kata sandi sinkron',
-                    ) &&
-                    mounted) {
-                  setState(() => changing = true);
-                }
-              },
-        icon: const Icon(PhB.key),
-        label: const Text('Ganti kata sandi sinkron'),
-      )
-    else
-      ..._change(context, svc),
-    const SizedBox(height: 8),
     OutlinedButton(
       onPressed: busy ? null : () => run(svc.signOut),
       child: const Text('Keluar dari perangkat ini'),
@@ -389,6 +294,48 @@ class _SyncSheetState extends State<SyncSheet> {
     Text(
       'Keluar tidak menghapus catatan di perangkat ini maupun di server.',
       style: TextStyle(color: context.c.mute, fontSize: 12.5),
+    ),
+    const SizedBox(height: 14),
+    ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(PhR.key),
+      title: const Text('Kode pemulihan'),
+      subtitle: const Text('Cadangan bila lupa kata sandi sinkron'),
+      onTap: () async {
+        if (await confirmIdentity(context, 'Lihat kode pemulihan') &&
+            context.mounted) {
+          openRecoveryCode(context);
+        }
+      },
+    ),
+    ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(PhR.password),
+      title: const Text('Ganti kata sandi sinkron'),
+      subtitle: const Text('Juga bila kata sandi lama terlupa'),
+      onTap: svc.state == SyncState.syncing
+          ? null
+          : () async {
+              if (await confirmIdentity(context, 'Ganti kata sandi sinkron') &&
+                  context.mounted) {
+                openChangePassphrase(context);
+              }
+            },
+    ),
+    ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(PhR.trash, color: context.c.expense),
+      title: Text(
+        'Hapus akun & data server',
+        style: TextStyle(color: context.c.expense),
+      ),
+      subtitle: const Text('Catatan di perangkat ini tetap ada'),
+      onTap: () async {
+        if (await confirmIdentity(context, 'Hapus akun sinkron') &&
+            context.mounted) {
+          openDeleteAccount(context);
+        }
+      },
     ),
   ];
 }

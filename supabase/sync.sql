@@ -43,3 +43,22 @@ create policy "pemilik" on public.vault_items for all to authenticated
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
 grant select, insert, update, delete on public.vault_meta, public.vault_items to authenticated;
+
+-- Menghapus akun sendiri beserta seluruh datanya (dipanggil dari aplikasi:
+-- Pengaturan › Sinkronisasi › Hapus akun & data server). Berjalan sebagai
+-- pemilik fungsi supaya boleh menghapus baris di auth.users, tetapi hanya
+-- untuk pengguna yang sedang masuk (auth.uid()).
+create or replace function public.delete_my_account() returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  uid uuid := auth.uid();
+begin
+  if uid is null then
+    raise exception 'Belum masuk' using errcode = '28000';
+  end if;
+  delete from public.vault_items where user_id = uid;
+  delete from public.vault_meta where user_id = uid;
+  delete from auth.users where id = uid;
+end $$;
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;

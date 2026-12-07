@@ -399,18 +399,18 @@ class Repository extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Hapus semua data di perangkat ini dan mulai dari awal (pengaturan
-  /// kembali ke bawaan, kecuali tampilan).
-  Future<void> wipeAll() async {
+  /// Menghapus semua catatan di perangkat ini lalu mengisi ulang data bawaan.
+  /// Pengaturan tampilan dan PIN dipertahankan; data sinkron di server tidak
+  /// tersentuh (penghapusan lokal tidak dikirim sebagai perubahan).
+  Future<void> wipeLocal() async {
     await clearAll();
-    final keep = settings;
-    settings = Settings()
-      ..theme = keep.theme
-      ..extra['catV3'] = true
-      ..onboarded = true
-      ..palette = keep.palette
-      ..amoled = keep.amoled
-      ..iconStyle = keep.iconStyle;
+    settings
+      ..selectedBookId = null
+      ..lastBackup = null;
+    settings.extra
+      ..remove('vault_key')
+      ..remove('vault_salt')
+      ..remove('sync_cursor');
     await saveSettings();
     await seedDefaults(this);
   }

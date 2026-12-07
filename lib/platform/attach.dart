@@ -21,3 +21,6 @@ Widget receiptImage(String ref, {BoxFit fit = BoxFit.cover}) =>
     impl.receiptImage(ref, fit: fit);
 
 Future<void> deleteReceipt(String ref) => impl.deleteReceipt(ref);
+
+/// Menghapus semua foto struk yang tersimpan di perangkat.
+Future<void> deleteAllReceipts() => impl.deleteAllReceipts();

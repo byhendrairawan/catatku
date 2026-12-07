@@ -9,12 +9,14 @@ import 'data/repository.dart';
 import 'platform/services.dart';
 import 'platform/sync.dart';
 import 'ui/screens/locked_db.dart';
+import 'ui/sheets/privacy_sheet.dart';
 import 'ui/shell.dart';
 import 'ui/widgets/guard.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('id_ID');
+  registerAssetLicenses();
   await boot();
 }
 

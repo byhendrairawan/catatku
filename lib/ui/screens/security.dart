@@ -4,10 +4,8 @@ import '../../core/ph.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/db_factory.dart' show DbStatus;
-import '../../platform/sync.dart';
 import '../sheets/managers.dart' show panelBody;
 import '../widgets/common.dart';
-import '../widgets/guard.dart';
 
 /// Pilihan kunci otomatis dalam detik (-1 = hanya saat aplikasi dibuka).
 const lockAfterOptions = [0, 30, 60, 300, 900, -1];
@@ -84,63 +82,4 @@ class EncryptionInfo extends StatelessWidget {
       ],
     );
   }
-}
-
-/// Hapus semua data di perangkat ini, dengan konfirmasi berlapis.
-Future<void> wipeAllData(BuildContext context) async {
-  final typed = TextEditingController();
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (c) => StatefulBuilder(
-      builder: (c, setState) => AlertDialog(
-        title: const Text('Hapus semua data?'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Semua transaksi, dompet, anggaran, target, utang, dan data usaha di perangkat ini akan dihapus. Tindakan ini tidak bisa dibatalkan.',
-            ),
-            const SizedBox(height: 8),
-            if (SyncService.instance?.user != null)
-              const Padding(
-                padding: EdgeInsets.only(bottom: 8),
-                child: Text(
-                  'Kamu juga akan keluar dari sinkronisasi. Data di server tidak ikut terhapus.',
-                ),
-              ),
-            const Text('Ketik HAPUS untuk melanjutkan.'),
-            const SizedBox(height: 8),
-            TextField(
-              controller: typed,
-              autofocus: true,
-              textCapitalization: TextCapitalization.characters,
-              onChanged: (_) => setState(() {}),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: context.c.expense),
-            onPressed: typed.text.trim().toUpperCase() == 'HAPUS'
-                ? () => Navigator.pop(c, true)
-                : null,
-            child: const Text('Hapus semua'),
-          ),
-        ],
-      ),
-    ),
-  );
-  if (ok != true || !context.mounted) return;
-  if (!await confirmIdentity(context, 'Hapus semua data')) return;
-  if (!context.mounted) return;
-  final r = context.repo;
-  final sync = SyncService.instance;
-  if (sync?.user != null) await sync!.signOut();
-  await r.wipeAll();
-  if (context.mounted) toast(context, 'Semua data dihapus');
 }

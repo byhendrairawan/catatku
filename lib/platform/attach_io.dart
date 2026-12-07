@@ -39,3 +39,10 @@ Future<void> deleteReceipt(String ref) async {
   final f = File(ref);
   if (await f.exists()) await f.delete();
 }
+
+Future<void> deleteAllReceipts() async {
+  final dir = Directory(
+    p.join((await getApplicationSupportDirectory()).path, 'struk'),
+  );
+  if (await dir.exists()) await dir.delete(recursive: true);
+}

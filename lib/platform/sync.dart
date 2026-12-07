@@ -1,15 +1,15 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../data/repository.dart';
-import '../data/seed.dart';
 import '../data/vault.dart';
+import 'sync_core.dart';
 
-/// Alamat server Supabase bawaan aplikasi. Kunci publishable memang dirancang
-/// untuk ditanam di aplikasi; keamanan data dijaga oleh RLS + enkripsi di perangkat.
+export 'sync_core.dart'
+    show PullKey, pullStart, parseRecoveryCode, formatRecoveryCode;
+
 // Server sinkron bawaan. Kunci publishable memang boleh ada di aplikasi:
 // aksesnya dibatasi RLS, dan isinya terenkripsi di perangkat.
 const builtInSupabaseUrl = String.fromEnvironment(
@@ -117,128 +117,106 @@ class SyncService extends ChangeNotifier {
   Future<void> resetPassword(String email) =>
       _client!.auth.resetPasswordForEmail(email.trim());
 
-  /// Apakah akun ini sudah punya brankas (berarti ini perangkat kedua dst.).
-  Future<bool> hasVault() async {
-    final row = await _client!.from('vault_meta').select().maybeSingle();
-    return row != null;
+  /// Menyelesaikan atur ulang kata sandi akun dari alamat halaman yang terbuka
+  /// setelah tautan di email diketuk (berisi `code=` atau `access_token=`).
+  Future<void> recoverWithLink(String link, String newPassword) async {
+    final uri = Uri.tryParse(link.trim());
+    if (uri == null || !link.contains(RegExp(r'code=|access_token='))) {
+      throw const SyncFailure(
+        'Alamat tidak dikenali. Salin alamat lengkap halaman yang terbuka '
+        'setelah tautan di email diketuk.',
+      );
+    }
+    final auth = _client!.auth;
+    await auth.getSessionFromUrl(uri);
+    await auth.updateUser(UserAttributes(password: newPassword));
+    _refresh();
   }
 
-  /// Membuat brankas baru (perangkat pertama) atau membuka brankas yang ada.
+  SyncCore? get _core {
+    final c = _client;
+    return c == null ? null : SyncCore(repo, c.rest);
+  }
+
+  /// Apakah akun ini sudah punya brankas (berarti ini perangkat kedua dst.).
+  Future<bool> hasVault() async => await _core!.meta() != null;
+
+  /// Membuat brankas baru (perangkat pertama) atau membuka brankas yang ada
+  /// dengan kata sandi sinkron atau kode pemulihan.
   /// Mengembalikan pesan galat, atau null bila berhasil.
-  Future<String?> unlock(String passphrase) async {
-    final c = _client!;
-    final meta = await c.from('vault_meta').select().maybeSingle();
-    Vault v;
-    var firstDevice = false;
-    if (meta == null) {
-      final salt = Vault.newSalt();
-      v = await Vault.derive(passphrase, salt);
-      await c.from('vault_meta').insert({
-        'salt': salt,
-        'check_blob': await v.checkBlob(),
-      });
-      firstDevice = true;
-    } else {
-      v = await Vault.derive(passphrase, meta['salt'] as String);
-      if (!await v.verify(meta['check_blob'] as String)) {
-        return 'Kata sandi sinkron salah';
-      }
+  Future<String?> unlock(String secret) async {
+    final core = _core!;
+    final Vault v;
+    final bool firstDevice;
+    try {
+      (v, firstDevice) = await core.open(secret);
+    } on SyncFailure catch (e) {
+      return e.message;
     }
     _vault = v;
     repo.settings.extra['vault_key'] = await v.exportKey();
-    repo.settings.extra.remove('sync_cursor');
-    await repo.saveSettings();
-    if (!firstDevice && repo.isPristine) {
-      // Perangkat baru: pakai data akun, jangan gandakan data bawaan.
-      await repo.clearAll();
-    } else {
-      _markAllDirty();
-    }
+    await core.afterOpen(firstDevice: firstDevice);
     _set(SyncState.idle);
     await syncNow();
-    if (repo.books.isEmpty) {
-      await seedDefaults(repo);
-      await syncNow();
-    }
+    if (await core.seedIfEmpty()) await syncNow();
     return null;
   }
 
-  /// Mengganti kata sandi sinkron: semua data dienkripsi ulang dengan kunci
-  /// baru dan dikirim lagi, lalu penanda brankas diganti paling akhir. Perangkat
-  /// lain akan diminta memasukkan kata sandi baru.
-  Future<String?> changePassphrase(String oldPass, String newPass) async {
-    final c = _client;
-    if (c == null || user == null) return 'Belum masuk';
-    final meta = await c.from('vault_meta').select().maybeSingle();
-    if (meta == null) return 'Brankas belum dibuat';
-    final old = await Vault.derive(oldPass, meta['salt'] as String);
-    if (!await old.verify(meta['check_blob'] as String)) {
-      return 'Kata sandi sinkron lama salah';
-    }
-    // Tarik dulu semua perubahan dari perangkat lain dengan kunci lama.
-    await syncNow();
-    if (state == SyncState.error) return lastError ?? 'Sinkron gagal';
-    _changing = true;
+  /// Kode pemulihan untuk membuka data di perangkat lain bila kata sandi
+  /// sinkron terlupa. Null bila brankas belum terbuka.
+  Future<String?> recoveryCode() async {
+    final v = _vault;
+    return v == null ? null : formatRecoveryCode(await v.exportKey());
+  }
+
+  /// Mengganti kata sandi sinkron (perangkat lain diminta kata sandi baru).
+  Future<void> changePassphrase(String secret) async {
+    final core = _core!;
+    final old = _vault!;
+    _running = true;
+    _set(SyncState.syncing);
     try {
-      final salt = Vault.newSalt();
-      final v = await Vault.derive(newPass, salt);
-      _markAllDirty();
-      await _push(c, v);
-      await c
-          .from('vault_meta')
-          .update({'salt': salt, 'check_blob': await v.checkBlob()})
-          .eq('user_id', user!.id);
+      final v = await core.rekey(old, secret);
       _vault = v;
       repo.settings.extra['vault_key'] = await v.exportKey();
       await repo.saveSettings();
+      lastSynced = DateTime.now();
+      _set(SyncState.idle);
     } catch (e) {
-      // Data di server mungkin sebagian berkunci baru: kirim ulang dengan
-      // kunci lama supaya tetap bisa dibuka semua perangkat.
-      try {
-        _markAllDirty();
-        await _push(c, old);
-      } catch (_) {}
-      return 'Gagal mengganti kata sandi: $e';
+      _set(SyncState.error, '$e');
+      rethrow;
     } finally {
-      _changing = false;
+      _running = false;
     }
-    _set(SyncState.idle);
-    return null;
   }
 
-  bool _changing = false;
-
-  /// Memastikan kunci di perangkat ini masih cocok dengan brankas di server.
-  /// Bila kata sandi diganti dari perangkat lain, minta kata sandi baru dan
-  /// jangan mengirim data dengan kunci lama.
-  Future<bool> _keyStillValid(SupabaseClient c, Vault v) async {
-    final meta = await c.from('vault_meta').select().maybeSingle();
-    if (meta == null) return true;
-    if (await v.verify(meta['check_blob'] as String)) return true;
-    _vault = null;
-    repo.settings.extra
-      ..remove('vault_key')
-      ..remove('sync_cursor');
-    await repo.saveSettings();
-    return false;
-  }
-
-  void _markAllDirty() {
-    for (final t in dataTables) {
-      for (final e in repo.allOf(t)) {
-        e.dirty = true;
-      }
-    }
+  /// Menghapus akun dan semua data di server, lalu keluar. Data di perangkat
+  /// ini tetap ada. Mengembalikan false bila akun login belum bisa dihapus
+  /// (fungsi server belum dipasang), meski datanya sudah terhapus.
+  Future<bool> deleteAccount() async {
+    final full = await _core!.deleteAccount();
+    await signOut();
+    return full;
   }
 
   Future<void> signOut() async {
-    await _client?.auth.signOut();
+    try {
+      await _client?.auth.signOut();
+    } catch (e) {
+      // Sesi bisa sudah tidak berlaku (mis. akun baru saja dihapus).
+      debugPrint('Keluar: $e');
+    }
+    _lock();
+    await repo.saveSettings();
+    _refresh();
+  }
+
+  void _lock() {
     _vault = null;
     repo.settings.extra
       ..remove('vault_key')
+      ..remove('vault_salt')
       ..remove('sync_cursor');
-    await repo.saveSettings();
-    _refresh();
   }
 
   // ---------------------------------------------------------------- sinkron
@@ -249,31 +227,26 @@ class SyncService extends ChangeNotifier {
   }
 
   Future<void> syncNow() async {
-    final c = _client;
+    final core = _core;
     final v = _vault;
-    if (c == null || v == null || user == null) return;
+    if (core == null || v == null || user == null) return;
     if (_running) {
       _again = true;
       return;
     }
-    if (_changing) return;
     _running = true;
     _set(SyncState.syncing);
     try {
-      if (!await _keyStillValid(c, v)) {
-        _set(
-          SyncState.needsPassphrase,
-          'Kata sandi sinkron sudah diganti di perangkat lain. Masukkan kata sandi yang baru.',
-        );
-        return;
-      }
       do {
         _again = false;
-        await _pull(c, v);
-        await _push(c, v);
+        await core.sync(v);
       } while (_again);
       lastSynced = DateTime.now();
       _set(SyncState.idle);
+    } on VaultChanged catch (e) {
+      _lock();
+      await repo.saveSettings();
+      _set(SyncState.needsPassphrase, e.message);
     } catch (e) {
       debugPrint('Sinkron gagal: $e');
       _set(SyncState.error, '$e');
@@ -281,107 +254,4 @@ class SyncService extends ChangeNotifier {
       _running = false;
     }
   }
-
-  Future<void> _pull(SupabaseClient c, Vault v) async {
-    final saved = repo.settings.extra['sync_cursor'] as String?;
-    var changed = false;
-    String? maxTs = saved;
-    // Mulai sedikit sebelum kursor: baris yang ditulis bersamaan bisa saja
-    // tercatat dengan waktu server sedikit lebih awal dari yang terakhir dibaca.
-    // Membaca ulang aman, karena baris yang tidak lebih baru diabaikan.
-    final from = pullStart(saved);
-    PullKey? after;
-    while (true) {
-      var q = c.from('vault_items').select('tbl,id,blob,server_ts');
-      if (after != null) {
-        q = q.or(after.filter);
-      } else if (from != null) {
-        q = q.gte('server_ts', from);
-      }
-      // Satu kiriman (hingga 200 baris) memakai waktu server yang sama, jadi
-      // halaman harus diurutkan dan dilanjutkan dengan (server_ts, tbl, id),
-      // bukan server_ts saja — kalau tidak, sisa baris di batas halaman terlewat.
-      // Catatan: order() di postgrest-dart bawaannya MENURUN, jadi wajib
-      // ascending: true (versi lama keliru dan bisa berputar terus).
-      final rows = await q
-          .order('server_ts', ascending: true)
-          .order('tbl', ascending: true)
-          .order('id', ascending: true)
-          .limit(_page);
-      for (final r in rows) {
-        final t = r['tbl'] as String;
-        if (!dataTables.contains(t)) continue;
-        try {
-          final j = jsonDecode(await v.decrypt(r['blob'] as String));
-          changed |= await repo.applyRemote(t, Map<String, dynamic>.from(j));
-        } catch (e) {
-          debugPrint('Baris $t/${r['id']} tidak bisa dibuka: $e');
-        }
-      }
-      if (rows.isEmpty) break;
-      final last = rows.last;
-      after = PullKey(
-        last['server_ts'] as String,
-        last['tbl'] as String,
-        last['id'] as String,
-      );
-      if (maxTs == null || after.ts.compareTo(maxTs) > 0) maxTs = after.ts;
-      if (rows.length < _page) break;
-    }
-    if (maxTs != null) repo.settings.extra['sync_cursor'] = maxTs;
-    await repo.saveSettings();
-    if (changed) {
-      await mergeDuplicateCategories(repo);
-      repo.notifyRemote();
-    }
-  }
-
-  static const _page = 500;
-
-  Future<void> _push(SupabaseClient c, Vault v) async {
-    for (final t in dataTables) {
-      final dirty = repo.dirtyOf(t);
-      for (var i = 0; i < dirty.length; i += 200) {
-        final chunk = dirty.sublist(i, (i + 200).clamp(0, dirty.length));
-        final sent = {for (final e in chunk) e.id: e.updatedAt};
-        final rows = [
-          for (final e in chunk)
-            {
-              'tbl': t,
-              'id': e.id,
-              'blob': await v.encrypt(
-                jsonEncode({...e.toJson(), 'dirty': false}),
-              ),
-              'client_updated_at': e.updatedAt.toIso8601String(),
-            },
-        ];
-        await c.from('vault_items').upsert(rows, onConflict: 'user_id,tbl,id');
-        for (final e in chunk) {
-          await repo.markClean(t, e.id, sent[e.id]!);
-        }
-      }
-    }
-  }
-}
-
-/// Posisi baris terakhir yang sudah dibaca saat menarik data per halaman.
-class PullKey {
-  const PullKey(this.ts, this.tbl, this.id);
-  final String ts, tbl, id;
-
-  /// Filter PostgREST untuk baris sesudah posisi ini, urut (server_ts, tbl, id).
-  String get filter {
-    final t = '"$ts"';
-    return 'server_ts.gt.$t,'
-        'and(server_ts.eq.$t,tbl.gt.$tbl),'
-        'and(server_ts.eq.$t,tbl.eq.$tbl,id.gt.$id)';
-  }
-}
-
-/// Titik awal tarikan: kursor tersimpan dikurangi 2 menit (null = dari awal).
-String? pullStart(String? cursor) {
-  if (cursor == null) return null;
-  final t = DateTime.tryParse(cursor);
-  if (t == null) return null;
-  return t.toUtc().subtract(const Duration(minutes: 2)).toIso8601String();
 }
