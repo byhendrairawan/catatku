@@ -181,11 +181,11 @@ class Repository extends ChangeNotifier {
   }
 
   /// Buku bawaan untuk catatan baru.
-  String get defaultBookId =>
-      (book(settings.selectedBookId)?.archived == false
-          ? settings.selectedBookId
-          : null) ??
-      activeBooks.first.id;
+  String get defaultBookId {
+    final sel = book(settings.selectedBookId);
+    if (sel != null && !sel.deleted && !sel.archived) return sel.id;
+    return (activeBooks.isNotEmpty ? activeBooks : books).first.id;
+  }
 
   /// Nama lengkap kategori, mis. "Makanan › Nasi & lauk".
   String catLabel(String? id) {
@@ -281,7 +281,9 @@ class Repository extends ChangeNotifier {
 
   /// Transaksi pada buku yang dipilih (atau semua buku), terbaru di atas.
   List<Txn> get txns {
-    final sel = settings.selectedBookId;
+    var sel = settings.selectedBookId;
+    // Buku terpilih sudah dihapus (mis. dari perangkat lain): tampilkan semua.
+    if (sel != null && book(sel)?.deleted != false) sel = null;
     return _m(
       'txns:$sel',
       () => allTxns.where((t) => sel == null || t.bookId == sel).toList(),
@@ -299,16 +301,17 @@ class Repository extends ChangeNotifier {
       _m('bal:${a.id}', () => accountBalance(a, allTxns));
 
   // ---------- perubahan lokal
-  Future<void> upsert(Entity e, {bool notify = true}) async {
-    e.updatedAt = DateTime.now().toUtc();
+  /// [touch] = false mempertahankan updatedAt (untuk data yang dibuat otomatis).
+  Future<void> upsert(Entity e, {bool notify = true, bool touch = true}) async {
+    if (touch) e.updatedAt = DateTime.now().toUtc();
     e.dirty = true;
     await _put(tableOf(e), e);
     if (notify) _changed();
   }
 
-  Future<void> upsertAll(Iterable<Entity> list) async {
+  Future<void> upsertAll(Iterable<Entity> list, {bool touch = true}) async {
     for (final e in list) {
-      await upsert(e, notify: false);
+      await upsert(e, notify: false, touch: touch);
     }
     _changed();
   }
@@ -400,14 +403,49 @@ class Repository extends ChangeNotifier {
     final created = <Txn>[];
     for (final r in recurring) {
       final before = r.nextDate;
-      final due = dueRecurring(r, DateTime.now(), newId);
+      final due = dueRecurring(r, DateTime.now());
       if (due.isNotEmpty || r.nextDate != before) {
-        created.addAll(due);
+        // Id-nya tetap per tanggal: yang sudah ada (mis. sudah dibuat perangkat
+        // lain, atau sengaja dihapus/diubah pengguna) tidak dibuat ulang.
+        created.addAll(due.where((t) => _data[tTxns]![t.id] == null));
         upsert(r, notify: false);
       }
     }
-    if (created.isNotEmpty) upsertAll(created);
+    if (created.isNotEmpty) upsertAll(created, touch: false);
     return created.length;
+  }
+
+  /// Menyamakan jumlah terbayar nota dengan transaksi pembayarannya
+  /// (dipanggil setelah transaksi nota diubah, dihapus, atau dikembalikan).
+  Future<void> syncInvoicePaid(String? invoiceId) async {
+    final inv = invoice(invoiceId);
+    if (inv == null || inv.deleted) return;
+    final paid = allTxns
+        .where((t) => t.invoiceId == inv.id)
+        .fold(0, (a, t) => a + t.amount);
+    if (paid == inv.paid) return;
+    inv.paid = paid;
+    await upsert(inv);
+  }
+
+  /// Memulihkan cadangan. Bila perangkat masih berisi data bawaan/contoh saja,
+  /// data itu dibersihkan dulu supaya tidak tercampur (akun ganda, saldo contoh).
+  Future<int> restoreBackup(List<Entity> list) async {
+    if (list.whereType<Book>().any((b) => !b.deleted) && isPristine) {
+      final old = <Entity>[
+        for (final t in dataTables)
+          for (final e in all(t).toList()) e..deleted = true,
+      ];
+      await upsertAll(old);
+    }
+    await upsertAll(list);
+    await mergeDuplicateCategories(this);
+    final sel = book(settings.selectedBookId);
+    if (settings.selectedBookId != null && (sel == null || sel.deleted)) {
+      settings.selectedBookId = null;
+      await saveSettings();
+    }
+    return list.length;
   }
 
   Future<void> removeSamples() async {
@@ -430,8 +468,10 @@ class Repository extends ChangeNotifier {
       list.add(e);
     }
     for (final a in accounts) {
-      if (a.initialBalance != 0) {
+      // Hanya saldo awal contoh yang dinolkan; saldo yang diisi pengguna tetap.
+      if (a.initialBalance != 0 && isSampleBalance(a)) {
         a.initialBalance = 0;
+        a.extra.remove('sample_balance');
         list.add(a);
       }
     }

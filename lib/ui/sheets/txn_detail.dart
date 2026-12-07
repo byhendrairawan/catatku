@@ -42,14 +42,16 @@ Future<bool> confirmDeleteTxn(BuildContext context, Txn t) async {
   final repo = context.repo;
   final messenger = ScaffoldMessenger.of(context);
   await repo.remove(t);
+  await repo.syncInvoicePaid(t.invoiceId);
   messenger.showSnackBar(
     SnackBar(
       content: const Text('Catatan dihapus'),
       action: SnackBarAction(
         label: 'Batalkan',
-        onPressed: () {
+        onPressed: () async {
           t.deleted = false;
-          repo.upsert(t);
+          await repo.upsert(t);
+          await repo.syncInvoicePaid(t.invoiceId);
         },
       ),
     ),

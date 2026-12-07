@@ -75,8 +75,9 @@ class _TxnEditorState extends State<TxnEditor> {
         id: newId(),
         bookId:
             widget.presetBook ??
-            r.settings.selectedBookId ??
-            (books.isNotEmpty ? books.first.id : r.books.first.id),
+            (r.settings.selectedBookId != null
+                ? r.defaultBookId
+                : (books.isNotEmpty ? books.first.id : r.books.first.id)),
         kind: widget.presetKind ?? TxKind.expense,
         amount: 0,
         accountId: r.accounts.isNotEmpty ? r.accounts.first.id : null,
@@ -222,6 +223,10 @@ class _TxnEditorState extends State<TxnEditor> {
     final r = context.repo;
     final v = evalExpression(expr);
     if (v <= 0) return toast(context, 'Masukkan jumlah lebih dari 0');
+    if (d.kind == TxKind.transfer &&
+        (r.account(d.accountId) == null || r.account(d.toAccountId) == null)) {
+      return toast(context, 'Pilih akun asal dan akun tujuan transfer');
+    }
     if (d.kind == TxKind.transfer && d.accountId == d.toAccountId) {
       return toast(context, 'Akun asal dan tujuan harus berbeda');
     }
@@ -252,6 +257,7 @@ class _TxnEditorState extends State<TxnEditor> {
     final nav = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     await r.upsert(d);
+    await r.syncInvoicePaid(d.invoiceId);
     final veh = r.vehicle(d.vehicleId);
     if (isNew && veh != null && d.kind == TxKind.expense) {
       final name = r.category(d.categoryId)?.name.toLowerCase();
@@ -737,7 +743,11 @@ class _TxnEditorState extends State<TxnEditor> {
           icon: PhR.briefcase,
           label: 'Reimburse',
           active: d.reimburse > 0,
-          onTap: () => setState(() => d.reimburse = d.reimburse > 0 ? 0 : 1),
+          onTap: d.reimburse == 2
+              // Sudah diganti (uang penggantian sudah dicatat): jangan bisa
+              // dijadikan "menunggu" lagi supaya tidak tercatat dua kali.
+              ? () => toast(context, 'Reimburse ini sudah diganti')
+              : () => setState(() => d.reimburse = d.reimburse > 0 ? 0 : 1),
         )
       else
         _OptButton(

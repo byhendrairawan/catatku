@@ -12,6 +12,7 @@ import '../../data/seed.dart';
 import '../../domain/calc.dart';
 import '../widgets/common.dart';
 import '../widgets/txn_list.dart';
+import 'extras.dart' show markReimbursed;
 import 'plans.dart' show moneyField, fmtInput;
 
 // ---------------------------------------------------------------- pemilih ikon & warna
@@ -316,6 +317,16 @@ class _BookEditorState extends State<BookEditor> {
                         context,
                         'Buku masih berisi catatan. Arsipkan saja.',
                       );
+                    }
+                    if (r.recurring.any((x) => x.bookId == b.id)) {
+                      return toast(
+                        context,
+                        'Buku dipakai tagihan berulang. Hapus tagihannya dulu.',
+                      );
+                    }
+                    if (r.settings.selectedBookId == b.id) {
+                      r.settings.selectedBookId = null;
+                      await r.saveSettings();
                     }
                     await r.remove(widget.existing!);
                     if (context.mounted) Navigator.pop(context);
@@ -726,9 +737,16 @@ class _AccountEditorState extends State<AccountEditor> {
                 return toast(context, 'Isi nama akun');
               }
               final v = parseAmount(init.text);
+              final bal = a.type == AccountType.liability ? -v : v;
+              if (widget.existing == null ||
+                  bal != widget.existing!.initialBalance) {
+                // Saldo diisi sendiri: jangan ikut dinolkan saat hapus contoh.
+                a.extra.remove('sample_balance');
+                if (bal != 0) a.extra['own_balance'] = true;
+              }
               a
                 ..name = name.text.trim()
-                ..initialBalance = a.type == AccountType.liability ? -v : v
+                ..initialBalance = bal
                 ..creditLimit = kind.liability ? parseAmount(limit.text) : 0;
               await r.upsert(a);
               if (context.mounted) Navigator.pop(context);
@@ -737,11 +755,12 @@ class _AccountEditorState extends State<AccountEditor> {
                 ? null
                 : () async {
                     if (r.allTxns.any(
-                      (t) => t.accountId == a.id || t.toAccountId == a.id,
-                    )) {
+                          (t) => t.accountId == a.id || t.toAccountId == a.id,
+                        ) ||
+                        r.recurring.any((x) => x.accountId == a.id)) {
                       return toast(
                         context,
-                        'Akun dipakai catatan, tidak bisa dihapus',
+                        'Akun dipakai catatan atau tagihan berulang, tidak bisa dihapus',
                       );
                     }
                     await r.remove(widget.existing!);
@@ -1470,11 +1489,9 @@ Future<void> openReimburse(BuildContext c) => showPanel(c, (ctx) {
           Align(
             alignment: Alignment.centerRight,
             child: TextButton.icon(
-              onPressed: () {
-                t.reimburse = 2;
-                r.upsert(t);
-                toast(ctx, 'Ditandai sudah diganti');
-              },
+              // Sama seperti di Beranda: catat juga uang penggantiannya,
+              // kalau tidak saldo akun selamanya berkurang.
+              onPressed: () => markReimbursed(ctx, t),
               icon: const Icon(PhB.check),
               label: const Text('Tandai sudah diganti'),
             ),

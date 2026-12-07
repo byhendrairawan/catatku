@@ -1,6 +1,8 @@
 /// Logika murni (tanpa UI) supaya mudah dites.
 library;
 
+import 'package:uuid/uuid.dart';
+
 import '../data/models.dart';
 
 enum PeriodType { day, week, month, year }
@@ -242,32 +244,33 @@ DateTime _addMonths(DateTime d, int n, int day) {
   return DateTime(first.year, first.month, day > last ? last : day);
 }
 
+/// Id tetap untuk transaksi berulang pada satu tanggal. Dua perangkat yang
+/// sama-sama membuat tagihan ini menghasilkan id yang sama, jadi setelah
+/// sinkron tidak muncul catatan ganda.
+String recurringTxnId(String ruleId, DateTime date) =>
+    const Uuid().v5(Namespace.url.value, 'catatku:rec:$ruleId:${ymd(date)}');
+
 /// Membuat transaksi yang jatuh tempo dari aturan berulang dan memajukan next_date.
-List<Txn> dueRecurring(
-  RecurringRule r,
-  DateTime today,
-  String Function() newId,
-) {
+/// Waktu ubah transaksi diisi waktu jadwalnya (bukan sekarang) supaya hasil
+/// suntingan/penghapusan pengguna di perangkat lain selalu menang saat sinkron.
+List<Txn> dueRecurring(RecurringRule r, DateTime today) {
   final out = <Txn>[];
   final limit = DateTime(today.year, today.month, today.day);
   var guard = 0;
   while (!r.nextDate.isAfter(limit) && guard < 400) {
+    final at = DateTime(r.nextDate.year, r.nextDate.month, r.nextDate.day, 8);
     out.add(
       Txn(
-        id: newId(),
+        id: recurringTxnId(r.id, r.nextDate),
         bookId: r.bookId,
         kind: r.kind,
         amount: r.amount,
         categoryId: r.categoryId,
         accountId: r.accountId,
-        occurredAt: DateTime(
-          r.nextDate.year,
-          r.nextDate.month,
-          r.nextDate.day,
-          8,
-        ),
+        occurredAt: at,
         memo: r.memo,
         recurringId: r.id,
+        updatedAt: at.toUtc(),
         dirty: true,
       ),
     );

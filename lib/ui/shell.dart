@@ -39,9 +39,61 @@ class Shell extends StatefulWidget {
       context.findAncestorStateOfType<ShellState>()?.go(tab);
 }
 
-class ShellState extends State<Shell> {
+class ShellState extends State<Shell> with WidgetsBindingObserver {
   int tab = 0;
   late bool locked = context.repo.settings.pin.isNotEmpty;
+
+  /// Kapan aplikasi ditinggal ke latar belakang (untuk mengunci ulang dengan PIN).
+  DateTime? _away;
+  bool _relocked = false;
+  static const _relockAfter = Duration(minutes: 1);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      _away ??= DateTime.now();
+    } else if (state == AppLifecycleState.resumed) {
+      final away = _away;
+      _away = null;
+      if (away != null &&
+          DateTime.now().difference(away) >= _relockAfter &&
+          context.repo.settings.pin.isNotEmpty &&
+          !locked &&
+          !_relocked) {
+        _relock();
+      }
+    }
+  }
+
+  /// Kunci lagi di atas semua lembar yang terbuka, tanpa membuang isiannya.
+  void _relock() {
+    _relocked = true;
+    Navigator.of(context, rootNavigator: true)
+        .push(
+          PageRouteBuilder<void>(
+            opaque: true,
+            transitionDuration: Duration.zero,
+            pageBuilder: (ctx, _, _) => PopScope(
+              canPop: false,
+              child: LockScreen(onUnlock: () => Navigator.of(ctx).pop()),
+            ),
+          ),
+        )
+        .whenComplete(() => _relocked = false);
+  }
 
   Widget _page() => switch (tab) {
     0 => const RecordsScreen(),

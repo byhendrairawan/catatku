@@ -58,6 +58,15 @@ Future<Account?> chooseAccount(
 /// Tandai pengeluaran reimburse sudah diganti, lalu catat uang masuknya.
 Future<void> markReimbursed(BuildContext context, Txn t) async {
   final r = context.repo;
+  if (t.reimburse == 2 || r.allTxns.any((x) => x.reimburseOf == t.id)) {
+    // Penggantiannya sudah dicatat; cukup tandai, jangan catat uang masuk lagi.
+    if (t.reimburse != 2) {
+      t.reimburse = 2;
+      await r.upsert(t);
+    }
+    if (context.mounted) toast(context, 'Reimburse ini sudah diganti');
+    return;
+  }
   final assets = r.accounts.where((a) => a.type == AccountType.asset).toList();
   final acc = await chooseAccount(
     context,
@@ -877,6 +886,9 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
   List<List<String>> rows = [];
   bool header = true;
   int? colDate, colAmount, colMemo, colCredit;
+
+  /// Kolom tambahan (mis. dari Ekspor CSV Catatku sendiri): jenis, kategori, akun.
+  int? colKind, colCat, colAcc;
   late String? accountId = context.repo.accounts.firstOrNull?.id;
 
   @override
@@ -888,6 +900,7 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
   void _parse() {
     rows = parseCsv(text.text);
     colDate = colAmount = colMemo = colCredit = null;
+    colKind = colCat = colAcc = null;
     if (rows.isEmpty) return setState(() {});
     final h = rows.first.map((e) => e.toLowerCase()).toList();
     int? find(List<String> keys) {
@@ -918,6 +931,9 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
       'uraian',
       'note',
     ]);
+    colKind = find(['jenis', 'tipe', 'type']);
+    colCat = find(['kategori', 'category']);
+    colAcc = find(['akun', 'account', 'dompet']);
     header = colDate != null || colAmount != null;
     // Tebak dari isi bila tidak ada header.
     if (!header && rows.isNotEmpty) {
@@ -970,16 +986,36 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
         kind = isCr || (signed && v > 0) ? TxKind.income : TxKind.expense;
       }
       if (amount == 0) continue;
+      // Kolom "Jenis" (Ekspor CSV Catatku): jangan jadikan pendapatan sebagai
+      // pengeluaran. Transfer dilewati karena butuh dua akun.
+      final jenis = at(row, colKind).toLowerCase();
+      if (jenis.contains('transfer')) continue;
+      if (RegExp(r'pendapatan|pemasukan|income').hasMatch(jenis)) {
+        kind = TxKind.income;
+      } else if (RegExp(r'pengeluaran|expense').hasMatch(jenis)) {
+        kind = TxKind.expense;
+      }
       final memo = at(row, colMemo);
       final guess = parseQuick('$memo 1', cats);
+      final catName = at(row, colCat);
+      final accName = at(row, colAcc).toLowerCase();
       out.add(
         Txn(
           id: newId(),
           bookId: _defaultBook(r),
           kind: kind,
           amount: amount,
-          categoryId: guess?.kind == kind ? guess?.categoryId : null,
-          accountId: accountId,
+          categoryId:
+              (catName.isEmpty ? null : r.byPath(kind, catName)?.id) ??
+              (guess?.kind == kind ? guess?.categoryId : null),
+          accountId:
+              (accName.isEmpty
+                  ? null
+                  : r.accounts
+                        .where((a) => a.name.toLowerCase() == accName)
+                        .firstOrNull
+                        ?.id) ??
+              accountId,
           occurredAt: DateTime(d.year, d.month, d.day, 12),
           memo: memo,
         ),
