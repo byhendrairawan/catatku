@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/services.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -62,7 +63,9 @@ class PinGuard {
 
 String waitText(Duration d) {
   final s = d.inSeconds + 1;
-  return s >= 60 ? 'Coba lagi dalam ${(s / 60).ceil()} menit' : 'Coba lagi dalam $s detik';
+  return s >= 60
+      ? 'Coba lagi dalam ${(s / 60).ceil()} menit'
+      : 'Coba lagi dalam $s detik';
 }
 
 DateTime? _lastConfirm;
@@ -102,11 +105,12 @@ class _PinCheckSheetState extends State<PinCheckSheet> {
   @override
   void initState() {
     super.initState();
-    if (context.repo.settings.biometric && Biometric.platformOk) {
+    final r = AppScope.read(context);
+    if (r.settings.biometric && Biometric.platformOk) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _bio());
     }
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted && PinGuard(context.repo).waitUntil != null) setState(() {});
+      if (mounted && PinGuard(r).waitUntil != null) setState(() {});
     });
   }
 

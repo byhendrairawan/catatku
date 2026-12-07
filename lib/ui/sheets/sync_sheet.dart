@@ -289,7 +289,9 @@ class _SyncSheetState extends State<SyncSheet> {
           TextField(
             controller: pass2,
             obscureText: true,
-            decoration: const InputDecoration(labelText: 'Ulangi kata sandi baru'),
+            decoration: const InputDecoration(
+              labelText: 'Ulangi kata sandi baru',
+            ),
           ),
           const SizedBox(height: 10),
           Row(

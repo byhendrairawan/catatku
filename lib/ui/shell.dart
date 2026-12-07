@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/ph.dart';
 import '../core/scope.dart';
 import '../core/theme.dart';
+import '../data/repository.dart';
 import '../platform/home_widget.dart';
 import 'screens/accounts_screen.dart';
 import 'screens/onboarding.dart';
@@ -13,6 +16,7 @@ import 'screens/records_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/stats_screen.dart';
 import 'sheets/extras.dart';
+import 'sheets/game.dart';
 import 'sheets/txn_editor.dart';
 import 'widgets/common.dart';
 import 'widgets/guard.dart';
@@ -48,8 +52,9 @@ VoidCallback? lockNow;
 
 /// Lama diam sebelum terkunci otomatis saat aplikasi tetap terbuka (minimal
 /// 1 menit supaya tidak mengunci saat sedang membaca statistik).
-Duration? idleLockAfter(int lockAfter, bool hasPin) =>
-    !hasPin || lockAfter < 0 ? null : Duration(seconds: lockAfter < 60 ? 60 : lockAfter);
+Duration? idleLockAfter(int lockAfter, bool hasPin) => !hasPin || lockAfter < 0
+    ? null
+    : Duration(seconds: lockAfter < 60 ? 60 : lockAfter);
 
 class ShellState extends State<Shell> with WidgetsBindingObserver {
   int tab = 0;
@@ -64,6 +69,8 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     lockNow = _idleLock;
+    _repo = AppScope.read(context)..addListener(_onRepo);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onRepo());
     listenHomeWidget(_fromWidget);
     final r = AppScope.read(context);
     // Pengguna lama yang sudah punya catatan sendiri tidak perlu perkenalan.
@@ -109,7 +116,20 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     if (lockNow == _idleLock) lockNow = null;
+    _achTimer?.cancel();
+    _repo.removeListener(_onRepo);
     super.dispose();
+  }
+
+  Timer? _achTimer;
+  late final Repository _repo;
+
+  /// Periksa lencana/tantangan baru sesaat setelah data berubah.
+  void _onRepo() {
+    _achTimer?.cancel();
+    _achTimer = Timer(const Duration(milliseconds: 900), () {
+      if (mounted && !locked && !onboarding) checkAchievements(context);
+    });
   }
 
   /// Dipanggil bila aplikasi dibiarkan tanpa sentuhan/ketikan terlalu lama.

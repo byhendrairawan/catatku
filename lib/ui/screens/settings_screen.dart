@@ -251,7 +251,8 @@ class SettingsScreen extends StatelessWidget {
               trailing: val(lockAfterLabel(s.lockAfter)),
               onTap: () async {
                 final v = await choose(context, 'Kunci otomatis', [
-                  for (final o in lockAfterOptions) (o, lockAfterLabel(o, long: true)),
+                  for (final o in lockAfterOptions)
+                    (o, lockAfterLabel(o, long: true)),
                 ], s.lockAfter);
                 if (v != null) set(() => s.lockAfter = v);
               },
@@ -523,10 +524,11 @@ class SettingsScreen extends StatelessWidget {
               final ok = await saveFile(
                 'catatku-${_stamp()}.xlsx',
                 buildXlsx(r),
-                mime:
-                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
               );
-              if (ok && context.mounted) toast(context, 'Berkas Excel disimpan');
+              if (ok && context.mounted) {
+                toast(context, 'Berkas Excel disimpan');
+              }
             },
           ),
           item(
@@ -1053,10 +1055,11 @@ class _LockScreenState extends State<LockScreen> {
   void initState() {
     super.initState();
     // Perbarui hitung mundur saat harus menunggu karena PIN salah berkali-kali.
+    final r = AppScope.read(context);
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted && PinGuard(context.repo).waitUntil != null) setState(() {});
+      if (mounted && PinGuard(r).waitUntil != null) setState(() {});
     });
-    if (context.repo.settings.biometric) {
+    if (r.settings.biometric) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _bio());
     }
   }

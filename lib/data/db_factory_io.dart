@@ -57,8 +57,7 @@ Future<Database> openSecureDatabase(
 
   final key = await _ensureKey(vault);
   if (key == null) {
-    DbStatus.problem =
-        'Penyimpanan kunci di perangkat ini tidak tersedia, jadi data disimpan tanpa enkripsi.';
+    DbStatus.problem = 'Penyimpanan kunci di perangkat ini tidak tersedia, jadi data disimpan tanpa enkripsi.';
     return f.openDatabase(plain);
   }
   if (!File(plain).existsSync()) {

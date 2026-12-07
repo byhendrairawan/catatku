@@ -30,7 +30,10 @@ void main() {
   Future<void> seedPlain(int n) async {
     final db = await databaseFactoryIo.openDatabase('${dir.path}/catatku.db');
     for (var i = 0; i < n; i++) {
-      await store.record('t$i').put(db, {'memo': 'nasi padang $i', 'amount': i});
+      await store.record('t$i').put(db, {
+        'memo': 'nasi padang $i',
+        'amount': i,
+      });
     }
     await StoreRef<String, Object?>('meta')
         .record('settings')
@@ -93,12 +96,15 @@ void main() {
     await db.close();
   });
 
-  test('sisa berkas sementara dari pemindahan yang terputus dibersihkan', () async {
-    await seedPlain(4);
-    File('${dir.path}/$secureDbName.tmp').writeAsStringSync('rusak');
-    final db = await openSecureDatabase(dir.path, 'catatku.db', MemVault());
-    expect(await store.count(db), 4);
-    await db.close();
-    expect(File('${dir.path}/$secureDbName.tmp').existsSync(), isFalse);
-  });
+  test(
+    'sisa berkas sementara dari pemindahan yang terputus dibersihkan',
+    () async {
+      await seedPlain(4);
+      File('${dir.path}/$secureDbName.tmp').writeAsStringSync('rusak');
+      final db = await openSecureDatabase(dir.path, 'catatku.db', MemVault());
+      expect(await store.count(db), 4);
+      await db.close();
+      expect(File('${dir.path}/$secureDbName.tmp').existsSync(), isFalse);
+    },
+  );
 }

@@ -64,7 +64,7 @@ class _TxnEditorState extends State<TxnEditor> {
   @override
   void initState() {
     super.initState();
-    final r = context.repo;
+    final r = AppScope.read(context);
     final e = widget.existing;
     if (e != null) {
       d = Txn.fromJson(e.toJson());
@@ -104,7 +104,7 @@ class _TxnEditorState extends State<TxnEditor> {
 
   void _fixCategory() {
     if (d.kind == TxKind.transfer) return;
-    final r = context.repo;
+    final r = AppScope.read(context);
     final cs = r.categoriesOf(d.kind);
     if (!cs.any((c) => c.id == d.categoryId)) {
       final roots = r.rootsOf(d.kind);

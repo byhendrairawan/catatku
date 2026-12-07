@@ -24,9 +24,7 @@ SembastCodec dbCodec(String keyB64) => SembastCodec(
 );
 
 class _AesCodec extends Codec<Object?, String> {
-  _AesCodec(SecretKeyData key)
-    : encoder = _Enc(key),
-      decoder = _Dec(key);
+  _AesCodec(SecretKeyData key) : encoder = _Enc(key), decoder = _Dec(key);
   @override
   final Converter<Object?, String> encoder;
   @override

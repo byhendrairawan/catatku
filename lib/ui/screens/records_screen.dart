@@ -15,6 +15,7 @@ import '../sheets/vehicles.dart';
 import 'business_screen.dart';
 import '../sheets/txn_editor.dart';
 import '../widgets/common.dart';
+import '../../domain/game.dart';
 import '../shell.dart';
 import '../widgets/txn_list.dart';
 
@@ -196,6 +197,50 @@ class RecordsScreen extends StatelessWidget {
               ],
             ),
           ),
+          if (recordStreak(r.allTxns, now) case final st when st.current > 0)
+            Tooltip(
+              message: st.today
+                  ? '${st.current} hari berturut-turut mencatat'
+                  : 'Catat hari ini supaya rangkaian ${st.current} hari tidak putus',
+              child: InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () => Shell.goTo(context, 2),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: st.today
+                        ? const Color(0xFFF76707).withValues(alpha: .14)
+                        : context.c.soft,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        PhF.fire,
+                        size: 16,
+                        color: st.today
+                            ? const Color(0xFFF76707)
+                            : context.c.faint,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '${st.current}',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: st.today
+                              ? const Color(0xFFD9480F)
+                              : context.c.mute,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           IconButton(
             tooltip: s.hideAmounts ? 'Tampilkan jumlah' : 'Sembunyikan jumlah',
             onPressed: () {

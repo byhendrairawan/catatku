@@ -36,8 +36,17 @@ void main() {
     final bytes = buildXlsx(r);
     final zip = ZipDecoder().decodeBytes(bytes);
     final names = zip.files.map((f) => f.name).toSet();
-    expect(names, containsAll(['xl/workbook.xml', 'xl/styles.xml', 'xl/worksheets/sheet4.xml']));
-    final s1 = String.fromCharCodes(zip.findFile('xl/worksheets/sheet1.xml')!.content);
+    expect(
+      names,
+      containsAll([
+        'xl/workbook.xml',
+        'xl/styles.xml',
+        'xl/worksheets/sheet4.xml',
+      ]),
+    );
+    final s1 = String.fromCharCodes(
+      zip.findFile('xl/worksheets/sheet1.xml')!.content,
+    );
     expect(s1, contains('Bakso &amp; es teh &lt;enak&gt; &quot;mantap&quot;'));
     expect(s1.contains('\u0001'), isFalse);
     final out = Platform.environment['XLSX_OUT'];
