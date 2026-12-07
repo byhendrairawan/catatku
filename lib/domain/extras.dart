@@ -198,8 +198,16 @@ int _toAmount(String num, String? unit) {
 QuickParse? parseQuick(String text, List<Category> categories) {
   final raw = text.trim();
   if (raw.isEmpty) return null;
-  final m = _amountRe.allMatches(raw).lastOrNull;
-  if (m == null) return null;
+  // Pilih angka yang paling mungkin nominal: yang bersatuan (rb/jt) dulu,
+  // lalu yang terbesar. "makan 25rb 2 orang" = 25.000, bukan 2.
+  final ms = _amountRe.allMatches(raw).toList();
+  if (ms.isEmpty) return null;
+  int score(RegExpMatch x) => _toAmount(x.group(1)!, x.group(2));
+  final m = ms.reduce((a, b) {
+    final au = a.group(2) != null, bu = b.group(2) != null;
+    if (au != bu) return bu ? b : a;
+    return score(b) >= score(a) ? b : a;
+  });
   final amount = _toAmount(m.group(1)!, m.group(2));
   if (amount <= 0) return null;
   final words = (raw.substring(0, m.start) + raw.substring(m.end))

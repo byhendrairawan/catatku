@@ -133,7 +133,7 @@ void main() {
       frequency: Frequency.month,
       nextDate: DateTime(2026, 10, 31),
     );
-    final made = dueRecurring(r, DateTime(2026, 12, 5), newId);
+    final made = dueRecurring(r, DateTime(2026, 12, 5));
     expect(made.map((t) => ymd(t.occurredAt)), ['2026-10-31', '2026-11-30']);
     expect(ymd(r.nextDate), '2026-12-31');
   });

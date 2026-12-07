@@ -215,12 +215,31 @@ class SyncService extends ChangeNotifier {
   }
 
   Future<void> _pull(SupabaseClient c, Vault v) async {
-    var cursor = repo.settings.extra['sync_cursor'] as String?;
+    final saved = repo.settings.extra['sync_cursor'] as String?;
     var changed = false;
+    String? maxTs = saved;
+    // Mulai sedikit sebelum kursor: baris yang ditulis bersamaan bisa saja
+    // tercatat dengan waktu server sedikit lebih awal dari yang terakhir dibaca.
+    // Membaca ulang aman, karena baris yang tidak lebih baru diabaikan.
+    final from = pullStart(saved);
+    PullKey? after;
     while (true) {
       var q = c.from('vault_items').select('tbl,id,blob,server_ts');
-      if (cursor != null) q = q.gt('server_ts', cursor);
-      final rows = await q.order('server_ts').limit(500);
+      if (after != null) {
+        q = q.or(after.filter);
+      } else if (from != null) {
+        q = q.gte('server_ts', from);
+      }
+      // Satu kiriman (hingga 200 baris) memakai waktu server yang sama, jadi
+      // halaman harus diurutkan dan dilanjutkan dengan (server_ts, tbl, id),
+      // bukan server_ts saja — kalau tidak, sisa baris di batas halaman terlewat.
+      // Catatan: order() di postgrest-dart bawaannya MENURUN, jadi wajib
+      // ascending: true (versi lama keliru dan bisa berputar terus).
+      final rows = await q
+          .order('server_ts', ascending: true)
+          .order('tbl', ascending: true)
+          .order('id', ascending: true)
+          .limit(_page);
       for (final r in rows) {
         final t = r['tbl'] as String;
         if (!dataTables.contains(t)) continue;
@@ -232,16 +251,24 @@ class SyncService extends ChangeNotifier {
         }
       }
       if (rows.isEmpty) break;
-      cursor = rows.last['server_ts'] as String;
-      if (rows.length < 500) break;
+      final last = rows.last;
+      after = PullKey(
+        last['server_ts'] as String,
+        last['tbl'] as String,
+        last['id'] as String,
+      );
+      if (maxTs == null || after.ts.compareTo(maxTs) > 0) maxTs = after.ts;
+      if (rows.length < _page) break;
     }
-    if (cursor != null) repo.settings.extra['sync_cursor'] = cursor;
+    if (maxTs != null) repo.settings.extra['sync_cursor'] = maxTs;
     await repo.saveSettings();
     if (changed) {
       await mergeDuplicateCategories(repo);
       repo.notifyRemote();
     }
   }
+
+  static const _page = 500;
 
   Future<void> _push(SupabaseClient c, Vault v) async {
     for (final t in dataTables) {
@@ -267,4 +294,26 @@ class SyncService extends ChangeNotifier {
       }
     }
   }
+}
+
+/// Posisi baris terakhir yang sudah dibaca saat menarik data per halaman.
+class PullKey {
+  const PullKey(this.ts, this.tbl, this.id);
+  final String ts, tbl, id;
+
+  /// Filter PostgREST untuk baris sesudah posisi ini, urut (server_ts, tbl, id).
+  String get filter {
+    final t = '"$ts"';
+    return 'server_ts.gt.$t,'
+        'and(server_ts.eq.$t,tbl.gt.$tbl),'
+        'and(server_ts.eq.$t,tbl.eq.$tbl,id.gt.$id)';
+  }
+}
+
+/// Titik awal tarikan: kursor tersimpan dikurangi 2 menit (null = dari awal).
+String? pullStart(String? cursor) {
+  if (cursor == null) return null;
+  final t = DateTime.tryParse(cursor);
+  if (t == null) return null;
+  return t.toUtc().subtract(const Duration(minutes: 2)).toIso8601String();
 }

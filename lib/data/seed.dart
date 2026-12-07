@@ -263,6 +263,9 @@ Future<void> seedDefaults(Repository repo, {bool withSamples = false}) async {
     cash.initialBalance = 3500000;
     bank.initialBalance = 4200000;
     save.initialBalance = 850000;
+    for (final a in [cash, bank, save, credit]) {
+      a.extra['sample_balance'] = true;
+    }
     list.addAll([trip, credit]);
     final now = DateTime.now();
     DateTime at(int daysAgo, int h, int m) =>
@@ -605,4 +608,12 @@ Future<int> mergeDuplicateCategories(Repository repo) async {
   }
   await repo.upsertAll(changed.values);
   return remap.length;
+}
+
+/// Saldo awal akun ini berasal dari data contoh (bukan diisi pengguna).
+/// Data lama belum punya penanda, jadi dikenali dari nilai bawaannya.
+bool isSampleBalance(Account a) {
+  if (a.extra['sample_balance'] == true) return true;
+  if (a.extra['own_balance'] == true) return false;
+  return const {3500000, 4200000, 850000, -850000}.contains(a.initialBalance);
 }

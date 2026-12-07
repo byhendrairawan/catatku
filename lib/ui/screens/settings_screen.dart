@@ -606,7 +606,7 @@ String exportCsv(Repository r) {
         TxKind.income: 'Pendapatan',
         TxKind.transfer: 'Transfer',
       }[t.kind]!,
-      r.category(t.categoryId)?.name ?? '',
+      _catPath(r, t.categoryId),
       r.account(t.accountId)?.name ?? '',
       r.account(t.toAccountId)?.name ?? '',
       '${t.amount}',
@@ -615,6 +615,14 @@ String exportCsv(Repository r) {
     ]);
   }
   return rows.map((x) => x.map(csvEscape).join(',')).join('\n');
+}
+
+/// "Induk/Sub" supaya bisa dibaca lagi oleh impor CSV.
+String _catPath(Repository r, String? id) {
+  final c = r.category(id);
+  if (c == null) return '';
+  final p = r.category(c.parentId);
+  return p == null || p.deleted ? c.name : '${p.name}/${c.name}';
 }
 
 String exportJson(Repository r) => const JsonEncoder.withIndent(' ').convert({
@@ -727,10 +735,10 @@ class _RestoreSheetState extends State<RestoreSheet> {
             final r = context.repo;
             try {
               final list = parseBackup(ctl.text);
-              await r.upsertAll(list);
+              final n = await r.restoreBackup(list);
               if (context.mounted) {
                 Navigator.pop(context);
-                toast(context, '${list.length} data dipulihkan');
+                toast(context, '$n data dipulihkan');
               }
             } catch (_) {
               if (context.mounted) toast(context, 'Teks cadangan tidak valid');
