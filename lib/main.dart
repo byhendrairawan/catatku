@@ -31,8 +31,12 @@ class CatatkuApp extends StatelessWidget {
       builder: (context, _) => MaterialApp(
         title: 'Catatku',
         debugShowCheckedModeBanner: false,
-        theme: buildTheme(Brightness.light),
-        darkTheme: buildTheme(Brightness.dark),
+        theme: buildTheme(Brightness.light, palette: repo.settings.palette),
+        darkTheme: buildTheme(
+          Brightness.dark,
+          palette: repo.settings.palette,
+          amoled: repo.settings.amoled,
+        ),
         themeMode: switch (repo.settings.theme) {
           'light' => ThemeMode.light,
           'dark' => ThemeMode.dark,

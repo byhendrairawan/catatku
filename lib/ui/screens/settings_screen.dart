@@ -113,6 +113,36 @@ class SettingsScreen extends StatelessWidget {
             },
           ),
           item(
+            'sparkle',
+            paletteOf(s.palette).light.brand.toARGB32(),
+            'Tema warna',
+            'Warna utama aplikasi',
+            trailing: val(paletteOf(s.palette).label),
+            onTap: () => showPanel(context, (_) => const PalettePicker()),
+          ),
+          sw(
+            'eye',
+            0xFF212529,
+            'Latar hitam pekat',
+            'Untuk tema gelap di layar AMOLED',
+            s.amoled,
+            (v) => set(() => s.amoled = v),
+          ),
+          item(
+            'grid',
+            0xFFE64980,
+            'Gaya ikon',
+            'Ikon kategori dan dompet',
+            trailing: val(s.iconStyle == 'illus' ? 'Berwarna' : 'Garis'),
+            onTap: () async {
+              final v = await choose(context, 'Gaya ikon', [
+                ('illus', 'Berwarna (ilustrasi)'),
+                ('line', 'Garis (polos)'),
+              ], s.iconStyle);
+              if (v != null) set(() => s.iconStyle = v);
+            },
+          ),
+          item(
             'coins',
             0xFF0CA678,
             'Simbol mata uang',
@@ -968,4 +998,136 @@ class _LockScreenState extends State<LockScreen> {
       ),
     ),
   );
+}
+
+/// Pemilih tema warna dengan pratinjau kartu saldo tiap tema.
+class PalettePicker extends StatelessWidget {
+  const PalettePicker({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final r = context.repo;
+    final s = r.settings;
+    final dark = context.c.dark;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const PanelHeader(
+          'Tema warna',
+          subtitle: 'Berlaku di mode terang dan gelap',
+        ),
+        Flexible(
+          child: GridView.count(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
+            crossAxisCount: context.wide ? 4 : 2,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 1.15,
+            children: [
+              for (final p in palettes)
+                Builder(
+                  builder: (context) {
+                    final ac = dark ? p.dark : p.light;
+                    final on = s.palette == p.key;
+                    return Pressable(
+                      onTap: () {
+                        haptic(context);
+                        s.palette = p.key;
+                        r.saveSettings();
+                      },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: ac.bg,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: on ? ac.brand : context.c.line,
+                            width: on ? 2.4 : 1,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              child: Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(14),
+                                  gradient: LinearGradient(
+                                    colors: ac.hero,
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [
+                                    Container(
+                                      width: 34,
+                                      height: 5,
+                                      decoration: BoxDecoration(
+                                        color: Colors.white54,
+                                        borderRadius: BorderRadius.circular(3),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 5),
+                                    Container(
+                                      width: 60,
+                                      height: 9,
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Container(
+                                  width: 14,
+                                  height: 14,
+                                  decoration: BoxDecoration(
+                                    color: ac.brand,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    p.label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: ac.ink,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 13.5,
+                                    ),
+                                  ),
+                                ),
+                                if (on)
+                                  Icon(
+                                    PhF.checkCircle,
+                                    size: 18,
+                                    color: ac.brand,
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }

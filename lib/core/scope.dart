@@ -9,6 +9,10 @@ class AppScope extends InheritedNotifier<Repository> {
 
   static Repository repo(BuildContext c) =>
       c.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
+
+  /// Seperti [repo], tapi null bila tidak ada (mis. di uji widget).
+  static Repository? maybeRepo(BuildContext c) =>
+      c.dependOnInheritedWidgetOfExactType<AppScope>()?.notifier;
 }
 
 extension Ctx on BuildContext {

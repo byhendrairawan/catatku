@@ -12,6 +12,7 @@ import '../../data/repository.dart';
 import '../../domain/calc.dart';
 import '../../domain/vehicle.dart';
 import '../widgets/common.dart';
+import '../widgets/fx.dart';
 import 'managers.dart';
 
 /// Format angka ribuan saat mengetik: 1500000 → 1.500.000.
@@ -421,7 +422,11 @@ class GoalDetail extends StatelessWidget {
       ..deposits.add(GoalDeposit(DateTime.now(), amt));
     await context.repo.upsert(g);
     if (context.mounted && !wasDone && g.done) {
-      toast(context, 'Selamat! Target "${g.name}" tercapai');
+      showCelebration(
+        context,
+        'Target tercapai!',
+        subtitle: '"${g.name}" sudah terkumpul penuh. Hebat!',
+      );
     }
   }
 }

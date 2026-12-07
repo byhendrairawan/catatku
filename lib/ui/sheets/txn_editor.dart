@@ -14,6 +14,7 @@ import '../../domain/receipt.dart';
 import '../../platform/attach.dart';
 import '../../platform/ocr.dart';
 import '../widgets/common.dart';
+import '../widgets/fx.dart';
 import 'vehicles.dart';
 import '../../domain/vehicle.dart';
 import 'extras.dart';
@@ -257,6 +258,7 @@ class _TxnEditorState extends State<TxnEditor> {
     final nav = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     await r.upsert(d);
+    if (mounted) showSavedCheck(context);
     await r.syncInvoicePaid(d.invoiceId);
     final veh = r.vehicle(d.vehicleId);
     if (isNew && veh != null && d.kind == TxKind.expense) {

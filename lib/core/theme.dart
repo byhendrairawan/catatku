@@ -91,7 +91,35 @@ class AppColors extends ThemeExtension<AppColors> {
         ];
 
   @override
-  AppColors copyWith() => this;
+  AppColors copyWith({
+    Color? bg,
+    Color? surface,
+    Color? soft,
+    Color? line,
+    Color? ink,
+    Color? mute,
+    Color? faint,
+    Color? brand,
+    Color? brandSoft,
+    Color? onBrand,
+    List<Color>? hero,
+  }) => AppColors(
+    bg: bg ?? this.bg,
+    surface: surface ?? this.surface,
+    soft: soft ?? this.soft,
+    line: line ?? this.line,
+    ink: ink ?? this.ink,
+    mute: mute ?? this.mute,
+    faint: faint ?? this.faint,
+    brand: brand ?? this.brand,
+    brandSoft: brandSoft ?? this.brandSoft,
+    onBrand: onBrand ?? this.onBrand,
+    expense: expense,
+    income: income,
+    gold: gold,
+    hero: hero ?? this.hero,
+    dark: dark,
+  );
   @override
   AppColors lerp(ThemeExtension<AppColors>? other, double t) =>
       t < .5 ? this : (other as AppColors? ?? this);
@@ -118,11 +146,102 @@ Color tintOf(int stored, {required bool dark}) =>
 /// Angka uang: tabular supaya kolom rapi, sedikit dirapatkan.
 const moneyFeatures = [FontFeature.tabularFigures()];
 
-ThemeData buildTheme(Brightness b) {
-  final ac = b == Brightness.light ? AppColors.light : AppColors.darkColors;
+/// Pilihan tema warna. Tiap tema punya versi terang dan gelap; semua warna
+/// merek lolos kontras AA terhadap latar kartu.
+class Palette {
+  const Palette(this.key, this.label, this.light, this.dark);
+  final String key, label;
+  final AppColors light, dark;
+}
+
+final palettes = <Palette>[
+  const Palette('emerald', 'Zamrud', AppColors.light, AppColors.darkColors),
+  Palette(
+    'pastel',
+    'Pastel krem',
+    AppColors.light.copyWith(
+      bg: const Color(0xFFFAF5EE),
+      soft: const Color(0xFFF4ECE1),
+      line: const Color(0xFFEADFCF),
+      ink: const Color(0xFF2A1E14),
+      mute: const Color(0xFF6E5E4E),
+      faint: const Color(0xFF9A8A78),
+      brand: const Color(0xFFB0502A),
+      brandSoft: const Color(0xFFFBE8DD),
+      hero: const [Color(0xFF6B3420), Color(0xFFA64B2A), Color(0xFFCF7A4E)],
+    ),
+    AppColors.darkColors.copyWith(
+      bg: const Color(0xFF13100D),
+      surface: const Color(0xFF1C1814),
+      soft: const Color(0xFF25201A),
+      line: const Color(0xFF332C24),
+      ink: const Color(0xFFF5EFE6),
+      mute: const Color(0xFFB5A897),
+      faint: const Color(0xFF7D7265),
+      brand: const Color(0xFFF2A27E),
+      brandSoft: const Color(0xFF3A2419),
+      onBrand: const Color(0xFF2A1208),
+      hero: const [Color(0xFF3A1E12), Color(0xFF5A2E1B), Color(0xFF7A4027)],
+    ),
+  ),
+  Palette(
+    'ocean',
+    'Biru laut',
+    AppColors.light.copyWith(
+      brand: const Color(0xFF0B5CAD),
+      brandSoft: const Color(0xFFE3EEFA),
+      hero: const [Color(0xFF06264A), Color(0xFF0B4F94), Color(0xFF1675CC)],
+    ),
+    AppColors.darkColors.copyWith(
+      brand: const Color(0xFF6CB4FF),
+      brandSoft: const Color(0xFF10263F),
+      onBrand: const Color(0xFF021A33),
+      hero: const [Color(0xFF071C33), Color(0xFF0B3157), Color(0xFF11477D)],
+    ),
+  ),
+  Palette(
+    'grape',
+    'Ungu',
+    AppColors.light.copyWith(
+      brand: const Color(0xFF6A3FC1),
+      brandSoft: const Color(0xFFEEE7FB),
+      hero: const [Color(0xFF24124D), Color(0xFF4E2C9A), Color(0xFF7A51DB)],
+    ),
+    AppColors.darkColors.copyWith(
+      brand: const Color(0xFFB79CFF),
+      brandSoft: const Color(0xFF251A40),
+      onBrand: const Color(0xFF160A33),
+      hero: const [Color(0xFF1B1033), Color(0xFF2C1A55), Color(0xFF3F2775)],
+    ),
+  ),
+];
+
+Palette paletteOf(String key) =>
+    palettes.firstWhere((p) => p.key == key, orElse: () => palettes.first);
+
+/// Warna untuk tema dan kecerahan tertentu. [amoled] membuat latar gelap
+/// benar-benar hitam (hemat baterai di layar OLED).
+AppColors colorsFor(String palette, Brightness b, {bool amoled = false}) {
+  final p = paletteOf(palette);
+  if (b == Brightness.light) return p.light;
+  if (!amoled) return p.dark;
+  return p.dark.copyWith(
+    bg: const Color(0xFF000000),
+    surface: const Color(0xFF0B0B0D),
+    soft: const Color(0xFF151518),
+    line: const Color(0xFF222227),
+  );
+}
+
+ThemeData buildTheme(
+  Brightness b, {
+  String palette = 'emerald',
+  bool amoled = false,
+}) {
+  final ac = colorsFor(palette, b, amoled: amoled);
   final scheme =
       ColorScheme.fromSeed(
-        seedColor: const Color(0xFF0F5C4D),
+        seedColor: paletteOf(palette).light.brand,
         brightness: b,
       ).copyWith(
         surface: ac.surface,
@@ -130,7 +249,9 @@ ThemeData buildTheme(Brightness b) {
         primary: ac.brand,
         onPrimary: ac.onBrand,
         secondaryContainer: ac.brandSoft,
-        onSecondaryContainer: ac.dark ? ac.brand : const Color(0xFF0A3D33),
+        onSecondaryContainer: ac.dark
+            ? ac.brand
+            : Color.lerp(ac.brand, Colors.black, .3),
         surfaceContainerHighest: ac.soft,
         outline: ac.line,
         outlineVariant: ac.line,

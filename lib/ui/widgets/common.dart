@@ -10,6 +10,9 @@ import '../../core/icons.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
+import 'mascot.dart';
+
+export 'mascot.dart' show Mascot, Mood;
 
 Money moneyOf(BuildContext c) => Money(c.repo.settings);
 
@@ -111,7 +114,8 @@ class Glyph extends StatelessWidget {
       DuoIcon(iconOf(icon), size: size, color: color ?? context.c.ink);
 }
 
-/// Ikon duotone berwarna di atas kotak bernada sama, dipakai untuk kategori, akun, dan buku.
+/// Ikon kategori, akun, dan buku. Gaya "Berwarna" (bawaan): kotak bergradasi
+/// dengan kilau halus dan ikon putih. Gaya "Garis": latar tipis + ikon berwarna.
 class IconTile extends StatelessWidget {
   const IconTile({
     super.key,
@@ -124,12 +128,58 @@ class IconTile extends StatelessWidget {
   final int color;
   final double size;
 
-  /// Kotak berwarna penuh dengan ikon putih (untuk status terpilih).
+  /// Status terpilih.
   final bool filled;
   @override
   Widget build(BuildContext context) {
     final dark = context.c.dark;
+    final illus = AppScope.maybeRepo(context)?.settings.iconStyle != 'line';
     final tone = toneOf(color, dark: dark);
+    if (illus) {
+      final g = illusOf(color);
+      final tile = Container(
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: g,
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(size * .32),
+          boxShadow: size < 30 || dark
+              ? null
+              : [
+                  BoxShadow(
+                    color: g[1].withValues(alpha: .28),
+                    blurRadius: size * .22,
+                    offset: Offset(0, size * .08),
+                  ),
+                ],
+        ),
+        child: CustomPaint(
+          painter: _GlossPainter(size * .32),
+          child: Center(
+            child: DuoIcon(
+              iconOf(icon),
+              size: size * .52,
+              color: Colors.white,
+              secondaryOpacity: .38,
+            ),
+          ),
+        ),
+      );
+      return AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        width: size,
+        height: size,
+        padding: EdgeInsets.all(filled ? size * .07 : 0),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(size * .36),
+          border: filled ? Border.all(color: g[1], width: 2) : null,
+        ),
+        child: tile,
+      );
+    }
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       width: size,
@@ -147,6 +197,51 @@ class IconTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Dua nada gradasi untuk ikon bergaya ilustrasi (sama di mode terang/gelap
+/// supaya ikon putih selalu terbaca).
+List<Color> illusOf(int stored) {
+  final h = HSLColor.fromColor(Color(stored));
+  final s = (h.saturation < .45 ? .55 : h.saturation.clamp(.55, .9)).toDouble();
+  return [
+    h.withSaturation(s).withLightness(.56).withHue((h.hue - 8) % 360).toColor(),
+    h.withSaturation(s).withLightness(.4).withHue((h.hue + 6) % 360).toColor(),
+  ];
+}
+
+class _GlossPainter extends CustomPainter {
+  _GlossPainter(this.radius);
+  final double radius;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rr = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(radius),
+    );
+    canvas.save();
+    canvas.clipRRect(rr);
+    // kilau melengkung di bagian atas
+    canvas.drawOval(
+      Rect.fromLTWH(
+        -size.width * .25,
+        -size.height * .62,
+        size.width * 1.2,
+        size.height * 1.05,
+      ),
+      Paint()..color = Colors.white.withValues(alpha: .16),
+    );
+    // titik sorot kecil di pojok
+    canvas.drawCircle(
+      Offset(size.width * .8, size.height * .82),
+      size.width * .26,
+      Paint()..color = Colors.black.withValues(alpha: .06),
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _GlossPainter o) => o.radius != radius;
 }
 
 /// Permukaan kartu standar: sudut 20, garis tipis, bayangan lembut.
@@ -278,7 +373,7 @@ class AnimatedAmount extends StatelessWidget {
   final TextStyle? style;
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween: Tween(end: value.toDouble()),
+    tween: Tween(begin: 0, end: value.toDouble()),
     duration: const Duration(milliseconds: 700),
     curve: Curves.easeOutCubic,
     builder: (_, v, _) => Text(format(v.round()), style: style, maxLines: 1),
@@ -295,9 +390,15 @@ class HeroCard extends StatelessWidget {
     this.stats = const [],
     this.top,
     this.amountColor,
+    this.trend,
+    this.trendLabel = '7 hari terakhir',
   });
   final String label;
   final int amount;
+
+  /// Grafik mini di sisi kanan angka utama (mis. pengeluaran 7 hari).
+  final List<int>? trend;
+  final String trendLabel;
   final Widget? caption;
   final List<HeroStat> stats;
   final Widget? top;
@@ -335,30 +436,64 @@ class HeroCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (top != null) ...[top!, const SizedBox(height: 18)],
-                Text(
-                  label,
-                  style: const TextStyle(
-                    color: Color(0xCCFFFFFF),
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13.5,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: AnimatedAmount(
-                    amount,
-                    format: (v) => m(v),
-                    style: TextStyle(
-                      color: amountColor ?? Colors.white,
-                      fontSize: big,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -1.2,
-                      height: 1.1,
-                      fontFeatures: moneyFeatures,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            label,
+                            style: const TextStyle(
+                              color: Color(0xCCFFFFFF),
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13.5,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: AnimatedAmount(
+                              amount,
+                              format: (v) => m(v),
+                              style: TextStyle(
+                                color: amountColor ?? Colors.white,
+                                fontSize: big,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -1.2,
+                                height: 1.1,
+                                fontFeatures: moneyFeatures,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                    if (trend != null && trend!.length > 1) ...[
+                      const SizedBox(width: 12),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Sparkline(
+                            values: trend!,
+                            width: context.wide ? 132 : 104,
+                            height: 42,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            trendLabel,
+                            style: const TextStyle(
+                              color: Color(0xB3FFFFFF),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
                 ),
                 if (caption != null) ...[
                   const SizedBox(height: 8),
@@ -389,6 +524,85 @@ class HeroCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Grafik garis mini putih untuk kartu bergradasi; titik terakhir disorot.
+class Sparkline extends StatelessWidget {
+  const Sparkline({
+    super.key,
+    required this.values,
+    this.width = 104,
+    this.height = 42,
+    this.color = Colors.white,
+  });
+  final List<int> values;
+  final double width, height;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: width,
+    height: height,
+    child: TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 1000),
+      curve: Curves.easeOutCubic,
+      builder: (_, t, _) =>
+          CustomPaint(painter: _SparkPainter(values, color, t)),
+    ),
+  );
+}
+
+class _SparkPainter extends CustomPainter {
+  _SparkPainter(this.v, this.color, this.t);
+  final List<int> v;
+  final Color color;
+  final double t;
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (v.length < 2) return;
+    final mx = math.max(1, v.reduce(math.max)).toDouble();
+    const pad = 5.0;
+    final h = size.height - pad * 2;
+    Offset pt(int i) => Offset(
+      pad + (size.width - pad * 2) * i / (v.length - 1),
+      pad + h * (1 - v[i] / mx * t),
+    );
+    final path = Path()..moveTo(pt(0).dx, pt(0).dy);
+    for (var i = 1; i < v.length; i++) {
+      final a = pt(i - 1), b = pt(i);
+      final cx = (a.dx + b.dx) / 2;
+      path.cubicTo(cx, a.dy, cx, b.dy, b.dx, b.dy);
+    }
+    final area = Path.from(path)
+      ..lineTo(pt(v.length - 1).dx, size.height)
+      ..lineTo(pt(0).dx, size.height)
+      ..close();
+    canvas.drawPath(
+      area,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [color.withValues(alpha: .28), color.withValues(alpha: 0)],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+    final last = pt(v.length - 1);
+    canvas.drawCircle(last, 5.5, Paint()..color = color.withValues(alpha: .3));
+    canvas.drawCircle(last, 3.2, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(covariant _SparkPainter o) =>
+      o.t != t || o.v != v || o.color != color;
 }
 
 class HeroStat extends StatelessWidget {
@@ -534,7 +748,8 @@ class _HeroPattern extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Logo Catatku: kotak zamrud dengan busur "C" dan titik emas (koin).
+/// Logo Catatku: buku catatan putih berjilid dengan huruf "C" dan koin emas
+/// di atas kotak zamrud. Geometri sama dengan assets/brand/logo.svg.
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key, this.size = 40});
   final double size;
@@ -542,48 +757,105 @@ class BrandMark extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     width: size,
     height: size,
-    child: CustomPaint(painter: _BrandPainter()),
+    child: const CustomPaint(painter: BrandPainter()),
   );
 }
 
-class _BrandPainter extends CustomPainter {
+class BrandPainter extends CustomPainter {
+  const BrandPainter({this.background = true});
+  final bool background;
+  static const green = Color(0xFF0F6B57);
   @override
   void paint(Canvas canvas, Size size) {
-    final s = size.width;
-    final rr = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      Radius.circular(s * .28),
+    final k = size.width / 1024;
+    canvas.save();
+    canvas.scale(k);
+    const full = Rect.fromLTWH(0, 0, 1024, 1024);
+    if (background) {
+      final rr = RRect.fromRectAndRadius(full, const Radius.circular(232));
+      canvas.drawRRect(
+        rr,
+        Paint()
+          ..shader = const LinearGradient(
+            colors: [Color(0xFF0B3B33), green, Color(0xFF1FA37F)],
+            stops: [0, .55, 1],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ).createShader(full),
+      );
+      canvas.save();
+      canvas.clipRRect(rr);
+      canvas.drawCircle(
+        const Offset(900, 110),
+        260,
+        Paint()..color = Colors.white.withValues(alpha: .06),
+      );
+      canvas.restore();
+    }
+    canvas.translate(512, 540);
+    canvas.rotate(-7 * math.pi / 180);
+    canvas.translate(-512, -540);
+    final page = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(262, 236, 500, 584),
+      const Radius.circular(84),
     );
-    canvas.drawRRect(
-      rr,
-      Paint()
-        ..shader = const LinearGradient(
-          colors: [Color(0xFF0A2F29), Color(0xFF17806A)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ).createShader(Offset.zero & size),
-    );
-    final arc = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = s * .13
-      ..strokeCap = StrokeCap.round
-      ..color = Colors.white;
+    if (size.width >= 28) {
+      canvas.drawRRect(
+        page.shift(const Offset(0, 22)),
+        Paint()
+          ..color = const Color(0x59021814)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 26),
+      );
+    }
+    canvas.drawRRect(page, Paint()..color = Colors.white);
+    final ring = Paint()..color = green;
+    for (final x in [356.0, 492.0, 628.0]) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(x, 196, 40, 96),
+          const Radius.circular(20),
+        ),
+        ring,
+      );
+    }
+    final a = math.atan2(102, 110);
     canvas.drawArc(
-      Rect.fromCircle(center: Offset(s * .5, s * .5), radius: s * .24),
-      math.pi * .28,
-      math.pi * 1.44,
+      Rect.fromCircle(center: const Offset(530, 550), radius: 150),
+      -a,
+      -(2 * math.pi - 2 * a),
       false,
-      arc,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 84
+        ..strokeCap = StrokeCap.round
+        ..color = green,
     );
     canvas.drawCircle(
-      Offset(s * .69, s * .5),
-      s * .075,
-      Paint()..color = const Color(0xFFE5C07B),
+      const Offset(628, 550),
+      52,
+      Paint()
+        ..shader =
+            const LinearGradient(
+              colors: [Color(0xFFFFD66B), Color(0xFFE9A21F)],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ).createShader(
+              Rect.fromCircle(center: const Offset(628, 550), radius: 52),
+            ),
     );
+    canvas.drawCircle(
+      const Offset(628, 550),
+      30,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 9
+        ..color = const Color(0xE6FFF3C4),
+    );
+    canvas.restore();
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant BrandPainter o) => o.background != background;
 }
 
 /// Efek tekan: sedikit mengecil saat disentuh.
@@ -635,6 +907,7 @@ class FadeIn extends StatelessWidget {
   );
 }
 
+/// Layar kosong bergambar: maskot Cipi dengan lencana ikon kecil.
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -642,25 +915,52 @@ class EmptyState extends StatelessWidget {
     required this.subtitle,
     this.icon = 'list',
     this.action,
+    this.mood = Mood.wave,
   });
   final String title, subtitle;
   final String icon;
   final Widget? action;
+  final Mood mood;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 12),
+    padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
     child: Column(
       children: [
-        Container(
-          width: 64,
-          height: 64,
-          decoration: BoxDecoration(
-            color: context.c.brandSoft,
-            borderRadius: BorderRadius.circular(20),
+        SizedBox(
+          width: 120,
+          height: 108,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned(
+                top: 8,
+                child: Container(
+                  width: 96,
+                  height: 96,
+                  decoration: BoxDecoration(
+                    color: context.c.brandSoft,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+              Mascot(mood: mood, size: 100),
+              Positioned(
+                right: 6,
+                bottom: 6,
+                child: Container(
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(
+                    color: context.c.surface,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: context.c.line),
+                  ),
+                  child: Glyph(icon, size: 16, color: context.c.brand),
+                ),
+              ),
+            ],
           ),
-          child: Center(child: Glyph(icon, size: 30, color: context.c.brand)),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         Text(
           title,
           style: Theme.of(context).textTheme.titleMedium,
