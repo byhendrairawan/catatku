@@ -4,7 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import '../core/ph.dart';
 import '../core/scope.dart';
 import '../core/theme.dart';
+import '../platform/home_widget.dart';
 import 'screens/accounts_screen.dart';
+import 'screens/onboarding.dart';
+import 'sheets/profile.dart';
 import 'screens/plan_screen.dart';
 import 'screens/records_screen.dart';
 import 'screens/settings_screen.dart';
@@ -52,7 +55,45 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    listenHomeWidget(_fromWidget);
+    final r = context.repo;
+    // Pengguna lama yang sudah punya catatan sendiri tidak perlu perkenalan.
+    onboarding = !r.settings.onboarded && r.hasSamples;
+    if (!r.settings.onboarded && !r.hasSamples) {
+      r.settings.onboarded = true;
+      r.saveSettings();
+    }
   }
+
+  late bool onboarding;
+
+  void _finishOnboarding(bool chooseProfile) {
+    final r = context.repo;
+    r.settings.onboarded = true;
+    r.saveSettings();
+    setState(() => onboarding = false);
+    if (chooseProfile) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => mounted ? openStarter(context) : null,
+      );
+    }
+  }
+
+  /// Dibuka dari widget layar utama: catatku://catat membuka layar catat.
+  void _fromWidget(Uri uri) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      go(0);
+      if (uri.host != 'catat') return;
+      if (locked) {
+        _pendingEntry = true;
+      } else {
+        openTxnEditor(context);
+      }
+    });
+  }
+
+  bool _pendingEntry = false;
 
   @override
   void dispose() {
@@ -111,8 +152,21 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    if (onboarding && !locked) {
+      return OnboardingScreen(onDone: _finishOnboarding);
+    }
     if (locked) {
-      return LockScreen(onUnlock: () => setState(() => locked = false));
+      return LockScreen(
+        onUnlock: () {
+          setState(() => locked = false);
+          if (_pendingEntry) {
+            _pendingEntry = false;
+            WidgetsBinding.instance.addPostFrameCallback(
+              (_) => mounted ? openTxnEditor(context) : null,
+            );
+          }
+        },
+      );
     }
     final wide = context.wide;
     final body = AnimatedSwitcher(

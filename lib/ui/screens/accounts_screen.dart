@@ -141,7 +141,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
             children: [
               Row(
                 children: [
-                  IconTile(icon: a.icon, color: a.color, size: 36),
+                  AccountBadge(a, size: 40),
                   const Spacer(),
                   Pill(
                     kindOf(a.kind).label,

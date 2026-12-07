@@ -721,7 +721,7 @@ class _TxnEditorState extends State<TxnEditor> {
       menuChildren: [
         for (final a in r.accounts)
           MenuItemButton(
-            leadingIcon: IconTile(icon: a.icon, color: a.color, size: 28),
+            leadingIcon: AccountBadge(a, size: 28),
             trailingIcon: a.id == d.accountId
                 ? const Icon(PhB.check, size: 16)
                 : null,

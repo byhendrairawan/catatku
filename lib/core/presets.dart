@@ -65,3 +65,49 @@ const currencies = <String, String>{
   'CNY': '¥',
   'GBP': '£',
 };
+
+/// Singkatan teks untuk lencana bank/e-wallet (bukan logo resmi).
+const _marks = <String, String>{
+  'BCA': 'BCA',
+  'BRI': 'BRI',
+  'Mandiri': 'mdr',
+  'BNI': 'BNI',
+  'BSI': 'BSI',
+  'CIMB Niaga': 'CIMB',
+  'Bank Jago': 'Jago',
+  'SeaBank': 'Sea',
+  'blu': 'blu',
+  'Permata': 'PMT',
+  'GoPay': 'Go',
+  'OVO': 'OVO',
+  'DANA': 'DANA',
+  'ShopeePay': 'SPay',
+  'LinkAja': 'LA',
+  'GoPayLater': 'GPL',
+  'SPayLater': 'SPL',
+  'Kredivo': 'KRD',
+  'Akulaku': 'AKL',
+};
+
+/// Bila nama akun cocok dengan bank/e-wallet populer, kembalikan
+/// (singkatan, warna khas). Yang terpanjang dicocokkan dulu supaya
+/// "GoPayLater" tidak terbaca sebagai "GoPay".
+(String, int)? bankMarkOf(String accountName) {
+  final n = accountName.toLowerCase().trim();
+  if (n.isEmpty) return null;
+  final keys = _marks.keys.toList()
+    ..sort((a, b) => b.length.compareTo(a.length));
+  for (final k in keys) {
+    final kk = k.toLowerCase();
+    final hit =
+        n == kk ||
+        n.startsWith('$kk ') ||
+        n.endsWith(' $kk') ||
+        n.contains(' $kk ');
+    if (hit) {
+      final color = accountPresets.firstWhere((p) => p.$1 == k).$3;
+      return (_marks[k]!, color);
+    }
+  }
+  return null;
+}

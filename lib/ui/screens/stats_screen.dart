@@ -28,7 +28,10 @@ class _StatsScreenState extends State<StatsScreen> {
   PeriodType per = PeriodType.month;
   int off = 0;
   String q = '';
-  TxKind calK = TxKind.expense, curK = TxKind.expense, histK = TxKind.expense;
+  TxKind calK = TxKind.expense,
+      curK = TxKind.expense,
+      histK = TxKind.expense,
+      weekK = TxKind.expense;
   final Set<String> expanded = {};
 
   String label(DateRange r) {
@@ -305,90 +308,253 @@ class _StatsScreenState extends State<StatsScreen> {
     final lead = (days.first.weekday - s.weekStart + 7) % 7;
     final today = ymd(DateTime.now());
     final col = kindColor(context, calK);
+    // Kalender panas: makin besar jumlahnya, makin pekat warnanya.
+    final peak = sums.values.fold<int>(0, (a, b) => b > a ? b : a);
+    double heat(DateTime d) {
+      final v = sums[ymd(d)] ?? 0;
+      if (v == 0 || peak == 0) return 0;
+      return .18 + .82 * (v / peak);
+    }
+
     return SectionCard(
-      title: 'Kalender',
+      title: 'Kalender panas',
+      subtitle: 'Warna makin pekat, makin besar jumlahnya',
       trailing: kindToggle(calK, (v) => calK = v),
-      child: GridView.count(
-        crossAxisCount: 7,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 5,
-        crossAxisSpacing: 5,
-        childAspectRatio: .9,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (var k = 0; k < 7; k++)
-            Container(
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: context.c.soft,
-                borderRadius: BorderRadius.circular(8),
+          _calGrid(context, days, lead, s, today, m, sums, col, heat),
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              Text(
+                'Sedikit',
+                style: TextStyle(fontSize: 11.5, color: context.c.mute),
               ),
-              child: Text(
-                hariPendek[(s.weekStart - 1 + k) % 7],
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: context.c.mute,
+              const SizedBox(width: 6),
+              for (final h in [0.0, .3, .55, .8, 1.0])
+                Container(
+                  width: 14,
+                  height: 14,
+                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                  decoration: BoxDecoration(
+                    color: h == 0
+                        ? context.c.soft
+                        : Color.lerp(context.c.soft, col, h),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
                 ),
+              const SizedBox(width: 6),
+              Text(
+                'Banyak',
+                style: TextStyle(fontSize: 11.5, color: context.c.mute),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _calGrid(
+    BuildContext context,
+    List<DateTime> days,
+    int lead,
+    Settings s,
+    String today,
+    Money m,
+    Map<String, int> sums,
+    Color col,
+    double Function(DateTime) heat,
+  ) {
+    return GridView.count(
+      crossAxisCount: 7,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 5,
+      crossAxisSpacing: 5,
+      childAspectRatio: .9,
+      children: [
+        for (var k = 0; k < 7; k++)
+          Container(
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: context.c.soft,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              hariPendek[(s.weekStart - 1 + k) % 7],
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: context.c.mute,
               ),
             ),
-          for (var k = 0; k < lead; k++) const SizedBox.shrink(),
-          for (final d in days)
-            InkWell(
-              borderRadius: BorderRadius.circular(10),
-              onTap: () => openTxnSheet(
-                context,
-                fdate(d),
-                (r) =>
-                    r.txns.where((t) => ymd(t.occurredAt) == ymd(d)).toList(),
-                header: Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: FilledButton.icon(
-                      onPressed: () {
-                        Navigator.pop(context);
-                        openTxnEditor(context, date: d);
-                      },
-                      icon: const Icon(PhB.plus),
-                      label: const Text('Catat di tanggal ini'),
-                    ),
+          ),
+        for (var k = 0; k < lead; k++) const SizedBox.shrink(),
+        for (final d in days)
+          InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => openTxnSheet(
+              context,
+              fdate(d),
+              (r) => r.txns.where((t) => ymd(t.occurredAt) == ymd(d)).toList(),
+              header: Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FilledButton.icon(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      openTxnEditor(context, date: d);
+                    },
+                    icon: const Icon(PhB.plus),
+                    label: const Text('Catat di tanggal ini'),
                   ),
                 ),
               ),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: context.c.soft,
-                  borderRadius: BorderRadius.circular(10),
-                  border: ymd(d) == today
-                      ? Border.all(color: context.c.brand, width: 1.6)
-                      : null,
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      '${d.day}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    Text(
-                      sums[ymd(d)] == null ? '' : m.short(sums[ymd(d)]!),
-                      maxLines: 1,
-                      overflow: TextOverflow.clip,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: col,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             ),
-        ],
+            child: Builder(
+              builder: (context) {
+                final h = heat(d);
+                final strong = h > .55;
+                final fg = strong
+                    ? (context.c.dark ? const Color(0xFF0B1220) : Colors.white)
+                    : null;
+                return AnimatedContainer(
+                  duration: const Duration(milliseconds: 300),
+                  decoration: BoxDecoration(
+                    color: h == 0
+                        ? context.c.soft
+                        : Color.lerp(context.c.soft, col, h),
+                    borderRadius: BorderRadius.circular(10),
+                    border: ymd(d) == today
+                        ? Border.all(color: context.c.ink, width: 1.6)
+                        : null,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        '${d.day}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: fg,
+                        ),
+                      ),
+                      Text(
+                        sums[ymd(d)] == null ? '' : m.short(sums[ymd(d)]!),
+                        maxLines: 1,
+                        overflow: TextOverflow.clip,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: fg ?? col,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// Batang per minggu dalam satu bulan, minggu berjalan disorot.
+  Widget weekly(List<Txn> l, DateRange r) {
+    final m = moneyOf(context);
+    final n = (r.days.length / 7).ceil();
+    final v = List.filled(n, 0);
+    for (final t in l.where((t) => t.kind == weekK && t.personal)) {
+      final i =
+          DateTime(
+            t.occurredAt.year,
+            t.occurredAt.month,
+            t.occurredAt.day,
+          ).difference(r.start).inDays ~/
+          7;
+      if (i >= 0 && i < n) v[i] += t.amount;
+    }
+    final now = DateTime.now();
+    final cur = r.contains(now)
+        ? DateTime(now.year, now.month, now.day).difference(r.start).inDays ~/ 7
+        : -1;
+    final mx = v.fold<int>(1, (a, b) => b > a ? b : a);
+    final col = kindColor(context, weekK);
+    final avg = v.fold<int>(0, (a, b) => a + b) ~/ (cur >= 0 ? cur + 1 : n);
+    return SectionCard(
+      title: 'Per minggu',
+      subtitle: 'Rata-rata ${m(avg)} per minggu',
+      trailing: kindToggle(weekK, (x) => weekK = x),
+      child: SizedBox(
+        height: 170,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 750),
+          curve: Curves.easeOutBack,
+          builder: (_, t, _) => Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (var i = 0; i < n; i++)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Text(
+                          v[i] == 0 ? '' : m.short(v[i]),
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: i == cur ? col : context.c.mute,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Container(
+                          height: (110 * v[i] / mx * t)
+                              .clamp(6, 120)
+                              .toDouble(),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(10),
+                            gradient: v[i] == 0
+                                ? null
+                                : LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: i == cur || cur < 0
+                                        ? [col, col.withValues(alpha: .7)]
+                                        : [
+                                            col.withValues(alpha: .45),
+                                            col.withValues(alpha: .3),
+                                          ],
+                                  ),
+                            color: v[i] == 0 ? context.c.soft : null,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Mg ${i + 1}',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: i == cur
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                            color: i == cur ? context.c.ink : context.c.mute,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -451,6 +617,10 @@ class _StatsScreenState extends State<StatsScreen> {
       children: [
         if (per == PeriodType.month || per == PeriodType.week) ...[
           calendar(list, range),
+          const SizedBox(height: 14),
+        ],
+        if (per == PeriodType.month) ...[
+          weekly(list, range),
           const SizedBox(height: 14),
         ],
         SectionCard(

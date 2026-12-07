@@ -6,18 +6,65 @@ import '../core/format.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import '../ui/screens/settings_screen.dart' show exportJson;
+import '../domain/calc.dart';
 import 'files.dart';
+import 'home_widget.dart';
 import 'notify.dart';
 
 /// Layanan latar: cadangan otomatis harian dan penjadwalan ulang pengingat.
 Future<void> startServices(Repository r) async {
   unawaited(runAutoBackup(r));
   unawaited(rescheduleReminders(r));
-  Timer? t;
+  unawaited(refreshHomeWidget(r));
+  Timer? t, w;
   r.addListener(() {
     t?.cancel();
     t = Timer(const Duration(seconds: 4), () => rescheduleReminders(r));
+    w?.cancel();
+    w = Timer(const Duration(seconds: 1), () => refreshHomeWidget(r));
   });
+}
+
+/// Isi widget layar utama: sisa bulan ini dan belanja hari ini.
+Future<void> refreshHomeWidget(Repository r) async {
+  if (!homeWidgetSupported) return;
+  final s = r.settings;
+  final now = DateTime.now();
+  final range = periodRange(
+    PeriodType.month,
+    0,
+    now,
+    monthStart: s.monthStart,
+    weekStart: s.weekStart,
+  );
+  final prev = periodRange(
+    PeriodType.month,
+    -1,
+    now,
+    monthStart: s.monthStart,
+    weekStart: s.weekStart,
+  );
+  final ins = monthInsight(r.txns, range, prev, now);
+  final today = ymd(now);
+  final spent = r.txns
+      .where(
+        (t) =>
+            t.kind == TxKind.expense &&
+            t.personal &&
+            ymd(t.occurredAt) == today,
+      )
+      .fold<int>(0, (a, t) => a + t.amount);
+  final m = Money(s);
+  final hide = s.hideAmounts || s.pin.isNotEmpty;
+  await updateHomeWidget(
+    label: 'Sisa bulan ini',
+    amount: hide ? '••••••' : m.plain(ins.net),
+    today: hide
+        ? 'Ketuk + untuk catat cepat'
+        : spent == 0
+        ? 'Belum ada belanja hari ini'
+        : 'Belanja hari ini ${m.plain(spent)}',
+  );
 }
 
 Future<void> rescheduleReminders(Repository r) async {

@@ -37,7 +37,7 @@ Future<Account?> chooseAccount(
         for (final a in list)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: IconTile(icon: a.icon, color: a.color, size: 40),
+            leading: AccountBadge(a, size: 40),
             title: Text(
               a.name,
               style: const TextStyle(fontWeight: FontWeight.w600),
@@ -522,7 +522,7 @@ class CreditCards extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            IconTile(icon: a.icon, color: a.color, size: 40),
+                            AccountBadge(a, size: 40),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Column(

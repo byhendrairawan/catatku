@@ -10,9 +10,17 @@ import '../sheets/txn_editor.dart';
 import 'common.dart';
 
 class TxnTile extends StatelessWidget {
-  const TxnTile(this.t, {super.key, this.showDate = false});
+  const TxnTile(
+    this.t, {
+    super.key,
+    this.showDate = false,
+    this.showTime = true,
+  });
   final Txn t;
   final bool showDate;
+
+  /// Di linimasa jam sudah tampil di kolom kiri.
+  final bool showTime;
   @override
   Widget build(BuildContext context) {
     final r = context.repo;
@@ -31,7 +39,7 @@ class TxnTile extends StatelessWidget {
       isTr
           ? '${r.account(t.accountId)?.name ?? '—'} → ${r.account(t.toAccountId)?.name ?? '—'}'
           : (r.account(t.accountId)?.name ?? '—'),
-      showDate ? fshort(t.occurredAt) : ftime(t.occurredAt),
+      if (showDate) fshort(t.occurredAt) else if (showTime) ftime(t.occurredAt),
     ].join(' · ');
     return InkWell(
       borderRadius: BorderRadius.circular(14),
@@ -137,7 +145,8 @@ class TxnTile extends StatelessWidget {
   }
 }
 
-/// Daftar transaksi dikelompokkan per hari (terbaru di atas).
+/// Daftar transaksi per hari dalam bentuk linimasa: kepala hari dengan
+/// tanggal besar dan total, lalu jam di kiri, garis waktu, dan transaksi di kanan.
 class TxnList extends StatelessWidget {
   const TxnList(this.list, {super.key, this.limit = 100000});
   final List<Txn> list;
@@ -157,36 +166,84 @@ class TxnList extends StatelessWidget {
       );
     }
     final m = moneyOf(context);
+    final r = context.repo;
+    final c = context.c;
     final sorted = [...list]
       ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
     final groups = <String, List<Txn>>{};
     for (final t in sorted.take(limit)) {
       groups.putIfAbsent(ymd(t.occurredAt), () => []).add(t);
     }
+    final narrow = MediaQuery.sizeOf(context).width < 380;
+    final timeW = narrow ? 36.0 : 42.0;
+    const railW = 20.0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final (gi, g) in groups.entries.indexed) ...[
           Padding(
-            padding: EdgeInsets.fromLTRB(4, gi == 0 ? 0 : 14, 4, 4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    relDay(parseYmd(g.key)),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12.5,
-                      color: context.c.mute,
-                      letterSpacing: .2,
-                    ),
-                  ),
-                ),
-                _dayTotal(context, m, g.value),
-              ],
+            padding: EdgeInsets.fromLTRB(0, gi == 0 ? 0 : 16, 4, 6),
+            child: _DayHeader(
+              day: parseYmd(g.key),
+              count: g.value.length,
+              totals: _dayTotal(context, m, g.value),
             ),
           ),
-          for (final t in g.value) TxnTile(t),
+          for (final (i, t) in g.value.indexed)
+            Stack(
+              children: [
+                // garis waktu (titik ada di tengah baris, tinggi baris ±62)
+                if (g.value.length > 1)
+                  Positioned(
+                    left: timeW + railW / 2 - 1,
+                    top: i == 0 ? 31 : 0,
+                    bottom: i == g.value.length - 1 ? null : 0,
+                    height: i == g.value.length - 1 ? 31 : null,
+                    child: Container(width: 2, color: c.line),
+                  ),
+                Row(
+                  children: [
+                    SizedBox(
+                      width: timeW,
+                      child: Text(
+                        ftime(t.occurredAt),
+                        textAlign: TextAlign.right,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: c.faint,
+                          fontFeatures: moneyFeatures,
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: railW,
+                      child: Center(
+                        child: Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: c.surface,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              width: 2.5,
+                              color: t.kind == TxKind.transfer
+                                  ? toneOf(0xFF6366F1, dark: c.dark)
+                                  : toneOf(
+                                      r.category(t.categoryId)?.color ??
+                                          0xFF94A3B8,
+                                      dark: c.dark,
+                                    ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Expanded(child: TxnTile(t, showTime: false)),
+                  ],
+                ),
+              ],
+            ),
         ],
       ],
     );
@@ -200,20 +257,93 @@ class TxnList extends StatelessWidget {
         .where((t) => t.kind == TxKind.income)
         .fold<int>(0, (a, t) => a + t.amount);
     final st = TextStyle(
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w700,
       fontSize: 12.5,
       color: c.c.mute,
       fontFeatures: moneyFeatures,
     );
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         if (i > 0)
           Text(
             m(i, sign: '+'),
             style: st.copyWith(color: c.c.income),
           ),
-        if (i > 0 && e > 0) const SizedBox(width: 8),
         if (e > 0) Text(m(e, sign: '-'), style: st),
+      ],
+    );
+  }
+}
+
+class _DayHeader extends StatelessWidget {
+  const _DayHeader({
+    required this.day,
+    required this.count,
+    required this.totals,
+  });
+  final DateTime day;
+  final int count;
+  final Widget totals;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final now = DateTime.now();
+    final isToday = ymd(day) == ymd(now);
+    final rel = relDay(day);
+    final title = rel.contains(',') ? hariPanjang[day.weekday - 1] : rel;
+    return Row(
+      children: [
+        Container(
+          width: 44,
+          height: 46,
+          decoration: BoxDecoration(
+            color: isToday ? c.brand : c.soft,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                '${day.day}',
+                style: TextStyle(
+                  fontSize: 17,
+                  height: 1.05,
+                  fontWeight: FontWeight.w800,
+                  color: isToday ? c.onBrand : c.ink,
+                ),
+              ),
+              Text(
+                bulan[day.month - 1],
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  color: isToday ? c.onBrand.withValues(alpha: .8) : c.mute,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14.5,
+                ),
+              ),
+              Text(
+                '$count transaksi${day.year != now.year ? ' · ${day.year}' : ''}',
+                style: TextStyle(fontSize: 12, color: c.mute),
+              ),
+            ],
+          ),
+        ),
+        totals,
       ],
     );
   }
