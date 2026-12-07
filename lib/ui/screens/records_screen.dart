@@ -143,7 +143,7 @@ class RecordsScreen extends StatelessWidget {
         onPressed: () =>
             openTxnSheet(context, 'Semua transaksi', (r) => r.txns),
       ),
-      child: TxnList(r.txns, limit: 25),
+      child: TxnList(r.txns.where((t) => !t.archived).toList(), limit: 25),
     );
     final bills = UpcomingCard(onMore: () => openBills(context));
     final budgets = SectionCard(

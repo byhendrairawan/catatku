@@ -5,6 +5,7 @@ import '../../core/format.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
+import '../sheets/txn_detail.dart';
 import '../sheets/txn_editor.dart';
 import 'common.dart';
 
@@ -34,7 +35,7 @@ class TxnTile extends StatelessWidget {
     ].join(' · ');
     return InkWell(
       borderRadius: BorderRadius.circular(14),
-      onTap: () => openTxnEditor(context, existing: t),
+      onTap: () => openTxnDetail(context, t),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
         child: Row(
@@ -69,6 +70,15 @@ class TxnTile extends StatelessWidget {
                             PhF.star,
                             size: 13,
                             color: context.c.gold,
+                          ),
+                        ),
+                      if (t.archived)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 6),
+                          child: Icon(
+                            PhR.archive,
+                            size: 13,
+                            color: context.c.mute,
                           ),
                         ),
                       if (t.attachment != null)

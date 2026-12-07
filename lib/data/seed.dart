@@ -533,3 +533,76 @@ Future<void> seedDefaults(Repository repo, {bool withSamples = false}) async {
   }
   await repo.upsertAll(list);
 }
+
+/// Menggabungkan kategori kembar (jenis, induk, dan nama sama), mis. "Sosial"
+/// yang muncul dua kali setelah migrasi atau sinkronisasi dari perangkat lain.
+/// Catatan, anggaran, dan tagihan berulang dipindahkan ke kategori yang dipertahankan.
+Future<int> mergeDuplicateCategories(Repository repo) async {
+  // Urutan pasti (sort, lalu id) supaya semua perangkat memilih kategori yang sama.
+  final cats = [...repo.categories]
+    ..sort((a, b) {
+      final c = a.sort.compareTo(b.sort);
+      return c != 0 ? c : a.id.compareTo(b.id);
+    });
+  final remap = <String, String>{};
+  final changed = <String, Entity>{};
+  String norm(String s) =>
+      s.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+  // Kategori utama dulu, lalu subkategori (induknya mungkin ikut dipindah).
+  for (final roots in [true, false]) {
+    final keep = <String, Category>{};
+    for (final c in cats.where((c) => (c.parentId == null) == roots)) {
+      final parent = remap[c.parentId] ?? c.parentId;
+      if (parent != c.parentId) {
+        c.parentId = parent;
+        changed[c.id] = c;
+      }
+      final k = '${c.kind.name}:${parent ?? ''}:${norm(c.name)}';
+      final first = keep[k];
+      if (first == null) {
+        keep[k] = c;
+      } else {
+        remap[c.id] = first.id;
+        c.deleted = true;
+        changed[c.id] = c;
+      }
+    }
+  }
+  if (remap.isEmpty) return 0;
+  String? to(String? id) => remap[id] ?? id;
+  for (final t in repo.allTxns) {
+    var hit = false;
+    if (remap.containsKey(t.categoryId)) {
+      t.categoryId = to(t.categoryId);
+      hit = true;
+    }
+    final sp = t.splits;
+    if (sp.any((x) => remap.containsKey(x.categoryId))) {
+      for (final x in sp) {
+        x.categoryId = to(x.categoryId)!;
+      }
+      t.splits = sp;
+      hit = true;
+    }
+    if (hit) changed[t.id] = t;
+  }
+  for (final b in repo.budgets) {
+    if (b.items.any((x) => remap.containsKey(x.categoryId))) {
+      final seen = <String>{};
+      b.items = [
+        for (final x in b.items)
+          if (seen.add(to(x.categoryId)!))
+            BudgetItem(to(x.categoryId)!, x.limit),
+      ];
+      changed[b.id] = b;
+    }
+  }
+  for (final rr in repo.recurring) {
+    if (remap.containsKey(rr.categoryId)) {
+      rr.categoryId = to(rr.categoryId);
+      changed[rr.id] = rr;
+    }
+  }
+  await repo.upsertAll(changed.values);
+  return remap.length;
+}

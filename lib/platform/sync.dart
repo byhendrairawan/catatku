@@ -237,7 +237,10 @@ class SyncService extends ChangeNotifier {
     }
     if (cursor != null) repo.settings.extra['sync_cursor'] = cursor;
     await repo.saveSettings();
-    if (changed) repo.notifyRemote();
+    if (changed) {
+      await mergeDuplicateCategories(repo);
+      repo.notifyRemote();
+    }
   }
 
   Future<void> _push(SupabaseClient c, Vault v) async {

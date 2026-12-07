@@ -524,7 +524,7 @@ class _CategoryEditorState extends State<CategoryEditor> {
               c.name = name.text.trim();
               c.parentId = parent;
               await r.upsert(c);
-              if (context.mounted) Navigator.pop(context);
+              if (context.mounted) Navigator.pop(context, c);
             },
             onDelete: widget.existing == null
                 ? null
