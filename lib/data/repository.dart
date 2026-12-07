@@ -389,6 +389,22 @@ class Repository extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Menghapus semua catatan di perangkat ini lalu mengisi ulang data bawaan.
+  /// Pengaturan tampilan dan PIN dipertahankan; data sinkron di server tidak
+  /// tersentuh (penghapusan lokal tidak dikirim sebagai perubahan).
+  Future<void> wipeLocal() async {
+    await clearAll();
+    settings
+      ..selectedBookId = null
+      ..lastBackup = null;
+    settings.extra
+      ..remove('vault_key')
+      ..remove('vault_salt')
+      ..remove('sync_cursor');
+    await saveSettings();
+    await seedDefaults(this);
+  }
+
   Future<void> saveSettings() async {
     _invalidate();
     final db = _db;

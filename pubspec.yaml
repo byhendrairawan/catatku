@@ -71,6 +71,11 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
+  assets:
+    - PRIVACY.md
+    - assets/fonts/OFL-PlusJakartaSans.txt
+    - assets/fonts/LICENSE-Phosphor.txt
+
   fonts:
     - family: PlusJakartaSans
       fonts:

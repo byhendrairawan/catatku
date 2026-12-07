@@ -1,6 +1,8 @@
 # Catatku
 
-Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, macOS, dan Linux dari satu basis kode Flutter. Semua data tersimpan **hanya di perangkat** (privat dan offline). Tidak ada akun dan tidak ada server.
+Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, macOS, dan Linux dari satu basis kode Flutter.
+
+**Offline lebih dulu, sinkron bila Anda mau.** Secara bawaan semua data tersimpan hanya di perangkat, tanpa akun dan tanpa server. Bila ingin memakai catatan yang sama di beberapa perangkat, aktifkan **sinkronisasi opsional**: isi catatan dienkripsi di perangkat (AES-256-GCM) dengan kata sandi sinkron sebelum dikirim ke server Supabase, jadi server hanya menyimpan teks acak. Rinciannya di [Privasi dan sinkronisasi](#privasi-dan-sinkronisasi).
 
 ## Fitur
 
@@ -19,6 +21,7 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
   - Kartu kredit dengan limit, tanggal cetak tagihan, dan jatuh tempo.
 - **Statistik**: donut pengeluaran dan **pemasukan per sumber**, kalender, kurva, histogram, dan pencarian.
 - **Alat**: kalkulator **zakat maal**, ringkasan tag, bookmark.
+- **Sinkronisasi (opsional)**: satu akun untuk HP, laptop, dan browser, terenkripsi ujung-ke-ujung, dengan kode pemulihan, ganti kata sandi sinkron, dan hapus akun dari aplikasi.
 - **Data**:
   - **Laporan PDF** bulanan/tahunan.
   - **Impor CSV** mutasi bank/e-wallet, ekspor CSV.
@@ -27,6 +30,20 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
   - PIN plus **sidik jari/wajah**.
   - **Notifikasi** pengingat mencatat harian, serta pengingat H-1 untuk tagihan dan utang (Android/iOS/macOS).
 - **Responsif**: bilah bawah di HP; sidebar dan pintasan keyboard (N = catat, Q = catat cepat, 1–5 = pindah tab) di tablet, desktop, dan web.
+
+## Privasi dan sinkronisasi
+
+| | Tanpa sinkron (bawaan) | Dengan sinkron |
+|---|---|---|
+| Lokasi data | Hanya di perangkat | Di perangkat + salinan terenkripsi di Supabase (Singapura) |
+| Butuh akun / internet | Tidak | Email + kata sandi akun; internet saat sinkron |
+| Yang bisa dibaca server | Tidak ada | Email, jumlah dan waktu ubah baris; **isi catatan tidak** |
+| Foto struk | Di perangkat | Tetap di perangkat (tidak disinkron) |
+| Scan struk, biometrik, notifikasi | Di perangkat | Di perangkat |
+
+- Tanpa iklan, pelacak, analitik, atau pelaporan crash pihak ketiga.
+- Kebijakan lengkap dan cara menghapus data/akun: [PRIVACY.md](PRIVACY.md) (juga ada di **Pengaturan › Tentang & privasi**).
+- Setup server, mitigasi lupa kata sandi, dan cara menguji: [docs/supabase.md](docs/supabase.md).
 
 ## Desain
 
@@ -39,12 +56,17 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 ```
 lib/
   core/        tema, format, ikon (ph.dart dihasilkan), AppScope
-  data/        model, Repository (sembast, offline-first), seed
+  data/        model, Repository (sembast, offline-first), seed, Vault (enkripsi)
   domain/      logika murni: periode, anggaran, saldo, wawasan, tagihan, target
+  platform/    fitur platform; sync_core.dart = inti sinkron, sync.dart = akun
   ui/          shell responsif, layar, sheet editor
+supabase/sync.sql                   skema server sinkron (tabel, RLS, hapus akun)
 tool/gen_icons.py                   generator ikon Phosphor
+tool/audit_licenses.py              audit lisensi dependensi
+tool/sync_test_server.sh            Postgres + PostgREST lokal untuk integration test
 docs/prototype/index.html           prototipe HTML tahap desain
-test/                               unit test logika
+test/                               unit test logika dan widget
+test/integration/                   integration test sinkron multi-perangkat
 ```
 
 ## Menjalankan
@@ -52,7 +74,15 @@ test/                               unit test logika
 ```bash
 flutter pub get
 flutter run
-flutter test
+flutter test                      # unit + widget test
+tool/coverage_check.sh            # setelah flutter test --coverage
+```
+
+Integration test sinkronisasi (butuh Docker):
+
+```bash
+tool/sync_test_server.sh start
+SYNC_TEST_URL=http://localhost:3000 flutter test test/integration
 ```
 
 ## Build rilis
@@ -65,3 +95,19 @@ flutter test
 | Windows | `flutter build windows` |
 | macOS | `flutter build macos` |
 | Linux | `flutter build linux` lalu `tool/package_linux.sh vX.Y.Z` (.deb + .tar.gz) |
+
+macOS dan iOS dibangun tanpa tanda tangan di CI (`.github/workflows/apple.yml`) untuk memastikan kode tetap terkompilasi. Rilis ke App Store butuh akun Apple Developer.
+
+## CI
+
+- `ci.yml`: format, analisis, test + ambang coverage (total 22%, `lib/domain` + `lib/data` 80%), audit lisensi, integration test sinkron, lalu build web, Android, Linux, Windows.
+- `apple.yml`: build macOS dan iOS tanpa tanda tangan (saat folder Apple atau dependensi berubah, mingguan, atau manual).
+- Dependabot memperbarui paket pub, GitHub Actions, dan Gradle.
+
+## Dokumen
+
+- [LICENSE](LICENSE): hak cipta penuh, semua hak dilindungi.
+- [NOTICE.md](NOTICE.md): komponen pihak ketiga dan audit lisensi aset.
+- [PRIVACY.md](PRIVACY.md): kebijakan privasi dan penghapusan data.
+- [SECURITY.md](SECURITY.md): cara melaporkan celah keamanan.
+- [CONTRIBUTING.md](CONTRIBUTING.md): panduan kontribusi.

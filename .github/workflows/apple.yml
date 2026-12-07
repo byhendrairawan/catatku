@@ -1,0 +1,71 @@
+name: CI macOS & iOS
+
+# Build macOS dan iOS tanpa tanda tangan, untuk memastikan kode tetap bisa
+# dikompilasi di platform Apple. Runner macOS memakan kuota menit GitHub
+# 10x lebih cepat di repo privat, jadi hanya berjalan saat folder Apple atau
+# dependensi berubah, seminggu sekali, atau dijalankan manual.
+#
+# Penandatanganan (App Store / notarisasi) belum diaktifkan karena butuh akun
+# Apple Developer (USD 99/tahun). Bila sudah ada: simpan sertifikat dan
+# provisioning profile sebagai secret (mis. APPLE_CERT_P12_BASE64,
+# APPLE_CERT_PASSWORD, APPLE_PROVISION_PROFILE_BASE64, APPLE_TEAM_ID), tambah
+# ios/ExportOptions.plist, lalu ganti langkah build iOS dengan
+# `flutter build ipa --release --export-options-plist=ios/ExportOptions.plist`.
+on:
+  pull_request:
+    paths:
+      - 'ios/**'
+      - 'macos/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/apple.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'ios/**'
+      - 'macos/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+  schedule:
+    - cron: '0 22 * * 0' # Senin 05.00 WIB
+  workflow_dispatch:
+
+concurrency:
+  group: apple-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build macOS (tanpa tanda tangan)
+        run: flutter build macos --release
+      - name: Bungkus .app
+        run: |
+          cd build/macos/Build/Products/Release
+          ditto -c -k --keepParent ./*.app "$GITHUB_WORKSPACE/Catatku-macos-unsigned.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-unsigned
+          path: Catatku-macos-unsigned.zip
+          retention-days: 7
+
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build iOS (tanpa tanda tangan)
+        run: flutter build ios --release --no-codesign

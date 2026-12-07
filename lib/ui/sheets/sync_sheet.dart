@@ -5,6 +5,7 @@ import '../../core/ph.dart';
 import '../../core/theme.dart';
 import '../../platform/sync.dart';
 import '../widgets/common.dart';
+import 'account_sheets.dart';
 import 'managers.dart';
 
 Future<void> openSync(BuildContext c) => showPanel(c, (_) => const SyncSheet());
@@ -49,16 +50,7 @@ class _SyncSheetState extends State<SyncSheet> {
     try {
       await f();
     } catch (e) {
-      final m = '$e';
-      err = m.contains('Invalid login credentials')
-          ? 'Email atau kata sandi akun salah.'
-          : m.contains('Email not confirmed')
-          ? 'Email belum dikonfirmasi. Buka tautan di email dulu.'
-          : m.contains('already registered')
-          ? 'Email ini sudah terdaftar. Silakan masuk.'
-          : m.contains('rate limit')
-          ? 'Terlalu banyak email terkirim. Coba lagi sekitar satu jam lagi.'
-          : m.replaceFirst('AuthApiException', '').trim();
+      err = friendlyError(e);
     }
     if (mounted) setState(() => busy = false);
   }
@@ -204,20 +196,37 @@ class _SyncSheetState extends State<SyncSheet> {
         register ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar',
       ),
     ),
+    if (!register)
+      TextButton(
+        onPressed: busy ? null : () => openForgotPassword(context, email.text),
+        child: const Text('Lupa kata sandi akun?'),
+      ),
   ];
 
   List<Widget> _unlock(BuildContext context, SyncService svc) => [
     Text(
       firstDevice
           ? 'Buat kata sandi sinkron. Kata sandi ini dipakai untuk membuka data di perangkat lain. Kalau lupa, data di server tidak bisa dibuka, jadi catat baik-baik.'
-          : 'Masukkan kata sandi sinkron yang dibuat di perangkat pertama.',
+          : 'Masukkan kata sandi sinkron yang dibuat di perangkat pertama, '
+                'atau kode pemulihan bila lupa.',
       style: TextStyle(color: context.c.ink),
     ),
+    if (svc.lastError != null) ...[
+      const SizedBox(height: 8),
+      Text(svc.lastError!, style: TextStyle(color: context.c.expense)),
+    ],
     const SizedBox(height: 10),
     TextField(
       controller: pass,
       obscureText: true,
-      decoration: const InputDecoration(labelText: 'Kata sandi sinkron'),
+      decoration: InputDecoration(
+        labelText: firstDevice
+            ? 'Kata sandi sinkron'
+            : 'Kata sandi sinkron atau kode pemulihan',
+        helperText: firstDevice
+            ? 'Berbeda dari kata sandi akun. Minimal 8 karakter.'
+            : null,
+      ),
     ),
     if (firstDevice) ...[
       const SizedBox(height: 10),
@@ -238,6 +247,7 @@ class _SyncSheetState extends State<SyncSheet> {
               }
               final e = await svc.unlock(pass.text);
               if (e != null) throw e;
+              if (firstDevice && context.mounted) openRecoveryCode(context);
             }),
       child: Text(
         busy
@@ -283,6 +293,33 @@ class _SyncSheetState extends State<SyncSheet> {
     Text(
       'Keluar tidak menghapus catatan di perangkat ini maupun di server.',
       style: TextStyle(color: context.c.mute, fontSize: 12.5),
+    ),
+    const SizedBox(height: 14),
+    ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(PhR.key),
+      title: const Text('Kode pemulihan'),
+      subtitle: const Text('Cadangan bila lupa kata sandi sinkron'),
+      onTap: () => openRecoveryCode(context),
+    ),
+    ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(PhR.password),
+      title: const Text('Ganti kata sandi sinkron'),
+      subtitle: const Text('Juga bila kata sandi lama terlupa'),
+      onTap: svc.state == SyncState.syncing
+          ? null
+          : () => openChangePassphrase(context),
+    ),
+    ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(PhR.trash, color: context.c.expense),
+      title: Text(
+        'Hapus akun & data server',
+        style: TextStyle(color: context.c.expense),
+      ),
+      subtitle: const Text('Catatan di perangkat ini tetap ada'),
+      onTap: () => openDeleteAccount(context),
     ),
   ];
 }
