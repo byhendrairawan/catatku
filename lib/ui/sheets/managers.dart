@@ -672,9 +672,9 @@ class _AccountEditorState extends State<AccountEditor> {
               children: [
                 for (final p in presets)
                   ActionChip(
-                    avatar: CircleAvatar(
-                      backgroundColor: Color(p.$3),
-                      radius: 6,
+                    avatar: AccountBadge(
+                      Account(id: '', name: p.$1, color: p.$3, icon: kind.icon),
+                      size: 22,
                     ),
                     label: Text(p.$1),
                     onPressed: () => setState(() {

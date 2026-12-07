@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
 import '../../core/icons.dart';
+import '../../core/presets.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
@@ -194,6 +195,69 @@ class IconTile extends StatelessWidget {
         size: size * .54,
         color: filled ? (dark ? const Color(0xFF0B1220) : Colors.white) : tone,
         secondaryOpacity: filled ? .4 : .3,
+      ),
+    );
+  }
+}
+
+/// Lencana akun: bank/e-wallet populer tampil sebagai kotak berwarna khas
+/// dengan singkatan namanya (tanpa logo resmi); akun lain memakai ikonnya.
+class AccountBadge extends StatelessWidget {
+  const AccountBadge(this.account, {super.key, this.size = 40});
+  final Account account;
+  final double size;
+  @override
+  Widget build(BuildContext context) {
+    final mark = bankMarkOf(account.name);
+    if (mark == null) {
+      return IconTile(icon: account.icon, color: account.color, size: size);
+    }
+    final base = Color(mark.$2);
+    final hsl = HSLColor.fromColor(base);
+    final top = hsl
+        .withLightness((hsl.lightness + .1).clamp(0, .62).toDouble())
+        .toColor();
+    final txt = mark.$1;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [top, base],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(size * .32),
+        boxShadow: size < 30 || context.c.dark
+            ? null
+            : [
+                BoxShadow(
+                  color: base.withValues(alpha: .28),
+                  blurRadius: size * .22,
+                  offset: Offset(0, size * .08),
+                ),
+              ],
+      ),
+      child: CustomPaint(
+        painter: _GlossPainter(size * .32),
+        child: Padding(
+          padding: EdgeInsets.all(size * .12),
+          child: Center(
+            child: FittedBox(
+              child: Text(
+                txt,
+                maxLines: 1,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                  fontSize: size * (txt.length <= 2 ? .42 : .32),
+                  letterSpacing: txt.length > 3 ? -.6 : -.2,
+                  height: 1,
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -988,50 +1052,170 @@ class Slice {
 }
 
 /// Donat tipis dengan ujung membulat dan celah antar irisan; [center] tampil di tengah.
-class Donut extends StatelessWidget {
-  const Donut({super.key, required this.slices, this.size = 160, this.center});
+/// Ketuk irisan untuk menyorotnya: tengah donat menampilkan nama, jumlah, dan
+/// persentase irisan itu. Ketuk lagi untuk kembali.
+class Donut extends StatefulWidget {
+  const Donut({
+    super.key,
+    required this.slices,
+    this.size = 160,
+    this.center,
+    this.interactive = true,
+  });
   final List<Slice> slices;
   final double size;
   final Widget? center;
+  final bool interactive;
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: size,
-    height: size,
-    child: TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 800),
-      curve: Curves.easeOutCubic,
-      builder: (_, t, _) => CustomPaint(
-        painter: _DonutPainter(slices, context.c.soft, context.c.dark, t),
-        child: center == null
-            ? null
-            : Center(
-                child: Padding(
-                  padding: EdgeInsets.all(size * .2),
-                  child: center,
-                ),
+  State<Donut> createState() => _DonutState();
+}
+
+class _DonutState extends State<Donut> {
+  int? sel;
+
+  @override
+  void didUpdateWidget(Donut old) {
+    super.didUpdateWidget(old);
+    if (sel != null && sel! >= widget.slices.length) sel = null;
+  }
+
+  void _tap(Offset p) {
+    final r = widget.size / 2;
+    final d = p - Offset(r, r);
+    final dist = d.distance;
+    final stroke = r * .2;
+    if (dist < r - stroke * 1.9 || dist > r + 4) {
+      setState(() => sel = null);
+      return;
+    }
+    final total = widget.slices.fold<int>(0, (a, x) => a + x.value);
+    if (total == 0) return;
+    var ang = math.atan2(d.dy, d.dx) + math.pi / 2;
+    if (ang < 0) ang += math.pi * 2;
+    var acc = 0.0;
+    for (final (i, x) in widget.slices.indexed) {
+      acc += x.value / total * math.pi * 2;
+      if (ang <= acc) {
+        haptic(context);
+        setState(() => sel = sel == i ? null : i);
+        return;
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final slices = widget.slices;
+    final total = slices.fold<int>(0, (a, x) => a + x.value);
+    final s = sel == null ? null : slices[sel!];
+    Widget? center = widget.center;
+    if (s != null) {
+      final m = moneyOf(context);
+      center = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            s.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: context.c.mute,
+            ),
+          ),
+          FittedBox(
+            child: Text(
+              m.short(s.value),
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 16,
+                color: toneOf(s.color, dark: context.c.dark),
               ),
+            ),
+          ),
+          Text(
+            '${(s.value / math.max(1, total) * 100).toStringAsFixed(1)}%',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: context.c.mute,
+            ),
+          ),
+        ],
+      );
+    }
+    final body = SizedBox(
+      width: widget.size,
+      height: widget.size,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 800),
+        curve: Curves.easeOutCubic,
+        builder: (_, t, _) => TweenAnimationBuilder<double>(
+          tween: Tween(end: sel == null ? 0 : 1),
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          builder: (_, pop, _) => CustomPaint(
+            painter: _DonutPainter(
+              slices,
+              context.c.soft,
+              context.c.dark,
+              t,
+              sel: sel,
+              pop: pop,
+            ),
+            child: center == null
+                ? null
+                : Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(widget.size * .2),
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 180),
+                        child: KeyedSubtree(key: ValueKey(sel), child: center),
+                      ),
+                    ),
+                  ),
+          ),
+        ),
       ),
-    ),
-  );
+    );
+    if (!widget.interactive || slices.isEmpty) return body;
+    return Semantics(
+      hint: 'Ketuk irisan untuk melihat rinciannya',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapUp: (d) => _tap(d.localPosition),
+        child: body,
+      ),
+    );
+  }
 }
 
 class _DonutPainter extends CustomPainter {
-  _DonutPainter(this.slices, this.empty, this.dark, this.t);
+  _DonutPainter(
+    this.slices,
+    this.empty,
+    this.dark,
+    this.t, {
+    this.sel,
+    this.pop = 0,
+  });
   final List<Slice> slices;
   final Color empty;
   final bool dark;
-  final double t;
+  final double t, pop;
+  final int? sel;
   @override
   void paint(Canvas canvas, Size size) {
     final r = size.width / 2;
     final stroke = r * .2;
-    final rect = Rect.fromCircle(center: Offset(r, r), radius: r - stroke / 2);
+    final rect = Rect.fromCircle(
+      center: Offset(r, r),
+      radius: r - stroke / 2 - 3,
+    );
     final total = slices.fold<int>(0, (s, x) => s + x.value);
-    final p = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.round;
     canvas.drawArc(
       rect,
       0,
@@ -1045,15 +1229,22 @@ class _DonutPainter extends CustomPainter {
     if (total == 0) return;
     final gap = slices.length > 1 ? stroke / (r - stroke / 2) * 1.05 : 0.0;
     var a = -math.pi / 2;
-    for (final s in slices) {
+    for (final (i, s) in slices.indexed) {
       final sweep = s.value / total * math.pi * 2 * t;
       if (sweep - gap > 0.001) {
+        final on = sel == i;
+        final dim = sel != null && !on;
+        final col = toneOf(s.color, dark: dark);
         canvas.drawArc(
-          rect,
+          on ? rect.inflate(3 * pop) : rect,
           a + gap / 2,
           sweep - gap,
           false,
-          p..color = toneOf(s.color, dark: dark),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeCap = StrokeCap.round
+            ..strokeWidth = on ? stroke + 6 * pop : stroke
+            ..color = dim ? col.withValues(alpha: 1 - .6 * pop) : col,
         );
       }
       a += sweep;
@@ -1062,7 +1253,11 @@ class _DonutPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _DonutPainter o) =>
-      o.t != t || o.slices != slices || o.dark != dark;
+      o.t != t ||
+      o.slices != slices ||
+      o.dark != dark ||
+      o.sel != sel ||
+      o.pop != pop;
 }
 
 /// Cincin progres (target tabungan, anggaran).

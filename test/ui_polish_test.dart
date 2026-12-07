@@ -1,3 +1,4 @@
+import 'package:catatku/core/presets.dart';
 import 'package:catatku/core/theme.dart';
 import 'package:catatku/ui/widgets/common.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +11,17 @@ double _contrast(Color a, Color b) {
 }
 
 void main() {
+  test('lencana bank/e-wallet dikenali dari nama akun', () {
+    expect(bankMarkOf('BCA')?.$1, 'BCA');
+    expect(bankMarkOf('bca tabungan')?.$1, 'BCA');
+    expect(bankMarkOf('Rekening BRI')?.$1, 'BRI');
+    expect(bankMarkOf('GoPayLater')?.$1, 'GPL');
+    expect(bankMarkOf('GoPay')?.$1, 'Go');
+    expect(bankMarkOf('Dompet harian'), isNull);
+    expect(bankMarkOf('Abcabc'), isNull);
+    expect(bankMarkOf(''), isNull);
+  });
+
   test('setiap tema warna: warna merek lolos kontras AA di kartu', () {
     for (final p in palettes) {
       for (final b in Brightness.values) {
