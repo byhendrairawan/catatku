@@ -100,7 +100,7 @@ macOS dan iOS dibangun tanpa tanda tangan di CI (`.github/workflows/apple.yml`) 
 
 ## CI
 
-- `ci.yml`: format, analisis, test + ambang coverage (total 22%, `lib/domain` + `lib/data` 80%), audit lisensi, integration test sinkron, lalu build web, Android, Linux, Windows.
+- `ci.yml`: format, analisis, test + ambang coverage (total 40%, `lib/domain` + `lib/data` 85%), audit lisensi, integration test sinkron, lalu build web, Android, Linux, Windows.
 - `apple.yml`: build macOS dan iOS tanpa tanda tangan (saat folder Apple atau dependensi berubah, mingguan, atau manual).
 - Dependabot memperbarui paket pub, GitHub Actions, dan Gradle.
 

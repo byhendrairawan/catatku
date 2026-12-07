@@ -20,8 +20,8 @@ jobs:
       - run: flutter analyze
       - name: Test + coverage
         run: flutter test --coverage
-      - name: Ambang coverage (total 22%, lib/domain + lib/data 80%)
-        run: tool/coverage_check.sh 22 80
+      - name: Ambang coverage (total 40%, lib/domain + lib/data 85%)
+        run: tool/coverage_check.sh 40 85
       - name: Audit lisensi dependensi
         run: python3 tool/audit_licenses.py --check
       - uses: actions/upload-artifact@v4

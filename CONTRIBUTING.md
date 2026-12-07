@@ -24,7 +24,7 @@ Jalankan pemeriksaan yang sama dengan CI:
 dart format --set-exit-if-changed lib test
 flutter analyze
 flutter test --coverage
-tool/coverage_check.sh          # ambang: total 22%, lib/domain + lib/data 80%
+tool/coverage_check.sh          # ambang: total 40%, lib/domain + lib/data 85%
 python3 tool/audit_licenses.py --check
 ```
 
@@ -39,7 +39,7 @@ tool/sync_test_server.sh stop
 ## Gaya kode
 
 - Logika murni (perhitungan, aturan) di `lib/domain/` dan wajib ada unit
-  test. Coverage lapisan logika dijaga minimal 80%.
+  test. Coverage lapisan logika dijaga minimal 85%.
 - Akses data lewat `Repository` (`lib/data/`). Field baru disimpan di
   `extra` bila memungkinkan supaya tidak perlu migrasi skema.
 - Teks antarmuka, komentar, dan pesan commit berbahasa Indonesia yang
