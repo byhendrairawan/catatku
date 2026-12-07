@@ -1,5 +1,5 @@
 /// Jenis akun dan pilihan cepat bank/e-wallet populer di Indonesia.
-/// Hanya nama dan warna; tidak memakai logo merek.
+/// Nama dan warna; logo (bila ada) dipetakan lewat [bankMarks].
 library;
 
 class AccountKind {
@@ -35,11 +35,20 @@ const accountPresets = <(String, String, int)>[
   ('SeaBank', 'bank', 0xFFEE4D2D),
   ('blu', 'bank', 0xFF1BA9E1),
   ('Permata', 'bank', 0xFF00984A),
+  ('Superbank', 'bank', 0xFF0B3A33),
+  ('BTN', 'bank', 0xFF0057B8),
+  ('Jenius', 'bank', 0xFF00A1E0),
+  ('Allo Bank', 'bank', 0xFFE8A400),
+  ('Bank Neo', 'bank', 0xFFF7B500),
+  ('OCBC', 'bank', 0xFFD71920),
+  ('Danamon', 'bank', 0xFFF39200),
+  ('Maybank', 'bank', 0xFFC99700),
   ('GoPay', 'ewallet', 0xFF00AED6),
   ('OVO', 'ewallet', 0xFF4C3494),
   ('DANA', 'ewallet', 0xFF118EEA),
   ('ShopeePay', 'ewallet', 0xFFEE4D2D),
   ('LinkAja', 'ewallet', 0xFFE82529),
+  ('Flip', 'ewallet', 0xFFFD6542),
   ('Kartu kredit', 'credit', 0xFF343A40),
   ('GoPayLater', 'paylater', 0xFF00AED6),
   ('SPayLater', 'paylater', 0xFFEE4D2D),
@@ -66,47 +75,89 @@ const currencies = <String, String>{
   'GBP': '£',
 };
 
-/// Singkatan teks untuk lencana bank/e-wallet (bukan logo resmi).
-const _marks = <String, String>{
-  'BCA': 'BCA',
-  'BRI': 'BRI',
-  'Mandiri': 'mdr',
-  'BNI': 'BNI',
-  'BSI': 'BSI',
-  'CIMB Niaga': 'CIMB',
-  'Bank Jago': 'Jago',
-  'SeaBank': 'Sea',
-  'blu': 'blu',
-  'Permata': 'PMT',
-  'GoPay': 'Go',
-  'OVO': 'OVO',
-  'DANA': 'DANA',
-  'ShopeePay': 'SPay',
-  'LinkAja': 'LA',
-  'GoPayLater': 'GPL',
-  'SPayLater': 'SPL',
-  'Kredivo': 'KRD',
-  'Akulaku': 'AKL',
-};
+/// Lencana bank/e-wallet: singkatan teks (cadangan) dan berkas logo di
+/// assets/banks/ bila ada. Logo milik pemegang merek masing-masing; koleksi
+/// dari paket idn-finlogos (CC BY-NC 4.0), hanya untuk pemakaian pribadi
+/// non-komersial. Lihat docs/logo-bank.md.
+class BankMark {
+  const BankMark(this.key, this.text, {this.logo, this.aliases = const []});
+
+  /// Nama preset di [accountPresets] (sumber warna khas).
+  final String key;
+
+  /// Singkatan untuk lencana teks bila logo tidak ada.
+  final String text;
+
+  /// Nama berkas di assets/banks/ tanpa ekstensi.
+  final String? logo;
+
+  /// Ejaan lain yang sering diketik, mis. "Sea Bank", "Mandiri Livin".
+  final List<String> aliases;
+
+  String? get asset => logo == null ? null : 'assets/banks/$logo.png';
+
+  int get color =>
+      accountPresets.firstWhere((p) => p.$1 == key, orElse: () => _fallback).$3;
+  static const _fallback = ('', '', 0xFF495057);
+}
+
+const bankMarks = <BankMark>[
+  BankMark('BCA', 'BCA', logo: 'bca', aliases: ['bank bca', 'm-bca', 'mbca']),
+  BankMark('BRI', 'BRI', logo: 'bri', aliases: ['bank bri', 'brimo']),
+  BankMark('Mandiri', 'mdr', logo: 'mandiri', aliases: ['livin']),
+  BankMark('BNI', 'BNI', logo: 'bni', aliases: ['wondr']),
+  BankMark('BSI', 'BSI', logo: 'bsi', aliases: ['bank syariah indonesia']),
+  BankMark('CIMB Niaga', 'CIMB', logo: 'cimb', aliases: ['cimb', 'octo']),
+  BankMark('Bank Jago', 'Jago', logo: 'jago', aliases: ['jago']),
+  BankMark('SeaBank', 'Sea', logo: 'seabank', aliases: ['sea bank']),
+  BankMark('Superbank', 'SPB', logo: 'superbank', aliases: ['super bank']),
+  BankMark('blu', 'blu', logo: 'blu', aliases: ['blu bca', 'blubca']),
+  BankMark('Permata', 'PMT', logo: 'permata', aliases: ['permata bank']),
+  BankMark('BTN', 'BTN', logo: 'btn', aliases: ['bank btn']),
+  BankMark('Jenius', 'JNS', logo: 'jenius'),
+  BankMark('Allo Bank', 'Allo', logo: 'allo', aliases: ['allo', 'allobank']),
+  BankMark('Bank Neo', 'Neo', logo: 'neo', aliases: ['neobank', 'neo bank']),
+  BankMark('OCBC', 'OCBC', logo: 'ocbc', aliases: ['ocbc nisp']),
+  BankMark('Danamon', 'DNM', logo: 'danamon', aliases: ['bank danamon']),
+  BankMark('Maybank', 'MAY', logo: 'maybank'),
+  BankMark('GoPay', 'Go', logo: 'gopay', aliases: ['go pay']),
+  BankMark('OVO', 'OVO', logo: 'ovo'),
+  BankMark('DANA', 'DANA', logo: 'dana'),
+  BankMark('ShopeePay', 'SPay', logo: 'shopeepay', aliases: ['shopee pay']),
+  BankMark('LinkAja', 'LA', logo: 'linkaja', aliases: ['link aja']),
+  BankMark('Flip', 'Flip', logo: 'flip'),
+  BankMark('GoPayLater', 'GPL', logo: 'gopaylater', aliases: ['gopay later']),
+  BankMark('SPayLater', 'SPL', aliases: ['shopee paylater', 'spaylater']),
+  BankMark('Kredivo', 'KRD', logo: 'kredivo'),
+  BankMark('Akulaku', 'AKL', logo: 'akulaku'),
+];
+
+String _norm(String s) =>
+    s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
 
 /// Bila nama akun cocok dengan bank/e-wallet populer, kembalikan
-/// (singkatan, warna khas). Yang terpanjang dicocokkan dulu supaya
-/// "GoPayLater" tidak terbaca sebagai "GoPay".
-(String, int)? bankMarkOf(String accountName) {
-  final n = accountName.toLowerCase().trim();
+/// [BankMark]-nya. Ejaan terpanjang dicocokkan dulu supaya "GoPayLater"
+/// tidak terbaca sebagai "GoPay". Cocok bila nama sama persis, atau ejaan
+/// muncul sebagai kata utuh ("bca tabungan", "Rekening BRI"), atau sama
+/// setelah spasi dibuang ("Sea Bank" = "SeaBank").
+BankMark? bankMarkOf(String accountName) {
+  final n = _norm(accountName);
   if (n.isEmpty) return null;
-  final keys = _marks.keys.toList()
-    ..sort((a, b) => b.length.compareTo(a.length));
-  for (final k in keys) {
-    final kk = k.toLowerCase();
-    final hit =
-        n == kk ||
-        n.startsWith('$kk ') ||
-        n.endsWith(' $kk') ||
-        n.contains(' $kk ');
-    if (hit) {
-      final color = accountPresets.firstWhere((p) => p.$1 == k).$3;
-      return (_marks[k]!, color);
+  final compact = n.replaceAll(' ', '');
+  final spellings = <(String, BankMark)>[
+    for (final m in bankMarks) ...[
+      (_norm(m.key), m),
+      for (final a in m.aliases) (_norm(a), m),
+    ],
+  ]..sort((a, b) => b.$1.length.compareTo(a.$1.length));
+  final padded = ' $n ';
+  for (final (s, m) in spellings) {
+    if (padded.contains(' $s ')) return m;
+    final sc = s.replaceAll(' ', '');
+    if (compact == sc || compact.startsWith(sc) && sc.length >= 5) {
+      // "seabanktabungan" tetap cocok; ejaan pendek ("bri") butuh kata utuh
+      // supaya "Abcabc" atau "Brian" tidak ikut cocok.
+      return m;
     }
   }
   return null;
