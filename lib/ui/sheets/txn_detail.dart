@@ -41,6 +41,7 @@ Future<bool> confirmDeleteTxn(BuildContext context, Txn t) async {
   if (ok != true || !context.mounted) return false;
   final repo = context.repo;
   final messenger = ScaffoldMessenger.of(context);
+  sfx(context, Sfx.pop);
   await repo.remove(t);
   await repo.syncInvoicePaid(t.invoiceId);
   messenger.showSnackBar(

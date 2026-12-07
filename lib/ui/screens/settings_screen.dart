@@ -135,10 +135,15 @@ class SettingsScreen extends StatelessWidget {
             0xFFE64980,
             'Gaya ikon',
             'Ikon kategori dan dompet',
-            trailing: val(s.iconStyle == 'illus' ? 'Berwarna' : 'Garis'),
+            trailing: val(switch (s.iconStyle) {
+              'emoji' => 'Emoji 3D',
+              'line' => 'Garis',
+              _ => 'Berwarna',
+            }),
             onTap: () async {
               final v = await choose(context, 'Gaya ikon', [
                 ('illus', 'Berwarna (ilustrasi)'),
+                ('emoji', 'Emoji 3D (lucu)'),
                 ('line', 'Garis (polos)'),
               ], s.iconStyle);
               if (v != null) set(() => s.iconStyle = v);
@@ -259,6 +264,17 @@ class SettingsScreen extends StatelessWidget {
             'Bergetar halus saat mengetik jumlah',
             s.haptics,
             (v) => set(() => s.haptics = v),
+          ),
+          sw(
+            'music',
+            0xFFF59F00,
+            'Efek suara',
+            'Bunyi koin saat menyimpan dan sorak saat target tercapai',
+            s.sounds,
+            (v) {
+              set(() => s.sounds = v);
+              if (v) Sfx.coin.play();
+            },
           ),
         ],
       ),
