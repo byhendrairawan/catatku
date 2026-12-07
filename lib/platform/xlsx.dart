@@ -290,29 +290,40 @@ List<XSheet> xlsxSheets(Repository r) {
       'Catatan',
     ]),
   );
+  // Transaksi split ditulis satu baris per kategori supaya total per kategori
+  // (filter/pivot di Excel) tetap benar; jumlah semua baris = jumlah transaksi.
+  var rows = 0;
   for (final t in list) {
-    final signed = switch (t.kind) {
-      TxKind.income => t.amount,
-      TxKind.expense => -t.amount,
-      TxKind.transfer => 0,
-    };
-    tx.add([
-      XCell.date(t.occurredAt),
-      XCell.time(t.occurredAt),
-      XCell.text(_kindLabel[t.kind]!),
-      XCell.text(t.kind == TxKind.transfer ? '' : parentName(t.categoryId)),
-      XCell.text(t.kind == TxKind.transfer ? '' : subName(t.categoryId)),
-      XCell.text(r.account(t.accountId)?.name ?? ''),
-      XCell.text(r.account(t.toAccountId)?.name ?? ''),
-      t.kind == TxKind.income ? XCell.num(t.amount) : XCell.empty,
-      t.kind == TxKind.expense ? XCell.num(t.amount) : XCell.empty,
-      t.kind == TxKind.transfer ? XCell.num(t.amount) : XCell.num(signed),
-      XCell.text(r.book(t.bookId)?.name ?? ''),
-      XCell.text(t.memo),
-    ]);
+    final parts = t.kind == TxKind.transfer ? [(null, t.amount)] : t.parts;
+    for (final (cat, amount) in parts) {
+      final signed = switch (t.kind) {
+        TxKind.income => amount,
+        TxKind.expense => -amount,
+        TxKind.transfer => 0,
+      };
+      tx.add([
+        XCell.date(t.occurredAt),
+        XCell.time(t.occurredAt),
+        XCell.text(_kindLabel[t.kind]!),
+        XCell.text(t.kind == TxKind.transfer ? '' : parentName(cat)),
+        XCell.text(t.kind == TxKind.transfer ? '' : subName(cat)),
+        XCell.text(r.account(t.accountId)?.name ?? ''),
+        XCell.text(r.account(t.toAccountId)?.name ?? ''),
+        t.kind == TxKind.income ? XCell.num(amount) : XCell.empty,
+        t.kind == TxKind.expense ? XCell.num(amount) : XCell.empty,
+        t.kind == TxKind.transfer ? XCell.num(amount) : XCell.num(signed),
+        XCell.text(r.book(t.bookId)?.name ?? ''),
+        XCell.text(
+          parts.length > 1
+              ? '${t.memo} (split ${parts.length})'.trim()
+              : t.memo,
+        ),
+      ]);
+      rows++;
+    }
   }
-  if (list.isNotEmpty) {
-    final n = list.length + 1;
+  if (rows > 0) {
+    final n = rows + 1;
     tx.add([
       XCell.text('Total', XStyle.bold),
       for (var i = 0; i < 6; i++) XCell.text('', XStyle.bold),
@@ -365,9 +376,11 @@ List<XSheet> xlsxSheets(Repository r) {
   final cats = <(TxKind, String), (int, int)>{};
   for (final t in list) {
     if (t.kind == TxKind.transfer || !t.personal) continue;
-    final k = (t.kind, parentName(t.categoryId));
-    final v = cats[k] ?? (0, 0);
-    cats[k] = (v.$1 + 1, v.$2 + t.amount);
+    for (final (id, a) in t.parts) {
+      final k = (t.kind, parentName(id));
+      final v = cats[k] ?? (0, 0);
+      cats[k] = (v.$1 + 1, v.$2 + a);
+    }
   }
   final cat = XSheet('Kategori', widths: [22, 14, 12, 16])..filter = true;
   cat.add(_header(['Kategori', 'Jenis', 'Transaksi', 'Total']));

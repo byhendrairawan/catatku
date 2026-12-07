@@ -1214,6 +1214,13 @@ class Challenge extends Entity {
 
   DateTime get end => DateTime(start.year, start.month, start.day + days - 1);
 
+  /// Saat tantangan dibuat (UTC). Transaksi hari pertama yang tercatat sebelum
+  /// ini tidak dihitung. Null untuk tantangan lama.
+  DateTime? get since => DateTime.tryParse(extra['since'] as String? ?? '');
+  set since(DateTime? v) => v == null
+      ? extra.remove('since')
+      : extra['since'] = v.toUtc().toIso8601String();
+
   static const _k = [
     'kind',
     'title',

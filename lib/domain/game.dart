@@ -77,6 +77,13 @@ ChallengeState evaluateChallenge(
   final m = money ?? (v) => '$v';
   final cats = categoryIds ?? {?c.categoryId};
   final start = _day(c.start), end = _day(c.end), today = _day(now);
+  // Tantangan dimulai di tengah hari: transaksi hari pertama yang sudah
+  // tercatat sebelum tantangan dibuat tidak ikut dihitung.
+  final since = c.since;
+  bool before(Txn t) =>
+      since != null &&
+      _day(t.occurredAt) == start &&
+      t.updatedAt.isBefore(since);
   if (today.isBefore(start)) {
     return const ChallengeState(ChallengeStatus.upcoming, 0, 'Belum mulai', 0);
   }
@@ -89,7 +96,8 @@ ChallengeState evaluateChallenge(
           t.personal &&
           t.kind != TxKind.transfer &&
           !_day(t.occurredAt).isBefore(start) &&
-          !_day(t.occurredAt).isAfter(last))
+          !_day(t.occurredAt).isAfter(last) &&
+          !before(t))
         t,
   ];
   final spentByDay = <DateTime, int>{};
@@ -103,10 +111,11 @@ ChallengeState evaluateChallenge(
     case ChallengeKind.nospend:
       // Hari ini baru dihitung sesudah lewat (belum tentu tetap tanpa belanja).
       var free = 0;
+      // DateTime(y, m, d + 1), bukan add(1 hari): tetap tengah malam saat DST.
       for (
         var d = start;
-        d.isBefore(last) || d == last;
-        d = d.add(const Duration(days: 1))
+        !d.isAfter(last);
+        d = DateTime(d.year, d.month, d.day + 1)
       ) {
         final passed = d.isBefore(today) || finished;
         if (passed && !spentByDay.containsKey(d)) free++;
@@ -128,11 +137,9 @@ ChallengeState evaluateChallenge(
       var spent = 0;
       for (final t in inRange) {
         if (t.kind != TxKind.expense) continue;
-        spent += t.splits.isEmpty
-            ? (cats.contains(t.categoryId) ? t.amount : 0)
-            : t.splits
-                  .where((s) => cats.contains(s.categoryId))
-                  .fold(0, (a, s) => a + s.amount);
+        for (final (id, a) in t.parts) {
+          if (cats.contains(id)) spent += a;
+        }
       }
       final st = spent > c.amount
           ? ChallengeStatus.lost
@@ -284,6 +291,8 @@ Map<String, (int, int)> badgeProgress({
   required List<Debt> debts,
   required List<Challenge> challenges,
   required DateTime now,
+  Set<String>? Function(Challenge c)? challengeCats,
+  Iterable<Txn>? challengeTxns,
 }) {
   final manual = txns.where(_manual).toList();
   final s = recordStreak(manual, now);
@@ -335,7 +344,14 @@ Map<String, (int, int)> badgeProgress({
   }
   final won = challenges
       .where(
-        (c) => evaluateChallenge(c, txns, now).status == ChallengeStatus.won,
+        (c) =>
+            evaluateChallenge(
+              c,
+              challengeTxns ?? txns,
+              now,
+              categoryIds: challengeCats?.call(c),
+            ).status ==
+            ChallengeStatus.won,
       )
       .length;
   return {
@@ -437,11 +453,12 @@ int suggestCap(
   var total = 0;
   for (final t in txns) {
     if (t.deleted || t.kind != TxKind.expense || !t.personal) continue;
-    if (categoryIds != null && !categoryIds.contains(t.categoryId)) continue;
     if (t.occurredAt.isBefore(from) || !t.occurredAt.isBefore(_day(now))) {
       continue;
     }
-    total += t.amount;
+    for (final (id, a) in t.parts) {
+      if (categoryIds == null || categoryIds.contains(id)) total += a;
+    }
   }
   final v = (total / 4 * .8).round();
   return (v / 1000).round() * 1000;

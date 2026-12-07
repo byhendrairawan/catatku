@@ -17,11 +17,20 @@ Set<String>? challengeCats(Repository r, Challenge c) => c.categoryId == null
     ? null
     : {c.categoryId!, for (final s in r.childrenOf(c.categoryId)) s.id};
 
+/// Transaksi yang dinilai tantangan: tanpa buku usaha, supaya belanja stok
+/// atau penjualan toko tidak dihitung sebagai belanja/tabungan pribadi.
+List<Txn> challengeTxns(Repository r) {
+  final biz = {for (final b in r.businessBooks) b.id};
+  return biz.isEmpty
+      ? r.allTxns
+      : r.allTxns.where((t) => !biz.contains(t.bookId)).toList();
+}
+
 ChallengeState challengeState(BuildContext context, Challenge c) {
   final r = context.repo;
   return evaluateChallenge(
     c,
-    r.allTxns,
+    challengeTxns(r),
     DateTime.now(),
     money: moneyOf(context).call,
     categoryIds: challengeCats(r, c),
@@ -34,6 +43,8 @@ Map<String, (int, int)> badgeProgressOf(Repository r) => badgeProgress(
   debts: r.debts,
   challenges: r.challenges,
   now: DateTime.now(),
+  challengeCats: (c) => challengeCats(r, c),
+  challengeTxns: challengeTxns(r),
 );
 
 // ================================================================ pencapaian
@@ -472,7 +483,7 @@ class _ChallengeSetupState extends State<ChallengeSetup> {
       var best = -1;
       for (final c in roots) {
         final v = suggestCap(
-          r.allTxns,
+          challengeTxns(r),
           {c.id, for (final s in r.childrenOf(c.id)) s.id},
           7,
           DateTime.now(),
@@ -491,16 +502,16 @@ class _ChallengeSetupState extends State<ChallengeSetup> {
     final now = DateTime.now();
     final v = switch (kind) {
       ChallengeKind.catcap => suggestCap(
-        r.allTxns,
+        challengeTxns(r),
         {?catId, for (final s in r.childrenOf(catId)) s.id},
         days,
         now,
       ),
-      ChallengeKind.dailycap => suggestCap(r.allTxns, null, 1, now),
+      ChallengeKind.dailycap => suggestCap(challengeTxns(r), null, 1, now),
       ChallengeKind.save => () {
         // 10% dari pemasukan rata-rata per periode, minimal Rp100.000.
         final from = now.subtract(Duration(days: days * 3));
-        final inc = r.allTxns
+        final inc = challengeTxns(r)
             .where(
               (t) =>
                   t.kind == TxKind.income &&
@@ -606,7 +617,7 @@ class _ChallengeSetupState extends State<ChallengeSetup> {
                   amount: a,
                   target: widget.t.target,
                   categoryId: kind == ChallengeKind.catcap ? catId : null,
-                ),
+                )..since = now,
               );
               if (context.mounted) {
                 Navigator.pop(context);
@@ -639,7 +650,7 @@ void checkAchievements(BuildContext context) {
     for (final c in r.challenges)
       if (evaluateChallenge(
             c,
-            r.allTxns,
+            challengeTxns(r),
             now,
             categoryIds: challengeCats(r, c),
           ).status ==

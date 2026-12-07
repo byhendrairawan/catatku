@@ -51,7 +51,8 @@ class PinGuard {
     final n = fails + 1;
     repo.settings.extra['pinFails'] = n;
     if (n >= freeTries) {
-      final secs = (30 << (n - freeTries)).clamp(30, 900);
+      // Pangkat dibatasi supaya geser bit tidak meluap setelah puluhan kali salah.
+      final secs = (30 << (n - freeTries).clamp(0, 5)).clamp(30, 900);
       repo.settings.extra['pinWait'] = (now ?? DateTime.now())
           .add(Duration(seconds: secs))
           .toIso8601String();
@@ -73,10 +74,16 @@ DateTime? _lastConfirm;
 /// Minta PIN atau sidik jari/wajah sebelum tindakan sensitif (ekspor, hapus
 /// semua data, ganti kata sandi sinkron). Tanpa PIN, langsung diizinkan.
 /// Setelah berhasil, tidak ditanya lagi selama 30 detik.
-Future<bool> confirmIdentity(BuildContext context, String action) async {
+/// [always]: tetap minta PIN walau "Konfirmasi tindakan penting" dimatikan
+/// (untuk mengubah atau melemahkan kunci itu sendiri).
+Future<bool> confirmIdentity(
+  BuildContext context,
+  String action, {
+  bool always = false,
+}) async {
   final r = context.repo;
   final s = r.settings;
-  if (s.pin.isEmpty || !s.confirmSensitive) return true;
+  if (s.pin.isEmpty || (!s.confirmSensitive && !always)) return true;
   final last = _lastConfirm;
   if (last != null && DateTime.now().difference(last).inSeconds < 30) {
     return true;
