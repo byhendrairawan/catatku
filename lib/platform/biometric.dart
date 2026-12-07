@@ -22,11 +22,11 @@ class Biometric {
     }
   }
 
-  static Future<bool> authenticate() async {
+  static Future<bool> authenticate([String reason = 'Buka Catatku']) async {
     if (!platformOk) return false;
     try {
       return await _a.authenticate(
-        localizedReason: 'Buka Catatku',
+        localizedReason: reason,
         persistAcrossBackgrounding: true,
       );
     } catch (_) {

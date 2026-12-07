@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:animations/animations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/ph.dart';
 import '../core/scope.dart';
 import '../core/theme.dart';
+import '../data/repository.dart';
 import '../platform/home_widget.dart';
 import 'screens/accounts_screen.dart';
 import 'screens/onboarding.dart';
@@ -14,8 +17,10 @@ import 'screens/records_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/stats_screen.dart';
 import 'sheets/extras.dart';
+import 'sheets/game.dart';
 import 'sheets/txn_editor.dart';
 import 'widgets/common.dart';
+import 'widgets/guard.dart';
 
 class _Tab {
   const _Tab(this.label, this.icon, this.active);
@@ -43,6 +48,15 @@ class Shell extends StatefulWidget {
       context.findAncestorStateOfType<ShellState>()?.go(tab);
 }
 
+/// Kunci aplikasi sekarang (dipakai oleh pelacak waktu diam di main.dart).
+VoidCallback? lockNow;
+
+/// Lama diam sebelum terkunci otomatis saat aplikasi tetap terbuka (minimal
+/// 1 menit supaya tidak mengunci saat sedang membaca statistik).
+Duration? idleLockAfter(int lockAfter, bool hasPin) => !hasPin || lockAfter < 0
+    ? null
+    : Duration(seconds: lockAfter < 60 ? 60 : lockAfter);
+
 class ShellState extends State<Shell> with WidgetsBindingObserver {
   int tab = 0;
   late bool locked = AppScope.read(context).settings.pin.isNotEmpty;
@@ -50,12 +64,14 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
   /// Kapan aplikasi ditinggal ke latar belakang (untuk mengunci ulang dengan PIN).
   DateTime? _away;
   bool _relocked = false;
-  static const _relockAfter = Duration(minutes: 1);
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    lockNow = _idleLock;
+    _repo = AppScope.read(context)..addListener(_onRepo);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onRepo());
     listenHomeWidget(_fromWidget);
     final r = AppScope.read(context);
     // Pengguna lama yang sudah punya catatan sendiri tidak perlu perkenalan.
@@ -100,7 +116,30 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    if (lockNow == _idleLock) lockNow = null;
+    _achTimer?.cancel();
+    _repo.removeListener(_onRepo);
     super.dispose();
+  }
+
+  Timer? _achTimer;
+  late final Repository _repo;
+
+  /// Periksa lencana/tantangan baru sesaat setelah data berubah.
+  void _onRepo() {
+    _achTimer?.cancel();
+    _achTimer = Timer(const Duration(milliseconds: 900), () {
+      if (mounted && !locked && !onboarding) checkAchievements(context);
+    });
+  }
+
+  /// Dipanggil bila aplikasi dibiarkan tanpa sentuhan/ketikan terlalu lama.
+  void _idleLock() {
+    if (!mounted) return;
+    final s = context.repo.settings;
+    if (s.pin.isNotEmpty && s.lockAfter >= 0 && !locked && !_relocked) {
+      _relock();
+    }
   }
 
   @override
@@ -111,8 +150,10 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
     } else if (state == AppLifecycleState.resumed) {
       final away = _away;
       _away = null;
+      final after = context.repo.settings.lockAfter;
       if (away != null &&
-          DateTime.now().difference(away) >= _relockAfter &&
+          after >= 0 &&
+          DateTime.now().difference(away).inSeconds >= after &&
           context.repo.settings.pin.isNotEmpty &&
           !locked &&
           !_relocked) {
@@ -124,6 +165,7 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
   /// Kunci lagi di atas semua lembar yang terbuka, tanpa membuang isiannya.
   void _relock() {
     _relocked = true;
+    resetConfirmGrace();
     Navigator.of(context, rootNavigator: true)
         .push(
           PageRouteBuilder<void>(

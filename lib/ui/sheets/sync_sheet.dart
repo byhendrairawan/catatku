@@ -7,6 +7,7 @@ import '../../platform/sync.dart';
 import '../widgets/common.dart';
 import 'account_sheets.dart';
 import 'managers.dart';
+import '../widgets/guard.dart';
 
 Future<void> openSync(BuildContext c) => showPanel(c, (_) => const SyncSheet());
 
@@ -300,7 +301,12 @@ class _SyncSheetState extends State<SyncSheet> {
       leading: const Icon(PhR.key),
       title: const Text('Kode pemulihan'),
       subtitle: const Text('Cadangan bila lupa kata sandi sinkron'),
-      onTap: () => openRecoveryCode(context),
+      onTap: () async {
+        if (await confirmIdentity(context, 'Lihat kode pemulihan') &&
+            context.mounted) {
+          openRecoveryCode(context);
+        }
+      },
     ),
     ListTile(
       contentPadding: EdgeInsets.zero,
@@ -309,7 +315,12 @@ class _SyncSheetState extends State<SyncSheet> {
       subtitle: const Text('Juga bila kata sandi lama terlupa'),
       onTap: svc.state == SyncState.syncing
           ? null
-          : () => openChangePassphrase(context),
+          : () async {
+              if (await confirmIdentity(context, 'Ganti kata sandi sinkron') &&
+                  context.mounted) {
+                openChangePassphrase(context);
+              }
+            },
     ),
     ListTile(
       contentPadding: EdgeInsets.zero,
@@ -319,7 +330,12 @@ class _SyncSheetState extends State<SyncSheet> {
         style: TextStyle(color: context.c.expense),
       ),
       subtitle: const Text('Catatan di perangkat ini tetap ada'),
-      onTap: () => openDeleteAccount(context),
+      onTap: () async {
+        if (await confirmIdentity(context, 'Hapus akun sinkron') &&
+            context.mounted) {
+          openDeleteAccount(context);
+        }
+      },
     ),
   ];
 }

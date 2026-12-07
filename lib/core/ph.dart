@@ -66,10 +66,14 @@ class PhB {
   static const creditCard = IconData(0xe1d2, fontFamily: 'PhosphorBold');
   static const dotsThree = IconData(0xe1fe, fontFamily: 'PhosphorBold');
   static const fingerprint = IconData(0xe23e, fontFamily: 'PhosphorBold');
+  static const flag = IconData(0xe244, fontFamily: 'PhosphorBold');
   static const folderOpen = IconData(0xe256, fontFamily: 'PhosphorBold');
   static const handCoins = IconData(0xea8c, fontFamily: 'PhosphorBold');
   static const image = IconData(0xe2ca, fontFamily: 'PhosphorBold');
+  static const info = IconData(0xe2ce, fontFamily: 'PhosphorBold');
+  static const key = IconData(0xe2d6, fontFamily: 'PhosphorBold');
   static const lightning = IconData(0xe2de, fontFamily: 'PhosphorBold');
+  static const lockKey = IconData(0xe2fe, fontFamily: 'PhosphorBold');
   static const minus = IconData(0xe32a, fontFamily: 'PhosphorBold');
   static const motorcycle = IconData(0xe80a, fontFamily: 'PhosphorBold');
   static const notebook = IconData(0xe34e, fontFamily: 'PhosphorBold');
@@ -90,6 +94,7 @@ class PhF {
   static const gearSix = IconData(0xe272, fontFamily: 'PhosphorFill');
   static const house = IconData(0xe2c2, fontFamily: 'PhosphorFill');
   static const shieldCheck = IconData(0xe40c, fontFamily: 'PhosphorFill');
+  static const shieldWarning = IconData(0xe412, fontFamily: 'PhosphorFill');
   static const star = IconData(0xe46a, fontFamily: 'PhosphorFill');
   static const target = IconData(0xe47c, fontFamily: 'PhosphorFill');
   static const wallet = IconData(0xe68a, fontFamily: 'PhosphorFill');
@@ -393,9 +398,17 @@ class PhD {
     IconData(0xe2fb, fontFamily: 'PhosphorDuotone'),
     IconData(0xe2fa, fontFamily: 'PhosphorDuotone'),
   );
+  static const lockKey = Duo(
+    IconData(0xe2ff, fontFamily: 'PhosphorDuotone'),
+    IconData(0xe2fe, fontFamily: 'PhosphorDuotone'),
+  );
   static const medal = Duo(
     IconData(0xe321, fontFamily: 'PhosphorDuotone'),
     IconData(0xe320, fontFamily: 'PhosphorDuotone'),
+  );
+  static const microsoftExcelLogo = Duo(
+    IconData(0xeb6d, fontFamily: 'PhosphorDuotone'),
+    IconData(0xeb6c, fontFamily: 'PhosphorDuotone'),
   );
   static const money = Duo(
     IconData(0xe589, fontFamily: 'PhosphorDuotone'),
@@ -485,9 +498,17 @@ class PhD {
     IconData(0xeae1, fontFamily: 'PhosphorDuotone'),
     IconData(0xeae0, fontFamily: 'PhosphorDuotone'),
   );
+  static const sealCheck = Duo(
+    IconData(0xe607, fontFamily: 'PhosphorDuotone'),
+    IconData(0xe606, fontFamily: 'PhosphorDuotone'),
+  );
   static const shieldCheck = Duo(
     IconData(0xe40f, fontFamily: 'PhosphorDuotone'),
     IconData(0xe40c, fontFamily: 'PhosphorDuotone'),
+  );
+  static const shieldWarning = Duo(
+    IconData(0xe414, fontFamily: 'PhosphorDuotone'),
+    IconData(0xe412, fontFamily: 'PhosphorDuotone'),
   );
   static const shoppingCart = Duo(
     IconData(0xe41f, fontFamily: 'PhosphorDuotone'),
@@ -552,6 +573,10 @@ class PhD {
   static const train = Duo(
     IconData(0xe497, fontFamily: 'PhosphorDuotone'),
     IconData(0xe496, fontFamily: 'PhosphorDuotone'),
+  );
+  static const trash = Duo(
+    IconData(0xe4a7, fontFamily: 'PhosphorDuotone'),
+    IconData(0xe4a6, fontFamily: 'PhosphorDuotone'),
   );
   static const trendUp = Duo(
     IconData(0xe4af, fontFamily: 'PhosphorDuotone'),

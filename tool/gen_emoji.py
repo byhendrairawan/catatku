@@ -40,7 +40,8 @@ EMOJI = {
     'student': '🧑‍🎓', 'bookopen': '📖', 'print': '🖨️', 'doctor': '🧑‍⚕️',
     'package': '📦', 'party': '🎉', 'charity': '💝', 'teach': '🧑‍🏫',
     'gauge': '⏲️', 'sync': '🔄', 'idcard': '🪪', 'fire': '🔥',
-    'scales': '⚖️',
+    'scales': '⚖️', 'warn': '⚠️', 'excel': '📗', 'trash': '🗑️',
+    'seal': '✅', 'lockkey': '🔑',
 }
 
 

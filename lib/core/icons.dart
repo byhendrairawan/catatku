@@ -143,6 +143,12 @@ const appIcons = <String, Duo>{
   'idcard': PhD.identificationCard,
   'fire': PhD.fire,
   'scales': PhD.scales,
+  // keamanan & pencapaian
+  'warn': PhD.shieldWarning,
+  'excel': PhD.microsoftExcelLogo,
+  'trash': PhD.trash,
+  'seal': PhD.sealCheck,
+  'lockkey': PhD.lockKey,
 };
 
 Duo iconOf(String key) => appIcons[key] ?? PhD.dotsThreeOutline;

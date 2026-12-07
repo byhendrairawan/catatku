@@ -64,6 +64,7 @@ class TxnTile extends StatelessWidget {
                   Row(
                     children: [
                       Flexible(
+                        flex: 3,
                         child: Text(
                           name,
                           maxLines: 1,
@@ -102,14 +103,18 @@ class TxnTile extends StatelessWidget {
                           ),
                         ),
                       if (t.reimburse == 1)
-                        Padding(
-                          padding: const EdgeInsets.only(left: 6),
-                          child: Pill('Reimburse', color: context.c.gold),
+                        Flexible(
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 6),
+                            child: Pill('Reimburse', color: context.c.gold),
+                          ),
                         ),
                       if (t.reimburse == 2)
-                        Padding(
-                          padding: const EdgeInsets.only(left: 6),
-                          child: Pill('Diganti', color: context.c.income),
+                        Flexible(
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 6),
+                            child: Pill('Diganti', color: context.c.income),
+                          ),
                         ),
                     ],
                   ),

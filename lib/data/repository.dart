@@ -19,7 +19,8 @@ const tBooks = 'books',
     tVehicles = 'vehicles',
     tProducts = 'products',
     tContacts = 'contacts',
-    tInvoices = 'invoices';
+    tInvoices = 'invoices',
+    tChallenges = 'challenges';
 
 /// Semua tabel lokal (dipakai saat memuat, mencadangkan, dan memulihkan).
 const dataTables = [
@@ -35,6 +36,7 @@ const dataTables = [
   tProducts,
   tContacts,
   tInvoices,
+  tChallenges,
 ];
 
 Entity entityFromJson(String table, Json j) => switch (table) {
@@ -50,6 +52,7 @@ Entity entityFromJson(String table, Json j) => switch (table) {
   tProducts => Product.fromJson(j),
   tContacts => Contact.fromJson(j),
   tInvoices => Invoice.fromJson(j),
+  tChallenges => Challenge.fromJson(j),
   _ => throw ArgumentError(table),
 };
 
@@ -66,6 +69,7 @@ String tableOf(Entity e) => switch (e) {
   Product() => tProducts,
   Contact() => tContacts,
   Invoice() => tInvoices,
+  Challenge() => tChallenges,
   _ => throw ArgumentError(e.runtimeType.toString()),
 };
 
@@ -276,6 +280,12 @@ class Repository extends ChangeNotifier {
   Product? product(String? id) => _data[tProducts]![id] as Product?;
   Contact? contact(String? id) => _data[tContacts]![id] as Contact?;
   Invoice? invoice(String? id) => _data[tInvoices]![id] as Invoice?;
+  List<Challenge> get challenges => _m(
+    'challenges',
+    () =>
+        _live<Challenge>(tChallenges).toList()
+          ..sort((a, b) => b.start.compareTo(a.start)),
+  );
   Vehicle? vehicle(String? id) => _data[tVehicles]![id] as Vehicle?;
   Debt? debt(String? id) => _data[tDebts]![id] as Debt?;
 

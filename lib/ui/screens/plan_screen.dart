@@ -6,6 +6,7 @@ import '../../core/theme.dart';
 import '../../domain/calc.dart';
 import '../../data/models.dart';
 import '../sheets/extras.dart';
+import '../sheets/game.dart';
 import '../sheets/managers.dart';
 import '../sheets/plans.dart';
 import '../sheets/vehicles.dart';
@@ -90,6 +91,8 @@ class PlanScreen extends StatelessWidget {
       subtitle: 'Uang kantor yang menunggu diganti',
       child: const ReimburseView(),
     );
+    const challenges = ChallengesCard();
+    const achievements = AchievementsCard();
     final subs = SectionCard(
       title: 'Langganan & tagihan',
       trailing: LinkButton(
@@ -124,7 +127,7 @@ class PlanScreen extends StatelessWidget {
                         style: Theme.of(context).textTheme.headlineSmall,
                       ),
                       Text(
-                        'Target, anggaran, utang, tagihan, kendaraan, dan reimburse',
+                        'Target, anggaran, tantangan, utang, tagihan, dan kendaraan',
                         style: TextStyle(color: context.c.mute, fontSize: 13),
                       ),
                     ],
@@ -143,6 +146,8 @@ class PlanScreen extends StatelessWidget {
                             const SizedBox(height: 18),
                             FadeIn(delay: 2, child: budgets),
                             const SizedBox(height: 18),
+                            const FadeIn(delay: 3, child: challenges),
+                            const SizedBox(height: 18),
                             FadeIn(delay: 3, child: vehicles),
                           ],
                         ),
@@ -151,6 +156,8 @@ class PlanScreen extends StatelessWidget {
                       Expanded(
                         child: Column(
                           children: [
+                            const FadeIn(delay: 1, child: achievements),
+                            const SizedBox(height: 18),
                             FadeIn(delay: 1, child: subs),
                             const SizedBox(height: 18),
                             FadeIn(delay: 2, child: debts),
@@ -165,6 +172,10 @@ class PlanScreen extends StatelessWidget {
                   FadeIn(delay: 1, child: goals),
                   const SizedBox(height: 16),
                   FadeIn(delay: 2, child: budgets),
+                  const SizedBox(height: 16),
+                  challenges,
+                  const SizedBox(height: 16),
+                  achievements,
                   const SizedBox(height: 16),
                   subs,
                   const SizedBox(height: 16),
