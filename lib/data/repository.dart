@@ -389,6 +389,22 @@ class Repository extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Hapus semua data di perangkat ini dan mulai dari awal (pengaturan
+  /// kembali ke bawaan, kecuali tampilan).
+  Future<void> wipeAll() async {
+    await clearAll();
+    final keep = settings;
+    settings = Settings()
+      ..theme = keep.theme
+      ..extra['catV3'] = true
+      ..onboarded = true
+      ..palette = keep.palette
+      ..amoled = keep.amoled
+      ..iconStyle = keep.iconStyle;
+    await saveSettings();
+    await seedDefaults(this);
+  }
+
   Future<void> saveSettings() async {
     _invalidate();
     final db = _db;

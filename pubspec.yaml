@@ -53,6 +53,8 @@ dependencies:
   supabase_flutter: ^2.18.3
   cryptography: ^2.9.0
   home_widget: ^0.10.0
+  archive: ^4.0.7
+  flutter_secure_storage: ^11.2.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

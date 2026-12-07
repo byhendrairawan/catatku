@@ -1,0 +1,247 @@
+import 'dart:async';
+import 'package:flutter/services.dart';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/ph.dart';
+import '../../core/scope.dart';
+import '../../core/theme.dart';
+import '../../data/repository.dart';
+import '../../platform/biometric.dart';
+import '../screens/settings_screen.dart' show PinPad;
+import 'common.dart';
+import '../sheets/managers.dart' show panelBody;
+
+/// Pembatas tebakan PIN: setelah 5 kali salah, tunggu 30 detik, lalu dua kali
+/// lipat tiap salah lagi (maksimal 15 menit). Tersimpan supaya tidak bisa
+/// diakali dengan menutup aplikasi.
+class PinGuard {
+  PinGuard(this.repo);
+  final Repository repo;
+  static const freeTries = 5;
+
+  int get fails => (repo.settings.extra['pinFails'] as num?)?.toInt() ?? 0;
+
+  DateTime? get waitUntil {
+    final v = repo.settings.extra['pinWait'] as String?;
+    return v == null ? null : DateTime.tryParse(v);
+  }
+
+  /// Sisa waktu tunggu, atau null bila boleh mencoba.
+  Duration? remaining([DateTime? now]) {
+    final w = waitUntil;
+    if (w == null) return null;
+    final d = w.difference(now ?? DateTime.now());
+    return d.isNegative ? null : d;
+  }
+
+  /// Memeriksa PIN. Mengembalikan true bila benar.
+  bool check(String pin, [DateTime? now]) {
+    if (remaining(now) != null) return false;
+    if (pin == repo.settings.pin) {
+      if (fails != 0 || waitUntil != null) {
+        repo.settings.extra
+          ..remove('pinFails')
+          ..remove('pinWait');
+        repo.saveSettings();
+      }
+      return true;
+    }
+    final n = fails + 1;
+    repo.settings.extra['pinFails'] = n;
+    if (n >= freeTries) {
+      final secs = (30 << (n - freeTries)).clamp(30, 900);
+      repo.settings.extra['pinWait'] = (now ?? DateTime.now())
+          .add(Duration(seconds: secs))
+          .toIso8601String();
+    }
+    repo.saveSettings();
+    return false;
+  }
+}
+
+String waitText(Duration d) {
+  final s = d.inSeconds + 1;
+  return s >= 60 ? 'Coba lagi dalam ${(s / 60).ceil()} menit' : 'Coba lagi dalam $s detik';
+}
+
+DateTime? _lastConfirm;
+
+/// Minta PIN atau sidik jari/wajah sebelum tindakan sensitif (ekspor, hapus
+/// semua data, ganti kata sandi sinkron). Tanpa PIN, langsung diizinkan.
+/// Setelah berhasil, tidak ditanya lagi selama 30 detik.
+Future<bool> confirmIdentity(BuildContext context, String action) async {
+  final r = context.repo;
+  final s = r.settings;
+  if (s.pin.isEmpty || !s.confirmSensitive) return true;
+  final last = _lastConfirm;
+  if (last != null && DateTime.now().difference(last).inSeconds < 30) {
+    return true;
+  }
+  final ok =
+      await showPanel<bool>(context, (_) => PinCheckSheet(action: action)) ??
+      false;
+  if (ok) _lastConfirm = DateTime.now();
+  return ok;
+}
+
+/// Lupakan konfirmasi terakhir (mis. saat aplikasi terkunci lagi).
+void resetConfirmGrace() => _lastConfirm = null;
+
+class PinCheckSheet extends StatefulWidget {
+  const PinCheckSheet({super.key, required this.action});
+  final String action;
+  @override
+  State<PinCheckSheet> createState() => _PinCheckSheetState();
+}
+
+class _PinCheckSheetState extends State<PinCheckSheet> {
+  String a = '';
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    if (context.repo.settings.biometric && Biometric.platformOk) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _bio());
+    }
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && PinGuard(context.repo).waitUntil != null) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _bio() async {
+    if (await Biometric.authenticate('Konfirmasi: ${widget.action}') &&
+        mounted) {
+      Navigator.pop(context, true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final g = PinGuard(context.repo);
+    final wait = g.remaining();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PanelHeader('Konfirmasi PIN', subtitle: widget.action),
+        panelBody([
+          Row(
+            children: [
+              Icon(PhF.shieldCheck, color: context.c.brand, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Masukkan PIN untuk melanjutkan. Ini menjaga datamu kalau HP atau laptop dipakai orang lain.',
+                  style: TextStyle(color: context.c.mute, fontSize: 13),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          if (wait != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                'Terlalu banyak PIN salah. ${waitText(wait)}.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: context.c.expense),
+              ),
+            ),
+          Center(
+            child: PinPad(
+              value: a,
+              onChanged: (v) {
+                if (g.remaining() != null) return;
+                setState(() => a = v);
+                if (v.length < 4) return;
+                if (g.check(v)) {
+                  Navigator.pop(context, true);
+                } else {
+                  setState(() => a = '');
+                  toast(context, 'PIN salah');
+                }
+              },
+            ),
+          ),
+          if (context.repo.settings.biometric && Biometric.platformOk) ...[
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: _bio,
+              icon: const Icon(PhB.fingerprint),
+              label: const Text('Pakai sidik jari / wajah'),
+            ),
+          ],
+        ]),
+      ],
+    );
+  }
+}
+
+/// Pelacak waktu diam: memanggil [onIdle] bila tidak ada sentuhan, klik, atau
+/// ketikan selama [after]. Dipakai untuk kunci otomatis di desktop, tempat
+/// aplikasi jarang "ditinggal ke latar belakang".
+class IdleWatcher extends StatefulWidget {
+  const IdleWatcher({
+    super.key,
+    required this.after,
+    required this.onIdle,
+    required this.child,
+  });
+  final Duration? after;
+  final VoidCallback onIdle;
+  final Widget child;
+  @override
+  State<IdleWatcher> createState() => _IdleWatcherState();
+}
+
+class _IdleWatcherState extends State<IdleWatcher> {
+  Timer? _t;
+
+  void _poke([Object? _]) {
+    _t?.cancel();
+    final a = widget.after;
+    if (a != null) _t = Timer(a, widget.onIdle);
+  }
+
+  bool _key(KeyEvent _) {
+    _poke();
+    return false;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_key);
+    _poke();
+  }
+
+  @override
+  void didUpdateWidget(IdleWatcher old) {
+    super.didUpdateWidget(old);
+    if (old.after != widget.after) _poke();
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    HardwareKeyboard.instance.removeHandler(_key);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    behavior: HitTestBehavior.translucent,
+    onPointerDown: _poke,
+    onPointerMove: _poke,
+    onPointerSignal: _poke,
+    child: widget.child,
+  );
+}

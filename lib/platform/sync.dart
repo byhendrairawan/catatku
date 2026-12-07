@@ -163,6 +163,66 @@ class SyncService extends ChangeNotifier {
     return null;
   }
 
+  /// Mengganti kata sandi sinkron: semua data dienkripsi ulang dengan kunci
+  /// baru dan dikirim lagi, lalu penanda brankas diganti paling akhir. Perangkat
+  /// lain akan diminta memasukkan kata sandi baru.
+  Future<String?> changePassphrase(String oldPass, String newPass) async {
+    final c = _client;
+    if (c == null || user == null) return 'Belum masuk';
+    final meta = await c.from('vault_meta').select().maybeSingle();
+    if (meta == null) return 'Brankas belum dibuat';
+    final old = await Vault.derive(oldPass, meta['salt'] as String);
+    if (!await old.verify(meta['check_blob'] as String)) {
+      return 'Kata sandi sinkron lama salah';
+    }
+    // Tarik dulu semua perubahan dari perangkat lain dengan kunci lama.
+    await syncNow();
+    if (state == SyncState.error) return lastError ?? 'Sinkron gagal';
+    _changing = true;
+    try {
+      final salt = Vault.newSalt();
+      final v = await Vault.derive(newPass, salt);
+      _markAllDirty();
+      await _push(c, v);
+      await c
+          .from('vault_meta')
+          .update({'salt': salt, 'check_blob': await v.checkBlob()})
+          .eq('user_id', user!.id);
+      _vault = v;
+      repo.settings.extra['vault_key'] = await v.exportKey();
+      await repo.saveSettings();
+    } catch (e) {
+      // Data di server mungkin sebagian berkunci baru: kirim ulang dengan
+      // kunci lama supaya tetap bisa dibuka semua perangkat.
+      try {
+        _markAllDirty();
+        await _push(c, old);
+      } catch (_) {}
+      return 'Gagal mengganti kata sandi: $e';
+    } finally {
+      _changing = false;
+    }
+    _set(SyncState.idle);
+    return null;
+  }
+
+  bool _changing = false;
+
+  /// Memastikan kunci di perangkat ini masih cocok dengan brankas di server.
+  /// Bila kata sandi diganti dari perangkat lain, minta kata sandi baru dan
+  /// jangan mengirim data dengan kunci lama.
+  Future<bool> _keyStillValid(SupabaseClient c, Vault v) async {
+    final meta = await c.from('vault_meta').select().maybeSingle();
+    if (meta == null) return true;
+    if (await v.verify(meta['check_blob'] as String)) return true;
+    _vault = null;
+    repo.settings.extra
+      ..remove('vault_key')
+      ..remove('sync_cursor');
+    await repo.saveSettings();
+    return false;
+  }
+
   void _markAllDirty() {
     for (final t in dataTables) {
       for (final e in repo.allOf(t)) {
@@ -196,9 +256,17 @@ class SyncService extends ChangeNotifier {
       _again = true;
       return;
     }
+    if (_changing) return;
     _running = true;
     _set(SyncState.syncing);
     try {
+      if (!await _keyStillValid(c, v)) {
+        _set(
+          SyncState.needsPassphrase,
+          'Kata sandi sinkron sudah diganti di perangkat lain. Masukkan kata sandi yang baru.',
+        );
+        return;
+      }
       do {
         _again = false;
         await _pull(c, v);

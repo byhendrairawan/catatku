@@ -6,6 +6,7 @@ import '../../core/theme.dart';
 import '../../platform/sync.dart';
 import '../widgets/common.dart';
 import 'managers.dart';
+import '../widgets/guard.dart';
 
 Future<void> openSync(BuildContext c) => showPanel(c, (_) => const SyncSheet());
 
@@ -207,6 +208,10 @@ class _SyncSheetState extends State<SyncSheet> {
   ];
 
   List<Widget> _unlock(BuildContext context, SyncService svc) => [
+    if (svc.lastError != null) ...[
+      Text(svc.lastError!, style: TextStyle(color: context.c.expense)),
+      const SizedBox(height: 8),
+    ],
     Text(
       firstDevice
           ? 'Buat kata sandi sinkron. Kata sandi ini dipakai untuk membuka data di perangkat lain. Kalau lupa, data di server tidak bisa dibuka, jadi catat baik-baik.'
@@ -251,6 +256,86 @@ class _SyncSheetState extends State<SyncSheet> {
     ),
   ];
 
+  bool changing = false;
+  final oldPass = TextEditingController();
+
+  List<Widget> _change(BuildContext context, SyncService svc) => [
+    Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: context.c.soft,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Semua data akan dienkripsi ulang dengan kata sandi baru. Perangkat lain akan diminta memasukkan kata sandi baru sebelum bisa sinkron lagi.',
+            style: TextStyle(color: context.c.mute, fontSize: 12.5),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: oldPass,
+            obscureText: true,
+            decoration: const InputDecoration(labelText: 'Kata sandi lama'),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: pass,
+            obscureText: true,
+            decoration: const InputDecoration(labelText: 'Kata sandi baru'),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: pass2,
+            obscureText: true,
+            decoration: const InputDecoration(labelText: 'Ulangi kata sandi baru'),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              TextButton(
+                onPressed: busy
+                    ? null
+                    : () => setState(() {
+                        changing = false;
+                        err = null;
+                      }),
+                child: const Text('Batal'),
+              ),
+              const Spacer(),
+              FilledButton(
+                onPressed: busy
+                    ? null
+                    : () => run(() async {
+                        if (pass.text.length < 8) {
+                          throw 'Kata sandi baru minimal 8 karakter';
+                        }
+                        if (pass.text != pass2.text) {
+                          throw 'Kata sandi baru tidak sama';
+                        }
+                        final e = await svc.changePassphrase(
+                          oldPass.text,
+                          pass.text,
+                        );
+                        if (e != null) throw e;
+                        oldPass.clear();
+                        pass.clear();
+                        pass2.clear();
+                        changing = false;
+                        if (context.mounted) {
+                          toast(context, 'Kata sandi sinkron diganti');
+                        }
+                      }),
+                child: Text(busy ? 'Memproses…' : 'Ganti'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  ];
+
   List<Widget> _status(BuildContext context, SyncService svc) => [
     ListTile(
       contentPadding: EdgeInsets.zero,
@@ -274,6 +359,25 @@ class _SyncSheetState extends State<SyncSheet> {
       icon: const Icon(PhB.arrowsClockwise),
       label: const Text('Sinkronkan sekarang'),
     ),
+    const SizedBox(height: 8),
+    if (!changing)
+      OutlinedButton.icon(
+        onPressed: busy || svc.state == SyncState.syncing
+            ? null
+            : () async {
+                if (await confirmIdentity(
+                      context,
+                      'Ganti kata sandi sinkron',
+                    ) &&
+                    mounted) {
+                  setState(() => changing = true);
+                }
+              },
+        icon: const Icon(PhB.key),
+        label: const Text('Ganti kata sandi sinkron'),
+      )
+    else
+      ..._change(context, svc),
     const SizedBox(height: 8),
     OutlinedButton(
       onPressed: busy ? null : () => run(svc.signOut),

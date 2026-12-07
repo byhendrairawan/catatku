@@ -1,5 +1,6 @@
 import '../../core/ph.dart';
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -13,6 +14,9 @@ import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../domain/calc.dart';
 import '../../platform/biometric.dart';
+import '../../platform/xlsx.dart';
+import '../../data/db_factory.dart' show DbStatus;
+import 'security.dart';
 import '../../platform/files.dart';
 import '../../platform/notify.dart';
 import '../../platform/services.dart';
@@ -23,6 +27,7 @@ import 'business_screen.dart';
 import '../sheets/sync_sheet.dart';
 import '../../platform/sync.dart';
 import '../widgets/common.dart';
+import '../widgets/guard.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -227,7 +232,65 @@ class SettingsScreen extends StatelessWidget {
             'Kunci PIN',
             'Minta PIN saat membuka aplikasi',
             trailing: val(s.pin.isEmpty ? 'Mati' : 'Aktif'),
-            onTap: () => showPanel(context, (_) => const PinSetup()),
+            onTap: () async {
+              if (s.pin.isNotEmpty &&
+                  !await confirmIdentity(context, 'Ubah atau matikan PIN')) {
+                return;
+              }
+              if (context.mounted) {
+                showPanel(context, (_) => const PinSetup());
+              }
+            },
+          ),
+          if (s.pin.isNotEmpty)
+            item(
+              'clock',
+              0xFFE8590C,
+              'Kunci otomatis',
+              'Kunci lagi setelah aplikasi ditinggal',
+              trailing: val(lockAfterLabel(s.lockAfter)),
+              onTap: () async {
+                final v = await choose(context, 'Kunci otomatis', [
+                  for (final o in lockAfterOptions) (o, lockAfterLabel(o, long: true)),
+                ], s.lockAfter);
+                if (v != null) set(() => s.lockAfter = v);
+              },
+            ),
+          if (s.pin.isNotEmpty)
+            sw(
+              'shield',
+              0xFF0B7285,
+              'Konfirmasi tindakan penting',
+              'Minta PIN sebelum ekspor, hapus semua data, atau ganti kata sandi',
+              s.confirmSensitive,
+              (v) async {
+                if (!v &&
+                    !await confirmIdentity(
+                      context,
+                      'Matikan konfirmasi tindakan penting',
+                    )) {
+                  return;
+                }
+                set(() => s.confirmSensitive = v);
+              },
+            ),
+          sw(
+            'warn',
+            0xFFF59F00,
+            'Peringatan data rahasia',
+            'Ingatkan bila catatan berisi PIN, kata sandi, atau nomor kartu',
+            s.secretWarn,
+            (v) => set(() => s.secretWarn = v),
+          ),
+          item(
+            'vault',
+            DbStatus.encrypted ? 0xFF0CA678 : 0xFF868E96,
+            'Enkripsi data',
+            DbStatus.encrypted
+                ? 'Data di perangkat ini terenkripsi AES-256'
+                : 'Belum terenkripsi di perangkat ini',
+            trailing: val(DbStatus.encrypted ? 'Aktif' : 'Mati'),
+            onTap: () => showPanel(context, (_) => const EncryptionInfo()),
           ),
           if (s.pin.isNotEmpty && Biometric.platformOk)
             sw(
@@ -424,7 +487,12 @@ class SettingsScreen extends StatelessWidget {
             0xFFD92D20,
             'Laporan PDF',
             'Ringkasan bulanan atau tahunan, siap dicetak',
-            onTap: () => openReport(context),
+            onTap: () async {
+              if (await confirmIdentity(context, 'Buat laporan PDF') &&
+                  context.mounted) {
+                openReport(context);
+              }
+            },
           ),
           item(
             'import',
@@ -446,11 +514,28 @@ class SettingsScreen extends StatelessWidget {
             },
           ),
           item(
+            'excel',
+            0xFF1D6F42,
+            'Ekspor Excel',
+            'Berkas .xlsx berisi transaksi, ringkasan, kategori, dompet',
+            onTap: () async {
+              if (!await confirmIdentity(context, 'Ekspor Excel')) return;
+              final ok = await saveFile(
+                'catatku-${_stamp()}.xlsx',
+                buildXlsx(r),
+                mime:
+                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+              );
+              if (ok && context.mounted) toast(context, 'Berkas Excel disimpan');
+            },
+          ),
+          item(
             'csv',
             0xFF0CA678,
             'Ekspor CSV',
-            'Untuk Excel atau Google Sheets',
+            'Teks sederhana untuk aplikasi lain',
             onTap: () async {
+              if (!await confirmIdentity(context, 'Ekspor CSV')) return;
               final ok = await saveFile(
                 'catatku-${_stamp()}.csv',
                 Uint8List.fromList(utf8.encode(exportCsv(r))),
@@ -465,6 +550,9 @@ class SettingsScreen extends StatelessWidget {
             'Cadangkan ke berkas',
             'Simpan seluruh data sebagai .json',
             onTap: () async {
+              if (!await confirmIdentity(context, 'Cadangkan ke berkas')) {
+                return;
+              }
               final ok = await saveFile(
                 'catatku-cadangan-${_stamp()}.json',
                 Uint8List.fromList(utf8.encode(exportJson(r))),
@@ -492,7 +580,19 @@ class SettingsScreen extends StatelessWidget {
             0xFF495057,
             'Pulihkan',
             'Muat data dari berkas atau teks cadangan',
-            onTap: () => showPanel(context, (_) => const RestoreSheet()),
+            onTap: () async {
+              if (await confirmIdentity(context, 'Pulihkan cadangan') &&
+                  context.mounted) {
+                showPanel(context, (_) => const RestoreSheet());
+              }
+            },
+          ),
+          item(
+            'trash',
+            0xFFE03131,
+            'Hapus semua data',
+            'Kosongkan catatan di perangkat ini dan mulai dari awal',
+            onTap: () => wipeAllData(context),
           ),
         ],
       ),
@@ -941,10 +1041,21 @@ class LockScreen extends StatefulWidget {
 
 class _LockScreenState extends State<LockScreen> {
   String a = '';
+  Timer? _tick;
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
+    // Perbarui hitung mundur saat harus menunggu karena PIN salah berkali-kali.
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && PinGuard(context.repo).waitUntil != null) setState(() {});
+    });
     if (context.repo.settings.biometric) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _bio());
     }
@@ -971,12 +1082,22 @@ class _LockScreenState extends State<LockScreen> {
               style: TextStyle(color: context.c.mute),
             ),
             const SizedBox(height: 20),
+            if (PinGuard(context.repo).remaining() case final w?)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(
+                  'Terlalu banyak PIN salah. ${waitText(w)}.',
+                  style: TextStyle(color: context.c.expense),
+                ),
+              ),
             PinPad(
               value: a,
               onChanged: (v) {
+                final g = PinGuard(context.repo);
+                if (g.remaining() != null) return;
                 setState(() => a = v);
                 if (v.length == 4) {
-                  if (v == context.repo.settings.pin) {
+                  if (g.check(v)) {
                     widget.onUnlock();
                   } else {
                     setState(() => a = '');

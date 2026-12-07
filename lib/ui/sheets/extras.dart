@@ -10,6 +10,7 @@ import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../domain/calc.dart';
 import '../../domain/extras.dart';
+import '../../domain/secrets.dart';
 import '../../platform/attach.dart';
 import '../../platform/files.dart';
 import '../../platform/report.dart';
@@ -254,6 +255,23 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
               prefixIcon: Icon(PhB.lightning),
             ),
           ),
+          if (r.settings.secretWarn)
+            if (secretKind(text.text) case final k?)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(
+                  children: [
+                    Icon(PhF.shieldWarning, size: 16, color: context.c.gold),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        secretWarning(k),
+                        style: TextStyle(fontSize: 12, color: context.c.mute),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
           const SizedBox(height: 10),
           Wrap(
             spacing: 6,

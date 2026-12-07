@@ -8,12 +8,26 @@ import 'data/db_factory.dart';
 import 'data/repository.dart';
 import 'platform/services.dart';
 import 'platform/sync.dart';
+import 'ui/screens/locked_db.dart';
 import 'ui/shell.dart';
+import 'ui/widgets/guard.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('id_ID');
-  final repo = await Repository.open(() => openAppDatabase('catatku.db'));
+  await boot();
+}
+
+/// Membuka data lalu menjalankan aplikasi. Bila database terenkripsi tidak bisa
+/// dibuka karena kuncinya hilang, tampilkan layar pemulihan (data tidak dihapus).
+Future<void> boot() async {
+  final Repository repo;
+  try {
+    repo = await Repository.open(() => openAppDatabase('catatku.db'));
+  } on DbKeyMissing catch (e) {
+    runApp(LockedDbApp(error: e, onRetry: boot));
+    return;
+  }
   runApp(CatatkuApp(repo: repo));
   startServices(repo);
   SyncService(repo).start();
@@ -57,7 +71,14 @@ class CatatkuApp extends StatelessWidget {
                       systemNavigationBarColor: Theme.of(context)
                           .scaffoldBackgroundColor,
                     ),
-            child: child!,
+            child: IdleWatcher(
+              after: idleLockAfter(
+                repo.settings.lockAfter,
+                repo.settings.pin.isNotEmpty,
+              ),
+              onIdle: () => lockNow?.call(),
+              child: child!,
+            ),
           );
         },
         home: const Shell(),

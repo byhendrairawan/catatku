@@ -39,7 +39,7 @@ Version: ${VER}
 Section: office
 Priority: optional
 Architecture: amd64
-Depends: libgtk-3-0 | libgtk-3-0t64
+Depends: libgtk-3-0 | libgtk-3-0t64, libsecret-1-0
 Installed-Size: ${SIZE}
 Maintainer: Catatku
 Description: Catatan keuangan pribadi

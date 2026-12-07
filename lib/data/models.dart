@@ -751,6 +751,19 @@ class Settings {
   bool get onboarded => extra['onboarded'] as bool? ?? false;
   set onboarded(bool v) => extra['onboarded'] = v;
 
+  /// Kunci otomatis setelah ditinggal sekian detik (0 = segera,
+  /// -1 = hanya saat aplikasi dibuka). Bawaan 1 menit.
+  int get lockAfter => (extra['lockAfter'] as num?)?.toInt() ?? 60;
+  set lockAfter(int v) => extra['lockAfter'] = v;
+
+  /// Minta PIN/biometrik lagi sebelum ekspor, hapus semua data, dsb.
+  bool get confirmSensitive => extra['confirmSensitive'] as bool? ?? true;
+  set confirmSensitive(bool v) => extra['confirmSensitive'] = v;
+
+  /// Peringatkan bila catatan tampak berisi PIN atau kata sandi.
+  bool get secretWarn => extra['secretWarn'] as bool? ?? true;
+  set secretWarn(bool v) => extra['secretWarn'] = v;
+
   Json toJson() => {
     ...extra,
     'theme': theme,

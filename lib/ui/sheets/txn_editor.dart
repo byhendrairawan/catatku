@@ -14,6 +14,7 @@ import '../../domain/receipt.dart';
 import '../../platform/attach.dart';
 import '../../platform/ocr.dart';
 import '../widgets/common.dart';
+import '../../domain/secrets.dart';
 import '../widgets/fx.dart';
 import 'vehicles.dart';
 import '../../domain/vehicle.dart';
@@ -89,7 +90,16 @@ class _TxnEditorState extends State<TxnEditor> {
       );
     }
     memo.text = d.memo;
+    memo.addListener(_checkSecret);
+    secret = r.settings.secretWarn ? secretKind(memo.text) : null;
     _fixCategory();
+  }
+
+  /// Jenis data rahasia di catatan (PIN, kata sandi, ...), null bila aman.
+  String? secret;
+  void _checkSecret() {
+    final k = context.repo.settings.secretWarn ? secretKind(memo.text) : null;
+    if (k != secret) setState(() => secret = k);
   }
 
   void _fixCategory() {
@@ -230,6 +240,29 @@ class _TxnEditorState extends State<TxnEditor> {
     }
     if (d.kind == TxKind.transfer && d.accountId == d.toAccountId) {
       return toast(context, 'Akun asal dan tujuan harus berbeda');
+    }
+    if (secret != null) {
+      final keep = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          icon: Icon(PhF.shieldWarning, color: c.c.gold, size: 32),
+          title: const Text('Ada data rahasia?'),
+          content: Text(
+            '${secretWarning(secret!)} Siapa pun yang membuka HP atau berkas ekspormu bisa membacanya.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Tetap simpan'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Ubah catatan'),
+            ),
+          ],
+        ),
+      );
+      if (keep != true || !mounted) return;
     }
     d
       ..amount = v
@@ -984,6 +1017,29 @@ class _TxnEditorState extends State<TxnEditor> {
                       ),
                     ],
                   ),
+                  if (secret != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Row(
+                        children: [
+                          Icon(
+                            PhF.shieldWarning,
+                            size: 16,
+                            color: context.c.gold,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              secretWarning(secret!),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: context.c.mute,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   const SizedBox(height: 8),
                   if (!keyboardUp)
                     for (final (ri, row) in const [
