@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:animations/animations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/ph.dart';
@@ -212,19 +213,17 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
       );
     }
     final wide = context.wide;
-    final body = AnimatedSwitcher(
-      duration: const Duration(milliseconds: 260),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
-      transitionBuilder: (child, a) => FadeTransition(
-        opacity: a,
-        child: SlideTransition(
-          position: Tween(
-            begin: const Offset(0, .012),
-            end: Offset.zero,
-          ).animate(a),
-          child: child,
-        ),
+    // Fade-through ala Material: halaman lama memudar, yang baru muncul
+    // sambil sedikit membesar.
+    final body = PageTransitionSwitcher(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 320),
+      transitionBuilder: (child, a, b) => FadeThroughTransition(
+        animation: a,
+        secondaryAnimation: b,
+        fillColor: Colors.transparent,
+        child: child,
       ),
       child: KeyedSubtree(key: ValueKey(tab), child: _page()),
     );

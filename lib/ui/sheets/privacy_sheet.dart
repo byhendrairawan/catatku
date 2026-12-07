@@ -263,5 +263,11 @@ void registerAssetLicenses() {
     yield LicenseEntryWithLineBreaks(const [
       'Phosphor Icons',
     ], await rootBundle.loadString('assets/fonts/LICENSE-Phosphor.txt'));
+    yield LicenseEntryWithLineBreaks(const [
+      'Fluent Emoji (Microsoft)',
+    ], await rootBundle.loadString('assets/emoji/LICENSE-FluentEmoji.txt'));
+    yield LicenseEntryWithLineBreaks(const [
+      'Kenney Interface Sounds',
+    ], await rootBundle.loadString('assets/sfx/LICENSE-Kenney.txt'));
   });
 }
