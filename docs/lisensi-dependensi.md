@@ -2,20 +2,25 @@
 
 Dibuat otomatis oleh `python3 tool/audit_licenses.py` dari `pubspec.lock`. Jangan diubah manual.
 
-Ringkasan: Apache-2.0 13, BSD-2-Clause 2, BSD-3-Clause 106, MIT 32, MPL-2.0 1.
+Ringkasan: Apache-2.0 13, BSD-2-Clause 2, BSD-3-Clause 109, MIT 41, MPL-2.0 1.
 
 | Jenis | Paket | Versi | Lisensi |
 |---|---|---|---|
+| direct main | [animated_flip_counter](https://pub.dev/packages/animated_flip_counter) | 0.3.4 | MIT |
+| direct main | [animations](https://pub.dev/packages/animations) | 3.0.0 | BSD-3-Clause |
+| direct main | [audioplayers](https://pub.dev/packages/audioplayers) | 6.8.1 | MIT |
 | direct main | [cryptography](https://pub.dev/packages/cryptography) | 2.9.0 | Apache-2.0 |
 | direct main | [cupertino_icons](https://pub.dev/packages/cupertino_icons) | 1.0.9 | MIT |
 | direct main | [file_picker](https://pub.dev/packages/file_picker) | 13.4.1 | MIT |
 | direct main | [flutter](https://pub.dev/packages/flutter) | 0.0.0 | BSD-3-Clause |
+| direct main | [flutter_animate](https://pub.dev/packages/flutter_animate) | 4.5.2 | BSD-3-Clause |
 | direct main | [flutter_local_notifications](https://pub.dev/packages/flutter_local_notifications) | 23.0.4 | BSD-3-Clause |
 | direct main | [google_mlkit_text_recognition](https://pub.dev/packages/google_mlkit_text_recognition) | 1.0.3 | MIT |
 | direct main | [home_widget](https://pub.dev/packages/home_widget) | 0.10.0 | BSD-3-Clause |
 | direct main | [image_picker](https://pub.dev/packages/image_picker) | 1.2.4 | Apache-2.0 |
 | direct main | [intl](https://pub.dev/packages/intl) | 0.20.3 | BSD-3-Clause |
 | direct main | [local_auth](https://pub.dev/packages/local_auth) | 3.0.2 | BSD-3-Clause |
+| direct main | [lottie](https://pub.dev/packages/lottie) | 3.8.2 | MIT |
 | direct main | [material_ui](https://pub.dev/packages/material_ui) | 1.12.0 | BSD-3-Clause |
 | direct main | [path](https://pub.dev/packages/path) | 1.9.1 | BSD-3-Clause |
 | direct main | [path_provider](https://pub.dev/packages/path_provider) | 2.1.6 | BSD-3-Clause |
@@ -37,6 +42,12 @@ Ringkasan: Apache-2.0 13, BSD-2-Clause 2, BSD-3-Clause 106, MIT 32, MPL-2.0 1.
 | transitive | [archive](https://pub.dev/packages/archive) | 4.7.1 | MIT |
 | transitive | [args](https://pub.dev/packages/args) | 2.7.0 | BSD-3-Clause |
 | transitive | [async](https://pub.dev/packages/async) | 2.13.1 | BSD-3-Clause |
+| transitive | [audioplayers_android](https://pub.dev/packages/audioplayers_android) | 5.3.0 | MIT |
+| transitive | [audioplayers_darwin](https://pub.dev/packages/audioplayers_darwin) | 6.5.0 | MIT |
+| transitive | [audioplayers_linux](https://pub.dev/packages/audioplayers_linux) | 4.3.0 | MIT |
+| transitive | [audioplayers_platform_interface](https://pub.dev/packages/audioplayers_platform_interface) | 7.2.0 | MIT |
+| transitive | [audioplayers_web](https://pub.dev/packages/audioplayers_web) | 5.3.0 | MIT |
+| transitive | [audioplayers_windows](https://pub.dev/packages/audioplayers_windows) | 4.4.1 | MIT |
 | transitive | [barcode](https://pub.dev/packages/barcode) | 2.2.9 | Apache-2.0 |
 | transitive | [bidi](https://pub.dev/packages/bidi) | 2.0.13 | MIT |
 | transitive | [boolean_selector](https://pub.dev/packages/boolean_selector) | 2.1.2 | BSD-3-Clause |
@@ -69,6 +80,7 @@ Ringkasan: Apache-2.0 13, BSD-2-Clause 2, BSD-3-Clause 106, MIT 32, MPL-2.0 1.
 | transitive | [flutter_local_notifications_windows](https://pub.dev/packages/flutter_local_notifications_windows) | 4.0.1 | BSD-3-Clause |
 | transitive | [flutter_localizations](https://pub.dev/packages/flutter_localizations) | 0.0.0 | BSD-3-Clause (SDK Flutter) |
 | transitive | [flutter_plugin_android_lifecycle](https://pub.dev/packages/flutter_plugin_android_lifecycle) | 2.0.35 | BSD-3-Clause |
+| transitive | [flutter_shaders](https://pub.dev/packages/flutter_shaders) | 0.1.5 | BSD-3-Clause |
 | transitive | [flutter_web_plugins](https://pub.dev/packages/flutter_web_plugins) | 0.0.0 | BSD-3-Clause (SDK Flutter) |
 | transitive | [functions_client](https://pub.dev/packages/functions_client) | 2.7.1 | MIT |
 | transitive | [google_mlkit_commons](https://pub.dev/packages/google_mlkit_commons) | 1.0.3 | MIT |

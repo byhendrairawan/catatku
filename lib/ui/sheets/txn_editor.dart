@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/icons.dart';
@@ -57,6 +58,9 @@ class TxnEditor extends StatefulWidget {
 class _TxnEditorState extends State<TxnEditor> {
   late Txn d;
   String expr = '';
+
+  /// Bertambah setiap kali simpan ditolak, memicu goyangan kotak jumlah.
+  int shakes = 0;
   final memo = TextEditingController();
   final focus = FocusNode();
   bool get isNew => widget.existing == null;
@@ -233,7 +237,11 @@ class _TxnEditorState extends State<TxnEditor> {
   Future<void> save({bool again = false}) async {
     final r = context.repo;
     final v = evalExpression(expr);
-    if (v <= 0) return toast(context, 'Masukkan jumlah lebih dari 0');
+    if (v <= 0) {
+      setState(() => shakes++);
+      HapticFeedback.mediumImpact();
+      return toast(context, 'Masukkan jumlah lebih dari 0');
+    }
     if (d.kind == TxKind.transfer &&
         (r.account(d.accountId) == null || r.account(d.toAccountId) == null)) {
       return toast(context, 'Pilih akun asal dan akun tujuan transfer');
@@ -291,7 +299,10 @@ class _TxnEditorState extends State<TxnEditor> {
     final nav = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     await r.upsert(d);
-    if (mounted) showSavedCheck(context);
+    if (mounted) {
+      sfx(context, Sfx.coin);
+      showSavedCheck(context);
+    }
     await r.syncInvoicePaid(d.invoiceId);
     final veh = r.vehicle(d.vehicleId);
     if (isNew && veh != null && d.kind == TxKind.expense) {
@@ -927,61 +938,73 @@ class _TxnEditorState extends State<TxnEditor> {
                     children: [
                       Expanded(
                         flex: 5,
-                        child: Container(
-                          height: 52,
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          decoration: BoxDecoration(
-                            color: context.c.soft,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              if (expr.contains(RegExp(r'[+−×÷]')))
-                                Text(
-                                  expr,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: context.c.faint,
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w500,
+                        child: Animate(
+                          key: ValueKey('goyang$shakes'),
+                          effects: shakes == 0
+                              ? const []
+                              : [
+                                  ShakeEffect(
+                                    duration: 420.ms,
+                                    hz: 5,
+                                    offset: const Offset(7, 0),
+                                  ),
+                                ],
+                          child: Container(
+                            height: 52,
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            decoration: BoxDecoration(
+                              color: context.c.soft,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                if (expr.contains(RegExp(r'[+−×÷]')))
+                                  Text(
+                                    expr,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: context.c.faint,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerRight,
+                                  child: Text.rich(
+                                    TextSpan(
+                                      children: [
+                                        TextSpan(
+                                          text: '${r.settings.currencySymbol} ',
+                                          style: TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w600,
+                                            color: context.c.mute,
+                                          ),
+                                        ),
+                                        TextSpan(
+                                          text: m.num(evalExpression(expr)),
+                                          style: TextStyle(
+                                            fontSize: 26,
+                                            fontWeight: FontWeight.w700,
+                                            letterSpacing: -.5,
+                                            color: d.kind == TxKind.income
+                                                ? context.c.income
+                                                : context.c.ink,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    style: const TextStyle(
+                                      fontFeatures: moneyFeatures,
+                                    ),
                                   ),
                                 ),
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerRight,
-                                child: Text.rich(
-                                  TextSpan(
-                                    children: [
-                                      TextSpan(
-                                        text: '${r.settings.currencySymbol} ',
-                                        style: TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w600,
-                                          color: context.c.mute,
-                                        ),
-                                      ),
-                                      TextSpan(
-                                        text: m.num(evalExpression(expr)),
-                                        style: TextStyle(
-                                          fontSize: 26,
-                                          fontWeight: FontWeight.w700,
-                                          letterSpacing: -.5,
-                                          color: d.kind == TxKind.income
-                                              ? context.c.income
-                                              : context.c.ink,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  style: const TextStyle(
-                                    fontFeatures: moneyFeatures,
-                                  ),
-                                ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),

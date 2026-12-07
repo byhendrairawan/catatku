@@ -2,6 +2,10 @@ import '../../core/ph.dart';
 
 import 'dart:math' as math;
 
+import 'package:animated_flip_counter/animated_flip_counter.dart';
+import 'package:animations/animations.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:lottie/lottie.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,7 +15,10 @@ import '../../core/presets.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
+import '../../platform/sfx.dart';
 import 'mascot.dart';
+
+export '../../platform/sfx.dart' show Sfx;
 
 export 'mascot.dart' show Mascot, Mood;
 
@@ -27,6 +34,11 @@ void haptic(BuildContext c) {
   if (c.repo.settings.haptics) HapticFeedback.selectionClick();
 }
 
+/// Mainkan efek suara bila diaktifkan di Pengaturan.
+void sfx(BuildContext c, Sfx s) {
+  if (AppScope.maybeRepo(c)?.settings.sounds ?? false) s.play();
+}
+
 /// Lembar bawah di HP, dialog di layar lebar.
 Future<T?> showPanel<T>(
   BuildContext c,
@@ -34,9 +46,13 @@ Future<T?> showPanel<T>(
   double maxWidth = 640,
 }) {
   if (c.wide) {
-    return showDialog<T>(
+    return showModal<T>(
       context: c,
-      barrierColor: Colors.black.withValues(alpha: .45),
+      configuration: FadeScaleTransitionConfiguration(
+        barrierColor: Colors.black.withValues(alpha: .45),
+        transitionDuration: const Duration(milliseconds: 220),
+        reverseTransitionDuration: const Duration(milliseconds: 160),
+      ),
       builder: (ctx) => Dialog(
         insetPadding: const EdgeInsets.all(24),
         clipBehavior: Clip.antiAlias,
@@ -134,9 +150,31 @@ class IconTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = context.c.dark;
-    final illus = AppScope.maybeRepo(context)?.settings.iconStyle != 'line';
+    final style = AppScope.maybeRepo(context)?.settings.iconStyle ?? 'illus';
     final tone = toneOf(color, dark: dark);
-    if (illus) {
+    if (style == 'emoji') {
+      return AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: tintOf(color, dark: dark),
+          borderRadius: BorderRadius.circular(size * .32),
+          border: filled ? Border.all(color: tone, width: 2) : null,
+        ),
+        child: Image.asset(
+          'assets/emoji/$icon.webp',
+          width: size * .64,
+          height: size * .64,
+          filterQuality: FilterQuality.medium,
+          gaplessPlayback: true,
+          errorBuilder: (_, _, _) =>
+              DuoIcon(iconOf(icon), size: size * .54, color: tone),
+        ),
+      );
+    }
+    if (style != 'line') {
       final g = illusOf(color);
       final tile = Container(
         alignment: Alignment.center,
@@ -493,13 +531,36 @@ class AnimatedAmount extends StatelessWidget {
   final int value;
   final String Function(int) format;
   final TextStyle? style;
-  @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween: Tween(begin: 0, end: value.toDouble()),
-    duration: const Duration(milliseconds: 700),
-    curve: Curves.easeOutCubic,
-    builder: (_, v, _) => Text(format(v.round()), style: style, maxLines: 1),
+
+  static final _parts = RegExp(
+    r"^(\D*?)(\d{1,3}(?:([.,' \u00a0])\d{3})+|\d+)(\D*)$",
   );
+
+  @override
+  Widget build(BuildContext context) {
+    final calm = MediaQuery.disableAnimationsOf(context);
+    final text = format(value);
+    final m = _parts.firstMatch(text);
+    final digits = m?.group(2)?.replaceAll(RegExp(r'\D'), '');
+    // Angka berputar ala odometer bila formatnya bilangan bulat biasa
+    // (mis. "Rp1.250.000"); format lain (disembunyikan, desimal) memakai teks.
+    if (m != null && digits != null && int.tryParse(digits) == value.abs()) {
+      return Semantics(
+        label: text,
+        excludeSemantics: true,
+        child: AnimatedFlipCounter(
+          value: value.abs(),
+          prefix: m.group(1),
+          suffix: m.group(4),
+          thousandSeparator: m.group(3),
+          textStyle: style,
+          duration: Duration(milliseconds: calm ? 0 : 650),
+          curve: Curves.easeOutCubic,
+        ),
+      );
+    }
+    return Text(text, style: style, maxLines: 1);
+  }
 }
 
 /// Kartu utama bergradasi zamrud dengan teks putih, dipakai di atas setiap tab.
@@ -1007,26 +1068,30 @@ class _PressableState extends State<Pressable> {
   );
 }
 
-/// Muncul perlahan dari bawah (dipakai untuk kartu saat tab dibuka).
+/// Muncul perlahan dari bawah sambil sedikit membesar (kartu saat tab dibuka).
 class FadeIn extends StatelessWidget {
   const FadeIn({super.key, required this.child, this.delay = 0});
   final Widget child;
   final int delay;
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween: Tween(begin: 0, end: 1),
-    duration: Duration(milliseconds: 380 + delay * 70),
-    curve: Interval(
-      (delay * 70) / (380 + delay * 70),
-      1,
-      curve: Curves.easeOutCubic,
-    ),
-    builder: (_, v, child) => Opacity(
-      opacity: v,
-      child: Transform.translate(offset: Offset(0, (1 - v) * 14), child: child),
-    ),
-    child: child,
-  );
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    return child
+        .animate(delay: Duration(milliseconds: delay * 70))
+        .fadeIn(duration: 380.ms, curve: Curves.easeOutCubic)
+        .slideY(
+          begin: .06,
+          end: 0,
+          duration: 420.ms,
+          curve: Curves.easeOutCubic,
+        )
+        .scaleXY(
+          begin: .98,
+          end: 1,
+          duration: 420.ms,
+          curve: Curves.easeOutBack,
+        );
+  }
 }
 
 /// Layar kosong bergambar: maskot Cipi dengan lencana ikon kecil.
@@ -1044,60 +1109,88 @@ class EmptyState extends StatelessWidget {
   final Widget? action;
   final Mood mood;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
-    child: Column(
-      children: [
-        SizedBox(
-          width: 120,
-          height: 108,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Positioned(
-                top: 8,
-                child: Container(
-                  width: 96,
-                  height: 96,
-                  decoration: BoxDecoration(
-                    color: context.c.brandSoft,
-                    shape: BoxShape.circle,
+  Widget build(BuildContext context) {
+    final calm = MediaQuery.disableAnimationsOf(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
+      child: Column(
+        children: [
+          SizedBox(
+            width: 120,
+            height: 108,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Positioned(
+                  top: 8,
+                  child: Container(
+                    width: 96,
+                    height: 96,
+                    decoration: BoxDecoration(
+                      color: context.c.brandSoft,
+                      shape: BoxShape.circle,
+                    ),
                   ),
                 ),
-              ),
-              Mascot(mood: mood, size: 100),
-              Positioned(
-                right: 6,
-                bottom: 6,
-                child: Container(
-                  padding: const EdgeInsets.all(5),
-                  decoration: BoxDecoration(
-                    color: context.c.surface,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: context.c.line),
+                if (!calm)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: Lottie.asset(
+                        'assets/lottie/twinkle.json',
+                        fit: BoxFit.contain,
+                      ),
+                    ),
                   ),
-                  child: Glyph(icon, size: 16, color: context.c.brand),
+                if (calm)
+                  Mascot(mood: mood, size: 100)
+                else
+                  Mascot(mood: mood, size: 100)
+                      .animate(onPlay: (a) => a.repeat(reverse: true))
+                      .moveY(
+                        begin: 0,
+                        end: -5,
+                        duration: 1400.ms,
+                        curve: Curves.easeInOutSine,
+                      ),
+                Positioned(
+                  right: 6,
+                  bottom: 6,
+                  child:
+                      Container(
+                        padding: const EdgeInsets.all(5),
+                        decoration: BoxDecoration(
+                          color: context.c.surface,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: context.c.line),
+                        ),
+                        child: Glyph(icon, size: 16, color: context.c.brand),
+                      ).animate().scale(
+                        begin: const Offset(0, 0),
+                        delay: 250.ms,
+                        duration: 420.ms,
+                        curve: Curves.elasticOut,
+                      ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          title,
-          style: Theme.of(context).textTheme.titleMedium,
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 4),
-        Text(
-          subtitle,
-          textAlign: TextAlign.center,
-          style: TextStyle(color: context.c.mute, fontSize: 13.5),
-        ),
-        if (action != null) ...[const SizedBox(height: 14), action!],
-      ],
-    ),
-  );
+          const SizedBox(height: 12),
+          Text(
+            title,
+            style: Theme.of(context).textTheme.titleMedium,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            subtitle,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: context.c.mute, fontSize: 13.5),
+          ),
+          if (action != null) ...[const SizedBox(height: 14), action!],
+        ],
+      ),
+    );
+  }
 }
 
 class Slice {

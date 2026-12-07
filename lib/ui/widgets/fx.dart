@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
+import 'package:lottie/lottie.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
+import 'common.dart' show sfx, Sfx;
 import 'mascot.dart';
 
 bool _calm(BuildContext c) => MediaQuery.disableAnimationsOf(c);
@@ -29,29 +31,42 @@ void showSavedCheck(BuildContext context) {
             final fade = t < .75 ? 1.0 : 1 - (t - .75) / .25;
             return Opacity(
               opacity: fade.clamp(0, 1).toDouble(),
-              child: Transform.scale(
-                scale: .6 + appear * .4,
-                child: Container(
-                  width: 92,
-                  height: 92,
-                  decoration: BoxDecoration(
-                    color: color,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: color.withValues(alpha: .35),
-                        blurRadius: 30,
-                        offset: const Offset(0, 12),
-                      ),
-                    ],
-                  ),
-                  child: CustomPaint(
-                    painter: _CheckPainter(
-                      ((t - .2) / .35).clamp(0, 1).toDouble(),
-                      on,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  SizedBox(
+                    width: 240,
+                    height: 240,
+                    child: Lottie.asset(
+                      'assets/lottie/sparkle.json',
+                      repeat: false,
                     ),
                   ),
-                ),
+                  Transform.scale(
+                    scale: .6 + appear * .4,
+                    child: Container(
+                      width: 92,
+                      height: 92,
+                      decoration: BoxDecoration(
+                        color: color,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: color.withValues(alpha: .35),
+                            blurRadius: 30,
+                            offset: const Offset(0, 12),
+                          ),
+                        ],
+                      ),
+                      child: CustomPaint(
+                        painter: _CheckPainter(
+                          ((t - .2) / .35).clamp(0, 1).toDouble(),
+                          on,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             );
           },
@@ -96,6 +111,7 @@ void showCelebration(BuildContext context, String title, {String? subtitle}) {
   if (overlay == null) return;
   final calm = _calm(context);
   final c = context.c;
+  sfx(context, Sfx.cheer);
   late OverlayEntry e;
   var gone = false;
   void close() {
@@ -128,6 +144,15 @@ void showCelebration(BuildContext context, String title, {String? subtitle}) {
                 if (!calm)
                   Positioned.fill(
                     child: CustomPaint(painter: _ConfettiPainter(t)),
+                  ),
+                if (!calm)
+                  Positioned.fill(
+                    child: Lottie.asset(
+                      'assets/lottie/coins.json',
+                      repeat: false,
+                      fit: BoxFit.cover,
+                      alignment: Alignment.topCenter,
+                    ),
                   ),
                 Center(
                   child: Transform.scale(

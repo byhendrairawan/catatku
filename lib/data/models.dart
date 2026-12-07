@@ -748,6 +748,10 @@ class Settings {
   set amoled(bool v) => extra['amoled'] = v;
   String get iconStyle => extra['iconStyle'] as String? ?? 'illus';
   set iconStyle(String v) => extra['iconStyle'] = v;
+
+  /// Efek suara kecil (koin saat menyimpan, sorak saat target tercapai).
+  bool get sounds => extra['sounds'] as bool? ?? true;
+  set sounds(bool v) => extra['sounds'] = v;
   bool get onboarded => extra['onboarded'] as bool? ?? false;
   set onboarded(bool v) => extra['onboarded'] = v;
 
