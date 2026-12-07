@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/ph.dart';
@@ -174,6 +177,7 @@ class TxnList extends StatelessWidget {
     for (final t in sorted.take(limit)) {
       groups.putIfAbsent(ymd(t.occurredAt), () => []).add(t);
     }
+    final order = {for (final (n, t) in sorted.take(limit).indexed) t.id: n};
     final narrow = MediaQuery.sizeOf(context).width < 380;
     final timeW = narrow ? 36.0 : 42.0;
     const railW = 20.0;
@@ -190,79 +194,106 @@ class TxnList extends StatelessWidget {
             ),
           ),
           for (final (i, t) in g.value.indexed)
-            Stack(
-              children: [
-                // Garis waktu: separuh atas & bawah dari titik di tengah baris,
-                // mengikuti tinggi baris sebenarnya (catatan/tag bisa membuat
-                // baris lebih tinggi).
-                if (g.value.length > 1)
-                  Positioned(
-                    left: timeW + railW / 2 - 1,
-                    top: 0,
-                    bottom: 0,
-                    width: 2,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          child: i == 0
-                              ? const SizedBox.shrink()
-                              : ColoredBox(color: c.line),
-                        ),
-                        Expanded(
-                          child: i == g.value.length - 1
-                              ? const SizedBox.shrink()
-                              : ColoredBox(color: c.line),
-                        ),
-                      ],
-                    ),
-                  ),
-                Row(
-                  children: [
-                    SizedBox(
-                      width: timeW,
-                      child: Text(
-                        ftime(t.occurredAt),
-                        textAlign: TextAlign.right,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: c.faint,
-                          fontFeatures: moneyFeatures,
-                        ),
+            _stagger(
+              context,
+              order[t.id] ?? 0,
+              key: ValueKey(t.id),
+              child: Stack(
+                children: [
+                  // Garis waktu: separuh atas & bawah dari titik di tengah baris,
+                  // mengikuti tinggi baris sebenarnya (catatan/tag bisa membuat
+                  // baris lebih tinggi).
+                  if (g.value.length > 1)
+                    Positioned(
+                      left: timeW + railW / 2 - 1,
+                      top: 0,
+                      bottom: 0,
+                      width: 2,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: i == 0
+                                ? const SizedBox.shrink()
+                                : ColoredBox(color: c.line),
+                          ),
+                          Expanded(
+                            child: i == g.value.length - 1
+                                ? const SizedBox.shrink()
+                                : ColoredBox(color: c.line),
+                          ),
+                        ],
                       ),
                     ),
-                    SizedBox(
-                      width: railW,
-                      child: Center(
-                        child: Container(
-                          width: 10,
-                          height: 10,
-                          decoration: BoxDecoration(
-                            color: c.surface,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              width: 2.5,
-                              color: t.kind == TxKind.transfer
-                                  ? toneOf(0xFF6366F1, dark: c.dark)
-                                  : toneOf(
-                                      r.category(t.categoryId)?.color ??
-                                          0xFF94A3B8,
-                                      dark: c.dark,
-                                    ),
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: timeW,
+                        child: Text(
+                          ftime(t.occurredAt),
+                          textAlign: TextAlign.right,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: c.faint,
+                            fontFeatures: moneyFeatures,
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width: railW,
+                        child: Center(
+                          child: Container(
+                            width: 10,
+                            height: 10,
+                            decoration: BoxDecoration(
+                              color: c.surface,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                width: 2.5,
+                                color: t.kind == TxKind.transfer
+                                    ? toneOf(0xFF6366F1, dark: c.dark)
+                                    : toneOf(
+                                        r.category(t.categoryId)?.color ??
+                                            0xFF94A3B8,
+                                        dark: c.dark,
+                                      ),
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    Expanded(child: TxnTile(t, showTime: false)),
-                  ],
-                ),
-              ],
+                      Expanded(child: TxnTile(t, showTime: false)),
+                    ],
+                  ),
+                ],
+              ),
             ),
         ],
       ],
     );
+  }
+
+  /// Baris muncul berurutan (hanya ~12 baris pertama yang diberi jeda agar
+  /// daftar panjang tidak terasa lambat).
+  Widget _stagger(
+    BuildContext context,
+    int n, {
+    required Key key,
+    required Widget child,
+  }) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return KeyedSubtree(key: key, child: child);
+    }
+    return child
+        .animate(key: key, delay: (math.min(n, 12) * 35).ms)
+        .fadeIn(duration: 260.ms)
+        .slideX(
+          begin: .05,
+          end: 0,
+          duration: 320.ms,
+          curve: Curves.easeOutCubic,
+        );
   }
 
   Widget _dayTotal(BuildContext c, Money m, List<Txn> l) {
