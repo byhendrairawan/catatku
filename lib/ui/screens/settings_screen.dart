@@ -20,7 +20,9 @@ import '../sheets/extras.dart';
 import '../sheets/managers.dart';
 import '../sheets/profile.dart';
 import 'business_screen.dart';
+import '../sheets/privacy_sheet.dart';
 import '../sheets/sync_sheet.dart';
+import '../../core/version.dart';
 import '../../platform/sync.dart';
 import '../widgets/common.dart';
 
@@ -415,8 +417,9 @@ class SettingsScreen extends StatelessWidget {
     );
     final data = SectionCard(
       title: 'Data',
-      subtitle:
-          'Semua data tersimpan di perangkat ini, tidak dikirim ke server',
+      subtitle: SyncService.instance?.user == null
+          ? 'Semua data tersimpan di perangkat ini, tidak dikirim ke server'
+          : 'Tersimpan di perangkat ini dan disinkronkan terenkripsi',
       child: Column(
         children: [
           item(
@@ -498,6 +501,36 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
 
+    final about = SectionCard(
+      title: 'Tentang & privasi',
+      subtitle: 'Tanpa iklan, tanpa pelacak',
+      child: Column(
+        children: [
+          item(
+            'shield',
+            0xFF0B7285,
+            'Kebijakan privasi',
+            'Data apa yang disimpan dan cara menghapusnya',
+            onTap: () => openPrivacy(context),
+          ),
+          item(
+            'scales',
+            0xFF495057,
+            'Lisensi',
+            'Huruf, ikon, logo, dan pustaka pihak ketiga',
+            onTap: () => openLicenses(context),
+          ),
+          item(
+            'fire',
+            0xFFD92D20,
+            'Hapus semua data di perangkat ini',
+            'Kembali ke data bawaan, tidak bisa dibatalkan',
+            onTap: () => openWipeLocal(context),
+          ),
+        ],
+      ),
+    );
+
     final pad = context.wide ? 28.0 : 16.0;
     final profile = AppCard(
       padding: const EdgeInsets.all(18),
@@ -517,7 +550,7 @@ class SettingsScreen extends StatelessWidget {
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
-                        'Privat & offline · ${r.allTxns.length} catatan',
+                        '${SyncService.instance?.user == null ? 'Privat & offline' : 'Privat & terenkripsi'} · ${r.allTxns.length} catatan',
                         style: TextStyle(
                           color: context.c.mute,
                           fontSize: 13,
@@ -579,6 +612,8 @@ class SettingsScreen extends StatelessWidget {
                             FadeIn(delay: 1, child: manage),
                             const SizedBox(height: 16),
                             FadeIn(delay: 2, child: data),
+                            const SizedBox(height: 16),
+                            FadeIn(delay: 3, child: about),
                           ],
                         ),
                       ),
@@ -594,11 +629,13 @@ class SettingsScreen extends StatelessWidget {
                   manage,
                   const SizedBox(height: 16),
                   data,
+                  const SizedBox(height: 16),
+                  about,
                 ],
                 const SizedBox(height: 20),
                 Center(
                   child: Text(
-                    'Catatku 1.5.0',
+                    'Catatku $appVersion',
                     style: TextStyle(color: context.c.faint, fontSize: 12.5),
                   ),
                 ),

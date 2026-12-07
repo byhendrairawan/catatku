@@ -15,3 +15,6 @@ Widget receiptImage(String ref, {BoxFit fit = BoxFit.cover}) =>
     Image.memory(base64Decode(ref.split(',').last), fit: fit);
 
 Future<void> deleteReceipt(String ref) async {}
+
+// Di web foto tersimpan di dalam data transaksi, jadi ikut terhapus bersamanya.
+Future<void> deleteAllReceipts() async {}
