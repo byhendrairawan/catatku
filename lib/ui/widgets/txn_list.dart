@@ -192,14 +192,30 @@ class TxnList extends StatelessWidget {
           for (final (i, t) in g.value.indexed)
             Stack(
               children: [
-                // garis waktu (titik ada di tengah baris, tinggi baris ±62)
+                // Garis waktu: separuh atas & bawah dari titik di tengah baris,
+                // mengikuti tinggi baris sebenarnya (catatan/tag bisa membuat
+                // baris lebih tinggi).
                 if (g.value.length > 1)
                   Positioned(
                     left: timeW + railW / 2 - 1,
-                    top: i == 0 ? 31 : 0,
-                    bottom: i == g.value.length - 1 ? null : 0,
-                    height: i == g.value.length - 1 ? 31 : null,
-                    child: Container(width: 2, color: c.line),
+                    top: 0,
+                    bottom: 0,
+                    width: 2,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: i == 0
+                              ? const SizedBox.shrink()
+                              : ColoredBox(color: c.line),
+                        ),
+                        Expanded(
+                          child: i == g.value.length - 1
+                              ? const SizedBox.shrink()
+                              : ColoredBox(color: c.line),
+                        ),
+                      ],
+                    ),
                   ),
                 Row(
                   children: [

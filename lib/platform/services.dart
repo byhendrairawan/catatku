@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 
 import '../core/format.dart';
 import '../data/models.dart';
@@ -23,6 +24,20 @@ Future<void> startServices(Repository r) async {
     w?.cancel();
     w = Timer(const Duration(seconds: 1), () => refreshHomeWidget(r));
   });
+  // Aplikasi sering dibiarkan terbuka/di latar berhari-hari: saat tanggal
+  // berganti, buat tagihan/gaji berulang yang jatuh tempo dan segarkan widget
+  // (sebelumnya hanya terjadi saat aplikasi baru dibuka).
+  var day = ymd(DateTime.now());
+  void newDay() {
+    final d = ymd(DateTime.now());
+    if (d == day) return;
+    day = d;
+    r.runRecurring();
+    unawaited(refreshHomeWidget(r));
+  }
+
+  Timer.periodic(const Duration(minutes: 5), (_) => newDay());
+  AppLifecycleListener(onResume: newDay);
 }
 
 /// Isi widget layar utama: sisa bulan ini dan belanja hari ini.
