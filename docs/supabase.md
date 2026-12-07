@@ -61,8 +61,8 @@ dasbor Supabase dan pulihkan (*Restore*) proyeknya. Data tidak hilang.
 
 ### Memperbarui server yang sudah berjalan
 
-Bila `supabase/sync.sql` berubah (mis. penambahan `delete_my_account` di
-v1.11), jalankan ulang seluruh skrip di SQL Editor. Tanpa fungsi itu, tombol
+Bila `supabase/sync.sql` berubah (mis. penambahan `delete_my_account` pada
+Desember 2026, sudah dipasang di server bawaan), jalankan ulang seluruh skrip di SQL Editor. Tanpa fungsi itu, tombol
 **Hapus akun & data server** tetap menghapus semua baris data, tetapi akun
 login harus dihapus manual di **Authentication › Users**.
 
