@@ -8,6 +8,7 @@ import 'data/db_factory.dart';
 import 'data/repository.dart';
 import 'platform/services.dart';
 import 'platform/sync.dart';
+import 'platform/telegram.dart';
 import 'ui/screens/locked_db.dart';
 import 'ui/sheets/privacy_sheet.dart';
 import 'ui/shell.dart';
@@ -32,7 +33,9 @@ Future<void> boot() async {
   }
   runApp(CatatkuApp(repo: repo));
   startServices(repo);
-  SyncService(repo).start();
+  final sync = SyncService(repo);
+  TelegramService.instance = TelegramService(repo, sync);
+  sync.start();
 }
 
 class CatatkuApp extends StatelessWidget {

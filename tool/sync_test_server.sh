@@ -20,12 +20,13 @@ case "${1:-start}" in
       -e POSTGRES_PASSWORD=postgres \
       -v "$PWD/test/integration/pg_init.sql:/docker-entrypoint-initdb.d/01-auth.sql:ro" \
       -v "$PWD/supabase/sync.sql:/docker-entrypoint-initdb.d/02-sync.sql:ro" \
+      -v "$PWD/supabase/telegram.sql:/docker-entrypoint-initdb.d/03-telegram.sql:ro" \
       "${PG_IMAGE:-postgres:16-alpine}" >/dev/null
     echo "Menunggu Postgres…"
     for i in $(seq 1 60); do
       # Skrip init selesai saat server dimulai ulang dan menerima koneksi TCP.
       if docker exec "$DB" psql -h 127.0.0.1 -U postgres -tAc \
-          "select 1 from pg_proc where proname = 'delete_my_account'" 2>/dev/null | grep -q 1; then
+          "select 1 from pg_proc where proname = 'telegram_redeem'" 2>/dev/null | grep -q 1; then
         break
       fi
       sleep 1

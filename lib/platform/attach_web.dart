@@ -11,6 +11,12 @@ Future<String> storeReceipt(XFile f, String id) async {
   return 'data:$mime;base64,${base64Encode(bytes)}';
 }
 
+Future<String> storeReceiptBytes(
+  List<int> bytes,
+  String mime,
+  String id,
+) async => 'data:$mime;base64,${base64Encode(bytes)}';
+
 Widget receiptImage(String ref, {BoxFit fit = BoxFit.cover}) =>
     Image.memory(base64Decode(ref.split(',').last), fit: fit);
 

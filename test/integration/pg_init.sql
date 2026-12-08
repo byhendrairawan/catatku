@@ -4,7 +4,8 @@ create role anon nologin;
 create role authenticated nologin;
 create role authenticator login password 'catatku' noinherit;
 create role supabase_auth_admin nologin;
-grant anon, authenticated to authenticator;
+create role service_role nologin bypassrls;
+grant anon, authenticated, service_role to authenticator;
 
 create schema auth;
 create table auth.users (
@@ -19,7 +20,7 @@ create function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claims', true)::json ->> 'sub', '')::uuid
 $$;
 grant usage on schema auth to anon, authenticated;
-grant usage on schema public to anon, authenticated;
+grant usage on schema public to anon, authenticated, service_role;
 
 -- Pengguna uji (id tetap, dipakai test/integration/sync_integration_test.dart).
 insert into auth.users (id, email) values

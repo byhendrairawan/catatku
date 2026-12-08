@@ -23,6 +23,7 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 - **Statistik**: donut pengeluaran dan **pemasukan per sumber**, kalender, kurva, histogram, dan pencarian.
 - **Alat**: kalkulator **zakat maal**, ringkasan tag, bookmark.
 - **Sinkronisasi (opsional)**: satu akun untuk HP, laptop, dan browser, terenkripsi ujung-ke-ujung, dengan kode pemulihan, ganti kata sandi sinkron, dan hapus akun dari aplikasi.
+- **Bot Telegram (opsional)**: catat lewat chat ("makan 25rb") atau foto struk, cek `/saldo` dan `/budget`, serta ringkasan harian, peringatan anggaran, dan pengingat tagihan. Lihat [docs/telegram.md](docs/telegram.md).
 - **Data**:
   - **Laporan PDF** bulanan/tahunan.
   - **Impor CSV** mutasi bank/e-wallet, ekspor **Excel (.xlsx)** dan CSV.
