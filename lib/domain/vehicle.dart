@@ -28,11 +28,8 @@ int _daysTo(DateTime d, DateTime now) => DateTime(
 /// Tanggal servis berikutnya menurut waktu.
 DateTime? nextServiceDate(Vehicle v) => v.lastServiceAt == null
     ? null
-    : DateTime(
-        v.lastServiceAt!.year,
-        v.lastServiceAt!.month + v.serviceMonths,
-        v.lastServiceAt!.day,
-      );
+    // 31 Agu + 6 bulan = 28/29 Feb, bukan 3 Maret.
+    : addMonths(v.lastServiceAt!, v.serviceMonths);
 
 /// Odometer saat servis berikutnya.
 int? nextServiceKm(Vehicle v) =>
@@ -83,14 +80,11 @@ void applyVehicleCost(Vehicle v, VehicleCost c, DateTime at, int? km) {
       v.lastServiceAt = at;
       if (km != null) v.lastServiceKm = km;
     case VehicleCost.tax:
-      final base = v.taxDue ?? at;
-      v.taxDue = DateTime(base.year + 1, base.month, base.day);
+      v.taxDue = addMonths(v.taxDue ?? at, 12);
     case VehicleCost.plate:
-      final base = v.plateDue ?? at;
-      v.plateDue = DateTime(base.year + 5, base.month, base.day);
+      v.plateDue = addMonths(v.plateDue ?? at, 60);
       // Perpanjangan 5 tahunan sekaligus membayar pajak tahun itu.
-      final t = v.taxDue ?? at;
-      v.taxDue = DateTime(t.year + 1, t.month, t.day);
+      v.taxDue = addMonths(v.taxDue ?? at, 12);
     default:
       break;
   }

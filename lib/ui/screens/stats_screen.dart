@@ -5,11 +5,42 @@ import '../../core/format.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
+import '../../data/repository.dart';
 import '../../domain/calc.dart';
 import '../sheets/managers.dart';
 import '../sheets/txn_editor.dart';
 import '../widgets/common.dart';
 import '../widgets/txn_list.dart';
+
+/// Pencarian catatan: catatan/memo, nama kategori (termasuk induk dan bagian
+/// split), nama akun, dan jumlah (boleh diketik dengan titik ribuan).
+bool txnMatches(Repository r, Txn t, String query) {
+  final q = query.trim().toLowerCase();
+  if (q.isEmpty) return true;
+  if (t.memo.toLowerCase().contains(q)) return true;
+  if (t.kind == TxKind.transfer) {
+    if ('transfer'.contains(q)) return true;
+  } else {
+    for (final (c, _) in t.parts) {
+      if (r.catLabel(c).toLowerCase().contains(q)) return true;
+    }
+  }
+  for (final a in [t.accountId, t.toAccountId]) {
+    if (r.account(a)?.name.toLowerCase().contains(q) ?? false) return true;
+  }
+  final digits = q.replaceAll(RegExp(r'[.,\s]|^rp'), '');
+  return RegExp(r'^\d+$').hasMatch(digits) && '${t.amount}'.contains(digits);
+}
+
+/// Catatan yang membentuk satu irisan kategori di statistik: catatan pribadi
+/// yang (sebagian) berada di kategori [id] atau subkategorinya. "Tanpa
+/// kategori" (id null) hanya cocok dengan bagian tanpa kategori, bukan semua
+/// kategori utama.
+bool inCategorySlice(Txn t, String? id, Map<String, String> parents) =>
+    t.personal &&
+    t.parts.any(
+      (p) => p.$1 == id || (p.$1 != null && id != null && parents[p.$1] == id),
+    );
 
 class StatsScreen extends StatefulWidget {
   const StatsScreen({super.key});
@@ -142,11 +173,9 @@ class _StatsScreenState extends State<StatsScreen> {
                 (r) => r.txns
                     .where(
                       (t) =>
-                          t.parts.any(
-                            (p) => p.$1 == s.id || parents[p.$1] == s.id,
-                          ) &&
                           t.kind == kind &&
-                          range.contains(t.occurredAt),
+                          range.contains(t.occurredAt) &&
+                          inCategorySlice(t, s.id, parents),
                     )
                     .toList(),
               ),
@@ -236,6 +265,7 @@ class _StatsScreenState extends State<StatsScreen> {
                           (t) =>
                               t.parts.any((p) => p.$1 == e.key) &&
                               t.kind == kind &&
+                              t.personal &&
                               range.contains(t.occurredAt),
                         )
                         .toList(),
@@ -568,19 +598,10 @@ class _StatsScreenState extends State<StatsScreen> {
       monthStart: s.monthStart,
       weekStart: s.weekStart,
     );
-    var list = r.txns.where((t) => range.contains(t.occurredAt)).toList();
-    if (q.isNotEmpty) {
-      final qq = q.toLowerCase();
-      list = list
-          .where(
-            (t) =>
-                t.memo.toLowerCase().contains(qq) ||
-                (r.category(t.categoryId)?.name.toLowerCase().contains(qq) ??
-                    false) ||
-                '${t.amount}'.contains(qq),
-          )
-          .toList();
-    }
+    bool match(Txn t) => q.isEmpty || txnMatches(r, t, q);
+    final list = r.txns
+        .where((t) => range.contains(t.occurredAt) && match(t))
+        .toList();
     final ex = list
         .where((t) => t.kind == TxKind.expense && t.personal)
         .toList();
@@ -595,8 +616,9 @@ class _StatsScreenState extends State<StatsScreen> {
       monthStart: s.monthStart,
       weekStart: s.weekStart,
     );
+    // Pembanding memakai pencarian yang sama supaya persentasenya sebanding.
     final pe = sumKind(
-      r.txns.where((t) => prev.contains(t.occurredAt)),
+      r.txns.where((t) => prev.contains(t.occurredAt) && match(t)),
       TxKind.expense,
     );
     final change = pe == 0 ? null : ((e - pe) / pe * 100).round();

@@ -230,6 +230,27 @@ BudgetUsage budgetUsage(
   return BudgetUsage(r, spent, per, carry: carry);
 }
 
+/// Anggaran bulanan menyeluruh (tanpa pilihan kategori) untuk acuan "aman
+/// dibelanjakan per hari". Anggaran per kategori tidak dipakai karena hanya
+/// membatasi sebagian belanja; memakainya membuat batas aman jadi 0 padahal
+/// masih ada sisa pemasukan. [bookId] = buku yang sedang dilihat (null = semua).
+/// Null bila tidak ada anggaran menyeluruh.
+int? overallMonthlyBudget(Iterable<Budget> budgets, String? bookId) {
+  final perBook = <String?, int>{};
+  for (final b in budgets) {
+    if (b.deleted || b.cycle != Cycle.month || b.items.isNotEmpty) continue;
+    if (bookId != null && b.bookId != null && b.bookId != bookId) continue;
+    final k = b.bookId;
+    if (b.limit > (perBook[k] ?? 0)) perBook[k] = b.limit;
+  }
+  if (perBook.isEmpty) return null;
+  return perBook.values.fold<int>(0, (a, v) => a + v);
+}
+
+/// Menambah [n] bulan; tanggal yang tidak ada di bulan tujuan (31 Feb)
+/// dibulatkan ke tanggal terakhir bulan itu, bukan meluap ke bulan berikutnya.
+DateTime addMonths(DateTime d, int n) => _addMonths(d, n, d.day);
+
 DateTime advance(DateTime d, Frequency f, {int? anchorDay, int every = 1}) =>
     switch (f) {
       Frequency.day => DateTime(d.year, d.month, d.day + every),

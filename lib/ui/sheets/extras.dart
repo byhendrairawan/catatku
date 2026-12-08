@@ -19,9 +19,9 @@ import '../widgets/txn_list.dart';
 import 'managers.dart';
 import 'plans.dart';
 
-String _defaultBook(Repository r) =>
-    r.settings.selectedBookId ??
-    (r.activeBooks.isNotEmpty ? r.activeBooks.first.id : r.books.first.id);
+// Buku terpilih bisa sudah dihapus/diarsipkan (mis. dari perangkat lain):
+// defaultBookId memeriksanya supaya catatan baru tidak masuk ke buku yang hilang.
+String _defaultBook(Repository r) => r.defaultBookId;
 
 Future<Account?> chooseAccount(
   BuildContext c,
@@ -911,6 +911,9 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
 
   /// Kolom tambahan (mis. dari Ekspor CSV Catatku sendiri): jenis, kategori, akun.
   int? colKind, colCat, colAcc;
+
+  /// Kolom "Jam" dan "Buku" dari Ekspor CSV Catatku (dicocokkan persis).
+  int? colTime, colBook;
   late String? accountId = context.repo.accounts.firstOrNull?.id;
 
   @override
@@ -922,7 +925,7 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
   void _parse() {
     rows = parseCsv(text.text);
     colDate = colAmount = colMemo = colCredit = null;
-    colKind = colCat = colAcc = null;
+    colKind = colCat = colAcc = colTime = colBook = null;
     if (rows.isEmpty) return setState(() {});
     final h = rows.first.map((e) => e.toLowerCase()).toList();
     int? find(List<String> keys) {
@@ -954,6 +957,13 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
       'note',
     ]);
     colKind = find(['jenis', 'tipe', 'type']);
+    int? exact(List<String> keys) {
+      final i = h.indexWhere((x) => keys.contains(x.trim()));
+      return i < 0 ? null : i;
+    }
+
+    colTime = exact(['jam', 'time', 'pukul']);
+    colBook = exact(['buku', 'book']);
     colCat = find(['kategori', 'category']);
     colAcc = find(['akun', 'account', 'dompet']);
     header = colDate != null || colAmount != null;
@@ -1020,11 +1030,18 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
       final memo = at(row, colMemo);
       final guess = parseQuick('$memo 1', cats);
       final catName = at(row, colCat);
+      final hm = RegExp(r'^(\d{1,2})[:.](\d{2})').firstMatch(at(row, colTime));
+      final hour = hm == null ? 12 : int.parse(hm[1]!).clamp(0, 23);
+      final minute = hm == null ? 0 : int.parse(hm[2]!).clamp(0, 59);
+      final bookName = at(row, colBook).toLowerCase();
+      final book = bookName.isEmpty
+          ? null
+          : r.books.where((b) => b.name.toLowerCase() == bookName).firstOrNull;
       final accName = at(row, colAcc).toLowerCase();
       out.add(
         Txn(
           id: newId(),
-          bookId: _defaultBook(r),
+          bookId: book?.id ?? _defaultBook(r),
           kind: kind,
           amount: amount,
           categoryId:
@@ -1038,7 +1055,7 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
                         .firstOrNull
                         ?.id) ??
               accountId,
-          occurredAt: DateTime(d.year, d.month, d.day, 12),
+          occurredAt: DateTime(d.year, d.month, d.day, hour, minute),
           memo: memo,
         ),
       );

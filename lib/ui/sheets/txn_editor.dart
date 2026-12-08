@@ -358,11 +358,13 @@ class _TxnEditorState extends State<TxnEditor> {
 
   String? _budgetWarning(Repository r, Txn t) {
     if (t.kind != TxKind.expense) return null;
+    final cats = {for (final (c, _) in t.parts) ?c};
     for (final b in r.budgets) {
-      final ids = b.items.map((e) => e.categoryId);
+      // Anggaran buku lain tidak terpengaruh catatan ini.
+      if (b.bookId != null && b.bookId != t.bookId) continue;
+      final ids = b.items.map((e) => e.categoryId).toSet();
       if (ids.isNotEmpty &&
-          !ids.contains(t.categoryId) &&
-          !ids.contains(r.parentMap[t.categoryId])) {
+          !cats.any((c) => ids.contains(c) || ids.contains(r.parentMap[c]))) {
         continue;
       }
       final u = budgetUsage(

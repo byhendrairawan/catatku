@@ -541,8 +541,18 @@ class _CategoryEditorState extends State<CategoryEditor> {
                 ? null
                 : () async {
                     final n = r.allTxns
-                        .where((t) => t.categoryId == c.id)
+                        .where(
+                          (t) =>
+                              t.categoryId == c.id ||
+                              t.splits.any((s) => s.categoryId == c.id),
+                        )
                         .length;
+                    if (r.recurring.any((x) => x.categoryId == c.id)) {
+                      return toast(
+                        context,
+                        'Dipakai tagihan berulang. Ubah atau hapus tagihannya dulu.',
+                      );
+                    }
                     if (r.childrenOf(c.id).isNotEmpty) {
                       return toast(
                         context,
@@ -1238,9 +1248,7 @@ class _RecurringEditorState extends State<RecurringEditor> {
       ? RecurringRule.fromJson(widget.existing!.toJson())
       : RecurringRule(
           id: newId(),
-          bookId:
-              context.repo.settings.selectedBookId ??
-              context.repo.activeBooks.first.id,
+          bookId: context.repo.defaultBookId,
           amount: 0,
           categoryId: context.repo.rootsOf(TxKind.expense).firstOrNull?.id,
           accountId: context.repo.accounts.firstOrNull?.id,

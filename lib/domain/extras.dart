@@ -327,7 +327,8 @@ NoSpend noSpend(Iterable<Txn> txns, DateTime now) {
       .fold<DateTime?>(null, (a, b) => a == null || b.isBefore(a) ? b : a);
   var streak = 0;
   // Hari ini dihitung bila belum ada belanja; kalau ada, streak = 0.
-  for (var d = today; ; d = d.subtract(const Duration(days: 1))) {
+  // DateTime(y, m, d - 1), bukan subtract(24 jam): tetap tengah malam saat DST.
+  for (var d = today; ; d = DateTime(d.year, d.month, d.day - 1)) {
     if (first == null ||
         d.isBefore(DateTime(first.year, first.month, first.day))) {
       break;

@@ -42,15 +42,16 @@ class RecordsScreen extends StatelessWidget {
       monthStart: s.monthStart,
       weekStart: s.weekStart,
     );
-    final monthly = r.budgets
-        .where((b) => b.cycle == Cycle.month)
-        .fold<int>(0, (a, b) => a + b.limit);
+    final sel = r.book(s.selectedBookId)?.deleted == false
+        ? s.selectedBookId
+        : null;
+    final monthly = overallMonthlyBudget(r.budgets, sel);
     final ins = monthInsight(
       r.txns,
       range,
       prev,
       now,
-      budget: monthly > 0 ? monthly : null,
+      budget: monthly != null && monthly > 0 ? monthly : null,
     );
     final pad = context.wide ? 28.0 : 16.0;
 
