@@ -62,6 +62,8 @@ Deno.test({
       "kunci",
       await jwt({ role: "service_role" }),
     );
+    // Uji "hapus akun" di Flutter bisa saja sudah menghapus pengguna A.
+    await rpcAsUser("test_ensure_user", { uid: A });
     await s.unlink(A);
     const pub = btoa(String.fromCharCode(...new Uint8Array(32).fill(5)));
     const code = await rpcAsUser("telegram_link_code", {
