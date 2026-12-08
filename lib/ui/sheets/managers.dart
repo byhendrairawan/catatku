@@ -10,6 +10,7 @@ import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../data/seed.dart';
 import '../../domain/calc.dart';
+import '../../domain/category_search.dart';
 import '../widgets/common.dart';
 import '../widgets/txn_list.dart';
 import 'extras.dart' show markReimbursed;
@@ -24,12 +25,41 @@ class IconColorPicker extends StatelessWidget {
     required this.color,
     required this.onIcon,
     required this.onColor,
+    this.groups,
   });
   final List<String> icons;
+
+  /// Bila diisi, ikon ditampilkan per kelompok berjudul.
+  final Map<String, List<String>>? groups;
   final String icon;
   final int color;
   final ValueChanged<String> onIcon;
   final ValueChanged<int> onColor;
+  Widget _iconWrap(BuildContext context, List<String> keys) => Wrap(
+    spacing: 6,
+    runSpacing: 6,
+    children: [
+      for (final k in keys)
+        InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => onIcon(k),
+          child: Container(
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: k == icon
+                    ? toneOf(color, dark: context.c.dark)
+                    : Colors.transparent,
+                width: 2,
+              ),
+            ),
+            child: IconTile(icon: k, color: color, size: 40, filled: k == icon),
+          ),
+        ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -37,35 +67,23 @@ class IconColorPicker extends StatelessWidget {
       const SizedBox(height: 12),
       Text('Ikon', style: Theme.of(context).textTheme.labelMedium),
       const SizedBox(height: 6),
-      Wrap(
-        spacing: 6,
-        runSpacing: 6,
-        children: [
-          for (final k in icons)
-            InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: () => onIcon(k),
-              child: Container(
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: k == icon
-                        ? toneOf(color, dark: context.c.dark)
-                        : Colors.transparent,
-                    width: 2,
-                  ),
-                ),
-                child: IconTile(
-                  icon: k,
-                  color: color,
-                  size: 40,
-                  filled: k == icon,
-                ),
+      if (groups == null)
+        _iconWrap(context, icons)
+      else
+        for (final g in groups!.entries) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 6, bottom: 6),
+            child: Text(
+              g.key,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: context.c.mute,
               ),
             ),
+          ),
+          _iconWrap(context, g.value),
         ],
-      ),
       const SizedBox(height: 12),
       Text('Warna', style: Theme.of(context).textTheme.labelMedium),
       const SizedBox(height: 6),
@@ -350,6 +368,57 @@ class CategoriesSheet extends StatefulWidget {
 
 class _CategoriesSheetState extends State<CategoriesSheet> {
   TxKind kind = TxKind.expense;
+  final search = TextEditingController();
+  String query = '';
+
+  /// Kategori utama yang subkategorinya sedang dibuka.
+  final open = <String>{};
+
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
+  Widget _results(Repository r) {
+    final hits = searchCategories(
+      r.categoriesOf(kind),
+      query,
+      parentOf: (c) {
+        final p = r.category(c.parentId);
+        return p == null || p.deleted ? null : p;
+      },
+    );
+    if (hits.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Text(
+          'Tidak ada kategori yang cocok dengan "${query.trim()}"',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: context.c.mute),
+        ),
+      );
+    }
+    return Column(
+      children: [
+        for (final c in hits)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: IconTile(icon: c.icon, color: c.color, size: 36),
+            title: Text(
+              c.name,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            subtitle: Text(r.category(c.parentId)?.name ?? 'Kategori utama'),
+            onTap: () => showPanel(
+              context,
+              (_) => CategoryEditor(existing: c, kind: kind),
+            ),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = context.repo;
@@ -375,67 +444,115 @@ class _CategoriesSheetState extends State<CategoriesSheet> {
               onSelectionChanged: (s) => setState(() => kind = s.first),
             ),
           ),
-          const SizedBox(height: 8),
-          ReorderableListView(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            buildDefaultDragHandles: true,
-            onReorderItem: (a, b) {
-              final l = [...cats];
-              l.insert(b, l.removeAt(a));
-              for (var i = 0; i < l.length; i++) {
-                l[i].sort = i;
-              }
-              context.repo.upsertAll(l);
-            },
-            children: [
-              for (final c in cats)
-                Column(
-                  key: ValueKey(c.id),
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: IconTile(icon: c.icon, color: c.color),
-                      title: Text(
-                        c.name,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      subtitle: r.childrenOf(c.id).isEmpty
-                          ? null
-                          : Text('${r.childrenOf(c.id).length} subkategori'),
-                      trailing: IconButton(
-                        tooltip: 'Tambah subkategori',
-                        icon: const Icon(PhB.plus, size: 18),
-                        onPressed: () => showPanel(
-                          context,
-                          (_) => CategoryEditor(kind: kind, parentId: c.id),
-                        ),
-                      ),
-                      onTap: () => showPanel(
-                        context,
-                        (_) => CategoryEditor(existing: c, kind: kind),
-                      ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: search,
+            onChanged: (v) => setState(() => query = v),
+            decoration: InputDecoration(
+              hintText: 'Cari kategori atau subkategori…',
+              isDense: true,
+              prefixIcon: const Icon(PhR.magnifyingGlass, size: 18),
+              suffixIcon: query.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Bersihkan',
+                      icon: const Icon(PhB.x, size: 16),
+                      onPressed: () => setState(() {
+                        query = '';
+                        search.clear();
+                      }),
                     ),
-                    for (final sc in r.childrenOf(c.id))
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (query.trim().isNotEmpty)
+            _results(r)
+          else
+            ReorderableListView(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              buildDefaultDragHandles: true,
+              onReorderItem: (a, b) {
+                final l = [...cats];
+                l.insert(b, l.removeAt(a));
+                for (var i = 0; i < l.length; i++) {
+                  l[i].sort = i;
+                }
+                context.repo.upsertAll(l);
+              },
+              children: [
+                for (final c in cats)
+                  Column(
+                    key: ValueKey(c.id),
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
                       ListTile(
-                        dense: true,
-                        contentPadding: const EdgeInsets.only(left: 36),
-                        leading: IconTile(
-                          icon: sc.icon,
-                          color: sc.color,
-                          size: 30,
+                        contentPadding: EdgeInsets.zero,
+                        leading: IconTile(icon: c.icon, color: c.color),
+                        title: Text(
+                          c.name,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
-                        title: Text(sc.name),
+                        subtitle: r.childrenOf(c.id).isEmpty
+                            ? null
+                            : Text('${r.childrenOf(c.id).length} subkategori'),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: 'Tambah subkategori',
+                              icon: const Icon(PhB.plus, size: 18),
+                              onPressed: () => showPanel(
+                                context,
+                                (_) =>
+                                    CategoryEditor(kind: kind, parentId: c.id),
+                              ),
+                            ),
+                            if (r.childrenOf(c.id).isNotEmpty)
+                              IconButton(
+                                tooltip: open.contains(c.id)
+                                    ? 'Tutup subkategori'
+                                    : 'Lihat subkategori',
+                                icon: Icon(
+                                  open.contains(c.id)
+                                      ? PhB.caretUp
+                                      : PhB.caretDown,
+                                  size: 18,
+                                ),
+                                onPressed: () => setState(
+                                  () => open.contains(c.id)
+                                      ? open.remove(c.id)
+                                      : open.add(c.id),
+                                ),
+                              ),
+                            const SizedBox(width: 28),
+                          ],
+                        ),
                         onTap: () => showPanel(
                           context,
-                          (_) => CategoryEditor(existing: sc, kind: kind),
+                          (_) => CategoryEditor(existing: c, kind: kind),
                         ),
                       ),
-                  ],
-                ),
-            ],
-          ),
+                      if (open.contains(c.id))
+                        for (final sc in r.childrenOf(c.id))
+                          ListTile(
+                            dense: true,
+                            contentPadding: const EdgeInsets.only(left: 36),
+                            leading: IconTile(
+                              icon: sc.icon,
+                              color: sc.color,
+                              size: 30,
+                            ),
+                            title: Text(sc.name),
+                            onTap: () => showPanel(
+                              context,
+                              (_) => CategoryEditor(existing: sc, kind: kind),
+                            ),
+                          ),
+                    ],
+                  ),
+              ],
+            ),
           const SizedBox(height: 12),
           Align(
             alignment: Alignment.centerLeft,
@@ -458,10 +575,14 @@ class CategoryEditor extends StatefulWidget {
     this.existing,
     required this.kind,
     this.parentId,
+    this.initialName,
   });
   final Category? existing;
   final TxKind kind;
   final String? parentId;
+
+  /// Nama awal untuk kategori baru (mis. dari kotak pencarian).
+  final String? initialName;
   @override
   State<CategoryEditor> createState() => _CategoryEditorState();
 }
@@ -470,7 +591,7 @@ class _CategoryEditorState extends State<CategoryEditor> {
   late Category c = widget.existing == null
       ? Category(
           id: newId(),
-          name: '',
+          name: widget.initialName ?? '',
           kind: widget.kind,
           color: context.repo.category(widget.parentId)?.color ?? palette[0],
           sort: context.repo.categories.length,
@@ -521,6 +642,7 @@ class _CategoryEditorState extends State<CategoryEditor> {
           ],
           IconColorPicker(
             icons: categoryIconKeys,
+            groups: categoryIconGroups,
             icon: c.icon,
             color: c.color,
             onIcon: (v) => setState(() => c.icon = v),

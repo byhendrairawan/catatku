@@ -18,6 +18,13 @@ export const KEYWORDS: Record<string, string[]> = {
     "jajan",
   ],
   "Kopi": ["kopi", "coffee", "starbucks", "latte", "teh", "boba"],
+  "Rokok": ["rokok", "sigaret", "kretek", "surya", "sampoerna", "djarum"],
+  "Perawatan diri": ["sabun", "sampo", "odol", "parfum", "cukur"],
+  "Kebersihan & laundry": ["laundry", "deterjen", "cuci"],
+  "Langganan": ["langganan", "subscription", "premium"],
+  "Biaya bank & admin": ["biaya admin", "fee", "admin"],
+  "Sepeda": ["sepeda", "gowes"],
+  "Olahraga": ["gym", "olahraga", "futsal"],
   "Belanja": [
     "belanja",
     "indomaret",

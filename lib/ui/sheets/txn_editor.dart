@@ -11,6 +11,7 @@ import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../data/txn_links.dart';
 import '../../domain/calc.dart';
+import '../../domain/category_search.dart';
 import '../../domain/extras.dart';
 import '../../domain/receipt.dart';
 import '../../platform/attach.dart';
@@ -64,7 +65,31 @@ class _TxnEditorState extends State<TxnEditor> {
   int shakes = 0;
   final memo = TextEditingController();
   final focus = FocusNode();
+
+  /// Kotak "Cari kategori".
+  final catSearch = TextEditingController();
+  final catSearchFocus = FocusNode();
+  String catQuery = '';
   bool get isNew => widget.existing == null;
+
+  @override
+  void dispose() {
+    memo.dispose();
+    focus.dispose();
+    catSearch.dispose();
+    catSearchFocus.dispose();
+    super.dispose();
+  }
+
+  void _pickFromSearch(Category c) {
+    haptic(context);
+    setState(() {
+      d.categoryId = c.id;
+      catQuery = '';
+      catSearch.clear();
+    });
+    focus.requestFocus();
+  }
 
   @override
   void initState() {
@@ -395,8 +420,17 @@ class _TxnEditorState extends State<TxnEditor> {
 
   KeyEventResult onKey(FocusNode n, KeyEvent e) {
     if (e is! KeyDownEvent) return KeyEventResult.ignored;
-    // Jangan menangkap ketikan saat kolom teks (catatan) sedang fokus.
-    if (FocusManager.instance.primaryFocus?.context?.widget is EditableText) {
+    // Jangan menangkap ketikan saat kolom teks (catatan, cari kategori) sedang
+    // fokus: Backspace/Delete/angka harus mengubah teksnya, bukan jumlah.
+    // Fokus kolom teks ada di node milik EditableText (anak dari widget itu),
+    // jadi periksa leluhurnya, bukan hanya widget-nya sendiri.
+    final pf = FocusManager.instance.primaryFocus;
+    final ctx = pf?.context;
+    if (pf != null &&
+        pf != n &&
+        ctx != null &&
+        (ctx.widget is EditableText ||
+            ctx.findAncestorStateOfType<EditableTextState>() != null)) {
       return KeyEventResult.ignored;
     }
     final ch = e.character;
@@ -635,6 +669,103 @@ class _TxnEditorState extends State<TxnEditor> {
     }
   }
 
+  // ---------------------------------------------------------------- cari kategori
+
+  Widget _searchBox() => TextField(
+    controller: catSearch,
+    focusNode: catSearchFocus,
+    textInputAction: TextInputAction.search,
+    onChanged: (v) => setState(() => catQuery = v),
+    onSubmitted: (_) {
+      final hits = _hits(context.repo);
+      if (hits.isNotEmpty) {
+        _pickFromSearch(hits.first);
+      } else {
+        focus.requestFocus();
+      }
+    },
+    style: const TextStyle(fontSize: 14),
+    decoration: InputDecoration(
+      hintText: 'Cari kategori… (mis. galon, odol, wifi)',
+      isDense: true,
+      prefixIcon: const Icon(PhR.magnifyingGlass, size: 18),
+      suffixIcon: catQuery.isEmpty
+          ? null
+          : IconButton(
+              tooltip: 'Bersihkan',
+              icon: const Icon(PhB.x, size: 16),
+              onPressed: () => setState(() {
+                catQuery = '';
+                catSearch.clear();
+              }),
+            ),
+    ),
+  );
+
+  List<Category> _hits(Repository r) => searchCategories(
+    r.categoriesOf(d.kind),
+    catQuery,
+    parentOf: (c) {
+      final p = r.category(c.parentId);
+      return p == null || p.deleted ? null : p;
+    },
+  );
+
+  Widget _searchResults(Repository r) {
+    final hits = _hits(r).take(12).toList();
+    if (hits.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
+          children: [
+            Text(
+              'Kategori "${catQuery.trim()}" belum ada',
+              style: TextStyle(color: context.c.mute),
+            ),
+            const SizedBox(height: 6),
+            FilledButton.tonalIcon(
+              onPressed: () async {
+                final name = catQuery.trim();
+                final c = await showPanel<Category>(
+                  context,
+                  (_) => CategoryEditor(kind: d.kind, initialName: name),
+                );
+                if (c != null && mounted) _pickFromSearch(c);
+              },
+              icon: const Icon(PhB.plus, size: 16),
+              label: Text('Buat kategori "${catQuery.trim()}"'),
+            ),
+          ],
+        ),
+      );
+    }
+    return Column(
+      children: [
+        for (final c in hits)
+          Builder(
+            builder: (context) {
+              final p = r.category(c.parentId);
+              final isSub = p != null && !p.deleted;
+              return ListTile(
+                dense: true,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                leading: IconTile(icon: c.icon, color: c.color, size: 36),
+                title: Text(
+                  c.name,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                subtitle: isSub ? Text(p.name) : const Text('Kategori utama'),
+                trailing: c.id == d.categoryId
+                    ? Icon(PhB.check, size: 18, color: context.c.brand)
+                    : null,
+                onTap: () => _pickFromSearch(c),
+              );
+            },
+          ),
+      ],
+    );
+  }
+
   // ---------------------------------------------------------------- tampilan
 
   @override
@@ -699,40 +830,50 @@ class _TxnEditorState extends State<TxnEditor> {
               ),
             ],
           )
-        : GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            padding: EdgeInsets.zero,
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: cols,
-              mainAxisExtent: 96,
-              crossAxisSpacing: 8,
-              mainAxisSpacing: 8,
-            ),
-            itemCount: cats.length + 1,
-            itemBuilder: (_, i) {
-              if (i == cats.length) {
-                return _CategoryCard(
-                  name: 'Kategori baru',
-                  icon: null,
-                  color: 0xFF94A3B8,
-                  selected: false,
-                  onTap: () => _newCategory(),
-                );
-              }
-              final c = cats[i];
-              return _CategoryCard(
-                name: c.name,
-                icon: c.icon,
-                color: c.color,
-                selected: c.id == selRoot,
-                onTap: () {
-                  haptic(context);
-                  setState(() => d.categoryId = c.id);
-                },
-                onLongPress: () => _editCategory(c),
-              );
-            },
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _searchBox(),
+              const SizedBox(height: 10),
+              if (catQuery.trim().isNotEmpty)
+                _searchResults(r)
+              else
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: EdgeInsets.zero,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: cols,
+                    mainAxisExtent: 96,
+                    crossAxisSpacing: 8,
+                    mainAxisSpacing: 8,
+                  ),
+                  itemCount: cats.length + 1,
+                  itemBuilder: (_, i) {
+                    if (i == cats.length) {
+                      return _CategoryCard(
+                        name: 'Kategori baru',
+                        icon: null,
+                        color: 0xFF94A3B8,
+                        selected: false,
+                        onTap: () => _newCategory(),
+                      );
+                    }
+                    final c = cats[i];
+                    return _CategoryCard(
+                      name: c.name,
+                      icon: c.icon,
+                      color: c.color,
+                      selected: c.id == selRoot,
+                      onTap: () {
+                        haptic(context);
+                        setState(() => d.categoryId = c.id);
+                      },
+                      onLongPress: () => _editCategory(c),
+                    );
+                  },
+                ),
+            ],
           );
 
     final dateOpt = MenuAnchor(
@@ -1158,6 +1299,7 @@ class _CategoryCard extends StatelessWidget {
     final dark = context.c.dark;
     final tone = toneOf(color, dark: dark);
     final onTone = dark ? const Color(0xFF0B1220) : Colors.white;
+    final emoji = AppScope.maybeRepo(context)?.settings.iconStyle == 'emoji';
     return Semantics(
       selected: selected,
       button: true,
@@ -1182,6 +1324,15 @@ class _CategoryCard extends StatelessWidget {
                   ),
                   child: icon == null
                       ? Icon(PhB.plus, size: 20, color: onTone)
+                      : emoji
+                      ? Image.asset(
+                          'assets/emoji/$icon.webp',
+                          width: 28,
+                          height: 28,
+                          filterQuality: FilterQuality.medium,
+                          errorBuilder: (_, _, _) =>
+                              DuoIcon(iconOf(icon!), size: 22, color: onTone),
+                        )
                       : DuoIcon(
                           iconOf(icon!),
                           size: 22,
