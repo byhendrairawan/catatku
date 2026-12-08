@@ -50,7 +50,8 @@ async function rpcAsUser(fn: string, body: unknown) {
     body: JSON.stringify(body),
   });
   if (!res.ok) throw new Error(await res.text());
-  return res.json();
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
 }
 
 Deno.test({
