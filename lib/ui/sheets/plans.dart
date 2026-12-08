@@ -416,6 +416,9 @@ class GoalDetail extends StatelessWidget {
     );
     if (v == null || v <= 0 || !context.mounted) return;
     final amt = sign > 0 ? v : -v.clamp(0, g.saved);
+    if (amt == 0) {
+      return toast(context, 'Belum ada dana yang bisa ditarik');
+    }
     final wasDone = g.done;
     g
       ..saved = (g.saved + amt).clamp(0, 999999999999999)
@@ -1102,6 +1105,9 @@ class _DebtEditorState extends State<DebtEditor> {
                       memo: owe
                           ? 'Bayar ${d.isInstallment ? 'cicilan' : 'utang'} ${d.person}'
                           : 'Pelunasan dari ${d.person}',
+                      // Tertaut ke utangnya: menghapus/mengubah transaksi ini
+                      // ikut menyesuaikan sisa utang.
+                      extra: {'debt_id': d.id},
                     ),
                   );
                 }

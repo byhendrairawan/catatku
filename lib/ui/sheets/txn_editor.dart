@@ -9,6 +9,7 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart';
+import '../../data/txn_links.dart';
 import '../../domain/calc.dart';
 import '../../domain/extras.dart';
 import '../../domain/receipt.dart';
@@ -304,6 +305,9 @@ class _TxnEditorState extends State<TxnEditor> {
       showSavedCheck(context);
     }
     await r.syncInvoicePaid(d.invoiceId);
+    if (!isNew) {
+      await syncReimburseAfterEdit(r, d, before: widget.existing);
+    }
     final veh = r.vehicle(d.vehicleId);
     if (isNew && veh != null && d.kind == TxKind.expense) {
       final name = r.category(d.categoryId)?.name.toLowerCase();

@@ -16,6 +16,7 @@ import '../../platform/files.dart';
 import '../../platform/report.dart';
 import '../widgets/common.dart';
 import '../widgets/txn_list.dart';
+import '../../data/txn_links.dart';
 import 'managers.dart';
 import 'plans.dart';
 
@@ -59,12 +60,9 @@ Future<Account?> chooseAccount(
 /// Tandai pengeluaran reimburse sudah diganti, lalu catat uang masuknya.
 Future<void> markReimbursed(BuildContext context, Txn t) async {
   final r = context.repo;
-  if (t.reimburse == 2 || r.allTxns.any((x) => x.reimburseOf == t.id)) {
+  if (reimburseIncomeOf(r, t.id) != null) {
     // Penggantiannya sudah dicatat; cukup tandai, jangan catat uang masuk lagi.
-    if (t.reimburse != 2) {
-      t.reimburse = 2;
-      await r.upsert(t);
-    }
+    await settleReimburse(r, t, null);
     if (context.mounted) toast(context, 'Reimburse ini sudah diganti');
     return;
   }
@@ -72,26 +70,10 @@ Future<void> markReimbursed(BuildContext context, Txn t) async {
   final acc = await chooseAccount(
     context,
     'Uang penggantian masuk ke',
-    assets.toList(),
+    assets.isEmpty ? r.accounts : assets,
   );
   if (acc == null || !context.mounted) return;
-  final cat = r
-      .categoriesOf(TxKind.income)
-      .where((c) => c.name.toLowerCase() == 'reimburse')
-      .firstOrNull;
-  t.reimburse = 2;
-  final income = Txn(
-    id: newId(),
-    bookId: t.bookId,
-    kind: TxKind.income,
-    amount: t.amount,
-    categoryId: cat?.id,
-    accountId: acc.id,
-    occurredAt: DateTime.now(),
-    memo:
-        'Penggantian: ${t.memo.isEmpty ? (r.category(t.categoryId)?.name ?? 'reimburse') : t.memo}',
-  )..reimburseOf = t.id;
-  await r.upsertAll([t, income]);
+  await settleReimburse(r, t, acc.id);
   if (context.mounted) toast(context, 'Diganti, uang masuk ke ${acc.name}');
 }
 
