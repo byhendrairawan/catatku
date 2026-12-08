@@ -109,11 +109,11 @@ class Repository extends ChangeNotifier {
     );
     if (_data[tBooks]!.isEmpty) {
       await seedDefaults(this, withSamples: true);
-    } else if (settings.extra['catV3'] != true) {
+    } else if (settings.extra['catV4'] != true) {
       await migrateCategories(this);
     }
-    if (settings.extra['catV3'] != true) {
-      settings.extra['catV3'] = true;
+    if (settings.extra['catV4'] != true) {
+      settings.extra['catV4'] = true;
       await saveSettings();
     }
     await mergeDuplicateCategories(this);

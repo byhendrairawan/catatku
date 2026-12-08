@@ -101,7 +101,10 @@ void main() {
       // Peringatan data rahasia di layar catat.
       openTxnEditor(ctx);
       await t.pump(const Duration(seconds: 1));
-      await t.enterText(find.byType(TextField).first, 'pin atm 123456');
+      await t.enterText(
+        find.widgetWithText(TextField, 'Catatan…'),
+        'pin atm 123456',
+      );
       await t.pump(const Duration(milliseconds: 300));
       expect(find.textContaining('sepertinya berisi PIN'), findsOneWidget);
     });

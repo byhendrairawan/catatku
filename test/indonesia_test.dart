@@ -93,7 +93,7 @@ void main() {
     expect(cat('bensin 30rb'), 'Bensin');
     expect(cat('bayar semester 3jt'), 'Uang semester');
     expect(cat('pajak motor 250rb'), 'Pajak kendaraan');
-    expect(cat('es kopi 22rb'), 'Kopi');
+    expect(cat('es kopi 22rb'), 'Kopi kafe');
     expect(cat('kondangan 100rb'), 'Kondangan');
   });
 
