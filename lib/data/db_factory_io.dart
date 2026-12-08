@@ -47,7 +47,14 @@ Future<Database> openSecureDatabase(
       cause = e;
     }
     if (key == null) throw DbKeyMissing(secure, cause ?? 'kunci kosong');
-    final db = await f.openDatabase(secure, codec: dbCodec(key));
+    final Database db;
+    try {
+      db = await f.openDatabase(secure, codec: dbCodec(key));
+    } catch (e) {
+      // Kunci di brankas tidak cocok (mis. keyring diganti) atau berkas rusak:
+      // tampilkan layar pemulihan, jangan sampai aplikasi macet di layar kosong.
+      throw DbKeyMissing(secure, e);
+    }
     DbStatus.encrypted = true;
     // Sisa pemindahan yang terputus setelah berkas aman sudah lengkap.
     await _delete(plain);

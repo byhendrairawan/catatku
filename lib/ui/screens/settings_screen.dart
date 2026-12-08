@@ -241,7 +241,11 @@ class SettingsScreen extends StatelessWidget {
             trailing: val(s.pin.isEmpty ? 'Mati' : 'Aktif'),
             onTap: () async {
               if (s.pin.isNotEmpty &&
-                  !await confirmIdentity(context, 'Ubah atau matikan PIN')) {
+                  !await confirmIdentity(
+                    context,
+                    'Ubah atau matikan PIN',
+                    always: true,
+                  )) {
                 return;
               }
               if (context.mounted) {
@@ -261,7 +265,19 @@ class SettingsScreen extends StatelessWidget {
                   for (final o in lockAfterOptions)
                     (o, lockAfterLabel(o, long: true)),
                 ], s.lockAfter);
-                if (v != null) set(() => s.lockAfter = v);
+                if (v == null || v == s.lockAfter) return;
+                // Memperlama kunci otomatis melemahkan perlindungan: minta PIN.
+                final weaker = s.lockAfter >= 0 && (v < 0 || v > s.lockAfter);
+                if (weaker &&
+                    context.mounted &&
+                    !await confirmIdentity(
+                      context,
+                      'Ubah kunci otomatis',
+                      always: true,
+                    )) {
+                  return;
+                }
+                set(() => s.lockAfter = v);
               },
             ),
           if (s.pin.isNotEmpty)

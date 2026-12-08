@@ -74,16 +74,23 @@ void main() {
     expect(File('${dir.path}/$secureDbName').existsSync(), isTrue);
   });
 
-  test('kunci salah tidak membuka data', () async {
+  test('kunci salah: layar pemulihan, bukan aplikasi macet', () async {
     final vault = MemVault();
     final db = await openSecureDatabase(dir.path, 'catatku.db', vault);
     await store.record('a').put(db, {'x': 1});
     await db.close();
+    final right = vault.v;
     vault.v = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
+    // DbKeyMissing ditangkap main.dart dan menampilkan layar pemulihan.
     await expectLater(
       openSecureDatabase(dir.path, 'catatku.db', vault),
-      throwsA(isA<DatabaseException>()),
+      throwsA(isA<DbKeyMissing>()),
     );
+    // Berkasnya tidak disentuh: dengan kunci yang benar data kembali.
+    vault.v = right;
+    final again = await openSecureDatabase(dir.path, 'catatku.db', vault);
+    expect((await store.record('a').get(again))!['x'], 1);
+    await again.close();
   });
 
   test('tanpa penyimpanan kunci: tetap memakai berkas lama', () async {

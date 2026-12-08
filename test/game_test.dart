@@ -164,4 +164,71 @@ void main() {
     expect(p['nospend5']!.$1 >= 5, isTrue);
     expect(p['saver3']!.$1, 0);
   });
+
+  test('tantangan dibuat siang hari: belanja pagi itu tidak dihitung', () {
+    final made = DateTime.utc(2026, 12, 7, 6); // 13.00 WIB
+    final c = Challenge(
+      id: 'd',
+      kind: ChallengeKind.dailycap,
+      title: '',
+      start: DateTime(2026, 12, 7),
+      days: 7,
+      amount: 50000,
+    )..since = made;
+    final pagi = tx(DateTime(2026, 12, 7, 8), amt: 200000)
+      ..updatedAt = made.subtract(const Duration(hours: 5));
+    final sore = tx(DateTime(2026, 12, 7, 17), amt: 30000)
+      ..updatedAt = made.add(const Duration(hours: 4));
+    expect(
+      evaluateChallenge(c, [pagi, sore], now).status,
+      ChallengeStatus.active,
+    );
+    // Dicatat sesudah tantangan dimulai (walau jamnya pagi) tetap dihitung.
+    final telat = tx(DateTime(2026, 12, 7, 9), amt: 60000)
+      ..updatedAt = made.add(const Duration(hours: 1));
+    expect(
+      evaluateChallenge(c, [pagi, telat], now).status,
+      ChallengeStatus.lost,
+    );
+  });
+
+  test('batas kategori menghitung bagian split', () {
+    final c = Challenge(
+      id: 'e',
+      kind: ChallengeKind.catcap,
+      title: '',
+      start: DateTime(2026, 12, 1),
+      days: 7,
+      amount: 50000,
+      categoryId: 'kopi',
+    );
+    final t = tx(DateTime(2026, 12, 2), amt: 100000, cat: 'makan')
+      ..splits = [TxSplit('makan', 40000), TxSplit('kopi', 60000)];
+    expect(evaluateChallenge(c, [t], now).status, ChallengeStatus.lost);
+    // 60.000 / 4 periode × 80% = 12.000
+    expect(suggestCap([t], {'kopi'}, 7, now), 12000);
+  });
+
+  test('lencana tantangan ikut menghitung subkategori', () {
+    final c = Challenge(
+      id: 'f',
+      kind: ChallengeKind.catcap,
+      title: '',
+      start: DateTime(2026, 11, 1),
+      days: 7,
+      amount: 50000,
+      categoryId: 'jajan',
+    );
+    final t = [tx(DateTime(2026, 11, 2), amt: 90000, cat: 'jajan-kopi')];
+    int won(Set<String>? Function(Challenge)? f) => badgeProgress(
+      txns: t,
+      goals: [],
+      debts: [],
+      challenges: [c],
+      now: now,
+      challengeCats: f,
+    )['challenge1']!.$1;
+    expect(won(null), 1); // tanpa subkategori: terlihat menang (salah)
+    expect(won((_) => {'jajan', 'jajan-kopi'}), 0);
+  });
 }
