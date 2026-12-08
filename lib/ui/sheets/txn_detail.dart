@@ -5,6 +5,7 @@ import '../../core/ph.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
+import '../../data/txn_links.dart';
 import '../../platform/attach.dart';
 import '../widgets/common.dart';
 import 'extras.dart' show showReceipt;
@@ -17,13 +18,19 @@ Future<void> openTxnDetail(BuildContext context, Txn t) =>
 /// Minta konfirmasi lalu hapus. Mengembalikan true bila jadi dihapus.
 Future<bool> confirmDeleteTxn(BuildContext context, Txn t) async {
   final m = moneyOf(context);
+  final r = context.repo;
+  // Pasangan reimburse ikut berubah supaya saldo tetap seimbang.
+  final income = t.kind == TxKind.expense ? reimburseIncomeOf(r, t.id) : null;
+  final isRefund = t.reimburseOf != null;
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: const Text('Hapus catatan ini?'),
       content: Text(
         '${t.kind == TxKind.transfer ? 'Transfer' : (ctx.repo.category(t.categoryId)?.name ?? 'Catatan')} '
-        '${m(t.amount)} pada ${fdate(t.occurredAt)} akan dihapus dari semua perangkat.',
+        '${m(t.amount)} pada ${fdate(t.occurredAt)} akan dihapus dari semua perangkat.'
+        '${income == null ? '' : ' Uang penggantian ${m(income.amount)} yang sudah dicatat masuk ke ${r.account(income.accountId)?.name ?? 'dompet'} ikut dihapus.'}'
+        '${isRefund ? ' Pengeluaran reimburse-nya kembali berstatus menunggu diganti.' : ''}',
       ),
       actions: [
         TextButton(
@@ -42,18 +49,15 @@ Future<bool> confirmDeleteTxn(BuildContext context, Txn t) async {
   final repo = context.repo;
   final messenger = ScaffoldMessenger.of(context);
   sfx(context, Sfx.pop);
-  await repo.remove(t);
-  await repo.syncInvoicePaid(t.invoiceId);
+  final snap = await deleteTxnLinked(repo, t);
   messenger.showSnackBar(
     SnackBar(
-      content: const Text('Catatan dihapus'),
+      content: Text(
+        snap.length > 1 ? 'Catatan dan pasangannya dihapus' : 'Catatan dihapus',
+      ),
       action: SnackBarAction(
         label: 'Batalkan',
-        onPressed: () async {
-          t.deleted = false;
-          await repo.upsert(t);
-          await repo.syncInvoicePaid(t.invoiceId);
-        },
+        onPressed: () => restoreTxns(repo, snap),
       ),
     ),
   );

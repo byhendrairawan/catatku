@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -18,7 +20,11 @@ const secureDbName = 'catatku-aman.db';
 Future<Database> openAppDatabase(String name) async {
   final dir = await getApplicationSupportDirectory();
   await dir.create(recursive: true);
-  return openSecureDatabase(dir.path, name, SecureKeyVault());
+  return openSecureDatabase(
+    dir.path,
+    name,
+    Platform.isLinux ? LinuxKeyVault() : SecureKeyVault(),
+  );
 }
 
 /// Membuka database terenkripsi. Data lama tanpa enkripsi dipindahkan sekali
@@ -143,6 +149,38 @@ class SecureKeyVault implements KeyVault {
   Future<String?> read() => _s.read(key: _k);
   @override
   Future<void> write(String value) => _s.write(key: _k, value: value);
+}
+
+/// Linux: kunci disimpan lewat saluran native `catatku/keyvault`
+/// (linux/runner/key_vault.cc). Plugin flutter_secure_storage_linux menutup
+/// aplikasi secara paksa bila dialog keyring dibatalkan atau Secret Service
+/// tidak tersedia; saluran ini mengembalikan galat biasa. Isinya sama dengan
+/// format plugin (objek JSON), jadi kunci yang sudah ada tetap terbaca.
+class LinuxKeyVault implements KeyVault {
+  LinuxKeyVault([MethodChannel? channel])
+    : _ch = channel ?? const MethodChannel('catatku/keyvault');
+  static const _k = SecureKeyVault._k;
+  final MethodChannel _ch;
+
+  Future<Map<String, dynamic>> _blob() async {
+    final raw = await _ch.invokeMethod<String>('read');
+    if (raw == null || raw.isEmpty) return {};
+    final j = jsonDecode(raw);
+    return j is Map<String, dynamic> ? j : {};
+  }
+
+  @override
+  Future<String?> read() async {
+    final v = (await _blob())[_k];
+    return v is String && v.isNotEmpty ? v : null;
+  }
+
+  @override
+  Future<void> write(String value) async {
+    final blob = await _blob()
+      ..[_k] = value;
+    await _ch.invokeMethod<void>('write', jsonEncode(blob));
+  }
 }
 
 /// Memindahkan database yang tidak bisa dibuka ke samping supaya aplikasi bisa

@@ -9,6 +9,7 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart';
+import '../../data/txn_links.dart';
 import '../../domain/calc.dart';
 import '../../domain/extras.dart';
 import '../../domain/receipt.dart';
@@ -304,6 +305,9 @@ class _TxnEditorState extends State<TxnEditor> {
       showSavedCheck(context);
     }
     await r.syncInvoicePaid(d.invoiceId);
+    if (!isNew) {
+      await syncReimburseAfterEdit(r, d, before: widget.existing);
+    }
     final veh = r.vehicle(d.vehicleId);
     if (isNew && veh != null && d.kind == TxKind.expense) {
       final name = r.category(d.categoryId)?.name.toLowerCase();
@@ -358,11 +362,13 @@ class _TxnEditorState extends State<TxnEditor> {
 
   String? _budgetWarning(Repository r, Txn t) {
     if (t.kind != TxKind.expense) return null;
+    final cats = {for (final (c, _) in t.parts) ?c};
     for (final b in r.budgets) {
-      final ids = b.items.map((e) => e.categoryId);
+      // Anggaran buku lain tidak terpengaruh catatan ini.
+      if (b.bookId != null && b.bookId != t.bookId) continue;
+      final ids = b.items.map((e) => e.categoryId).toSet();
       if (ids.isNotEmpty &&
-          !ids.contains(t.categoryId) &&
-          !ids.contains(r.parentMap[t.categoryId])) {
+          !cats.any((c) => ids.contains(c) || ids.contains(r.parentMap[c]))) {
         continue;
       }
       final u = budgetUsage(
