@@ -341,6 +341,14 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
                     ),
                   ),
           ),
+          if (p != null && p.amount >= 1000000000)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                'Terbaca miliar ("M"). Untuk juta, ketik "jt", mis. "5jt".',
+                style: TextStyle(fontSize: 12, color: context.c.gold),
+              ),
+            ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             initialValue: accountId,

@@ -62,3 +62,125 @@ begin
 end $$;
 revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- ============================================================ perlindungan
+-- Repo aplikasi publik, jadi alamat server dan kunci publishable bisa dilihat
+-- siapa pun. Bagian ini membatasi penyalahgunaan server sinkron:
+--   1) ukuran dan format data yang boleh disimpan,
+--   2) kuota baris per akun,
+--   3) batas pendaftaran akun baru (hook "Before User Created").
+-- Aman dijalankan berulang.
+
+-- 1) Ukuran dan format. Data asli Catatku per baris < 2 KB (foto struk tidak
+-- disinkronkan), jadi 64 KB sudah sangat longgar.
+alter table public.vault_items drop constraint if exists vault_items_batas;
+alter table public.vault_items add constraint vault_items_batas check (
+  tbl ~ '^[a-z_]{1,40}$'
+  and length(id) between 1 and 100
+  and length(blob) <= 65536
+) not valid;
+alter table public.vault_items validate constraint vault_items_batas;
+
+alter table public.vault_meta drop constraint if exists vault_meta_batas;
+alter table public.vault_meta add constraint vault_meta_batas check (
+  length(salt) <= 200 and length(check_blob) <= 2000
+) not valid;
+alter table public.vault_meta validate constraint vault_meta_batas;
+
+-- 2) Kuota baris per akun (penghitung, supaya tidak perlu count(*) tiap tulis).
+create table if not exists public.vault_usage (
+  user_id uuid primary key references auth.users on delete cascade,
+  item_count integer not null default 0
+);
+alter table public.vault_usage enable row level security;
+revoke all on public.vault_usage from anon, authenticated;
+drop policy if exists "pemilik baca" on public.vault_usage;
+create policy "pemilik baca" on public.vault_usage for select to authenticated
+  using (user_id = (select auth.uid()));
+grant select on public.vault_usage to authenticated;
+
+insert into public.vault_usage (user_id, item_count)
+  select user_id, count(*) from public.vault_items group by user_id
+  on conflict (user_id) do update set item_count = excluded.item_count;
+
+create or replace function public.vault_quota() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  n integer;
+begin
+  if tg_op = 'INSERT' then
+    insert into public.vault_usage as u (user_id, item_count)
+      values (new.user_id, 1)
+      on conflict (user_id) do update set item_count = u.item_count + 1
+      returning item_count into n;
+    if n > 200000 then
+      raise exception 'Kuota sinkron penuh (maks. 200.000 data per akun)'
+        using errcode = '54000';
+    end if;
+    return new;
+  end if;
+  update public.vault_usage set item_count = greatest(item_count - 1, 0)
+    where user_id = old.user_id;
+  return old;
+end $$;
+revoke all on function public.vault_quota() from public, anon, authenticated;
+drop trigger if exists vault_items_quota on public.vault_items;
+create trigger vault_items_quota after insert or delete on public.vault_items
+  for each row execute function public.vault_quota();
+
+-- 3) Batas pendaftaran. Ubah angkanya di tabel ini kapan saja, mis.
+--    update private_signup.batas set max_users = 10;
+--    update private_signup.batas set open = false;  -- tutup pendaftaran
+create schema if not exists private_signup;
+revoke all on schema private_signup from public, anon, authenticated;
+create table if not exists private_signup.batas (
+  id boolean primary key default true check (id),
+  open boolean not null default true,
+  max_users integer not null default 50,
+  per_hour integer not null default 5,
+  per_day integer not null default 20,
+  allow_emails text[] not null default '{}' -- selalu boleh walau penuh/tutup
+);
+insert into private_signup.batas default values on conflict do nothing;
+
+create or replace function public.hook_batas_pendaftaran(event jsonb)
+returns jsonb language plpgsql set search_path = '' as $$
+declare
+  b private_signup.batas;
+  email text := lower(coalesce(event->'user'->>'email', ''));
+  total int;
+  jam int;
+  hari int;
+  alasan text;
+begin
+  select * into b from private_signup.batas limit 1;
+  if b is null or email = any (b.allow_emails) then
+    return '{}'::jsonb;
+  end if;
+  -- Bersihkan akun yang tidak pernah dikonfirmasi lebih dari 3 hari.
+  delete from auth.users
+    where email_confirmed_at is null and created_at < now() - interval '3 days';
+  select count(*),
+         count(*) filter (where created_at > now() - interval '1 hour'),
+         count(*) filter (where created_at > now() - interval '1 day')
+    into total, jam, hari from auth.users;
+  alasan := case
+    when not b.open then 'Pendaftaran akun baru sedang ditutup.'
+    when total >= b.max_users then 'Server sinkron sudah penuh.'
+    when jam >= b.per_hour or hari >= b.per_day
+      then 'Terlalu banyak pendaftaran. Coba lagi nanti.'
+  end;
+  if alasan is null then
+    return '{}'::jsonb;
+  end if;
+  return jsonb_build_object('error',
+    jsonb_build_object('http_code', 403, 'message', alasan));
+end $$;
+
+grant usage on schema private_signup to supabase_auth_admin;
+grant select on private_signup.batas to supabase_auth_admin;
+grant execute on function public.hook_batas_pendaftaran(jsonb) to supabase_auth_admin;
+revoke execute on function public.hook_batas_pendaftaran(jsonb)
+  from public, anon, authenticated;
+-- Lalu aktifkan di Dashboard › Authentication › Auth Hooks › "Before User
+-- Created" › Postgres › public.hook_batas_pendaftaran.

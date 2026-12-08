@@ -1,6 +1,6 @@
 # Kebijakan Privasi Catatku
 
-Berlaku sejak 7 Desember 2026.
+Berlaku sejak 8 Desember 2026.
 
 Catatku adalah aplikasi catatan keuangan pribadi. Prinsip kami sederhana:
 **data keuangan Anda milik Anda.** Secara bawaan semua data hanya tersimpan di
@@ -69,6 +69,27 @@ Yang masih terlihat oleh server hanyalah metadata di tabel di atas, misalnya
 berapa banyak baris transaksi yang Anda punya dan kapan diubah.
 
 Foto struk **tidak** ikut tersinkron.
+
+### Cadangan Google Drive (opsional)
+
+Bila Anda menghubungkan Google Drive, salinan data (berkas `.json.gz`, tidak
+terenkripsi oleh Catatku) disimpan di folder **Catatku Cadangan** pada Drive
+Anda sendiri, paling banyak 14 salinan. Izin yang diminta hanya `drive.file`:
+Catatku hanya bisa melihat berkas yang dibuatnya, bukan isi Drive lainnya.
+Pengembang tidak menerima salinan ini. Putuskan kapan saja di Pengaturan ›
+Cadangan Google Drive, atau cabut akses di myaccount.google.com.
+
+### Asisten AI daring (opsional)
+
+Asisten bekerja di perangkat secara bawaan. Bila Anda mengaktifkan AI daring
+dengan kunci API Anda sendiri, setiap pertanyaan dikirim ke penyedia yang
+Anda pilih (Google Gemini atau Anthropic Claude) bersama ringkasan keuangan:
+total per kategori, saldo dompet, anggaran, dan 60 transaksi terakhir
+(tanggal, jumlah, kategori, catatan). Catatan yang tampak berisi PIN atau kata
+sandi diganti "(disembunyikan)". Data itu diproses sesuai kebijakan privasi
+penyedia tersebut; paket gratis Gemini boleh dipakai Google untuk meningkatkan
+layanannya. Kunci API disimpan terenkripsi di perangkat dan tidak ikut
+cadangan.
 
 ## 4. Dasar dan tujuan pemrosesan
 
