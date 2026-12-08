@@ -3,10 +3,18 @@
 create role anon nologin;
 create role authenticated nologin;
 create role authenticator login password 'catatku' noinherit;
+create role supabase_auth_admin nologin;
 grant anon, authenticated to authenticator;
 
 create schema auth;
-create table auth.users (id uuid primary key, email text);
+create table auth.users (
+  id uuid primary key,
+  email text,
+  email_confirmed_at timestamptz default now(),
+  created_at timestamptz not null default now()
+);
+grant usage on schema auth to supabase_auth_admin;
+grant select, delete on auth.users to supabase_auth_admin;
 create function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claims', true)::json ->> 'sub', '')::uuid
 $$;

@@ -14,6 +14,7 @@ class PhR {
   static const car = IconData(0xe112, fontFamily: 'PhosphorRegular');
   static const chartPieSlice = IconData(0xe15a, fontFamily: 'PhosphorRegular');
   static const chatCircleText = IconData(0xe16e, fontFamily: 'PhosphorRegular');
+  static const circle = IconData(0xe18a, fontFamily: 'PhosphorRegular');
   static const clock = IconData(0xe19a, fontFamily: 'PhosphorRegular');
   static const clockCounterClockwise = IconData(
     0xe1a0,

@@ -21,7 +21,7 @@ class QuickParse {
 }
 
 final _amountRe = RegExp(
-  r'(\d+(?:[.,]\d+)*)\s*(rb|ribu|k|jt|juta|m)?\b',
+  r'(\d+(?:[.,]\d+)*)\s*(rb|ribu|k|jt|juta|miliar|milyar|mlr|m)?\b',
   caseSensitive: false,
 );
 
@@ -188,10 +188,31 @@ int _toAmount(String num, String? unit) {
   final mult = switch (unit?.toLowerCase()) {
     'rb' || 'ribu' || 'k' => 1000,
     'jt' || 'juta' => 1000000,
-    'm' => 1000000,
+    // "M" berarti miliar, sama seperti tampilan nominal ringkas di aplikasi.
+    'm' || 'mlr' || 'miliar' || 'milyar' => 1000000000,
     _ => 1,
   };
   return (v * mult).round();
+}
+
+/// Memecah satu pesan berisi beberapa transaksi ("makan 25rb, parkir 2rb",
+/// "kopi 18rb dan roti 10rb", atau per baris) lalu mengurai tiap bagiannya.
+/// Koma desimal ("1,5jt") tidak ikut memecah.
+List<QuickParse> parseQuickMany(String text, List<Category> categories) {
+  final out = <QuickParse>[];
+  var carry = ''; // potongan tanpa angka digabung ke potongan berikutnya
+  for (final part in text.split(
+    RegExp(r'\n|;|,(?!\d)|\s+(?:dan|lalu|terus)\s+', caseSensitive: false),
+  )) {
+    final whole = carry.isEmpty ? part : '$carry ${part.trim()}';
+    if (!RegExp(r'\d').hasMatch(part)) {
+      carry = whole.trim();
+      continue;
+    }
+    carry = '';
+    if (parseQuick(whole, categories) case final p?) out.add(p);
+  }
+  return out;
 }
 
 /// Mengurai teks seperti "makan siang 25rb", "gaji 8jt", "+150000 jual buku".

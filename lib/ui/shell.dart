@@ -11,6 +11,7 @@ import '../data/repository.dart';
 import '../platform/home_widget.dart';
 import 'screens/accounts_screen.dart';
 import 'screens/onboarding.dart';
+import 'sheets/assistant_sheet.dart';
 import 'sheets/profile.dart';
 import 'screens/plan_screen.dart';
 import 'screens/records_screen.dart';
@@ -231,6 +232,8 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
       bindings: {
         const SingleActivator(LogicalKeyboardKey.keyQ): () =>
             openQuickEntry(context),
+        const SingleActivator(LogicalKeyboardKey.keyA): () =>
+            openAssistant(context),
         const SingleActivator(LogicalKeyboardKey.keyN): () =>
             openTxnEditor(context),
         for (var i = 0; i < _tabs.length; i++)

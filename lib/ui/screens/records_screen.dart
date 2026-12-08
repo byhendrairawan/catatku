@@ -7,6 +7,7 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../domain/calc.dart';
+import '../sheets/assistant_sheet.dart';
 import '../sheets/extras.dart';
 import '../sheets/managers.dart';
 import '../sheets/plans.dart';
@@ -57,6 +58,7 @@ class RecordsScreen extends StatelessWidget {
 
     final actions = [
       ('Cepat', 'quick', 0xFFF59F00, () => openQuickEntry(context)),
+      ('Asisten', 'sparkle', 0xFF7048E8, () => openAssistant(context)),
       (
         'Transfer',
         'swap',
@@ -443,6 +445,10 @@ class InsightCard extends StatelessWidget {
     return SectionCard(
       title: 'Insight bulan ini',
       subtitle: 'Dihitung otomatis dari catatanmu',
+      trailing: LinkButton(
+        'Tanya asisten',
+        onPressed: () => openAssistant(context, ask: 'Insight bulan ini'),
+      ),
       child: Column(
         children: [
           for (final (i, x) in rows.indexed) ...[

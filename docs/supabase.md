@@ -130,3 +130,29 @@ perangkat, konflik ubahan bersamaan, tarikan lebih dari satu halaman, isi
 server terenkripsi, RLS antar akun, kata sandi salah, kode pemulihan, ganti
 kata sandi sinkron, pemulihan cadangan lalu sinkron, dan hapus akun. Test
 ini berjalan otomatis di CI (job *Integration test sinkron*).
+
+## Perlindungan server (repo publik)
+
+Karena alamat server dan kunci publishable terlihat di repo, bagian akhir
+`supabase/sync.sql` menambah pembatas:
+
+- **Ukuran data:** `blob` maks. 64 KB per baris, nama tabel dan id dibatasi.
+- **Kuota:** maks. 200.000 baris per akun (penghitung di `vault_usage`).
+- **Batas pendaftaran:** fungsi `public.hook_batas_pendaftaran` untuk hook
+  *Before User Created*. Bawaan: maks. 50 akun, 5 pendaftaran per jam, 20 per
+  hari, dan akun yang tidak dikonfirmasi lebih dari 3 hari dihapus. Atur di
+  tabel `private_signup.batas`, mis.:
+
+  ```sql
+  update private_signup.batas set max_users = 10;
+  update private_signup.batas set open = false;            -- tutup pendaftaran
+  update private_signup.batas set allow_emails = '{saya@contoh.id}';
+  ```
+
+Setelah menjalankan SQL, aktifkan hook di **Authentication › Auth Hooks ›
+Add hook › Before User Created › Postgres**, skema `public`, fungsi
+`hook_batas_pendaftaran`. Tanpa langkah ini, batas pendaftaran belum aktif
+(batas ukuran dan kuota tetap jalan).
+
+Lapisan bawaan Supabase yang juga membantu: konfirmasi email wajib (akun
+tanpa konfirmasi tidak bisa menulis) dan batas kirim email bawaan.

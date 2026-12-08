@@ -56,6 +56,27 @@ void main() {
       () => expect(parseQuick('bensin 50.000', cats)!.amount, 50000),
     );
     test('tanpa angka = null', () => expect(parseQuick('makan', cats), isNull));
+    test('M = miliar, jt = juta (sama dengan tampilan ringkas)', () {
+      expect(parseQuick('jual rumah 1,2M', cats)!.amount, 1200000000);
+      expect(parseQuick('modal 5m', cats)!.amount, 5000000000);
+      expect(parseQuick('modal 2 miliar', cats)!.amount, 2000000000);
+      expect(parseQuick('laptop 5jt', cats)!.amount, 5000000);
+      expect(parseQuick('laptop 5 juta', cats)!.amount, 5000000);
+    });
+    test('beberapa transaksi sekaligus', () {
+      final l = parseQuickMany('makan siang 25rb, parkir 2rb\ngaji 8jt', cats);
+      expect(l.map((p) => p.amount), [25000, 2000, 8000000]);
+      expect(l.last.kind, TxKind.income);
+      // koma desimal tidak memecah
+      expect(
+        parseQuickMany('bonus 1,5jt dan kopi 18rb', cats).map((p) => p.amount),
+        [1500000, 18000],
+      );
+      expect(
+        parseQuickMany('makan dan minum 50rb', cats).single.memo,
+        'makan minum',
+      );
+    });
   });
 
   test('tag dari catatan', () {

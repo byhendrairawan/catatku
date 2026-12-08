@@ -26,6 +26,9 @@ import '../sheets/profile.dart';
 import 'business_screen.dart';
 import '../sheets/privacy_sheet.dart';
 import '../sheets/sync_sheet.dart';
+import '../sheets/drive_sheet.dart';
+import '../sheets/assistant_sheet.dart' show AiSettingsSheet;
+import '../../platform/ai.dart' show AiSettings;
 import '../../core/version.dart';
 import '../../platform/sync.dart';
 import '../widgets/common.dart';
@@ -445,6 +448,18 @@ class SettingsScreen extends StatelessWidget {
             onTap: () => openSync(context),
           ),
           item(
+            'sparkle',
+            0xFF7048E8,
+            'Asisten AI',
+            s.aiReady
+                ? 'AI daring: ${s.aiProvider.label}'
+                : 'Mode offline · catat lewat chat dan insight',
+            onTap: () async {
+              await showPanel(context, (_) => const AiSettingsSheet());
+              set(() {});
+            },
+          ),
+          item(
             'shop',
             0xFF0F5C4D,
             'Mode usaha',
@@ -612,6 +627,16 @@ class SettingsScreen extends StatelessWidget {
                 if (v) runAutoBackup(r, force: true);
               },
             ),
+          item(
+            'vault',
+            0xFF1C7ED6,
+            'Cadangan Google Drive',
+            driveLabel(context),
+            onTap: () async {
+              await openDrive(context);
+              set(() {});
+            },
+          ),
           item(
             'restore',
             0xFF495057,

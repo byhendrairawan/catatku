@@ -1,0 +1,424 @@
+/// Asisten keuangan: mencatat lewat chat dan menjawab pertanyaan tentang
+/// pengeluaran. Bagian ini berjalan sepenuhnya di perangkat (tanpa internet);
+/// mode AI daring ada di lib/platform/ai.dart dan memakai ringkasan dari sini.
+library;
+
+import '../core/format.dart';
+import '../data/models.dart';
+import '../data/repository.dart';
+import 'calc.dart';
+import 'extras.dart';
+import 'secrets.dart';
+
+class AssistantReply {
+  AssistantReply(
+    this.text, {
+    this.drafts = const [],
+    this.suggestions = const [],
+  });
+  final String text;
+
+  /// Transaksi yang siap dicatat (pengguna menekan Simpan dulu).
+  final List<TxDraft> drafts;
+  final List<String> suggestions;
+}
+
+/// Calon transaksi dari chat. [date] null = sekarang.
+class TxDraft {
+  TxDraft({
+    required this.kind,
+    required this.amount,
+    this.categoryId,
+    this.memo = '',
+    this.date,
+  });
+  factory TxDraft.fromQuick(QuickParse p) => TxDraft(
+    kind: p.kind,
+    amount: p.amount,
+    categoryId: p.categoryId,
+    memo: p.memo,
+  );
+  TxKind kind;
+  int amount;
+  String? categoryId;
+  String memo;
+  DateTime? date;
+}
+
+const assistantStarters = [
+  'Insight bulan ini',
+  'Pengeluaran minggu ini?',
+  'Kategori terbesar bulan ini',
+  'Sisa anggaran',
+  'Tips hemat',
+  'makan siang 25rb, parkir 2rb',
+];
+
+final _questionRe = RegExp(
+  r'\?|^(berapa|apa|apakah|kapan|mana|gimana|bagaimana|kenapa|mengapa|tolong|coba|bisa|tunjukkan|lihat|cek)\b|'
+  r'\b(insight|ringkas|ringkasan|rangkum|laporan|analisis|analisa|evaluasi|review|tips|saran|hemat|saldo|anggaran|budget|terbesar|paling|total|rata)\b',
+  caseSensitive: false,
+);
+
+bool _has(String s, List<String> words) =>
+    words.any((w) => RegExp('\\b$w', caseSensitive: false).hasMatch(s));
+
+/// Periode yang disebut di pesan; bawaan bulan berjalan.
+(PeriodType, int, String) periodOf(String msg) {
+  final s = msg.toLowerCase();
+  if (s.contains('kemarin')) return (PeriodType.day, -1, 'kemarin');
+  if (s.contains('hari ini')) return (PeriodType.day, 0, 'hari ini');
+  if (s.contains('minggu lalu') || s.contains('pekan lalu')) {
+    return (PeriodType.week, -1, 'minggu lalu');
+  }
+  if (s.contains('minggu') || s.contains('pekan')) {
+    return (PeriodType.week, 0, 'minggu ini');
+  }
+  if (s.contains('bulan lalu') || s.contains('bulan kemarin')) {
+    return (PeriodType.month, -1, 'bulan lalu');
+  }
+  if (s.contains('tahun lalu')) return (PeriodType.year, -1, 'tahun lalu');
+  if (s.contains('tahun')) return (PeriodType.year, 0, 'tahun ini');
+  return (PeriodType.month, 0, 'bulan ini');
+}
+
+String _pct(double v) => '${(v * 100).abs().round()}%';
+
+class Assistant {
+  Assistant(this.r, {DateTime? now}) : now = now ?? DateTime.now();
+  final Repository r;
+  final DateTime now;
+
+  Money get m => Money(r.settings);
+  Settings get s => r.settings;
+
+  DateRange range(PeriodType t, int offset) => periodRange(
+    t,
+    offset,
+    now,
+    monthStart: s.monthStart,
+    weekStart: s.weekStart,
+  );
+
+  Iterable<Txn> inRange(DateRange d) =>
+      r.txns.where((t) => d.contains(t.occurredAt));
+
+  String catName(String? id) => r.category(id)?.name ?? 'Tanpa kategori';
+
+  /// Total per kategori utama (subkategori digabung ke induknya).
+  Map<String?, int> perRoot(Iterable<Txn> txns, TxKind k) =>
+      rollUp(byCategory(txns, k), r.parentMap);
+
+  List<MapEntry<String?, int>> topCats(Iterable<Txn> txns, [int n = 3]) =>
+      (perRoot(txns, TxKind.expense).entries.toList()
+            ..sort((a, b) => b.value.compareTo(a.value)))
+          .take(n)
+          .toList();
+
+  /// Kategori pengeluaran yang namanya disebut di pesan (paling panjang dulu).
+  Category? mentionedCategory(String msg) {
+    final s = msg.toLowerCase();
+    final cs = r.categoriesOf(TxKind.expense).toList()
+      ..sort((a, b) => b.name.length.compareTo(a.name.length));
+    for (final c in cs) {
+      final n = c.name.toLowerCase();
+      if (n.length > 2 && RegExp('\\b${RegExp.escape(n)}').hasMatch(s)) {
+        return c;
+      }
+    }
+    return null;
+  }
+
+  // -------------------------------------------------------------- jawaban
+
+  AssistantReply answer(String msg) {
+    final text = msg.trim();
+    if (text.isEmpty) return help();
+    final drafts = parseQuickMany(text, r.categories);
+    if (drafts.isNotEmpty && !_questionRe.hasMatch(text)) {
+      return AssistantReply(
+        drafts.length == 1
+            ? 'Siap dicatat. Periksa dulu, lalu tekan Simpan.'
+            : '${drafts.length} catatan siap disimpan. Periksa dulu, lalu tekan Simpan semua.',
+        drafts: [for (final p in drafts) TxDraft.fromQuick(p)],
+      );
+    }
+    final l = text.toLowerCase();
+    if (_has(l, [
+      'insight',
+      'ringkas',
+      'rangkum',
+      'laporan',
+      'analis',
+      'evaluasi',
+      'review',
+    ])) {
+      return AssistantReply(
+        monthlyInsights().map((e) => '• $e').join('\n'),
+        suggestions: const ['Tips hemat', 'Kategori terbesar bulan ini'],
+      );
+    }
+    if (_has(l, ['tips', 'saran', 'hemat'])) {
+      return AssistantReply(
+        tips().map((e) => '• $e').join('\n'),
+        suggestions: const ['Sisa anggaran', 'Insight bulan ini'],
+      );
+    }
+    if (_has(l, ['saldo', 'uangku', 'uang saya', 'kekayaan'])) {
+      return balances();
+    }
+    if (_has(l, ['anggaran', 'budget', 'sisa'])) return budgets();
+    final (pt, off, label) = periodOf(l);
+    final d = range(pt, off);
+    if (_has(l, ['terbesar', 'paling', 'boros', 'kategori'])) {
+      final tops = topCats(inRange(d), 5);
+      if (tops.isEmpty) return AssistantReply('Belum ada pengeluaran $label.');
+      final total = sumKind(inRange(d), TxKind.expense);
+      return AssistantReply(
+        'Pengeluaran terbesar $label:\n${[for (final e in tops) '• ${catName(e.key)}: ${m(e.value)} (${_pct(total == 0 ? 0 : e.value / total)})'].join('\n')}',
+      );
+    }
+    if (_has(l, ['pemasukan', 'pendapatan', 'penghasilan', 'masuk', 'gaji'])) {
+      final inc = sumKind(inRange(d), TxKind.income);
+      return AssistantReply('Pemasukan $label: ${m(inc)}.');
+    }
+    if (_has(l, [
+      'pengeluaran',
+      'belanja',
+      'habis',
+      'keluar',
+      'jajan',
+      'spend',
+      'total',
+      'berapa',
+    ])) {
+      final cat = mentionedCategory(l);
+      final txns = inRange(d);
+      if (cat != null) {
+        final root = r.rootId(cat.id) ?? cat.id;
+        final v = perRoot(txns, TxKind.expense)[root] ?? 0;
+        final n = txns
+            .where(
+              (t) => t.kind == TxKind.expense && r.rootId(t.categoryId) == root,
+            )
+            .length;
+        return AssistantReply(
+          'Pengeluaran ${catName(root)} $label: ${m(v)} dari $n catatan.',
+        );
+      }
+      final v = sumKind(txns, TxKind.expense);
+      final prev = sumKind(inRange(range(pt, off - 1)), TxKind.expense);
+      final cmp = prev == 0
+          ? ''
+          : ' Periode sebelumnya ${m(prev)} (${v >= prev ? 'naik' : 'turun'} ${_pct((v - prev) / prev)}).';
+      return AssistantReply('Pengeluaran $label: ${m(v)}.$cmp');
+    }
+    return help();
+  }
+
+  AssistantReply help() => AssistantReply(
+    'Aku bisa mencatat dan menjawab soal keuanganmu. Contoh:\n'
+    '• "makan siang 25rb, parkir 2rb" untuk mencatat\n'
+    '• "pengeluaran kopi bulan ini?"\n'
+    '• "insight bulan ini" atau "tips hemat"',
+    suggestions: assistantStarters,
+  );
+
+  AssistantReply balances() {
+    final list = [for (final a in r.accounts) (a, r.balanceOf(a))]
+      ..sort((a, b) => b.$2.compareTo(a.$2));
+    final total = list.fold(0, (s, e) => s + e.$2);
+    return AssistantReply(
+      'Total saldo semua dompet: ${m(total)}.\n${[for (final e in list.take(6)) '• ${e.$1.name}: ${m(e.$2)}'].join('\n')}',
+    );
+  }
+
+  AssistantReply budgets() {
+    if (r.budgets.isEmpty) {
+      return AssistantReply(
+        'Belum ada anggaran. Buat di tab Rencana supaya aku bisa memantau sisanya.',
+      );
+    }
+    final lines = <String>[];
+    for (final b in r.budgets) {
+      final u = budgetUsage(
+        b,
+        r.allTxns,
+        now,
+        monthStart: s.monthStart,
+        weekStart: s.weekStart,
+        parents: r.parentMap,
+      );
+      final cap = u.cap(b.limit);
+      final left = cap - u.spent;
+      lines.add(
+        left >= 0
+            ? '• ${b.name}: sisa ${m(left)} dari ${m(cap)} (${_pct(u.ratio(b.limit))} terpakai)'
+            : '• ${b.name}: lewat ${m(-left)} dari batas ${m(cap)}',
+      );
+    }
+    return AssistantReply('Anggaranmu:\n${lines.join('\n')}');
+  }
+
+  // -------------------------------------------------------------- insight
+
+  /// Insight bulanan dalam kalimat pendek.
+  List<String> monthlyInsights() {
+    final cur = range(PeriodType.month, 0);
+    final prev = range(PeriodType.month, -1);
+    final ins = monthInsight(r.txns, cur, prev, now);
+    final txns = inRange(cur).toList();
+    final out = <String>[];
+    if (ins.spent == 0 && ins.income == 0) {
+      return ['Belum ada catatan bulan ini. Coba ketik "makan siang 25rb".'];
+    }
+    final ch = ins.changePct;
+    out.add(
+      'Bulan ini kamu belanja ${m(ins.spent)}'
+      '${ch == null ? '.' : ', ${ch >= 0 ? 'naik' : 'turun'} ${_pct(ch)} dibanding bulan lalu di tanggal yang sama.'}',
+    );
+    if (ins.income > 0) {
+      final rate = (ins.income - ins.spent) / ins.income;
+      out.add(
+        rate >= 0
+            ? 'Pemasukan ${m(ins.income)}, tersisa ${m(ins.income - ins.spent)} (${_pct(rate)} ditabung).'
+            : 'Pengeluaran sudah melebihi pemasukan ${m(ins.income)} sebesar ${m(ins.spent - ins.income)}.',
+      );
+    }
+    final tops = topCats(txns);
+    if (tops.isNotEmpty && ins.spent > 0) {
+      out.add(
+        'Terbesar: ${tops.map((e) => '${catName(e.key)} ${_pct(e.value / ins.spent)}').join(', ')}.',
+      );
+    }
+    // Kategori yang paling melonjak dibanding bulan lalu (pada titik yang sama).
+    final elapsed = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).difference(cur.start).inDays;
+    final prevCut = DateRange(
+      prev.start,
+      DateTime(prev.start.year, prev.start.month, prev.start.day + elapsed),
+    );
+    final before = perRoot(inRange(prevCut), TxKind.expense);
+    final nowCats = perRoot(txns, TxKind.expense);
+    MapEntry<String?, int>? jump;
+    for (final e in nowCats.entries) {
+      final d = e.value - (before[e.key] ?? 0);
+      if (d > 0 && (jump == null || d > jump.value)) jump = MapEntry(e.key, d);
+    }
+    if (jump != null && jump.value >= ins.spent * .1 && before.isNotEmpty) {
+      out.add(
+        '${catName(jump.key)} naik paling banyak: +${m(jump.value)} dari bulan lalu.',
+      );
+    }
+    final biggest = txns
+        .where((t) => t.kind == TxKind.expense && t.personal && !t.deleted)
+        .fold<Txn?>(null, (a, t) => a == null || t.amount > a.amount ? t : a);
+    if (biggest != null) {
+      out.add(
+        'Transaksi terbesar: ${biggest.memo.isEmpty ? catName(biggest.categoryId) : biggest.memo} ${m(biggest.amount)} (${fdate(biggest.occurredAt)}).',
+      );
+    }
+    final spentDays = {
+      for (final t in txns)
+        if (t.kind == TxKind.expense && t.personal) ymd(t.occurredAt),
+    };
+    final passed = elapsed + 1;
+    final free =
+        passed - spentDays.where((d) => d.compareTo(ymd(now)) <= 0).length;
+    if (free > 0) out.add('$free hari tanpa belanja bulan ini. Mantap!');
+    out.add(
+      'Rata-rata ${m(ins.dailyAvg)}/hari; kalau begini terus, akhir bulan sekitar ${m(ins.projected)}.',
+    );
+    if (ins.safePerDay > 0) {
+      out.add(
+        'Aman dibelanjakan sekitar ${m(ins.safePerDay)}/hari sampai akhir bulan.',
+      );
+    }
+    return out;
+  }
+
+  List<String> tips() {
+    final cur = range(PeriodType.month, 0);
+    final txns = inRange(cur).toList();
+    final ins = monthInsight(r.txns, cur, range(PeriodType.month, -1), now);
+    final out = <String>[];
+    final tops = topCats(txns, 1);
+    if (tops.isNotEmpty && ins.spent > 0 && tops.first.value / ins.spent > .3) {
+      final c = tops.first;
+      out.add(
+        '${catName(c.key)} memakan ${_pct(c.value / ins.spent)} pengeluaran. Pasang anggaran khusus untuknya di tab Rencana.',
+      );
+    }
+    if (ins.income > 0 && ins.projected > ins.income) {
+      out.add(
+        'Dengan laju sekarang, belanja bulan ini (${m(ins.projected)}) bisa melebihi pemasukan. Coba tahan belanja hingga ${m(ins.safePerDay)}/hari.',
+      );
+    }
+    final small = txns.where(
+      (t) => t.kind == TxKind.expense && t.personal && t.amount <= 30000,
+    );
+    final smallSum = small.fold(0, (s, t) => s + t.amount);
+    if (small.length >= 8) {
+      out.add(
+        'Ada ${small.length} jajan kecil (≤ ${m(30000)}) senilai ${m(smallSum)}. Kecil-kecil, tapi kalau dikurangi separuh bisa hemat ${m(smallSum ~/ 2)}.',
+      );
+    }
+    final subs = r.recurring.where(
+      (x) => !x.deleted && x.kind == TxKind.expense,
+    );
+    final subCost = subs.fold(0, (s, x) => s + monthlyCost(x));
+    if (subCost > 0) {
+      out.add(
+        'Tagihan rutin ${m(subCost)}/bulan dari ${subs.length} langganan. Cek apakah semuanya masih dipakai.',
+      );
+    }
+    if (r.goals.isEmpty) {
+      out.add(
+        'Buat target tabungan (dana darurat 3-6 kali pengeluaran bulanan) di tab Rencana.',
+      );
+    }
+    if (out.isEmpty) {
+      out.add('Keuanganmu bulan ini terlihat sehat. Pertahankan!');
+    }
+    return out;
+  }
+
+  // -------------------------------------------------------------- untuk AI
+
+  /// Ringkasan data untuk model AI daring: total, kategori, anggaran, saldo,
+  /// dan 60 transaksi terakhir. Tidak berisi id, nomor rekening, atau foto.
+  String summaryForAi() {
+    final b = StringBuffer();
+    final cur = range(PeriodType.month, 0);
+    final prev = range(PeriodType.month, -1);
+    b.writeln('Tanggal hari ini: ${ymd(now)}. Mata uang: ${s.currencySymbol}.');
+    for (final (label, d) in [('Bulan ini', cur), ('Bulan lalu', prev)]) {
+      final t = inRange(d);
+      b.writeln(
+        '$label (${ymd(d.start)} s/d ${ymd(d.end)}): pengeluaran ${sumKind(t, TxKind.expense)}, pemasukan ${sumKind(t, TxKind.income)}.',
+      );
+      final cats = topCats(t, 12);
+      if (cats.isNotEmpty) {
+        b.writeln(
+          '  Per kategori: ${cats.map((e) => '${catName(e.key)}=${e.value}').join('; ')}',
+        );
+      }
+    }
+    b.writeln('Insight: ${monthlyInsights().join(' ')}');
+    if (r.budgets.isNotEmpty) b.writeln(budgets().text);
+    b.writeln(balances().text);
+    final recent = r.txns.toList()
+      ..sort((a, c) => c.occurredAt.compareTo(a.occurredAt));
+    b.writeln('Transaksi terakhir (tanggal|jenis|jumlah|kategori|catatan):');
+    for (final t in recent.take(60)) {
+      if (t.kind == TxKind.transfer) continue;
+      b.writeln(
+        '${ymd(t.occurredAt)}|${t.kind == TxKind.income ? 'masuk' : 'keluar'}|${t.amount}|${r.catLabel(t.categoryId)}|${secretKind(t.memo) == null ? t.memo.replaceAll('\n', ' ') : '(disembunyikan)'}',
+      );
+    }
+    return b.toString();
+  }
+}

@@ -9,6 +9,7 @@ import '../data/repository.dart';
 import '../ui/screens/settings_screen.dart' show exportJson;
 import '../domain/calc.dart';
 import 'files.dart';
+import 'gdrive.dart';
 import 'home_widget.dart';
 import 'notify.dart';
 
@@ -34,6 +35,7 @@ Future<void> startServices(Repository r) async {
     day = d;
     r.runRecurring();
     unawaited(refreshHomeWidget(r));
+    unawaited(runAutoBackup(r));
   }
 
   Timer.periodic(const Duration(minutes: 5), (_) => newDay());
@@ -99,15 +101,43 @@ Future<void> rescheduleReminders(Repository r) async {
 
 Future<void> runAutoBackup(Repository r, {bool force = false}) async {
   final s = r.settings;
-  if (!s.autoBackup) return;
   final today = ymd(DateTime.now());
-  if (!force && s.lastBackup == today) return;
+  if (s.autoBackup && (force || s.lastBackup != today)) {
+    try {
+      final path = await autoBackup(exportJson(r));
+      if (path != null) {
+        s.lastBackup = today;
+        await r.saveSettings();
+      }
+    } catch (e) {
+      debugPrint('Cadangan otomatis gagal: $e');
+    }
+  }
+  await runDriveBackup(r);
+}
+
+/// Cadangan harian ke Google Drive (bila terhubung). Tidak pernah melempar
+/// galat: kegagalan dicatat di Settings agar tampil di Pengaturan.
+Future<DriveFile?> runDriveBackup(
+  Repository r, {
+  bool force = false,
+  DriveClient? client,
+}) async {
+  final s = r.settings;
+  if (!s.driveConnected || !s.driveConfigured) return null;
+  if (!force && (!s.driveAuto || s.driveLast == ymd(DateTime.now()))) {
+    return null;
+  }
   try {
-    final path = await autoBackup(exportJson(r));
-    if (path == null) return;
-    s.lastBackup = today;
+    final f = await (client ?? DriveClient(s)).upload(exportJson(r));
+    s.extra['gd_last'] = ymd(DateTime.now());
+    s.extra.remove('gd_error');
     await r.saveSettings();
+    return f;
   } catch (e) {
-    debugPrint('Cadangan otomatis gagal: $e');
+    s.extra['gd_error'] = '$e';
+    await r.saveSettings();
+    debugPrint('Cadangan Drive gagal: $e');
+    return null;
   }
 }
