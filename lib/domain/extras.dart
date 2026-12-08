@@ -43,6 +43,13 @@ const _keywords = <String, List<String>>{
     'jajan',
   ],
   'Kopi': ['kopi', 'coffee', 'starbucks', 'latte', 'teh', 'boba'],
+  'Rokok': ['rokok', 'sigaret', 'kretek', 'surya', 'sampoerna', 'djarum'],
+  'Perawatan diri': ['sabun', 'sampo', 'odol', 'parfum', 'cukur'],
+  'Kebersihan & laundry': ['laundry', 'deterjen', 'cuci'],
+  'Langganan': ['langganan', 'subscription', 'premium'],
+  'Biaya bank & admin': ['biaya admin', 'fee', 'admin'],
+  'Sepeda': ['sepeda', 'gowes'],
+  'Olahraga': ['gym', 'olahraga', 'futsal'],
   'Belanja': [
     'belanja',
     'indomaret',
@@ -93,8 +100,163 @@ const _keywords = <String, List<String>>{
 };
 
 /// Kata kunci untuk subkategori bawaan (dicek sebelum kata kunci kategori utama).
+/// Urutan penting: yang lebih spesifik ditaruh lebih dulu.
 const _subKeywords = <String, List<String>>{
-  'Air galon': ['galon'],
+  // v1.18: kategori kebutuhan harian yang lebih rinci
+  'Biaya transfer': [
+    'fee transfer',
+    'biaya transfer',
+    'fee bank',
+    'bi-fast',
+    'bifast',
+    'admin transfer',
+  ],
+  'Biaya admin bulanan': ['biaya admin', 'admin bank', 'potongan bulanan'],
+  'Tarik tunai': ['tarik tunai', 'biaya tarik'],
+  'Biaya top up': ['biaya top up', 'admin top up', 'fee top up'],
+  'Bunga & denda': ['denda', 'bunga pinjaman', 'telat bayar'],
+  'Meterai': ['meterai', 'materai'],
+  'Servis sepeda': ['servis sepeda', 'service sepeda', 'bengkel sepeda'],
+  'Beli sepeda': ['beli sepeda', 'sepeda baru'],
+  'Part & aksesoris sepeda': ['ban sepeda', 'rantai sepeda', 'helm sepeda'],
+  'Langganan AI': [
+    'langganan ai',
+    'chatgpt',
+    'claude',
+    'gemini',
+    'copilot',
+    'midjourney',
+    'perplexity',
+  ],
+  'Streaming film': [
+    'netflix',
+    'disney',
+    'vidio',
+    'prime video',
+    'wetv',
+    'viu',
+    'youtube premium',
+  ],
+  'Streaming musik': ['spotify', 'joox', 'apple music', 'youtube music'],
+  'Penyimpanan cloud': ['google one', 'icloud', 'dropbox', 'cloud storage'],
+  'Langganan aplikasi': [
+    'langganan app',
+    'langganan aplikasi',
+    'premium app',
+    'canva',
+  ],
+  'Langganan berita': ['koran', 'majalah', 'langganan berita'],
+  'Langganan gym': ['gym', 'fitness', 'fitnes', 'langganan gym', 'member gym'],
+  'Sewa lapangan': ['futsal', 'badminton', 'lapangan', 'padel', 'mini soccer'],
+  'Renang': ['renang', 'kolam renang'],
+  'WiFi rumah': [
+    'wifi',
+    'langganan wifi',
+    'indihome',
+    'biznet',
+    'first media',
+    'myrepublic',
+    'iconnet',
+  ],
+  'Paket data': ['kuota', 'paket data', 'paket internet'],
+  'Pulsa': ['pulsa'],
+  'Potong rambut': [
+    'potong rambut',
+    'cukur rambut',
+    'barbershop',
+    'pangkas',
+    'salon',
+  ],
+  'Sabun mandi': ['sabun mandi', 'body wash', 'sabun batang'],
+  'Sampo': ['sampo', 'shampo', 'shampoo', 'kondisioner'],
+  'Sikat gigi': ['sikat gigi'],
+  'Pasta gigi': ['odol', 'pasta gigi', 'pepsodent'],
+  'Sabun muka': ['sabun muka', 'facial wash', 'cuci muka'],
+  'Deodoran': ['deodoran', 'deodorant', 'rexona'],
+  'Parfum': ['parfum', 'minyak wangi', 'cologne'],
+  'Skincare': ['skincare', 'serum', 'sunscreen', 'pelembap', 'toner'],
+  'Kosmetik': ['kosmetik', 'lipstik', 'bedak', 'makeup'],
+  'Alat cukur': ['silet', 'pisau cukur', 'alat cukur'],
+  'Laundry': ['laundry', 'londri', 'binatu', 'cuci baju', 'dry clean'],
+  'Sabun cuci piring': ['sabun cuci piring', 'sunlight', 'sabun piring'],
+  'Sabun cuci': ['sabun cuci', 'deterjen', 'detergen', 'rinso', 'soklin'],
+  'Pewangi & pembersih': [
+    'pewangi',
+    'pelembut',
+    'molto',
+    'pembersih lantai',
+    'pel',
+  ],
+  'Tisu': ['tisu', 'tissue'],
+  'Alat kebersihan': ['sapu', 'kain pel', 'ember', 'sikat wc'],
+  'Vape & liquid': ['vape', 'liquid', 'pod', 'coil'],
+  'Korek': ['korek'],
+  'Beras': ['beras'],
+  'Sayur & buah': ['sayur', 'buah', 'pisang', 'apel', 'jeruk'],
+  'Daging, ikan & telur': ['daging', 'ikan', 'telur', 'ayam potong'],
+  'Roti & kue': ['roti', 'kue', 'donat', 'cake'],
+  'Pesan antar': ['gofood', 'grabfood', 'shopeefood', 'pesan antar'],
+  'Kopi sachet & bubuk': [
+    'kopi sachet',
+    'kopi bubuk',
+    'kopi kapal api',
+    'nescafe',
+  ],
+  'Kopi kafe': [
+    'kopi',
+    'coffee',
+    'latte',
+    'starbucks',
+    'kopi kenangan',
+    'janji jiwa',
+  ],
+  'Teh & susu': ['teh tarik', 'teh celup', 'susu segar', 'boba', 'thai tea'],
+  'Tiket masuk & wisata': [
+    'tiket masuk',
+    'karcis masuk',
+    'wisata',
+    'kebun binatang',
+    'museum',
+    'waterpark',
+  ],
+  'Bioskop': ['bioskop', 'nonton', 'xxi', 'cgv'],
+  'Konser & acara': ['konser', 'festival', 'tiket acara'],
+  'Karaoke': ['karaoke'],
+  'Tiket bus & kereta': ['tiket kereta', 'tiket bus', 'kai'],
+  'Taksi': ['taksi', 'taxi', 'bluebird'],
+  'Token listrik': ['token', 'token listrik'],
+  'Listrik pascabayar': ['tagihan listrik', 'pln pascabayar'],
+  'Iuran sampah & keamanan': ['sampah', 'satpam', 'keamanan', 'ronda'],
+  'Perbaikan rumah': ['tukang', 'renovasi', 'cat tembok', 'bocor'],
+  'Lampu & listrik': ['lampu', 'kabel', 'stop kontak'],
+  'Ganti oli': ['oli', 'ganti oli'],
+  'Peralatan rumah tangga': ['panci', 'piring', 'gelas', 'ember'],
+  'Gadget & aksesoris': ['charger', 'casing', 'earphone', 'powerbank'],
+  'Dokter gigi': ['dokter gigi', 'tambal gigi', 'scaling'],
+  'Kacamata': ['kacamata', 'lensa'],
+  'Rumah sakit': ['rumah sakit', 'opname', 'rawat inap'],
+  'Baju & celana': ['baju', 'celana', 'kaos', 'kemeja', 'jaket'],
+  'Sepatu & sandal': ['sepatu', 'sandal'],
+  'Tas & aksesoris': ['tas', 'dompet kulit', 'jam tangan'],
+  'Jahit & permak': ['jahit', 'permak', 'vermak'],
+  'Popok': ['popok', 'pampers', 'diaper'],
+  'Susu anak': ['susu formula', 'susu anak'],
+  'Mainan': ['mainan'],
+  'Makanan hewan': ['makanan kucing', 'whiskas', 'pakan', 'makanan anjing'],
+  'Dokter hewan': ['dokter hewan', 'vaksin kucing'],
+  'Hotel & penginapan': ['hotel', 'penginapan', 'villa', 'airbnb'],
+  'Tiket perjalanan': ['tiket pesawat', 'traveloka', 'tiket.com'],
+  'Oleh-oleh': ['oleh-oleh', 'oleh oleh'],
+  'Top up game': ['top up game', 'diamond ml', 'uc pubg', 'voucher game'],
+  'Kado': ['kado'],
+  'Traktir': ['traktir'],
+  'Zakat': ['zakat'],
+  'Infak & sedekah': ['infak', 'sedekah', 'kotak amal'],
+  'Kurban': ['kurban', 'qurban'],
+  'Paylater': ['paylater', 'spaylater', 'kredivo', 'akulaku'],
+  'PBB': ['pbb'],
+  // subkategori lama
+  'Air galon': ['galon', 'isi ulang air', 'aqua galon', 'le minerale galon'],
   'Nasi & lauk': [
     'nasi',
     'lauk',
@@ -107,7 +269,7 @@ const _subKeywords = <String, List<String>>{
     'pecel',
     'gado',
   ],
-  'Minuman & es': ['es', 'teh', 'jus', 'boba', 'minum', 'thai tea'],
+  'Minuman & es': ['es', 'jus', 'minum', 'es teh'],
   'Jajan & camilan': [
     'jajan',
     'camilan',
@@ -117,9 +279,9 @@ const _subKeywords = <String, List<String>>{
     'martabak',
     'seblak',
   ],
-  'Bahan masak': ['sayur', 'beras', 'telur', 'minyak goreng', 'bumbu', 'pasar'],
+  'Bahan masak': ['minyak goreng', 'bumbu', 'pasar', 'gula', 'tepung'],
   'Bensin': ['bensin', 'pertalite', 'pertamax', 'solar', 'spbu'],
-  'Parkir': ['parkir'],
+  'Parkir': ['parkir', 'karcis parkir', 'karcis'],
   'Tol': ['tol', 'e-toll', 'etoll'],
   'Ojek online': ['gojek', 'grab', 'ojek', 'ojol', 'maxim', 'gocar'],
   'Angkutan umum': [
@@ -131,7 +293,7 @@ const _subKeywords = <String, List<String>>{
     'mrt',
     'lrt',
   ],
-  'Servis': ['servis', 'service', 'bengkel', 'oli'],
+  'Servis': ['servis', 'service', 'bengkel'],
   'Ganti part': ['ban', 'aki', 'kampas', 'sparepart', 'rantai', 'busi'],
   'Pajak kendaraan': [
     'stnk',
@@ -142,13 +304,10 @@ const _subKeywords = <String, List<String>>{
   ],
   'Cuci': ['cuci motor', 'cuci mobil', 'steam'],
   'Sewa kos/kontrakan': ['kos', 'kost', 'kontrakan', 'sewa'],
-  'Gas LPG': ['gas', 'lpg', 'elpiji'],
+  'Gas LPG': ['gas', 'lpg', 'elpiji', 'beli gas', 'tabung gas'],
   'PDAM': ['pdam'],
   'BPJS': ['bpjs'],
-  'Iuran RT': ['iuran', 'sampah', 'ronda'],
-  'Pulsa': ['pulsa'],
-  'Paket data': ['kuota', 'paket data'],
-  'WiFi rumah': ['wifi', 'indihome', 'biznet'],
+  'Iuran RT': ['iuran', 'iuran rt'],
   'SPP/UKT': ['spp', 'ukt'],
   'Uang semester': ['semester'],
   'Buku & ATK': ['buku', 'atk', 'pulpen', 'pensil'],
@@ -158,11 +317,34 @@ const _subKeywords = <String, List<String>>{
   'Dokter': ['dokter', 'klinik', 'puskesmas', 'rumah sakit'],
   'Vitamin': ['vitamin', 'suplemen'],
   'Online shop': ['shopee', 'tokopedia', 'lazada', 'tiktok shop'],
-  'Kebutuhan harian': ['indomaret', 'alfamart', 'sabun', 'sampo', 'deterjen'],
+  'Kebutuhan harian': ['indomaret', 'alfamart', 'sabun', 'minimarket'],
   'Kondangan': ['kondangan', 'nikahan', 'resepsi'],
   'Arisan': ['arisan'],
   'Sumbangan': ['sumbangan', 'donasi', 'takziah', 'layat'],
 };
+
+/// Kata yang pasti pengeluaran walau memuat kata pendapatan (mis. "fee transfer").
+const _expenseHints = [
+  'fee transfer',
+  'fee bank',
+  'fee top up',
+  'biaya',
+  'admin bank',
+  'beli ',
+  'bayar ',
+];
+
+/// Kata kunci pencarian untuk kategori bernama [name] (kategori utama atau
+/// subkategori bawaan), huruf kecil. Kosong bila tidak dikenal.
+List<String> categoryKeywords(String name) {
+  final n = name.trim().toLowerCase();
+  for (final m in [_subKeywords, _keywords]) {
+    for (final e in m.entries) {
+      if (e.key.toLowerCase() == n) return e.value;
+    }
+  }
+  return const [];
+}
 
 const _incomeHints = [
   'gaji',
@@ -235,7 +417,10 @@ QuickParse? parseQuick(String text, List<Category> categories) {
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
   final lower = raw.toLowerCase();
-  var kind = raw.startsWith('+') || _incomeHints.any(lower.contains)
+  var kind =
+      raw.startsWith('+') ||
+          (_incomeHints.any(lower.contains) &&
+              !_expenseHints.any('$lower '.contains))
       ? TxKind.income
       : TxKind.expense;
   if (raw.startsWith('-')) kind = TxKind.expense;
@@ -252,9 +437,13 @@ QuickParse? parseQuick(String text, List<Category> categories) {
     Category? subHit;
     var specific = false;
     for (final e in _subKeywords.entries) {
+      // Kata kunci terpanjang yang cocok (paling spesifik), mis. "langganan wifi".
       final w = e.value
           .where((w) => RegExp('\\b$w\\b').hasMatch(lower))
-          .firstOrNull;
+          .fold<String?>(
+            null,
+            (a, b) => a == null || b.length > a.length ? b : a,
+          );
       if (w == null) continue;
       final c = cs
           .where(
@@ -291,6 +480,14 @@ QuickParse? parseQuick(String text, List<Category> categories) {
     final alt = pick(TxKind.income);
     if (alt != null) {
       kind = TxKind.income;
+      cat = alt;
+    }
+  } else if (cat == null && !raw.startsWith('+')) {
+    // Tebakan "pendapatan" dari kata seperti "masuk" ("tiket masuk"), tapi
+    // yang cocok justru kategori pengeluaran.
+    final alt = pick(TxKind.expense);
+    if (alt != null) {
+      kind = TxKind.expense;
       cat = alt;
     }
   }

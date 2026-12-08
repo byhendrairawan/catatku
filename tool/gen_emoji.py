@@ -42,6 +42,28 @@ EMOJI = {
     'gauge': '⏲️', 'sync': '🔄', 'idcard': '🪪', 'fire': '🔥',
     'scales': '⚖️', 'warn': '⚠️', 'excel': '📗', 'trash': '🗑️',
     'seal': '✅', 'lockkey': '🔑',
+    # v1.18
+    'rice': '🍚', 'veggie': '🥕', 'egg': '🥚', 'fish': '🐟', 'bread': '🍞',
+    'cake': '🍰', 'icecream': '🍦', 'fruit': '🍊', 'bowl': '🍛',
+    'coffeebean': '🫘', 'wine': '🍷', 'cigarette': '🚬', 'cloud': '☁️',
+    'bicycle': '🚲', 'cyclist': '🚴', 'run': '🏃', 'soccer': '⚽',
+    'swim': '🏊', 'shower': '🚿', 'bath': '🛁', 'spray': '🧴',
+    'dropper': '🧼', 'hairdryer': '💇', 'tooth': '🪥', 'lotus': '🪷',
+    'laundry': '🧺', 'basket': '🧺', 'broom': '🧹', 'tissue': '🧻',
+    'hanger': '🧵', 'robot': '🤖', 'app': '📲', 'stream': '🎞️',
+    'headphones': '🎧', 'mic': '🎤', 'guitar': '🎸', 'ticket': '🎟️',
+    'withdraw': '🏧', 'sim': '📶', 'signal': '📡', 'sneaker': '👟',
+    'handbag': '👜', 'dress': '👗', 'cap': '🧢', 'glasses': '👓',
+    'hospital': '🏥', 'syringe': '💉', 'bandaid': '🩹', 'bed': '🛏️',
+    'suitcase': '🧳', 'mountain': '⛰️', 'tent': '⛺', 'stroller': '🍼',
+    'toy': '🧸', 'bone': '🦴', 'dog': '🐶', 'cat': '🐱', 'cow': '🐄',
+    'laptop': '💻', 'lamp': '💡', 'hammer': '🔨', 'paint': '🖌️',
+    'palette': '🎨', 'key': '🔑', 'plug': '🔌', 'newspaper': '📰',
+    'pencil': '✏️', 'backpack': '🎒', 'truck': '🚚', 'boat': '⛴️',
+    'scooter': '🛵', 'oil': '🛢️', 'building': '🏢', 'pray': '🤲',
+    'stamp': '📮', 'invoice': '🧾', 'diamond': '💎', 'watch': '⌚',
+    'heart': '❤️', 'leaf': '🍃', 'brain': '🧠', 'hourglass': '⌛',
+    'bag': '🛍️', 'camera2': '📸',
 }
 
 
