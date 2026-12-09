@@ -14,7 +14,7 @@ jobs:
   keygen:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
@@ -28,7 +28,7 @@ jobs:
           printf '%s' "$PW" > out/ANDROID_KEYSTORE_PASSWORD.txt
           base64 -w0 out/catatku-release.jks > out/ANDROID_KEYSTORE_BASE64.txt
           printf 'catatku' > out/ANDROID_KEY_ALIAS.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: kunci-rilis
           path: out/
