@@ -27,6 +27,8 @@ import 'business_screen.dart';
 import '../sheets/privacy_sheet.dart';
 import '../sheets/sync_sheet.dart';
 import '../sheets/drive_sheet.dart';
+import '../sheets/telegram_sheet.dart';
+import '../../platform/telegram.dart' show TelegramService, telegramLabel;
 import '../sheets/assistant_sheet.dart' show AiSettingsSheet;
 import '../../platform/ai.dart' show AiSettings;
 import '../../core/version.dart';
@@ -446,6 +448,16 @@ class SettingsScreen extends StatelessWidget {
             'Sinkronisasi',
             syncLabel(SyncService.instance),
             onTap: () => openSync(context),
+          ),
+          ListenableBuilder(
+            listenable: TelegramService.instance ?? ValueNotifier(0),
+            builder: (context, _) => item(
+              'phone',
+              0xFF229ED9,
+              'Bot Telegram',
+              telegramLabel(TelegramService.instance),
+              onTap: () => openTelegram(context),
+            ),
           ),
           item(
             'sparkle',

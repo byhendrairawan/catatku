@@ -15,6 +15,10 @@ Future<String?> pickReceipt(String id, {bool camera = false}) async {
   return impl.storeReceipt(f, id);
 }
 
+/// Menyimpan foto struk dari byte (mis. kiriman bot Telegram).
+Future<String> storeReceiptBytes(List<int> bytes, String mime, String id) =>
+    impl.storeReceiptBytes(bytes, mime, id);
+
 bool get canUseCamera => impl.canUseCamera;
 
 Widget receiptImage(String ref, {BoxFit fit = BoxFit.cover}) =>

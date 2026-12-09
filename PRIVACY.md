@@ -79,6 +79,24 @@ Catatku hanya bisa melihat berkas yang dibuatnya, bukan isi Drive lainnya.
 Pengembang tidak menerima salinan ini. Putuskan kapan saja di Pengaturan ›
 Cadangan Google Drive, atau cabut akses di myaccount.google.com.
 
+### Bot Telegram (opsional)
+
+Bila Anda menghubungkan bot Telegram (Pengaturan › Bot Telegram, butuh akun
+sinkron), server menyimpan: id chat dan nama pengguna Telegram Anda, kunci
+publik kotak masuk, serta pengaturan pengingat. Pesan dan foto struk yang Anda
+kirim ke bot dienkripsi saat itu juga untuk aplikasi Anda dan disimpan
+sementara di kotak masuk sampai aplikasi mengambilnya (paling lama 60 hari).
+Pesan tetap melewati server Telegram dan diproses sesaat oleh fungsi bot.
+Bila pembaca struk Gemini diaktifkan pemilik server, foto struk dikirim ke
+Google untuk dibaca.
+
+**Ringkasan untuk bot** mati secara bawaan. Bila Anda menyalakannya, server
+menyimpan ringkasan yang **tidak terenkripsi** supaya bot bisa menjawab
+`/saldo` dan mengirim pengingat: saldo per dompet (nama dan jumlah), total
+pemasukan/pengeluaran per hari, minggu, dan bulan, kategori terbesar,
+anggaran, dan tagihan mendatang. Catatan/memo transaksi tidak ikut. Ringkasan
+dihapus saat dimatikan, saat Telegram diputuskan, atau saat akun dihapus.
+
 ### Asisten AI daring (opsional)
 
 Asisten bekerja di perangkat secara bawaan. Bila Anda mengaktifkan AI daring

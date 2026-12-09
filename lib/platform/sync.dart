@@ -46,6 +46,16 @@ class SyncService extends ChangeNotifier {
   SupabaseClient? get _client => _ready ? Supabase.instance.client : null;
   User? get user => _client?.auth.currentUser;
 
+  /// Klien database untuk fitur lain yang memakai akun sinkron (bot Telegram).
+  PostgrestClient? get rest => user == null ? null : _client?.rest;
+
+  /// Kunci brankas (base64) bila sudah terbuka.
+  String? get vaultKey =>
+      _vault == null ? null : repo.settings.extra['vault_key'] as String?;
+
+  /// Dipanggil setelah setiap sinkron berhasil (mis. kotak masuk Telegram).
+  final afterSync = <Future<void> Function()>[];
+
   void _set(SyncState s, [String? err]) {
     state = s;
     lastError = err;
@@ -243,6 +253,11 @@ class SyncService extends ChangeNotifier {
       } while (_again);
       lastSynced = DateTime.now();
       _set(SyncState.idle);
+      for (final f in afterSync) {
+        unawaited(
+          f().catchError((Object e) => debugPrint('Setelah sinkron: $e')),
+        );
+      }
     } on VaultChanged catch (e) {
       _lock();
       await repo.saveSettings();

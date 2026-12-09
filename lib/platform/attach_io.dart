@@ -22,6 +22,28 @@ Future<String> storeReceipt(XFile f, String id) async {
   return out;
 }
 
+Future<String> storeReceiptBytes(
+  List<int> bytes,
+  String mime,
+  String id,
+) async {
+  final dir = Directory(
+    p.join((await getApplicationSupportDirectory()).path, 'struk'),
+  );
+  await dir.create(recursive: true);
+  final ext = mime.contains('png')
+      ? '.png'
+      : mime.contains('webp')
+      ? '.webp'
+      : '.jpg';
+  final out = p.join(
+    dir.path,
+    '$id-${DateTime.now().millisecondsSinceEpoch}$ext',
+  );
+  await File(out).writeAsBytes(bytes);
+  return out;
+}
+
 Widget receiptImage(String ref, {BoxFit fit = BoxFit.cover}) {
   if (ref.startsWith('data:')) {
     return Image.memory(base64Decode(ref.split(',').last), fit: fit);

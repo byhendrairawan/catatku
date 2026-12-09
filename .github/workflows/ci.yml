@@ -34,6 +34,17 @@ jobs:
           name: web-build
           path: build/web
 
+  bot:
+    name: Test bot Telegram (Deno)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - working-directory: supabase/functions/telegram-bot
+        run: deno check index.ts && deno test --allow-env
+
   sync-integration:
     name: Integration test sinkron
     runs-on: ubuntu-latest
@@ -51,6 +62,14 @@ jobs:
         env:
           SYNC_TEST_URL: http://localhost:3000
         run: flutter test test/integration
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Bot Telegram dengan database sungguhan
+        working-directory: supabase/functions/telegram-bot
+        env:
+          SYNC_TEST_URL: http://localhost:3000
+        run: deno test --allow-env --allow-net
       - if: failure()
         run: docker logs catatku-sync-api; docker logs catatku-sync-db
 
