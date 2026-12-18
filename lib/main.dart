@@ -11,6 +11,7 @@ import 'platform/sync.dart';
 import 'platform/telegram.dart';
 import 'ui/screens/locked_db.dart';
 import 'ui/sheets/privacy_sheet.dart';
+import 'ui/sheets/update_sheet.dart';
 import 'ui/shell.dart';
 import 'ui/widgets/guard.dart';
 
@@ -36,6 +37,8 @@ Future<void> boot() async {
   final sync = SyncService(repo);
   TelegramService.instance = TelegramService(repo, sync);
   sync.start();
+  // Beri waktu aplikasi tampil dulu sebelum memeriksa pembaruan.
+  Future.delayed(const Duration(seconds: 8), () => autoCheckUpdate(repo));
 }
 
 class CatatkuApp extends StatelessWidget {
@@ -50,6 +53,7 @@ class CatatkuApp extends StatelessWidget {
       builder: (context, _) => MaterialApp(
         title: 'Catatku',
         debugShowCheckedModeBanner: false,
+        scaffoldMessengerKey: appMessenger,
         theme: buildTheme(Brightness.light, palette: repo.settings.palette),
         darkTheme: buildTheme(
           Brightness.dark,

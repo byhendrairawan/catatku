@@ -109,6 +109,14 @@ penyedia tersebut; paket gratis Gemini boleh dipakai Google untuk meningkatkan
 layanannya. Kunci API disimpan terenkripsi di perangkat dan tidak ikut
 cadangan.
 
+### Cek pembaruan
+
+Di HP dan desktop, Catatku membaca daftar rilis terbaru dari GitHub
+(api.github.com) paling sering sehari sekali saat aplikasi dibuka. Tidak ada
+data keuangan atau akun yang dikirim; GitHub hanya melihat alamat IP dan
+waktu permintaan, seperti saat membuka situs web biasa. Bisa dimatikan di
+Pengaturan › Pembaruan aplikasi › Periksa otomatis.
+
 ## 4. Dasar dan tujuan pemrosesan
 
 - Data di perangkat: diproses atas tindakan Anda sendiri untuk menjalankan
