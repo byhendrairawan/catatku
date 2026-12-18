@@ -226,6 +226,17 @@ class Repository extends ChangeNotifier {
 
   List<Category> categoriesOf(TxKind k) =>
       _m('cat:${k.name}', () => categories.where((c) => c.kind == k).toList());
+
+  /// Kategori cadangan bila tebakan tidak ada: "Lainnya" (induk) bila ada,
+  /// selain itu kategori induk terakhir. Bukan sekadar urutan terakhir, yang
+  /// bisa jatuh ke subkategori atau kategori usaha hasil migrasi.
+  Category? fallbackCategory(TxKind k) {
+    final roots = categoriesOf(k).where((c) => c.parentId == null).toList();
+    return roots.where((c) => c.name.toLowerCase() == 'lainnya').firstOrNull ??
+        roots.lastOrNull ??
+        categoriesOf(k).lastOrNull;
+  }
+
   List<Txn> get allTxns => _m(
     'allTxns',
     () =>

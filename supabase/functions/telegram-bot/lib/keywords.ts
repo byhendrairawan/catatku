@@ -91,3 +91,13 @@ export const INCOME_HINTS: string[] = [
   "insentif",
   "salary",
 ];
+
+export const EXPENSE_HINTS: string[] = [
+  "fee transfer",
+  "fee bank",
+  "fee top up",
+  "biaya",
+  "admin bank",
+  "beli ",
+  "bayar ",
+];

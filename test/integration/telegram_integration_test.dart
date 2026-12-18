@@ -187,4 +187,51 @@ void main() {
     expect(await a.link(), isNull);
     expect(await service.from('telegram_summary').select(), isEmpty);
   }, skip: skip);
+
+  test('kiriman baru tetap terambil walau banyak yang tertinggal', () async {
+    final service = await client({'role': 'service_role'});
+    await service.from('telegram_inbox').delete().not('id', 'is', null);
+    final repo = Repository(null);
+    await seedDefaults(repo);
+    final key = await InboxKey.fromVaultKey(
+      base64Encode(List.generate(32, (i) => i)),
+    );
+    final a = TelegramCore(repo, await asUser(userA), key);
+    // 205 kiriman berkunci lama (tidak bisa dibuka) lebih dulu...
+    final oldKey = await InboxKey.fromVaultKey(
+      base64Encode(List.filled(32, 3)),
+    );
+    final stale = await InboxKey.seal(
+      '{"t":"text","text":"x 1rb"}',
+      oldKey.publicKey,
+    );
+    final t0 = DateTime.utc(2026, 12, 1);
+    await service.from('telegram_inbox').insert([
+      for (var i = 0; i < 205; i++)
+        {
+          'user_id': userA,
+          'kind': 'text',
+          'blob': stale,
+          'created_at': t0.add(Duration(seconds: i)).toIso8601String(),
+        },
+    ]);
+    // ...lalu satu kiriman baru yang sah.
+    await service.from('telegram_inbox').insert({
+      'user_id': userA,
+      'kind': 'text',
+      'blob': await InboxKey.seal(
+        jsonEncode({
+          't': 'text',
+          'text': 'bakso 15rb',
+          'at': t0.toIso8601String(),
+        }),
+        key.publicKey,
+      ),
+      'created_at': t0.add(const Duration(hours: 1)).toIso8601String(),
+    });
+    final res = await a.processInbox();
+    expect([res.saved, res.failed], [1, 205]);
+    expect(repo.txns.where((t) => t.amount == 15000).length, 1);
+    await service.from('telegram_inbox').delete().not('id', 'is', null);
+  }, skip: skip);
 }

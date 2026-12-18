@@ -2,7 +2,7 @@
 // lib/domain/extras.dart. Hasil di sini hanya untuk konfirmasi ke pengguna:
 // aplikasi mengurai ulang teks aslinya dengan kategori milik pengguna.
 
-import { INCOME_HINTS, KEYWORDS } from "./keywords.ts";
+import { EXPENSE_HINTS, INCOME_HINTS, KEYWORDS } from "./keywords.ts";
 
 export type Kind = "expense" | "income";
 
@@ -60,6 +60,12 @@ function guessCategory(lower: string, kind: Kind): string | null {
   return null;
 }
 
+/** Membuang tanda +/- yang tertinggal di catatan ("jual buku +150000"). */
+export function cleanMemo(words: string): string {
+  return words.replace(/^[+-]\s*/, "").replace(/(^|\s)[+-](?=\s|$)/g, " ")
+    .replace(/\s+/g, " ").trim();
+}
+
 /** Mengurai "makan siang 25rb", "gaji 8jt", "+150000 jual buku". */
 export function parseQuick(text: string): Quick | null {
   const raw = text.trim();
@@ -80,12 +86,15 @@ export function parseQuick(text: string): Quick | null {
     .replace(/\s+/g, " ")
     .trim();
   const lower = raw.toLowerCase();
-  let kind: Kind =
-    raw.startsWith("+") || INCOME_HINTS.some((h) => lower.includes(h))
-      ? "income"
-      : "expense";
+  // Sama dengan aplikasi: kata pemasukan ("terima") kalah oleh kata
+  // pengeluaran ("bayar ", "biaya").
+  let kind: Kind = raw.startsWith("+") ||
+      (INCOME_HINTS.some((h) => lower.includes(h)) &&
+        !EXPENSE_HINTS.some((h) => `${lower} `.includes(h)))
+    ? "income"
+    : "expense";
   if (raw.startsWith("-")) kind = "expense";
-  const memo = words.replace(/^[+-]\s*/, "");
+  const memo = cleanMemo(words);
   let category = guessCategory(lower, kind);
   if (category === null && kind === "expense") {
     const alt = guessCategory(lower, "income");

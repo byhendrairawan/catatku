@@ -54,7 +54,7 @@ Txn _txn(
   bookId: r.defaultBookId,
   kind: p.kind,
   amount: p.amount,
-  categoryId: p.categoryId ?? r.categoriesOf(p.kind).lastOrNull?.id,
+  categoryId: p.categoryId ?? r.fallbackCategory(p.kind)?.id,
   accountId: defaultAccountId(r),
   occurredAt: at,
   memo: p.memo,

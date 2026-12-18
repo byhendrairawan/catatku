@@ -110,11 +110,31 @@ class TelegramCore {
   /// dikembalikan di [InboxResult.pending].
   Future<InboxResult> processInbox({ReceiptTools? tools}) async {
     final res = InboxResult();
-    final rows = await db
-        .from('telegram_inbox')
-        .select('id,kind,blob,created_at')
-        .order('created_at', ascending: true)
-        .limit(200);
+    // Per halaman. Kiriman yang tertinggal di server (struk tanpa nominal,
+    // kiriman berkunci lama) dilewati dengan offset, supaya kiriman baru di
+    // belakangnya tetap terambil walau yang tertinggal sudah banyak.
+    const page = 200;
+    var kept = 0;
+    for (var round = 0; round < 10; round++) {
+      final rows = await db
+          .from('telegram_inbox')
+          .select('id,kind,blob,created_at')
+          .order('created_at', ascending: true)
+          .order('id', ascending: true)
+          .range(kept, kept + page - 1);
+      kept += await _processRows(rows, res, tools);
+      if (rows.length < page) break;
+    }
+    return res;
+  }
+
+  /// Memproses satu halaman; mengembalikan jumlah kiriman yang tetap di server.
+  Future<int> _processRows(
+    List<Map<String, dynamic>> rows,
+    InboxResult res,
+    ReceiptTools? tools,
+  ) async {
+    var kept = 0;
     for (final row in rows) {
       final id = row['id'] as String;
       final Map<String, dynamic> j;
@@ -126,6 +146,7 @@ class TelegramCore {
         // Dienkripsi dengan kunci lama (kata sandi sinkron sudah diganti).
         debugPrint('Kiriman Telegram $id tidak bisa dibuka: $e');
         res.failed++;
+        kept++;
         continue;
       }
       if (j['t'] == 'text') {
@@ -168,13 +189,14 @@ class TelegramCore {
       }
       if (t == null) {
         res.pending.add(p);
+        kept++;
         continue;
       }
       await repo.upsert(t);
       res.saved++;
       await deleteInbox(id);
     }
-    return res;
+    return kept;
   }
 
   /// Menyimpan foto struk yang nominalnya diisi pengguna.

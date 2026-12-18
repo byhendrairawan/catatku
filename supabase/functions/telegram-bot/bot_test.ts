@@ -10,7 +10,7 @@ import { parseQuick, parseQuickMany, toAmount } from "./lib/parse.ts";
 import { parseGuess } from "./lib/receipt.ts";
 import { b64decode, b64encode, openForTest, seal } from "./lib/seal.ts";
 import type { Link, Store } from "./lib/store.ts";
-import { localNow, money, type Summary } from "./lib/summary.ts";
+import { dailyReport, localNow, money, type Summary } from "./lib/summary.ts";
 import type { Telegram, TgUpdate } from "./lib/telegram.ts";
 
 // ------------------------------------------------------------ alat bantu
@@ -272,6 +272,25 @@ Deno.test("catat cepat sama dengan aplikasi", () => {
   const many = parseQuickMany("kopi 18rb, parkir 2rb dan roti 1,5rb");
   assertEquals(many.map((q) => q.amount), [18000, 2000, 1500]);
   assertEquals(parseQuickMany("makan siang\n25rb").length, 1);
+});
+
+Deno.test("jenis dan catatan sama dengan aplikasi (v1.20)", () => {
+  // Kata pengeluaran mengalahkan kata pemasukan, seperti di aplikasi.
+  assertEquals(parseQuick("bayar biaya terima paket 15rb")!.kind, "expense");
+  assertEquals(parseQuick("terima transfer 50rb")!.kind, "income");
+  // Tanda + yang tertinggal tidak masuk catatan.
+  assertEquals(parseQuick("jual buku +150000")!.memo, "jual buku");
+  assertEquals(parseQuick("+150000 jual buku")!.memo, "jual buku");
+});
+
+Deno.test("ringkasan harian tidak menyebut angka bulan lalu", () => {
+  const old = summary({ today: "2026-11-30" });
+  const msg = dailyReport(old, "2026-12-01", 0);
+  assert(!msg.includes("Bulan ini keluar"));
+  assertStringIncludes(
+    dailyReport(summary(), "2026-12-08", 0),
+    "Bulan ini keluar",
+  );
 });
 
 Deno.test("perintah dengan @bot", () => {

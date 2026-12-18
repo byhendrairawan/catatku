@@ -16,10 +16,12 @@ def grab(name):
 
 
 inc = re.findall(r"'([^']+)'", re.search(r'const _incomeHints = \[(.*?)\];', s, re.S).group(1))
+exp = re.findall(r"'([^']+)'", re.search(r'const _expenseHints = \[(.*?)\];', s, re.S).group(1))
 ts = ('// Dibuat dari lib/domain/extras.dart (tabel kata kunci catat cepat).\n'
       '// Jalankan ulang tool/gen_bot_keywords.py bila tabel di Dart berubah.\n\n'
       'export const KEYWORDS: Record<string, string[]> = {\n')
 for k, w in grab('_keywords'):
     ts += f'  {json.dumps(k)}: {json.dumps(w)},\n'
 ts += '};\n\nexport const INCOME_HINTS: string[] = ' + json.dumps(inc) + ';\n'
+ts += '\nexport const EXPENSE_HINTS: string[] = ' + json.dumps(exp) + ';\n'
 open(os.path.join(root, 'supabase/functions/telegram-bot/lib/keywords.ts'), 'w').write(ts)

@@ -424,7 +424,12 @@ QuickParse? parseQuick(String text, List<Category> categories) {
       ? TxKind.income
       : TxKind.expense;
   if (raw.startsWith('-')) kind = TxKind.expense;
-  final memo = words.replaceFirst(RegExp(r'^[+-]\s*'), '');
+  // Tanda +/- yang tertinggal ("jual buku +150000") bukan bagian catatan.
+  final memo = words
+      .replaceFirst(RegExp(r'^[+-]\s*'), '')
+      .replaceAll(RegExp(r'(^|\s)[+-](?=\s|$)'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
 
   String? pick(TxKind k) {
     final cs = categories.where((c) => c.kind == k && !c.deleted).toList()

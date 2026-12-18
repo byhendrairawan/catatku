@@ -186,7 +186,9 @@ export function dailyReport(
   pending: number,
 ): string {
   const parts = [dayText(s, today, "Ringkasan hari ini")];
-  if (s.today === today || s.month.out > 0) {
+  // Angka bulan hanya bila ringkasannya dari bulan yang sama (ringkasan lama
+  // dari bulan lalu jangan disebut "bulan ini").
+  if (s.today.slice(0, 7) === today.slice(0, 7)) {
     parts.push(
       `Bulan ini keluar ${money(s.month.out, s.cur)}${
         s.month.safe > 0 ? `, aman ±${money(s.month.safe, s.cur)}/hari` : ""
