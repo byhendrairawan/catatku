@@ -87,12 +87,26 @@ Future<void> refreshHomeWidget(Repository r) async {
 Future<void> rescheduleReminders(Repository r) async {
   try {
     final m = Money(r.settings);
+    // Linux: catatan pengingat yang sudah tampil hari ini (tidak disinkron).
+    final today = ymd(DateTime.now());
+    final log = r.settings.extra['notif_shown'];
+    final shown = log is Map && log['d'] == today
+        ? {...(log['k'] as List? ?? const []).cast<String>()}
+        : <String>{};
     await Notifier.reschedule(
       settings: r.settings,
       rules: r.recurring,
       debts: r.debts,
       vehicles: r.vehicles,
       money: m.plain,
+      shown: shown,
+      onShown: (key) async {
+        final d = ymd(DateTime.now());
+        if (d != today) shown.clear();
+        shown.add(key);
+        r.settings.extra['notif_shown'] = {'d': d, 'k': shown.toList()};
+        await r.saveSettings();
+      },
     );
   } catch (_) {
     // Pengingat tidak boleh mengganggu aplikasi.

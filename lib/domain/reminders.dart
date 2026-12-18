@@ -1,0 +1,136 @@
+/// Daftar pengingat lokal yang akan dijadwalkan: catat harian, tagihan H-1,
+/// cicilan, utang, pajak/STNK, dan servis kendaraan. Murni (tanpa plugin),
+/// supaya sama di semua platform dan mudah diuji.
+library;
+
+import '../data/models.dart';
+import 'calc.dart';
+import 'vehicle.dart';
+
+/// Satu pengingat. [key] tetap untuk kejadian yang sama, dipakai untuk
+/// mencegah pengingat yang sama tampil dua kali.
+class PlannedReminder {
+  const PlannedReminder({
+    required this.key,
+    required this.at,
+    required this.title,
+    required this.body,
+    this.daily = false,
+  });
+  final String key;
+  final DateTime at;
+  final String title, body;
+
+  /// Pengingat harian (berulang tiap hari pada jam yang sama).
+  final bool daily;
+}
+
+String _ymd(DateTime d) =>
+    '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+/// Batas jumlah pengingat sekali jadwal (Android/iOS membatasi jumlahnya).
+const maxReminders = 60;
+
+/// Menyusun pengingat setelah [now]. [includePastToday]: ikut sertakan
+/// pengingat sekali-jalan yang jamnya sudah lewat tetapi masih hari ini
+/// (untuk desktop yang hanya bisa menampilkan saat aplikasi terbuka).
+List<PlannedReminder> planReminders({
+  required Settings settings,
+  required List<RecurringRule> rules,
+  required List<Debt> debts,
+  List<Vehicle> vehicles = const [],
+  required String Function(int) money,
+  required DateTime now,
+  bool includePastToday = false,
+}) {
+  final out = <PlannedReminder>[];
+  final today = DateTime(now.year, now.month, now.day);
+
+  void once(String key, DateTime day, String title, String body) {
+    final at = DateTime(day.year, day.month, day.day, 9);
+    final ok =
+        at.isAfter(now) ||
+        (includePastToday &&
+            !DateTime(day.year, day.month, day.day).isBefore(today));
+    if (!ok || out.length >= maxReminders) return;
+    out.add(
+      PlannedReminder(
+        key: '$key:${_ymd(day)}',
+        at: at,
+        title: title,
+        body: body,
+      ),
+    );
+  }
+
+  if (settings.remindDaily) {
+    var at = DateTime(now.year, now.month, now.day, settings.remindHour);
+    if (!at.isAfter(now)) at = at.add(const Duration(days: 1));
+    out.add(
+      PlannedReminder(
+        key: 'daily:${_ymd(at)}',
+        at: at,
+        title: 'Sudah catat hari ini?',
+        body: 'Luangkan 10 detik untuk mencatat pengeluaran hari ini.',
+        daily: true,
+      ),
+    );
+  }
+
+  if (!settings.remindBills) return out;
+
+  for (final u in upcomingBills(rules, now, days: 40)) {
+    once(
+      'bill:${u.rule.id}',
+      u.date.subtract(const Duration(days: 1)),
+      'Besok jatuh tempo: ${u.rule.memo.isEmpty ? 'tagihan' : u.rule.memo}',
+      '${money(u.rule.amount)} akan tercatat otomatis besok.',
+    );
+  }
+  // Cicilan bertenor: sehari sebelum tanggal bayar.
+  for (final d in debts) {
+    final due = nextInstallmentDue(d);
+    if (due == null) continue;
+    once(
+      'inst:${d.id}',
+      due.subtract(const Duration(days: 1)),
+      'Besok bayar cicilan ${d.person}',
+      'Cicilan ke-${d.paidCount + 1} dari ${d.tenor}: ${money(d.installment)}.',
+    );
+  }
+  // Kendaraan: pajak & STNK seminggu sebelumnya, servis pada harinya.
+  for (final v in vehicles) {
+    for (final (due, what, k) in [
+      (v.taxDue, 'Pajak tahunan', 'tax'),
+      (v.plateDue, 'STNK 5 tahunan', 'plate'),
+    ]) {
+      if (due == null) continue;
+      once(
+        '$k:${v.id}',
+        due.subtract(const Duration(days: 7)),
+        '$what ${v.name} seminggu lagi',
+        'Jatuh tempo ${due.day}/${due.month}/${due.year}.',
+      );
+    }
+    final sd = nextServiceDate(v);
+    if (sd != null) {
+      once(
+        'service:${v.id}',
+        sd,
+        'Waktunya servis ${v.name}',
+        'Sudah ${v.serviceMonths} bulan sejak servis terakhir.',
+      );
+    }
+  }
+  for (final d in debts.where((d) => !d.settled && d.due != null)) {
+    once(
+      'debt:${d.id}',
+      d.due!.subtract(const Duration(days: 1)),
+      d.kind == DebtKind.owe
+          ? 'Besok bayar utang ke ${d.person}'
+          : 'Besok ${d.person} janji melunasi',
+      'Sisa ${money(d.remaining)}.',
+    );
+  }
+  return out;
+}

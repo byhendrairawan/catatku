@@ -155,7 +155,7 @@ class _AssistantSheetState extends State<AssistantSheet> {
           bookId: r.defaultBookId,
           kind: d.kind,
           amount: d.amount,
-          categoryId: d.categoryId ?? r.categoriesOf(d.kind).lastOrNull?.id,
+          categoryId: d.categoryId ?? r.fallbackCategory(d.kind)?.id,
           accountId: accountId,
           occurredAt: d.date ?? DateTime.now(),
           memo: d.memo,

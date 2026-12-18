@@ -33,6 +33,8 @@ import '../sheets/assistant_sheet.dart' show AiSettingsSheet;
 import '../../platform/ai.dart' show AiSettings;
 import '../../core/version.dart';
 import '../../platform/sync.dart';
+import '../../platform/update_check.dart' show Updater;
+import '../sheets/update_sheet.dart';
 import '../widgets/common.dart';
 import '../widgets/guard.dart';
 
@@ -366,7 +368,12 @@ class SettingsScreen extends StatelessWidget {
     );
     final remind = SectionCard(
       title: 'Pengingat',
-      subtitle: Notifier.supported ? null : 'Notifikasi pengingat tersedia di aplikasi HP (Android/iOS) dan macOS',
+      subtitle: !Notifier.supported
+          ? 'Notifikasi pengingat tersedia di aplikasi HP dan desktop'
+          : Notifier.whileOpenOnly
+          ? 'Di Linux, pengingat muncul selama Catatku terbuka (yang terlewat '
+                'hari ini muncul saat dibuka)'
+          : null,
       child: Column(
         children: [
           sw(
@@ -677,6 +684,17 @@ class SettingsScreen extends StatelessWidget {
             'Data apa yang disimpan dan cara menghapusnya',
             onTap: () => openPrivacy(context),
           ),
+          if (Updater.supported)
+            ListenableBuilder(
+              listenable: Updater.instance,
+              builder: (context, _) => item(
+                'import',
+                0xFF1C7ED6,
+                'Pembaruan aplikasi',
+                updateLabel(),
+                onTap: () => openUpdate(context),
+              ),
+            ),
           item(
             'scales',
             0xFF495057,

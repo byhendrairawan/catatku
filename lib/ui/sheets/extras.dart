@@ -196,7 +196,7 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
       bookId: _defaultBook(r),
       kind: p.kind,
       amount: p.amount,
-      categoryId: p.categoryId ?? r.categoriesOf(p.kind).lastOrNull?.id,
+      categoryId: p.categoryId ?? r.fallbackCategory(p.kind)?.id,
       accountId: accountId,
       occurredAt: DateTime.now(),
       memo: p.memo,
@@ -1057,7 +1057,7 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
               .where((c) => c.name == 'Lainnya')
               .firstOrNull
               ?.id ??
-          r.categoriesOf(t.kind).lastOrNull?.id;
+          r.fallbackCategory(t.kind)?.id;
     }
     return out;
   }

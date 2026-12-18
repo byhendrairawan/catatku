@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Catatku bot Telegram (gabungan semua berkas supabase/functions/telegram-bot, v1.19.0).
+// Catatku bot Telegram (gabungan semua berkas supabase/functions/telegram-bot, v1.20.0).
 // Untuk deploy lewat editor Dashboard Supabase (satu berkas). Buat ulang:
 //   cd supabase/functions/telegram-bot && deno bundle -o bundle/index.ts index.ts (lalu tambah @ts-nocheck)
 // lib/keywords.ts
@@ -204,6 +204,15 @@ var INCOME_HINTS = [
   "insentif",
   "salary"
 ];
+var EXPENSE_HINTS = [
+  "fee transfer",
+  "fee bank",
+  "fee top up",
+  "biaya",
+  "admin bank",
+  "beli ",
+  "bayar "
+];
 
 // lib/parse.ts
 var AMOUNT_RE = /(\d+(?:[.,]\d+)*)\s*(rb|ribu|k|jt|juta|miliar|milyar|mlr|m)?\b/gi;
@@ -247,6 +256,9 @@ function guessCategory(lower, kind) {
   }
   return null;
 }
+function cleanMemo(words) {
+  return words.replace(/^[+-]\s*/, "").replace(/(^|\s)[+-](?=\s|$)/g, " ").replace(/\s+/g, " ").trim();
+}
 function parseQuick(text) {
   const raw = text.trim();
   if (!raw) return null;
@@ -265,9 +277,9 @@ function parseQuick(text) {
   const start = m.index ?? 0;
   const words = (raw.substring(0, start) + raw.substring(start + m[0].length)).replace(/\s+/g, " ").trim();
   const lower = raw.toLowerCase();
-  let kind = raw.startsWith("+") || INCOME_HINTS.some((h) => lower.includes(h)) ? "income" : "expense";
+  let kind = raw.startsWith("+") || INCOME_HINTS.some((h) => lower.includes(h)) && !EXPENSE_HINTS.some((h) => `${lower} `.includes(h)) ? "income" : "expense";
   if (raw.startsWith("-")) kind = "expense";
-  const memo = words.replace(/^[+-]\s*/, "");
+  const memo = cleanMemo(words);
   let category = guessCategory(lower, kind);
   if (category === null && kind === "expense") {
     const alt = guessCategory(lower, "income");
@@ -490,7 +502,7 @@ function dailyReport(s, today, pending) {
   const parts = [
     dayText(s, today, "Ringkasan hari ini")
   ];
-  if (s.today === today || s.month.out > 0) {
+  if (s.today.slice(0, 7) === today.slice(0, 7)) {
     parts.push(`Bulan ini keluar ${money(s.month.out, s.cur)}${s.month.safe > 0 ? `, aman \xB1${money(s.month.safe, s.cur)}/hari` : ""}.`);
   }
   const tomorrow = addDays(today, 1);
