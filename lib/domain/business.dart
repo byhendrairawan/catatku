@@ -33,7 +33,18 @@ List<Product> applyInvoiceStock(
     for (final l in previous.lines) {
       final p = products[l.productId];
       if (p == null || !p.trackStock) continue;
-      p.stock += previous.kind == InvoiceKind.sale ? l.qty : -l.qty;
+      if (previous.kind == InvoiceKind.sale) {
+        p.stock += l.qty;
+      } else {
+        // Batalkan pengaruh pembelian lama pada HPP rata-rata tertimbang,
+        // supaya menyimpan ulang nota tidak menggeser HPP.
+        final rest = p.stock - l.qty;
+        if (rest > 0 && p.stock > 0) {
+          final c = ((p.stock * p.cost - l.qty * l.price) / rest).round();
+          if (c >= 0) p.cost = c;
+        }
+        p.stock = rest;
+      }
       touch(p);
     }
   }

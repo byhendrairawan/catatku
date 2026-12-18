@@ -23,8 +23,11 @@ class ThousandsFormatter extends TextInputFormatter {
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
-    final digits = newValue.text.replaceAll(RegExp(r'\D'), '');
+    var digits = newValue.text.replaceAll(RegExp(r'\D'), '');
     if (digits.isEmpty) return const TextEditingValue();
+    // Paling banyak 15 digit (ratusan triliun): angka lebih panjang membuat
+    // int.parse galat dan tidak masuk akal untuk nominal.
+    if (digits.length > 15) digits = digits.substring(0, 15);
     final t = _f.format(int.parse(digits));
     return TextEditingValue(
       text: t,

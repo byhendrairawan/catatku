@@ -66,18 +66,16 @@ bool _has(String s, List<String> words) =>
 /// Periode yang disebut di pesan; bawaan bulan berjalan.
 (PeriodType, int, String) periodOf(String msg) {
   final s = msg.toLowerCase();
+  // "bulan/minggu/tahun kemarin" = periode lalu, jadi dicek sebelum "kemarin".
+  bool last(String unit) => RegExp('$unit (lalu|kemarin)').hasMatch(s);
+  if (last('(minggu|pekan)')) return (PeriodType.week, -1, 'minggu lalu');
+  if (last('bulan')) return (PeriodType.month, -1, 'bulan lalu');
+  if (last('tahun')) return (PeriodType.year, -1, 'tahun lalu');
   if (s.contains('kemarin')) return (PeriodType.day, -1, 'kemarin');
   if (s.contains('hari ini')) return (PeriodType.day, 0, 'hari ini');
-  if (s.contains('minggu lalu') || s.contains('pekan lalu')) {
-    return (PeriodType.week, -1, 'minggu lalu');
-  }
   if (s.contains('minggu') || s.contains('pekan')) {
     return (PeriodType.week, 0, 'minggu ini');
   }
-  if (s.contains('bulan lalu') || s.contains('bulan kemarin')) {
-    return (PeriodType.month, -1, 'bulan lalu');
-  }
-  if (s.contains('tahun lalu')) return (PeriodType.year, -1, 'tahun lalu');
   if (s.contains('tahun')) return (PeriodType.year, 0, 'tahun ini');
   return (PeriodType.month, 0, 'bulan ini');
 }

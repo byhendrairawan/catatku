@@ -122,7 +122,10 @@ List<PlannedReminder> planReminders({
       );
     }
   }
-  for (final d in debts.where((d) => !d.settled && d.due != null)) {
+  // Utang bercicilan sudah diingatkan per cicilan di atas.
+  for (final d in debts.where(
+    (d) => !d.settled && d.due != null && !d.isInstallment,
+  )) {
     once(
       'debt:${d.id}',
       d.due!.subtract(const Duration(days: 1)),
