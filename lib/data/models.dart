@@ -1124,7 +1124,11 @@ class Invoice extends Entity {
   String memo;
 
   int get subtotal => lines.fold(0, (a, l) => a + l.total);
-  int get total => (subtotal - discount + shipping).clamp(0, 1 << 30);
+  int get total {
+    final t = subtotal - discount + shipping;
+    return t < 0 ? 0 : t;
+  }
+
   int get cogs => lines.fold(0, (a, l) => a + l.totalCost);
   int get remaining => (total - paid).clamp(0, total);
   bool get settled => paid >= total;

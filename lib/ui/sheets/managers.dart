@@ -1374,7 +1374,10 @@ class _RecurringEditorState extends State<RecurringEditor> {
           amount: 0,
           categoryId: context.repo.rootsOf(TxKind.expense).firstOrNull?.id,
           accountId: context.repo.accounts.firstOrNull?.id,
-          nextDate: DateTime.now().add(const Duration(days: 1)),
+          nextDate: () {
+            final n = DateTime.now();
+            return DateTime(n.year, n.month, n.day + 1);
+          }(),
         );
   late final amount = TextEditingController(
     text: x.amount == 0 ? '' : '${x.amount}',

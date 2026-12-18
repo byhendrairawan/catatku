@@ -277,6 +277,9 @@ String recurringTxnId(String ruleId, DateTime date) =>
 List<Txn> dueRecurring(RecurringRule r, DateTime today) {
   final out = <Txn>[];
   final limit = DateTime(today.year, today.month, today.day);
+  // Hanya tanggalnya yang dihitung: jam di nextDate (mis. dari "besok" saat
+  // aturan dibuat) tidak boleh menunda catatan ke hari berikutnya.
+  r.nextDate = DateTime(r.nextDate.year, r.nextDate.month, r.nextDate.day);
   var guard = 0;
   while (!r.nextDate.isAfter(limit) && guard < 400) {
     final at = DateTime(r.nextDate.year, r.nextDate.month, r.nextDate.day, 8);
