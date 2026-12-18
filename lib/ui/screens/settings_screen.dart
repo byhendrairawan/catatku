@@ -366,7 +366,12 @@ class SettingsScreen extends StatelessWidget {
     );
     final remind = SectionCard(
       title: 'Pengingat',
-      subtitle: Notifier.supported ? null : 'Notifikasi pengingat tersedia di aplikasi HP (Android/iOS) dan macOS',
+      subtitle: !Notifier.supported
+          ? 'Notifikasi pengingat tersedia di aplikasi HP dan desktop'
+          : Notifier.whileOpenOnly
+          ? 'Di Linux, pengingat muncul selama Catatku terbuka (yang terlewat '
+                'hari ini muncul saat dibuka)'
+          : null,
       child: Column(
         children: [
           sw(

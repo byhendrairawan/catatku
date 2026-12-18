@@ -33,7 +33,7 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
   - **Database terenkripsi AES-256** di HP dan desktop (kunci di Keystore/Keychain/keyring/Windows); data lama dipindahkan otomatis.
   - **Konfirmasi PIN** sebelum ekspor, pulihkan, hapus semua data, dan ganti kata sandi sinkron.
   - **Peringatan** bila catatan berisi PIN, kata sandi, atau nomor kartu.
-  - **Notifikasi** pengingat mencatat harian, serta pengingat H-1 untuk tagihan dan utang (Android/iOS/macOS).
+  - **Notifikasi** pengingat mencatat harian, serta pengingat H-1 untuk tagihan dan utang (Android, iOS, macOS, Windows; di Linux selama aplikasi terbuka).
 - **Responsif**: bilah bawah di HP; sidebar dan pintasan keyboard (N = catat, Q = catat cepat, 1–5 = pindah tab) di tablet, desktop, dan web.
 
 ## Privasi dan sinkronisasi

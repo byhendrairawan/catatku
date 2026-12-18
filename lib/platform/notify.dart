@@ -1,14 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../data/models.dart';
-import '../domain/calc.dart';
-import '../domain/vehicle.dart';
+import '../domain/reminders.dart';
 
 /// Pengingat lokal (tanpa server): catat harian, tagihan H-1, utang jatuh tempo.
-/// Terjadwal di Android, iOS, dan macOS. Di platform lain tidak melakukan apa-apa.
+/// - Android, iOS, macOS, Windows: dijadwalkan di sistem, muncul walau
+///   aplikasi tertutup.
+/// - Linux: sistem tidak punya jadwal notifikasi, jadi pengingat muncul saat
+///   aplikasi terbuka (termasuk yang jamnya terlewat hari ini).
+/// - Web: tidak ada.
 class Notifier {
   Notifier._();
   static final _p = FlutterLocalNotificationsPlugin();
@@ -18,7 +23,15 @@ class Notifier {
       !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS ||
-          defaultTargetPlatform == TargetPlatform.macOS);
+          defaultTargetPlatform == TargetPlatform.macOS ||
+          defaultTargetPlatform == TargetPlatform.windows ||
+          defaultTargetPlatform == TargetPlatform.linux);
+
+  static bool get _linux => defaultTargetPlatform == TargetPlatform.linux;
+  static bool get _windows => defaultTargetPlatform == TargetPlatform.windows;
+
+  /// Linux: pengingat hanya muncul selama aplikasi terbuka.
+  static bool get whileOpenOnly => !kIsWeb && _linux;
 
   static const _details = NotificationDetails(
     android: AndroidNotificationDetails(
@@ -30,6 +43,8 @@ class Notifier {
     ),
     iOS: DarwinNotificationDetails(),
     macOS: DarwinNotificationDetails(),
+    linux: LinuxNotificationDetails(),
+    windows: WindowsNotificationDetails(),
   );
 
   static Future<bool> _init() async {
@@ -49,6 +64,13 @@ class Notifier {
           requestAlertPermission: false,
           requestBadgePermission: false,
           requestSoundPermission: false,
+        ),
+        linux: LinuxInitializationSettings(defaultActionName: 'Buka Catatku'),
+        windows: WindowsInitializationSettings(
+          appName: 'Catatku',
+          appUserModelId: 'HendraIrawan.Catatku',
+          // Tetap: identitas pemanggil notifikasi aplikasi ini di Windows.
+          guid: '6f1d3c3e-8a43-4b0e-9f0b-2c7d5a1e4b21',
         ),
       ),
     );
@@ -94,121 +116,106 @@ class Notifier {
     return true;
   }
 
+  static Timer? _timer;
+
   /// Jadwalkan ulang semua pengingat sesuai pengaturan dan data terbaru.
+  /// [shown] dan [onShown] (Linux): kunci pengingat yang sudah tampil, supaya
+  /// tidak muncul dua kali saat aplikasi dibuka ulang.
   static Future<void> reschedule({
     required Settings settings,
     required List<RecurringRule> rules,
     required List<Debt> debts,
     List<Vehicle> vehicles = const [],
     required String Function(int) money,
+    Set<String> shown = const {},
+    Future<void> Function(String key)? onShown,
   }) async {
     if (!await _init()) return;
-    await _p.cancelAll();
-    final now = tz.TZDateTime.now(tz.local);
-    var id = 1;
+    List<PlannedReminder> plan({bool pastToday = false}) => planReminders(
+      settings: settings,
+      rules: rules,
+      debts: debts,
+      vehicles: vehicles,
+      money: money,
+      now: DateTime.now(),
+      includePastToday: pastToday,
+    );
 
-    if (settings.remindDaily) {
-      var at = tz.TZDateTime(
-        tz.local,
-        now.year,
-        now.month,
-        now.day,
-        settings.remindHour,
-      );
-      if (!at.isAfter(now)) at = at.add(const Duration(days: 1));
-      await _p.zonedSchedule(
-        id: id++,
-        title: 'Sudah catat hari ini?',
-        body: 'Luangkan 10 detik untuk mencatat pengeluaran hari ini.',
-        scheduledDate: at,
-        notificationDetails: _details,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        matchDateTimeComponents: DateTimeComponents.time,
-      );
+    if (_linux) {
+      _timer?.cancel();
+      final done = {...shown};
+      Future<void> show(PlannedReminder r) async {
+        if (!done.add(r.key)) return;
+        await _p.show(
+          id: r.key.hashCode & 0x7fffffff,
+          title: r.title,
+          body: r.body,
+          notificationDetails: _details,
+        );
+        await onShown?.call(r.key);
+      }
+
+      // Yang jamnya sudah lewat hari ini (aplikasi baru dibuka).
+      final now = DateTime.now();
+      for (final r in plan(pastToday: true)) {
+        if (!r.daily && !r.at.isAfter(now)) await show(r);
+      }
+      // Satu pewaktu untuk pengingat berikutnya; setelah tampil, susun ulang.
+      void arm() {
+        final next = plan()..sort((a, b) => a.at.compareTo(b.at));
+        if (next.isEmpty) return;
+        final wait = next.first.at.difference(DateTime.now());
+        // Paling lama 6 jam sekali dicek ulang (jam komputer bisa berubah,
+        // laptop bisa tidur).
+        final cap = wait > const Duration(hours: 6)
+            ? const Duration(hours: 6)
+            : wait;
+        _timer = Timer(cap < Duration.zero ? Duration.zero : cap, () async {
+          final t = DateTime.now();
+          for (final r in next) {
+            if (r.at.isAfter(t.add(const Duration(seconds: 5)))) continue;
+            // Laptop tertidur lewat jam pengingat harian: lewati saja.
+            if (r.daily && t.difference(r.at) > const Duration(hours: 2)) {
+              continue;
+            }
+            await show(r);
+          }
+          arm();
+        });
+      }
+
+      arm();
+      return;
     }
 
-    if (settings.remindBills) {
-      final local = DateTime.now();
-      for (final u in upcomingBills(rules, local, days: 40)) {
-        final day = u.date.subtract(const Duration(days: 1));
-        final at = tz.TZDateTime(tz.local, day.year, day.month, day.day, 9);
-        if (!at.isAfter(now) || id > 60) continue;
-        await _p.zonedSchedule(
-          id: id++,
-          title:
-              'Besok jatuh tempo: ${u.rule.memo.isEmpty ? 'tagihan' : u.rule.memo}',
-          body: '${money(u.rule.amount)} akan tercatat otomatis besok.',
-          scheduledDate: at,
-          notificationDetails: _details,
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        );
-      }
-      // Cicilan bertenor: sehari sebelum tanggal bayar.
-      for (final d in debts) {
-        final due = nextInstallmentDue(d);
-        if (due == null) continue;
-        final day = due.subtract(const Duration(days: 1));
-        final at = tz.TZDateTime(tz.local, day.year, day.month, day.day, 9);
-        if (!at.isAfter(now) || id > 60) continue;
-        await _p.zonedSchedule(
-          id: id++,
-          title: 'Besok bayar cicilan ${d.person}',
-          body:
-              'Cicilan ke-${d.paidCount + 1} dari ${d.tenor}: ${money(d.installment)}.',
-          scheduledDate: at,
-          notificationDetails: _details,
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        );
-      }
-      // Kendaraan: pajak & STNK seminggu sebelumnya.
-      for (final v in vehicles) {
-        for (final (due, what) in [
-          (v.taxDue, 'Pajak tahunan'),
-          (v.plateDue, 'STNK 5 tahunan'),
-        ]) {
-          if (due == null) continue;
-          final day = due.subtract(const Duration(days: 7));
-          final at = tz.TZDateTime(tz.local, day.year, day.month, day.day, 9);
-          if (!at.isAfter(now) || id > 60) continue;
+    await _p.cancelAll();
+    var id = 1;
+    for (final r in plan()) {
+      final at = tz.TZDateTime.from(r.at, tz.local);
+      if (r.daily && _windows) {
+        // Windows tidak mengulang jadwal sendiri: jadwalkan 14 hari ke depan
+        // (dijadwal ulang tiap aplikasi dibuka atau data berubah).
+        for (var i = 0; i < 14; i++) {
           await _p.zonedSchedule(
-            id: id++,
-            title: '$what ${v.name} seminggu lagi',
-            body: 'Jatuh tempo ${due.day}/${due.month}/${due.year}.',
-            scheduledDate: at,
+            id: 1000 + i,
+            title: r.title,
+            body: r.body,
+            scheduledDate: at.add(Duration(days: i)),
             notificationDetails: _details,
             androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           );
         }
-        final sd = nextServiceDate(v);
-        if (sd != null) {
-          final at = tz.TZDateTime(tz.local, sd.year, sd.month, sd.day, 9);
-          if (at.isAfter(now) && id <= 60) {
-            await _p.zonedSchedule(
-              id: id++,
-              title: 'Waktunya servis ${v.name}',
-              body: 'Sudah ${v.serviceMonths} bulan sejak servis terakhir.',
-              scheduledDate: at,
-              notificationDetails: _details,
-              androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-            );
-          }
-        }
+        continue;
       }
-      for (final d in debts.where((d) => !d.settled && d.due != null)) {
-        final day = d.due!.subtract(const Duration(days: 1));
-        final at = tz.TZDateTime(tz.local, day.year, day.month, day.day, 9);
-        if (!at.isAfter(now) || id > 60) continue;
-        await _p.zonedSchedule(
-          id: id++,
-          title: d.kind == DebtKind.owe
-              ? 'Besok bayar utang ke ${d.person}'
-              : 'Besok ${d.person} janji melunasi',
-          body: 'Sisa ${money(d.remaining)}.',
-          scheduledDate: at,
-          notificationDetails: _details,
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        );
-      }
+      await _p.zonedSchedule(
+        id: id++,
+        title: r.title,
+        body: r.body,
+        scheduledDate: at,
+        notificationDetails: _details,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: r.daily ? DateTimeComponents.time : null,
+      );
     }
   }
 }
