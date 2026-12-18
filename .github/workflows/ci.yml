@@ -88,6 +88,18 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter build apk --release
+      - name: APK per arsitektur (versionCode sama dengan universal)
+        run: |
+          echo "force-version-code-ignoring-abi=true" >> android/gradle.properties
+          flutter build apk --release --split-per-abi
+          AAPT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
+          cd build/app/outputs/flutter-apk
+          ls -la *.apk
+          code() { "$AAPT" dump badging "$1" | grep -o "versionCode='[0-9]*'"; }
+          U=$(code app-release.apk)
+          for a in arm64-v8a armeabi-v7a x86_64; do
+            [ "$(code app-$a-release.apk)" = "$U" ] || { echo "versionCode $a beda dari universal"; exit 1; }
+          done
       - uses: actions/upload-artifact@v7
         with:
           name: android-release-apk

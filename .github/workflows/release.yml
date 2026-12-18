@@ -56,13 +56,22 @@ jobs:
       - name: Build APK universal
         run: flutter build apk --release --dart-define=GDRIVE_CLIENT_ID=${{ secrets.GDRIVE_CLIENT_ID }} --dart-define=GDRIVE_CLIENT_SECRET=${{ secrets.GDRIVE_CLIENT_SECRET }} --build-number=$BUILD_NO
       - run: cp build/app/outputs/flutter-apk/app-release.apk Catatku-${TAG}.apk
+      - name: Build APK per arsitektur (lebih kecil)
+        # versionCode sama dengan APK universal, jadi keduanya bisa saling
+        # menimpa saat pembaruan.
+        run: |
+          echo "force-version-code-ignoring-abi=true" >> android/gradle.properties
+          flutter build apk --release --split-per-abi --dart-define=GDRIVE_CLIENT_ID=${{ secrets.GDRIVE_CLIENT_ID }} --dart-define=GDRIVE_CLIENT_SECRET=${{ secrets.GDRIVE_CLIENT_SECRET }} --build-number=$BUILD_NO
+          for a in arm64-v8a armeabi-v7a x86_64; do
+            cp build/app/outputs/flutter-apk/app-$a-release.apk Catatku-${TAG}-$a.apk
+          done
 
       - name: Terbitkan di GitHub Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cat > notes.md <<'NOTES'
-          **Android:** unduh file `.apk` di HP, buka filenya, lalu izinkan instal dari sumber ini.
+          **Android:** unduh `Catatku-…-arm64-v8a.apk` (HP Android 2017 ke atas, jauh lebih kecil), buka filenya, lalu izinkan instal dari sumber ini. HP lama 32-bit: `…-armeabi-v7a.apk`. Ragu? Pakai `Catatku-….apk` (universal, cocok untuk semua HP). Mulai v1.20, aplikasi memberi tahu sendiri bila ada versi baru dan memilihkan file yang cocok.
 
           **Linux (Mint, Ubuntu, Debian):** unduh file `.deb`, klik dua kali, lalu pilih Instal. Atau lewat terminal: `sudo apt install ./catatku_*.deb`. Untuk distro lain, ekstrak file `.tar.gz` lalu jalankan `catatku/catatku`.
 
@@ -70,7 +79,8 @@ jobs:
 
           Versi berikutnya bisa dipasang di atas versi lama tanpa kehilangan data.
           NOTES
-          gh release create "$TAG" Catatku-${TAG}.apk \
+          gh release create "$TAG" Catatku-${TAG}.apk Catatku-${TAG}-arm64-v8a.apk \
+            Catatku-${TAG}-armeabi-v7a.apk Catatku-${TAG}-x86_64.apk \
             --target "${{ github.sha }}" --title "Catatku $TAG" --notes-file notes.md
 
   linux:
