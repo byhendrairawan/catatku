@@ -66,6 +66,12 @@ void main() {
         await t.tap(
           fab.evaluate().isNotEmpty ? fab.first : find.text('Catat transaksi'),
         );
+        // Di HP tombol + membuka menu kipas dulu: pilih Pengeluaran.
+        await t.pump();
+        await t.pump();
+      await t.pump(const Duration(milliseconds: 700));
+        final fan = find.text('Pengeluaran');
+        if (fan.evaluate().isNotEmpty) await t.tap(fan.last);
         await settle();
         expect(find.text('Simpan'), findsOneWidget);
       }
