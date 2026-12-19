@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:animations/animations.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/icons.dart';
 import '../core/ph.dart';
 import '../core/scope.dart';
 import '../core/theme.dart';
@@ -25,17 +26,20 @@ import 'widgets/common.dart';
 import 'widgets/guard.dart';
 
 class _Tab {
-  const _Tab(this.label, this.icon, this.active);
+  const _Tab(this.label, this.icon, this.active, this.duo);
   final String label;
   final IconData icon, active;
+
+  /// Ikon duotone untuk gelembung tab aktif di navigasi bawah.
+  final Duo duo;
 }
 
 const _tabs = [
-  _Tab('Beranda', PhR.house, PhF.house),
-  _Tab('Statistik', PhR.chartPieSlice, PhF.chartPieSlice),
-  _Tab('Rencana', PhR.target, PhF.target),
-  _Tab('Dompet', PhR.wallet, PhF.wallet),
-  _Tab('Pengaturan', PhR.gearSix, PhF.gearSix),
+  _Tab('Beranda', PhR.house, PhF.house, PhD.house),
+  _Tab('Statistik', PhR.chartPieSlice, PhF.chartPieSlice, PhD.chartPieSlice),
+  _Tab('Rencana', PhR.target, PhF.target, PhD.target),
+  _Tab('Dompet', PhR.wallet, PhF.wallet, PhD.wallet),
+  _Tab('Pengaturan', PhR.gearSix, PhF.gearSix, PhD.gearSix),
 ];
 
 /// Kerangka responsif: navigasi bawah + tombol tambah di tengah untuk HP,
@@ -450,7 +454,11 @@ class _BottomBar extends StatefulWidget {
 class _BottomBarState extends State<_BottomBar> {
   // Urutan slot: Beranda, Statistik, [tambah], Rencana, Dompet.
   static const _slots = 5, _add = 2;
-  static const _barH = 66.0, _lift = 26.0, _bubble = 26.0, _gap = 6.0;
+  static const _barH = 68.0, _lift = 28.0, _bubble = 25.0, _gap = 5.0;
+
+  /// Jarak dalam kiri-kanan supaya lekukan tab paling pinggir tidak menabrak
+  /// sudut bar.
+  static const _pad = 18.0;
 
   /// Slot terakhir yang punya gelembung; dipakai saat tab aktif tidak ada di
   /// bar (Pengaturan) supaya gelembung mengecil di tempat, tidak melompat.
@@ -484,7 +492,7 @@ class _BottomBarState extends State<_BottomBar> {
             },
             child: Column(
               children: [
-                const SizedBox(height: 13),
+                const SizedBox(height: 14),
                 AnimatedOpacity(
                   duration: Duration(milliseconds: calm ? 0 : 160),
                   opacity: on ? 0 : 1,
@@ -508,7 +516,7 @@ class _BottomBarState extends State<_BottomBar> {
                   ),
                   child: Text(t.label, maxLines: 1),
                 ),
-                const SizedBox(height: 11),
+                const SizedBox(height: 12),
               ],
             ),
           ),
@@ -527,7 +535,7 @@ class _BottomBarState extends State<_BottomBar> {
             excludeSemantics: true,
             child: Column(
               children: [
-                const SizedBox(height: 9),
+                const SizedBox(height: 11),
                 Container(
                   width: 36,
                   height: 30,
@@ -549,17 +557,17 @@ class _BottomBarState extends State<_BottomBar> {
                   child: const Icon(PhB.plus, color: Colors.white, size: 18),
                 ),
                 const Spacer(),
-                Text(
-                  'Catat',
-                  maxLines: 1,
+                DefaultTextStyle(
                   style: TextStyle(
+                    fontFamily: DefaultTextStyle.of(context).style.fontFamily,
                     fontSize: 11.5,
                     height: 1.2,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: c.mute,
                   ),
+                  child: const Text('Catat', maxLines: 1),
                 ),
-                const SizedBox(height: 11),
+                const SizedBox(height: 12),
               ],
             ),
           ),
@@ -575,7 +583,7 @@ class _BottomBarState extends State<_BottomBar> {
           height: _barH + _lift,
           child: LayoutBuilder(
             builder: (context, box) {
-              final w = box.maxWidth / _slots;
+              final w = (box.maxWidth - _pad * 2) / _slots;
               return TweenAnimationBuilder<double>(
                 tween: Tween(end: slot == null ? 0 : 1),
                 duration: Duration(milliseconds: calm ? 0 : 260),
@@ -585,7 +593,7 @@ class _BottomBarState extends State<_BottomBar> {
                   duration: dur,
                   curve: Curves.easeOutBack,
                   builder: (context, pos, _) {
-                    final cx = w * (pos + .5);
+                    final cx = _pad + w * (pos + .5);
                     return Stack(
                       clipBehavior: Clip.none,
                       children: [
@@ -606,6 +614,8 @@ class _BottomBarState extends State<_BottomBar> {
                         ),
                         Positioned.fill(
                           top: _lift,
+                          left: _pad,
+                          right: _pad,
                           child: Row(
                             children: [
                               for (var s = 0; s < _slots; s++)
@@ -617,7 +627,7 @@ class _BottomBarState extends State<_BottomBar> {
                         ),
                         Positioned(
                           left: cx - _bubble,
-                          top: _lift - _bubble + 2,
+                          top: _lift - _bubble,
                           child: IgnorePointer(
                             child: Transform.scale(
                               scale: show,
@@ -628,7 +638,7 @@ class _BottomBarState extends State<_BottomBar> {
                                             _tabs[_last < 2
                                                 ? _last
                                                 : _last - 1])
-                                        .active,
+                                        .duo,
                               ),
                             ),
                           ),
@@ -646,49 +656,58 @@ class _BottomBarState extends State<_BottomBar> {
   }
 }
 
-/// Gelembung tab aktif: lingkaran putih dengan ikon terisi di atas latar
-/// warna merek yang lembut.
+/// Gelembung tab aktif: lingkaran polos dengan ikon duotone warna merek,
+/// seperti referensi.
 class _Bubble extends StatelessWidget {
   const _Bubble({required this.size, required this.icon});
   final double size;
-  final IconData icon;
+  final Duo icon;
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     return Container(
       width: size,
       height: size,
-      padding: const EdgeInsets.all(5),
+      alignment: Alignment.center,
       decoration: BoxDecoration(
         color: c.surface,
         shape: BoxShape.circle,
+        // Bayangan tipis ke atas supaya gelembung terpisah dari isi halaman
+        // di belakangnya; bagian bawahnya tertutup cincin lekukan.
         boxShadow: [
           BoxShadow(
-            color: c.brand.withValues(alpha: c.dark ? .35 : .22),
-            blurRadius: 14,
-            offset: const Offset(0, 5),
+            color: Colors.black.withValues(alpha: c.dark ? .45 : .10),
+            blurRadius: 10,
+            offset: const Offset(0, -1),
           ),
         ],
       ),
-      child: DecoratedBox(
-        decoration: BoxDecoration(shape: BoxShape.circle, color: c.brandSoft),
-        child: AnimatedSwitcher(
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 220),
-          transitionBuilder: (ch, a) => ScaleTransition(
-            scale: Tween(begin: .6, end: 1.0).animate(a),
-            child: FadeTransition(opacity: a, child: ch),
-          ),
-          child: Icon(icon, key: ValueKey(icon), size: 24, color: c.brand),
+      child: AnimatedSwitcher(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 220),
+        transitionBuilder: (ch, a) => ScaleTransition(
+          scale: Tween(begin: .6, end: 1.0).animate(a),
+          child: FadeTransition(opacity: a, child: ch),
+        ),
+        child: DuoIcon(
+          icon,
+          key: ValueKey(icon),
+          size: 28,
+          color: c.brand,
+          secondaryOpacity: .3,
         ),
       ),
     );
   }
 }
 
-/// Bar membulat dengan lekukan setengah lingkaran di tepi atas pada `cx`.
-/// Sudut lekukan dihaluskan supaya tidak tajam.
+/// Bar membulat dengan lekukan melingkar di tepi atas, berpusat di `cx` dan
+/// tepat di garis tepi atas (gelembung duduk setengah di dalam bar).
+///
+/// Geometrinya eksak: tepi atas menyambung ke lingkaran lekukan lewat dua
+/// busur "bahu" berjari-jari [_fillet] yang bersinggungan dengan garis atas
+/// dan dengan lingkaran lekukan, jadi tidak ada sudut tajam atau patahan.
 class _NotchedBarPainter extends CustomPainter {
   _NotchedBarPainter({
     required this.cx,
@@ -701,57 +720,93 @@ class _NotchedBarPainter extends CustomPainter {
   final double cx, radius;
   final Color fill, ring, stroke, shadow;
 
-  static const _corner = 24.0, _shoulder = 12.0, _centerY = 2.0;
+  static const _corner = 20.0, _fillet = 12.0;
 
-  Path _path(Size s, {bool notch = true}) {
-    final r = _corner, w = s.width;
-    final cut = notch && radius > 1;
-    final cy = _centerY;
-    // Titik pada lingkaran lekukan, sedikit di bawah tepi atas, tempat bahu
-    // melengkung bertemu busur.
-    final dy = (cy + radius * .32).clamp(0.0, radius);
-    final dx = math.sqrt(math.max(0, radius * radius - (dy - cy) * (dy - cy)));
-    final sh = _shoulder * (radius / 32).clamp(0.0, 1.0);
-    // Di tab paling pinggir bahu lekukan bisa masuk ke sudut bar: sudutnya
-    // dipendekkan supaya garis tidak berbalik arah.
-    final xl = cut ? (cx - dx - sh).clamp(2.0, r) : r;
-    final xr = cut ? (cx + dx + sh).clamp(w - r, w - 2.0) : w - r;
-    final p = Path()
-      ..moveTo(0, r)
-      ..quadraticBezierTo(0, 0, xl, 0);
-    if (cut) {
-      p
-        ..lineTo(math.max(xl, cx - dx - sh), 0)
-        ..quadraticBezierTo(cx - dx + 1, 0, cx - dx, dy);
-      // Busur bawah lingkaran (lewat titik terendah), dari kiri ke kanan.
-      final alpha = math.atan2(dy - cy, dx);
-      p
-        ..arcTo(
-          Rect.fromCircle(center: Offset(cx, cy), radius: radius),
-          math.pi - alpha,
-          -(math.pi - 2 * alpha),
-          false,
-        )
-        ..quadraticBezierTo(cx + dx - 1, 0, math.min(xr, cx + dx + sh), 0);
+  /// Jarak mendatar pusat bahu ke pusat lekukan dan jari-jari bahu, dengan
+  /// batas [room] (ruang sampai tepi bar). Bila ruang kurang, bahu dikecilkan
+  /// supaya tetap bersinggungan.
+  static (double, double) _shoulder(double r, double room) {
+    var f = _fillet * (r / 30).clamp(0.0, 1.0);
+    var d = math.sqrt(r * r + 2 * r * f);
+    if (d > room) {
+      f = math.max(0.0, (room * room - r * r) / (2 * r));
+      d = math.sqrt(r * r + 2 * r * f);
     }
+    return (d, f);
+  }
+
+  Path _path(Size s) {
+    final w = s.width, h = s.height, r = _corner;
+    final p = Path();
+    if (radius < 1) {
+      return p..addRRect(
+        RRect.fromRectAndRadius(Offset.zero & s, Radius.circular(r)),
+      );
+    }
+    final R = radius;
+    final (dl, fl) = _shoulder(R, cx - 2);
+    final (dr, fr) = _shoulder(R, w - cx - 2);
+    final xl = cx - dl, xr = cx + dr;
+    // Sudut atas dipendekkan bila bahu lekukan masuk ke wilayah sudut.
+    final rl = math.min(r, math.max(0.0, xl)),
+        rr = math.min(r, math.max(0.0, w - xr));
+    final bl = math.atan2(fl, dl), br = math.atan2(fr, dr);
+
+    p.moveTo(0, rl);
+    if (rl > 0) p.arcToPoint(Offset(rl, 0), radius: Radius.circular(rl));
+    p.lineTo(xl, 0);
+    if (fl > .3) {
+      p.arcTo(
+        Rect.fromCircle(center: Offset(xl, fl), radius: fl),
+        -math.pi / 2,
+        math.pi / 2 - bl,
+        false,
+      );
+    }
+    // Busur bawah lingkaran lekukan, dari bahu kiri ke bahu kanan.
+    p.arcTo(
+      Rect.fromCircle(center: Offset(cx, 0), radius: R),
+      math.pi - bl,
+      -(math.pi - bl - br),
+      false,
+    );
+    if (fr > .3) {
+      p.arcTo(
+        Rect.fromCircle(center: Offset(xr, fr), radius: fr),
+        -(math.pi - br),
+        math.pi / 2 - br,
+        false,
+      );
+    }
+    p.lineTo(w - rr, 0);
+    if (rr > 0) p.arcToPoint(Offset(w, rr), radius: Radius.circular(rr));
     return p
-      ..lineTo(xr, 0)
-      ..quadraticBezierTo(w, 0, w, r)
-      ..lineTo(w, s.height - r)
-      ..quadraticBezierTo(w, s.height, w - r, s.height)
-      ..lineTo(r, s.height)
-      ..quadraticBezierTo(0, s.height, 0, s.height - r)
+      ..lineTo(w, h - r)
+      ..arcToPoint(Offset(w - r, h), radius: Radius.circular(r))
+      ..lineTo(r, h)
+      ..arcToPoint(Offset(0, h - r), radius: Radius.circular(r))
       ..close();
   }
 
   @override
   void paint(Canvas canvas, Size size) {
     final path = _path(size);
-    final full = _path(size, notch: false);
+    final full = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          Offset.zero & size,
+          const Radius.circular(_corner),
+        ),
+      );
     canvas.drawShadow(full.shift(const Offset(0, 2)), shadow, 12, false);
     // Celah lekukan diisi warna merek (seperti latar yang terlihat di
     // referensi) supaya isi halaman di belakang tidak mengintip.
-    if (radius > 1) canvas.drawPath(full, Paint()..color = ring);
+    if (radius >= 1) {
+      canvas.save();
+      canvas.clipPath(full);
+      canvas.drawCircle(Offset(cx, 0), radius + _fillet, Paint()..color = ring);
+      canvas.restore();
+    }
     canvas.drawPath(path, Paint()..color = fill);
     canvas.drawPath(
       path,
