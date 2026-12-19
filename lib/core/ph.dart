@@ -475,6 +475,10 @@ class PhD {
     IconData(0xe271, fontFamily: 'PhosphorDuotone'),
     IconData(0xe270, fontFamily: 'PhosphorDuotone'),
   );
+  static const gearSix = Duo(
+    IconData(0xe273, fontFamily: 'PhosphorDuotone'),
+    IconData(0xe272, fontFamily: 'PhosphorDuotone'),
+  );
   static const gift = Duo(
     IconData(0xe277, fontFamily: 'PhosphorDuotone'),
     IconData(0xe276, fontFamily: 'PhosphorDuotone'),
@@ -546,6 +550,10 @@ class PhD {
   static const hourglass = Duo(
     IconData(0xe2b3, fontFamily: 'PhosphorDuotone'),
     IconData(0xe2b2, fontFamily: 'PhosphorDuotone'),
+  );
+  static const house = Duo(
+    IconData(0xe2c3, fontFamily: 'PhosphorDuotone'),
+    IconData(0xe2c2, fontFamily: 'PhosphorDuotone'),
   );
   static const houseLine = Duo(
     IconData(0xe2c5, fontFamily: 'PhosphorDuotone'),

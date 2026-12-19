@@ -721,7 +721,7 @@ class _StatsScreenState extends State<StatsScreen> {
         pad,
         context.wide ? 24 : 12,
         pad,
-        context.wide ? 40 : 130,
+        context.wide ? 40 : 150,
       ),
       children: [
         Center(
