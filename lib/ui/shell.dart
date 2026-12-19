@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:animations/animations.dart';
@@ -435,126 +436,340 @@ class _Sidebar extends StatelessWidget {
   }
 }
 
-/// Navigasi bawah mengambang dengan tombol tambah di tengah.
-class _BottomBar extends StatelessWidget {
+/// Navigasi bawah mengambang: tab aktif "terangkat" ke gelembung bundar yang
+/// duduk di lekukan bar dan meluncur saat pindah tab. Tombol tambah tetap di
+/// tengah (ketuk = catat, tahan = catat cepat).
+class _BottomBar extends StatefulWidget {
   const _BottomBar({required this.tab, required this.onTab});
   final int tab;
   final ValueChanged<int> onTab;
   @override
+  State<_BottomBar> createState() => _BottomBarState();
+}
+
+class _BottomBarState extends State<_BottomBar> {
+  // Urutan slot: Beranda, Statistik, [tambah], Rencana, Dompet.
+  static const _slots = 5, _add = 2;
+  static const _barH = 66.0, _lift = 26.0, _bubble = 26.0, _gap = 6.0;
+
+  /// Slot terakhir yang punya gelembung; dipakai saat tab aktif tidak ada di
+  /// bar (Pengaturan) supaya gelembung mengecil di tempat, tidak melompat.
+  int _last = 0;
+
+  int? _slotOf(int tab) => tab < 2 ? tab : (tab < 4 ? tab + 1 : null);
+
+  @override
   Widget build(BuildContext context) {
     final c = context.c;
-    Widget item(int i) {
+    final slot = _slotOf(widget.tab);
+    if (slot != null) _last = slot;
+    final calm = MediaQuery.disableAnimationsOf(context);
+    final dur = calm ? Duration.zero : const Duration(milliseconds: 420);
+    final active = slot == null ? null : _tabs[widget.tab];
+
+    Widget tabItem(int i) {
       final t = _tabs[i];
-      final on = i == tab;
+      final on = i == widget.tab;
       return Expanded(
         child: Semantics(
           selected: on,
           button: true,
           label: t.label,
+          excludeSemantics: true,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () => onTab(i),
-            child: SizedBox(
-              height: 58,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 180),
-                    transitionBuilder: (ch, a) => ScaleTransition(
-                      scale: Tween(begin: .8, end: 1.0).animate(a),
-                      child: FadeTransition(opacity: a, child: ch),
-                    ),
-                    child: Icon(
-                      on ? t.active : t.icon,
-                      key: ValueKey(on),
-                      size: 24,
-                      color: on ? c.brand : c.faint,
-                    ),
+            onTap: () {
+              if (!on) HapticFeedback.selectionClick();
+              widget.onTab(i);
+            },
+            child: Column(
+              children: [
+                const SizedBox(height: 13),
+                AnimatedOpacity(
+                  duration: Duration(milliseconds: calm ? 0 : 160),
+                  opacity: on ? 0 : 1,
+                  child: AnimatedSlide(
+                    duration: dur,
+                    curve: Curves.easeOutCubic,
+                    offset: on ? const Offset(0, -.6) : Offset.zero,
+                    child: Icon(t.icon, size: 24, color: c.mute),
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    t.label,
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: on ? FontWeight.w700 : FontWeight.w500,
-                      color: on ? c.ink : c.faint,
-                    ),
+                ),
+                const Spacer(),
+                AnimatedDefaultTextStyle(
+                  duration: Duration(milliseconds: calm ? 0 : 200),
+                  style: TextStyle(
+                    fontFamily: DefaultTextStyle.of(context).style.fontFamily,
+                    fontSize: 11.5,
+                    height: 1.2,
+                    letterSpacing: on ? .1 : 0,
+                    fontWeight: on ? FontWeight.w800 : FontWeight.w500,
+                    color: on ? c.ink : c.mute,
                   ),
-                ],
-              ),
+                  child: Text(t.label, maxLines: 1),
+                ),
+                const SizedBox(height: 11),
+              ],
             ),
           ),
         ),
       );
     }
 
-    return SafeArea(
-      top: false,
-      child: Container(
-        margin: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: c.line.withValues(alpha: c.dark ? 1 : .6)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: c.dark ? .4 : .08),
-              blurRadius: 28,
-              offset: const Offset(0, 10),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            item(0),
-            item(1),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: GestureDetector(
-                onLongPress: () => openQuickEntry(context),
-                child: Pressable(
-                  onTap: () => openTxnEditor(context),
-                  child: Semantics(
-                    button: true,
-                    label: 'Catat transaksi',
-                    child: Container(
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [c.hero[1], c.hero[2]],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        borderRadius: BorderRadius.circular(18),
-                        boxShadow: [
-                          BoxShadow(
-                            color: c.hero[1].withValues(alpha: .35),
-                            blurRadius: 14,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
-                      ),
-                      child: const Icon(
-                        PhB.plus,
-                        color: Colors.white,
-                        size: 24,
-                      ),
+    final addItem = Expanded(
+      child: GestureDetector(
+        onLongPress: () => openQuickEntry(context),
+        child: Pressable(
+          onTap: () => openTxnEditor(context),
+          child: Semantics(
+            button: true,
+            label: 'Catat transaksi',
+            excludeSemantics: true,
+            child: Column(
+              children: [
+                const SizedBox(height: 9),
+                Container(
+                  width: 36,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [c.hero[1], c.hero[2]],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: c.hero[1].withValues(alpha: .3),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(PhB.plus, color: Colors.white, size: 18),
+                ),
+                const Spacer(),
+                Text(
+                  'Catat',
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    height: 1.2,
+                    fontWeight: FontWeight.w600,
+                    color: c.mute,
                   ),
                 ),
-              ),
+                const SizedBox(height: 11),
+              ],
             ),
-            item(2),
-            item(3),
-          ],
+          ),
+        ),
+      ),
+    );
+
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+        child: SizedBox(
+          height: _barH + _lift,
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final w = box.maxWidth / _slots;
+              return TweenAnimationBuilder<double>(
+                tween: Tween(end: slot == null ? 0 : 1),
+                duration: Duration(milliseconds: calm ? 0 : 260),
+                curve: Curves.easeOut,
+                builder: (context, show, _) => TweenAnimationBuilder<double>(
+                  tween: Tween(end: _last.toDouble()),
+                  duration: dur,
+                  curve: Curves.easeOutBack,
+                  builder: (context, pos, _) {
+                    final cx = w * (pos + .5);
+                    return Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned.fill(
+                          top: _lift,
+                          child: CustomPaint(
+                            painter: _NotchedBarPainter(
+                              cx: cx,
+                              radius: (_bubble + _gap) * show,
+                              fill: c.surface,
+                              ring: Color.lerp(c.surface, c.brand, show)!,
+                              stroke: c.line.withValues(alpha: c.dark ? 1 : .6),
+                              shadow: Colors.black.withValues(
+                                alpha: c.dark ? .5 : .12,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Positioned.fill(
+                          top: _lift,
+                          child: Row(
+                            children: [
+                              for (var s = 0; s < _slots; s++)
+                                s == _add
+                                    ? addItem
+                                    : tabItem(s < _add ? s : s - 1),
+                            ],
+                          ),
+                        ),
+                        Positioned(
+                          left: cx - _bubble,
+                          top: _lift - _bubble + 2,
+                          child: IgnorePointer(
+                            child: Transform.scale(
+                              scale: show,
+                              child: _Bubble(
+                                size: _bubble * 2,
+                                icon:
+                                    (active ??
+                                            _tabs[_last < 2
+                                                ? _last
+                                                : _last - 1])
+                                        .active,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
   }
+}
+
+/// Gelembung tab aktif: lingkaran putih dengan ikon terisi di atas latar
+/// warna merek yang lembut.
+class _Bubble extends StatelessWidget {
+  const _Bubble({required this.size, required this.icon});
+  final double size;
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Container(
+      width: size,
+      height: size,
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        color: c.surface,
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: c.brand.withValues(alpha: c.dark ? .35 : .22),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(shape: BoxShape.circle, color: c.brandSoft),
+        child: AnimatedSwitcher(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 220),
+          transitionBuilder: (ch, a) => ScaleTransition(
+            scale: Tween(begin: .6, end: 1.0).animate(a),
+            child: FadeTransition(opacity: a, child: ch),
+          ),
+          child: Icon(icon, key: ValueKey(icon), size: 24, color: c.brand),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bar membulat dengan lekukan setengah lingkaran di tepi atas pada `cx`.
+/// Sudut lekukan dihaluskan supaya tidak tajam.
+class _NotchedBarPainter extends CustomPainter {
+  _NotchedBarPainter({
+    required this.cx,
+    required this.radius,
+    required this.fill,
+    required this.ring,
+    required this.stroke,
+    required this.shadow,
+  });
+  final double cx, radius;
+  final Color fill, ring, stroke, shadow;
+
+  static const _corner = 24.0, _shoulder = 12.0, _centerY = 2.0;
+
+  Path _path(Size s, {bool notch = true}) {
+    final r = _corner, w = s.width;
+    final cut = notch && radius > 1;
+    final cy = _centerY;
+    // Titik pada lingkaran lekukan, sedikit di bawah tepi atas, tempat bahu
+    // melengkung bertemu busur.
+    final dy = (cy + radius * .32).clamp(0.0, radius);
+    final dx = math.sqrt(math.max(0, radius * radius - (dy - cy) * (dy - cy)));
+    final sh = _shoulder * (radius / 32).clamp(0.0, 1.0);
+    // Di tab paling pinggir bahu lekukan bisa masuk ke sudut bar: sudutnya
+    // dipendekkan supaya garis tidak berbalik arah.
+    final xl = cut ? (cx - dx - sh).clamp(2.0, r) : r;
+    final xr = cut ? (cx + dx + sh).clamp(w - r, w - 2.0) : w - r;
+    final p = Path()
+      ..moveTo(0, r)
+      ..quadraticBezierTo(0, 0, xl, 0);
+    if (cut) {
+      p
+        ..lineTo(math.max(xl, cx - dx - sh), 0)
+        ..quadraticBezierTo(cx - dx + 1, 0, cx - dx, dy);
+      // Busur bawah lingkaran (lewat titik terendah), dari kiri ke kanan.
+      final alpha = math.atan2(dy - cy, dx);
+      p
+        ..arcTo(
+          Rect.fromCircle(center: Offset(cx, cy), radius: radius),
+          math.pi - alpha,
+          -(math.pi - 2 * alpha),
+          false,
+        )
+        ..quadraticBezierTo(cx + dx - 1, 0, math.min(xr, cx + dx + sh), 0);
+    }
+    return p
+      ..lineTo(xr, 0)
+      ..quadraticBezierTo(w, 0, w, r)
+      ..lineTo(w, s.height - r)
+      ..quadraticBezierTo(w, s.height, w - r, s.height)
+      ..lineTo(r, s.height)
+      ..quadraticBezierTo(0, s.height, 0, s.height - r)
+      ..close();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = _path(size);
+    final full = _path(size, notch: false);
+    canvas.drawShadow(full.shift(const Offset(0, 2)), shadow, 12, false);
+    // Celah lekukan diisi warna merek (seperti latar yang terlihat di
+    // referensi) supaya isi halaman di belakang tidak mengintip.
+    if (radius > 1) canvas.drawPath(full, Paint()..color = ring);
+    canvas.drawPath(path, Paint()..color = fill);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = stroke
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_NotchedBarPainter o) =>
+      o.cx != cx ||
+      o.radius != radius ||
+      o.fill != fill ||
+      o.ring != ring ||
+      o.stroke != stroke ||
+      o.shadow != shadow;
 }
 
 class _Kbd extends StatelessWidget {

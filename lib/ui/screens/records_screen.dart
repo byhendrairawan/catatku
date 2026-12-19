@@ -266,7 +266,7 @@ class RecordsScreen extends StatelessWidget {
     );
 
     return ListView(
-      padding: EdgeInsets.fromLTRB(0, 0, 0, context.wide ? 40 : 130),
+      padding: EdgeInsets.fromLTRB(0, 0, 0, context.wide ? 40 : 150),
       children: [
         Center(
           child: ConstrainedBox(
