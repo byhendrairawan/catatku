@@ -69,7 +69,7 @@ void main() {
         // Di HP tombol + membuka menu kipas dulu: pilih Pengeluaran.
         await t.pump();
         await t.pump();
-      await t.pump(const Duration(milliseconds: 700));
+        await t.pump(const Duration(milliseconds: 700));
         final fan = find.text('Pengeluaran');
         if (fan.evaluate().isNotEmpty) await t.tap(fan.last);
         await settle();
