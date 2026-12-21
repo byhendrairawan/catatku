@@ -365,7 +365,7 @@ const _incomeHints = [
 ];
 
 int _toAmount(String num, String? unit) {
-  var n = num.replaceAll(RegExp(r'[.,](?=\d{3}\b)'), '').replaceAll(',', '.');
+  final n = num.replaceAll(RegExp(r'[.,](?=\d{3}\b)'), '').replaceAll(',', '.');
   final v = double.tryParse(n) ?? 0;
   final mult = switch (unit?.toLowerCase()) {
     'rb' || 'ribu' || 'k' => 1000,
@@ -735,7 +735,7 @@ DateTime? parseLooseDate(String s) {
 int? parseLooseAmount(String s) {
   var t = s.trim();
   if (t.isEmpty) return null;
-  var neg =
+  final neg =
       t.startsWith('-') ||
       (t.startsWith('(') && t.endsWith(')')) ||
       RegExp(r'\b(DB|D|DR)\b', caseSensitive: false).hasMatch(t);

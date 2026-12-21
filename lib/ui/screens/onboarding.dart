@@ -212,9 +212,9 @@ class _Art extends StatelessWidget {
                   Container(
                     width: s * .58,
                     height: s * .58,
-                    decoration: BoxDecoration(
+                    decoration: const BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: const LinearGradient(
+                      gradient: LinearGradient(
                         colors: [Color(0xFFFFF6DF), Color(0xFFFFDFA0)],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,

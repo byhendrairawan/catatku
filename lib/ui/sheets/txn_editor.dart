@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
@@ -265,7 +267,7 @@ class _TxnEditorState extends State<TxnEditor> {
     final v = evalExpression(expr);
     if (v <= 0) {
       setState(() => shakes++);
-      HapticFeedback.mediumImpact();
+      unawaited(HapticFeedback.mediumImpact());
       return toast(context, 'Masukkan jumlah lebih dari 0');
     }
     if (d.kind == TxKind.transfer &&

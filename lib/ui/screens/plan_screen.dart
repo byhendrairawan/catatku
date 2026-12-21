@@ -86,10 +86,10 @@ class PlanScreen extends StatelessWidget {
       ),
       child: const VehicleList(),
     );
-    final reimb = SectionCard(
+    const reimb = SectionCard(
       title: 'Reimburse',
       subtitle: 'Uang kantor yang menunggu diganti',
-      child: const ReimburseView(),
+      child: ReimburseView(),
     );
     const challenges = ChallengesCard();
     const achievements = AchievementsCard();
@@ -162,7 +162,7 @@ class PlanScreen extends StatelessWidget {
                             const SizedBox(height: 18),
                             FadeIn(delay: 2, child: debts),
                             const SizedBox(height: 18),
-                            FadeIn(delay: 3, child: reimb),
+                            const FadeIn(delay: 3, child: reimb),
                           ],
                         ),
                       ),

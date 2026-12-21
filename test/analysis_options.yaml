@@ -1,0 +1,6 @@
+include: ../analysis_options.yaml
+
+linter:
+  rules:
+    # Uji membaca JSON mentah; pemeriksaan tipe ketat tidak membantu di sini.
+    avoid_dynamic_calls: false

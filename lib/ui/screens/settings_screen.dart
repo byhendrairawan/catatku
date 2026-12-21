@@ -256,7 +256,7 @@ class SettingsScreen extends StatelessWidget {
                 return;
               }
               if (context.mounted) {
-                showPanel(context, (_) => const PinSetup());
+                unawaited(showPanel(context, (_) => const PinSetup()));
               }
             },
           ),
@@ -392,7 +392,7 @@ class SettingsScreen extends StatelessWidget {
                 return;
               }
               set(() => s.remindDaily = v);
-              rescheduleReminders(r);
+              unawaited(rescheduleReminders(r));
             },
           ),
           if (s.remindDaily)
@@ -408,7 +408,7 @@ class SettingsScreen extends StatelessWidget {
                 ], s.remindHour);
                 if (v != null) {
                   set(() => s.remindHour = v);
-                  rescheduleReminders(r);
+                  unawaited(rescheduleReminders(r));
                 }
               },
             ),
@@ -425,7 +425,7 @@ class SettingsScreen extends StatelessWidget {
                 return;
               }
               set(() => s.remindBills = v);
-              rescheduleReminders(r);
+              unawaited(rescheduleReminders(r));
             },
           ),
         ],
@@ -560,7 +560,7 @@ class SettingsScreen extends StatelessWidget {
             onTap: () async {
               if (await confirmIdentity(context, 'Buat laporan PDF') &&
                   context.mounted) {
-                openReport(context);
+                unawaited(openReport(context));
               }
             },
           ),
@@ -580,7 +580,9 @@ class SettingsScreen extends StatelessWidget {
                 text = await pickTextFile(['csv', 'txt']);
                 if (text == null) return;
               }
-              if (context.mounted) openCsvImport(context, initial: text);
+              if (context.mounted) {
+                unawaited(openCsvImport(context, initial: text));
+              }
             },
           ),
           item(
@@ -664,7 +666,7 @@ class SettingsScreen extends StatelessWidget {
             onTap: () async {
               if (await confirmIdentity(context, 'Pulihkan cadangan') &&
                   context.mounted) {
-                showPanel(context, (_) => const RestoreSheet());
+                unawaited(showPanel(context, (_) => const RestoreSheet()));
               }
             },
           ),
@@ -710,7 +712,7 @@ class SettingsScreen extends StatelessWidget {
             onTap: () async {
               if (await confirmIdentity(context, 'Hapus semua data') &&
                   context.mounted) {
-                openWipeLocal(context);
+                unawaited(openWipeLocal(context));
               }
             },
           ),

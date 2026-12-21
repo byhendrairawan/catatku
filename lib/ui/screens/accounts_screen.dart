@@ -182,9 +182,9 @@ class _AccountsScreenState extends State<AccountsScreen> {
     final hero = HeroCard(
       top: Row(
         children: [
-          Text(
+          const Text(
             'Kekayaan bersih',
-            style: const TextStyle(
+            style: TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.w700,
               fontSize: 15,

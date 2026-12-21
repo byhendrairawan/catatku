@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -296,7 +298,7 @@ class _ChangePassphraseSheetState extends State<ChangePassphraseSheet>
                     if (context.mounted) {
                       Navigator.pop(context);
                       toast(context, 'Kata sandi sinkron diganti');
-                      openRecoveryCode(context);
+                      unawaited(openRecoveryCode(context));
                     }
                   }),
             child: Text(busy ? 'Mengenkripsi ulang…' : 'Ganti kata sandi'),

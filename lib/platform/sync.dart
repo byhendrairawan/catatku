@@ -36,6 +36,8 @@ class SyncService extends ChangeNotifier {
   Vault? _vault;
   Timer? _debounce, _timer;
   bool _running = false, _again = false, _ready = false;
+  // Hidup selama aplikasi berjalan (layanan tunggal), jadi tidak perlu dibatalkan.
+  // ignore: cancel_subscriptions
   StreamSubscription<AuthState>? _authSub;
 
   String get url =>

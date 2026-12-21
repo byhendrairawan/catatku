@@ -76,9 +76,9 @@ void main() {
         repo: r,
         child: MaterialApp(
           theme: buildTheme(Brightness.light),
-          home: Scaffold(
+          home: const Scaffold(
             body: RepaintBoundary(
-              key: const Key('shot'),
+              key: Key('shot'),
               child: Material(child: Column(children: [TelegramSheet()])),
             ),
           ),

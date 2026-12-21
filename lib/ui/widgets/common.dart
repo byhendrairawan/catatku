@@ -1165,7 +1165,7 @@ class EmptyState extends StatelessWidget {
                         ),
                         child: Glyph(icon, size: 16, color: context.c.brand),
                       ).animate().scale(
-                        begin: const Offset(0, 0),
+                        begin: Offset.zero,
                         delay: 250.ms,
                         duration: 420.ms,
                         curve: Curves.elasticOut,

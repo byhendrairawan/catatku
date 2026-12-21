@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,10 +35,10 @@ Future<void> boot() async {
     return;
   }
   runApp(CatatkuApp(repo: repo));
-  startServices(repo);
+  unawaited(startServices(repo));
   final sync = SyncService(repo);
   TelegramService.instance = TelegramService(repo, sync);
-  sync.start();
+  unawaited(sync.start());
   // Beri waktu aplikasi tampil dulu sebelum memeriksa pembaruan.
   Future.delayed(const Duration(seconds: 8), () => autoCheckUpdate(repo));
 }

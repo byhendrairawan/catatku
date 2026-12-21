@@ -125,7 +125,7 @@ class _TelegramSheetState extends State<TelegramSheet> {
         FilledButton(
           onPressed: () async {
             await openSync(context);
-            if (mounted) _load();
+            if (mounted) unawaited(_load());
           },
           child: Text('Sinkronisasi: ${syncLabel(SyncService.instance)}'),
         ),
