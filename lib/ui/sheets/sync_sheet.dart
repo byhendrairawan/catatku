@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
@@ -248,7 +250,9 @@ class _SyncSheetState extends State<SyncSheet> {
               }
               final e = await svc.unlock(pass.text);
               if (e != null) throw e;
-              if (firstDevice && context.mounted) openRecoveryCode(context);
+              if (firstDevice && context.mounted) {
+                unawaited(openRecoveryCode(context));
+              }
             }),
       child: Text(
         busy
@@ -304,7 +308,7 @@ class _SyncSheetState extends State<SyncSheet> {
       onTap: () async {
         if (await confirmIdentity(context, 'Lihat kode pemulihan') &&
             context.mounted) {
-          openRecoveryCode(context);
+          unawaited(openRecoveryCode(context));
         }
       },
     ),
@@ -318,7 +322,7 @@ class _SyncSheetState extends State<SyncSheet> {
           : () async {
               if (await confirmIdentity(context, 'Ganti kata sandi sinkron') &&
                   context.mounted) {
-                openChangePassphrase(context);
+                unawaited(openChangePassphrase(context));
               }
             },
     ),
@@ -333,7 +337,7 @@ class _SyncSheetState extends State<SyncSheet> {
       onTap: () async {
         if (await confirmIdentity(context, 'Hapus akun sinkron') &&
             context.mounted) {
-          openDeleteAccount(context);
+          unawaited(openDeleteAccount(context));
         }
       },
     ),

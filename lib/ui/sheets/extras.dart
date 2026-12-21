@@ -393,7 +393,10 @@ class NoSpendCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = context.repo;
     final now = DateTime.now();
-    final ns = noSpend(r.txns, now);
+    final ns = r.memo(
+      'nospend:${r.settings.selectedBookId}:${ymd(now)}',
+      () => noSpend(r.txns, now),
+    );
     final last = DateTime(now.year, now.month + 1, 0).day;
     return SectionCard(
       title: 'Hari tanpa belanja',
@@ -470,10 +473,9 @@ class NetWorthCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = context.repo;
     final m = moneyOf(context);
-    final h = netWorthHistory(
-      r.accounts,
-      r.allTxns.where((t) => !t.deleted).toList(),
-      DateTime.now(),
+    final h = r.memo(
+      'networth:${ymd(DateTime.now())}',
+      () => netWorthHistory(r.accounts, r.allTxns, DateTime.now()),
     );
     final first = h.first.$2, last = h.last.$2;
     final diff = last - first;

@@ -118,6 +118,7 @@ class Repository extends ChangeNotifier {
     }
     await mergeDuplicateCategories(this);
     runRecurring();
+    await purgeTombstones();
   }
 
   // ---------- akses (hasil di-cache sampai ada perubahan, supaya build tetap ringan)
@@ -125,6 +126,11 @@ class Repository extends ChangeNotifier {
   T _m<T extends Object>(String k, T Function() f) =>
       _memo.putIfAbsent(k, f) as T;
   void _invalidate() => _memo.clear();
+
+  /// Menyimpan hasil hitungan berat (mis. lencana, rangkaian hari) sampai
+  /// data berubah. [key] harus memuat semua masukan lain, misalnya tanggal.
+  T memo<T extends Object>(String key, T Function() compute) =>
+      _m('ui:$key', compute);
 
   Iterable<T> _live<T extends Entity>(String t) =>
       _data[t]!.values.where((e) => !e.deleted).cast<T>();
@@ -311,6 +317,33 @@ class Repository extends ChangeNotifier {
     );
   }
 
+  /// Transaksi buku terpilih dengan tanggal di antara [from] dan [to]
+  /// (keduanya tanggal, inklusif). Memakai pencarian biner pada [txns] yang
+  /// sudah urut terbaru di atas, jadi tetap ringan walau data puluhan ribu.
+  List<Txn> txnsBetween(DateTime from, DateTime to) {
+    final list = txns;
+    final lo = DateTime(from.year, from.month, from.day);
+    final hi = DateTime(to.year, to.month, to.day + 1);
+    return _m(
+      'between:${settings.selectedBookId}:$lo:$hi',
+      () => list.sublist(_firstBefore(list, hi), _firstBefore(list, lo)),
+    );
+  }
+
+  /// Indeks pertama di [list] (urut turun) yang waktunya sebelum [t].
+  static int _firstBefore(List<Txn> list, DateTime t) {
+    var lo = 0, hi = list.length;
+    while (lo < hi) {
+      final mid = (lo + hi) >> 1;
+      if (list[mid].occurredAt.isBefore(t)) {
+        hi = mid;
+      } else {
+        lo = mid + 1;
+      }
+    }
+    return lo;
+  }
+
   Book? book(String? id) => _data[tBooks]![id] as Book?;
   Account? account(String? id) => _data[tAccounts]![id] as Account?;
   Category? category(String? id) => _data[tCategories]![id] as Category?;
@@ -385,6 +418,43 @@ class Repository extends ChangeNotifier {
     remote.dirty = false;
     await _put(table, remote);
     return true;
+  }
+
+  /// Menghapus permanen catatan yang sudah lama dihapus (tombstone) supaya
+  /// basis data tidak terus membesar. Yang dibersihkan hanya transaksi,
+  /// anggaran, dan tantangan yang dihapus lebih dari [age] lalu, tidak dirujuk
+  /// data lain, dan (bila sinkron pernah dipakai) sudah terkirim ke server.
+  /// Transaksi dari aturan berulang dibiarkan agar tidak dibuat ulang.
+  Future<int> purgeTombstones({
+    Duration age = const Duration(days: 90),
+    DateTime? now,
+  }) async {
+    final cutoff = (now ?? DateTime.now()).toUtc().subtract(age);
+    final synced =
+        settings.extra['sync_used'] == true ||
+        settings.extra['vault_key'] != null;
+    final db = _db;
+    var n = 0;
+    for (final t in const [tTxns, tBudgets, tChallenges]) {
+      final gone = [
+        for (final e in _data[t]!.values)
+          if (e.deleted &&
+              e.updatedAt.isBefore(cutoff) &&
+              (!synced || !e.dirty) &&
+              !(e is Txn && e.recurringId != null))
+            e.id,
+      ];
+      if (gone.isEmpty) continue;
+      for (final id in gone) {
+        _data[t]!.remove(id);
+      }
+      if (db != null) {
+        await stringMapStoreFactory.store(t).records(gone).delete(db);
+      }
+      n += gone.length;
+    }
+    if (n > 0) _invalidate();
+    return n;
   }
 
   /// Memberi tahu UI tanpa memicu sinkron lagi.

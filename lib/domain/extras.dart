@@ -365,7 +365,7 @@ const _incomeHints = [
 ];
 
 int _toAmount(String num, String? unit) {
-  var n = num.replaceAll(RegExp(r'[.,](?=\d{3}\b)'), '').replaceAll(',', '.');
+  final n = num.replaceAll(RegExp(r'[.,](?=\d{3}\b)'), '').replaceAll(',', '.');
   final v = double.tryParse(n) ?? 0;
   final mult = switch (unit?.toLowerCase()) {
     'rb' || 'ribu' || 'k' => 1000,
@@ -508,24 +508,47 @@ List<(DateTime, int)> netWorthHistory(
   DateTime now, {
   int months = 12,
 }) {
-  final out = <(DateTime, int)>[];
+  // Satu kali lewat semua transaksi: tiap transaksi masuk ke bulan pertama
+  // yang akhirnya tidak mendahului transaksi itu, lalu dijumlah kumulatif.
+  final starts = <DateTime>[], ends = <DateTime>[];
   for (var i = months - 1; i >= 0; i--) {
-    final monthStart = DateTime(now.year, now.month - i, 1);
-    final end = i == 0
-        ? now
-        : DateTime(
-            now.year,
-            now.month - i + 1,
-            1,
-          ).subtract(const Duration(seconds: 1));
-    final upTo = txns.where((t) => !t.occurredAt.isAfter(end)).toList();
-    var total = 0;
-    for (final a in accounts) {
-      total += accountBalance(a, upTo);
-    }
-    out.add((monthStart, total));
+    starts.add(DateTime(now.year, now.month - i, 1));
+    ends.add(
+      i == 0
+          ? now
+          : DateTime(
+              now.year,
+              now.month - i + 1,
+              1,
+            ).subtract(const Duration(seconds: 1)),
+    );
   }
-  return out;
+  final ids = {for (final a in accounts) a.id};
+  final delta = List.filled(months, 0);
+  for (final t in txns) {
+    if (t.deleted) continue;
+    var d = 0;
+    if (ids.contains(t.accountId)) {
+      d += t.kind == TxKind.income ? t.amount : -t.amount;
+    }
+    if (t.kind == TxKind.transfer && ids.contains(t.toAccountId)) {
+      d += t.amount;
+    }
+    if (d == 0) continue;
+    // Bulan pertama dengan akhir >= waktu transaksi (pencarian biner).
+    var lo = 0, hi = months;
+    while (lo < hi) {
+      final mid = (lo + hi) >> 1;
+      if (t.occurredAt.isAfter(ends[mid])) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    if (lo < months) delta[lo] += d;
+  }
+  var total = accounts.fold(0, (s, a) => s + a.initialBalance);
+  return [for (var i = 0; i < months; i++) (starts[i], total += delta[i])];
 }
 
 // ---------------------------------------------------------------- hari tanpa belanja
@@ -735,7 +758,7 @@ DateTime? parseLooseDate(String s) {
 int? parseLooseAmount(String s) {
   var t = s.trim();
   if (t.isEmpty) return null;
-  var neg =
+  final neg =
       t.startsWith('-') ||
       (t.startsWith('(') && t.endsWith(')')) ||
       RegExp(r'\b(DB|D|DR)\b', caseSensitive: false).hasMatch(t);

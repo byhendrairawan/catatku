@@ -16,7 +16,7 @@ import '../sheets/vehicles.dart';
 import 'business_screen.dart';
 import '../sheets/txn_editor.dart';
 import '../widgets/common.dart';
-import '../../domain/game.dart';
+import '../sheets/game.dart';
 import '../shell.dart';
 import '../widgets/txn_list.dart';
 
@@ -48,7 +48,7 @@ class RecordsScreen extends StatelessWidget {
         : null;
     final monthly = overallMonthlyBudget(r.budgets, sel);
     final ins = monthInsight(
-      r.txns,
+      r.txnsBetween(prev.start, range.end),
       range,
       prev,
       now,
@@ -76,7 +76,10 @@ class RecordsScreen extends StatelessWidget {
     // Pengeluaran pribadi 7 hari terakhir (hari ini paling kanan).
     final today = DateTime.utc(now.year, now.month, now.day);
     final week = List.filled(7, 0);
-    for (final t in r.txns) {
+    for (final t in r.txnsBetween(
+      today.subtract(const Duration(days: 6)),
+      now,
+    )) {
       if (t.kind != TxKind.expense || !t.personal) continue;
       // Tanggal UTC supaya selisih hari tidak meleset saat pergantian DST.
       final d = DateTime.utc(
@@ -200,7 +203,7 @@ class RecordsScreen extends StatelessWidget {
               ],
             ),
           ),
-          if (recordStreak(r.allTxns, now) case final st when st.current > 0)
+          if (streakOf(r) case final st when st.current > 0)
             Tooltip(
               message: st.today
                   ? '${st.current} hari berturut-turut mencatat'

@@ -814,6 +814,22 @@ class Settings {
 }
 
 String two(int n) => n.toString().padLeft(2, '0');
+
+/// Tengah malam (waktu lokal) pada tanggal [d].
+///
+/// Membuat DateTime lokal cukup mahal (tiap kali membaca zona waktu dari
+/// sistem), padahal ribuan transaksi hanya punya ratusan tanggal berbeda,
+/// jadi hasilnya disimpan.
+DateTime dayOf(DateTime d) {
+  final k = d.year * 512 + d.month * 32 + d.day;
+  final hit = _dayCache[k];
+  if (hit != null) return hit;
+  if (_dayCache.length > 20000) _dayCache.clear();
+  return _dayCache[k] = DateTime(d.year, d.month, d.day);
+}
+
+final _dayCache = <int, DateTime>{};
+
 String ymd(DateTime d) => '${d.year}-${two(d.month)}-${two(d.day)}';
 DateTime parseYmd(String s) {
   final p = s.split('-').map(int.parse).toList();

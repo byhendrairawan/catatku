@@ -155,12 +155,27 @@ class TxnTile extends StatelessWidget {
 
 /// Daftar transaksi per hari dalam bentuk linimasa: kepala hari dengan
 /// tanggal besar dan total, lalu jam di kiri, garis waktu, dan transaksi di kanan.
-class TxnList extends StatelessWidget {
-  const TxnList(this.list, {super.key, this.limit = 100000});
+class TxnList extends StatefulWidget {
+  const TxnList(this.list, {super.key, this.limit = 100000, this.page = 60});
   final List<Txn> list;
+
+  /// Batas keras jumlah baris (mis. 25 di Beranda).
   final int limit;
+
+  /// Jumlah baris per halaman; sisanya muncul lewat tombol "Tampilkan lagi"
+  /// supaya daftar ribuan transaksi tidak dibangun sekaligus.
+  final int page;
+
+  @override
+  State<TxnList> createState() => _TxnListState();
+}
+
+class _TxnListState extends State<TxnList> {
+  late int shown = math.min(widget.limit, widget.page);
+
   @override
   Widget build(BuildContext context) {
+    final list = widget.list;
     if (list.isEmpty) {
       return EmptyState(
         icon: 'list',
@@ -178,11 +193,14 @@ class TxnList extends StatelessWidget {
     final c = context.c;
     final sorted = [...list]
       ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
+    final total = math.min(widget.limit, sorted.length);
+    final visible = sorted.take(math.min(shown, total)).toList();
+    final more = total - visible.length;
     final groups = <String, List<Txn>>{};
-    for (final t in sorted.take(limit)) {
+    for (final t in visible) {
       groups.putIfAbsent(ymd(t.occurredAt), () => []).add(t);
     }
-    final order = {for (final (n, t) in sorted.take(limit).indexed) t.id: n};
+    final order = {for (final (n, t) in visible.indexed) t.id: n};
     final narrow = MediaQuery.sizeOf(context).width < 380;
     final timeW = narrow ? 36.0 : 42.0;
     const railW = 20.0;
@@ -275,6 +293,17 @@ class TxnList extends StatelessWidget {
               ),
             ),
         ],
+        if (more > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Center(
+              child: OutlinedButton.icon(
+                onPressed: () => setState(() => shown += widget.page * 2),
+                icon: const Icon(PhB.caretDown, size: 16),
+                label: Text('Tampilkan lagi ($more transaksi)'),
+              ),
+            ),
+          ),
       ],
     );
   }

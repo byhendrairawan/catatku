@@ -182,7 +182,7 @@ class DriveClient {
       final part = idToken.split('.')[1];
       final j = jsonDecode(
         utf8.decode(base64Url.decode(base64Url.normalize(part))),
-      );
+      ) as Map<String, dynamic>;
       return j['email'] as String?;
     } catch (_) {
       return null;
@@ -262,7 +262,7 @@ class DriveClient {
   Future<String> _folder() async {
     final cached = settings.extra['gd_folder'] as String?;
     if (cached != null) return cached;
-    final q =
+    const q =
         "name = '$driveFolderName' and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
     final r = await _http.get(
       Uri.parse('$_api/files')
@@ -270,7 +270,7 @@ class DriveClient {
       headers: await _auth(),
     );
     _check(r, 'Mencari folder');
-    final files = (_json(r)['files'] as List?) ?? [];
+    final files = ((_json(r)['files'] as List?) ?? []).cast<Map>();
     String id;
     if (files.isNotEmpty) {
       id = files.first['id'] as String;
@@ -305,7 +305,7 @@ class DriveClient {
     );
     _check(r, 'Membaca daftar cadangan');
     return [
-      for (final f in (_json(r)['files'] as List? ?? []))
+      for (final f in (_json(r)['files'] as List? ?? []).cast<Map>())
         DriveFile(
           f['id'] as String,
           f['name'] as String,
@@ -323,7 +323,7 @@ class DriveClient {
     String two(int n) => n.toString().padLeft(2, '0');
     final name =
         'catatku-${t.year}${two(t.month)}${two(t.day)}-${two(t.hour)}${two(t.minute)}.json.gz';
-    final data = GZipEncoder().encodeBytes(utf8.encode(json));
+    final data = const GZipEncoder().encodeBytes(utf8.encode(json));
     const boundary = 'catatku-batas-unggah';
     final meta = jsonEncode({
       'name': name,
@@ -373,6 +373,6 @@ class DriveClient {
     _check(r, 'Mengunduh cadangan');
     final bytes = r.bodyBytes;
     final isGzip = bytes.length > 2 && bytes[0] == 0x1f && bytes[1] == 0x8b;
-    return utf8.decode(isGzip ? GZipDecoder().decodeBytes(bytes) : bytes);
+    return utf8.decode(isGzip ? const GZipDecoder().decodeBytes(bytes) : bytes);
   }
 }

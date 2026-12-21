@@ -102,7 +102,7 @@ class FakeGoogle {
         text.substring(metaStart, text.indexOf('\r\n', metaStart)),
       );
       expect(meta['parents'], [folderId]);
-      final marker = 'Content-Type: application/gzip\r\n\r\n';
+      const marker = 'Content-Type: application/gzip\r\n\r\n';
       final start = text.indexOf(marker) + marker.length;
       final end = text.lastIndexOf('\r\n--');
       final id = 'f${seq++}';
@@ -154,7 +154,10 @@ void main() {
     // berkas di Drive memang gzip
     final raw = g.files[list.first.id]!['data'] as List<int>;
     expect(raw.take(2), [0x1f, 0x8b]);
-    expect(utf8.decode(GZipDecoder().decodeBytes(raw)), contains('catatku'));
+    expect(
+      utf8.decode(const GZipDecoder().decodeBytes(raw)),
+      contains('catatku'),
+    );
 
     await c.disconnect();
     expect(s.driveConnected, isFalse);

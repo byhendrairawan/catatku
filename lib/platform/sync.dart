@@ -36,6 +36,8 @@ class SyncService extends ChangeNotifier {
   Vault? _vault;
   Timer? _debounce, _timer;
   bool _running = false, _again = false, _ready = false;
+  // Hidup selama aplikasi berjalan (layanan tunggal), jadi tidak perlu dibatalkan.
+  // ignore: cancel_subscriptions
   StreamSubscription<AuthState>? _authSub;
 
   String get url =>
@@ -165,6 +167,7 @@ class SyncService extends ChangeNotifier {
     }
     _vault = v;
     repo.settings.extra['vault_key'] = await v.exportKey();
+    repo.settings.extra['sync_used'] = true;
     await core.afterOpen(firstDevice: firstDevice);
     _set(SyncState.idle);
     await syncNow();
@@ -189,6 +192,7 @@ class SyncService extends ChangeNotifier {
       final v = await core.rekey(old, secret);
       _vault = v;
       repo.settings.extra['vault_key'] = await v.exportKey();
+      repo.settings.extra['sync_used'] = true;
       await repo.saveSettings();
       lastSynced = DateTime.now();
       _set(SyncState.idle);

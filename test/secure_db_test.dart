@@ -65,7 +65,7 @@ void main() {
   test('kunci tidak terbaca: data tidak disentuh dan galat jelas', () async {
     await seedPlain(3);
     final vault = MemVault();
-    (await openSecureDatabase(dir.path, 'catatku.db', vault)).close();
+    await (await openSecureDatabase(dir.path, 'catatku.db', vault)).close();
     vault.broken = true;
     expect(
       () => openSecureDatabase(dir.path, 'catatku.db', vault),

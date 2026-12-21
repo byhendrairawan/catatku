@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:catatku/data/models.dart';
@@ -76,7 +77,7 @@ void main() {
       final ctx = t.element(find.byType(Shell));
 
       Future<void> panel(Widget w) async {
-        showPanel(ctx, (_) => w);
+        unawaited(showPanel(ctx, (_) => w));
         await t.pump(const Duration(seconds: 1));
         Navigator.of(ctx, rootNavigator: true).pop();
         await t.pump(const Duration(seconds: 1));
@@ -99,7 +100,7 @@ void main() {
       expect(find.text('Hapus semua data di perangkat ini'), findsOneWidget);
 
       // Peringatan data rahasia di layar catat.
-      openTxnEditor(ctx);
+      unawaited(openTxnEditor(ctx));
       await t.pump(const Duration(seconds: 1));
       await t.enterText(
         find.widgetWithText(TextField, 'Catatan…'),

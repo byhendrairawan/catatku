@@ -37,15 +37,27 @@ ChallengeState challengeState(BuildContext context, Challenge c) {
   );
 }
 
-Map<String, (int, int)> badgeProgressOf(Repository r) => badgeProgress(
-  txns: r.allTxns,
-  goals: r.goals,
-  debts: r.debts,
-  challenges: r.challenges,
-  now: DateTime.now(),
-  challengeCats: (c) => challengeCats(r, c),
-  challengeTxns: challengeTxns(r),
-);
+Map<String, (int, int)> badgeProgressOf(Repository r) {
+  final now = DateTime.now();
+  return r.memo(
+    'badges:${ymd(now)}',
+    () => badgeProgress(
+      txns: r.allTxns,
+      goals: r.goals,
+      debts: r.debts,
+      challenges: r.challenges,
+      now: now,
+      challengeCats: (c) => challengeCats(r, c),
+      challengeTxns: challengeTxns(r),
+    ),
+  );
+}
+
+/// Rangkaian hari mencatat (disimpan sampai data atau tanggal berubah).
+Streak streakOf(Repository r) {
+  final now = DateTime.now();
+  return r.memo('streak:${ymd(now)}', () => recordStreak(r.allTxns, now));
+}
 
 // ================================================================ pencapaian
 
@@ -55,7 +67,7 @@ class AchievementsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = context.repo;
-    final s = recordStreak(r.allTxns, DateTime.now());
+    final s = streakOf(r);
     final prog = badgeProgressOf(r);
     final got = badges.where((b) {
       final p = prog[b.id]!;

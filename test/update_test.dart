@@ -55,10 +55,10 @@ void main() {
     expect(n(InstallKind.windows), 'Catatku-v1.99.0-windows-setup.exe');
     expect(n(InstallKind.other), isNull);
     // Rilis lama tanpa APK per arsitektur: jatuh ke APK universal.
-    final old = ReleaseInfo(
+    const old = ReleaseInfo(
       version: '1.19.0',
       pageUrl: 'p',
-      assets: const [ReleaseAsset('Catatku-v1.19.0.apk', 'u', 0)],
+      assets: [ReleaseAsset('Catatku-v1.19.0.apk', 'u', 0)],
     );
     expect(
       assetFor(old, InstallKind.androidArm64)!.name,
