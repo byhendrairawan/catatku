@@ -21,6 +21,7 @@ import '../widgets/txn_list.dart';
 import '../../data/txn_links.dart';
 import 'managers.dart';
 import 'plans.dart';
+import '../../domain/errors.dart';
 
 // Buku terpilih bisa sudah dihapus/diarsipkan (mis. dari perangkat lain):
 // defaultBookId memeriksanya supaya catatan baru tidak masuk ke buku yang hilang.
@@ -1370,6 +1371,7 @@ Future<List<TxSplit>?> editSplits(
                       const SizedBox(width: 8),
                       Expanded(flex: 4, child: moneyField(ctx, ctrls[i], '')),
                       IconButton(
+                        tooltip: 'Hapus baris',
                         onPressed: items.length <= 2
                             ? null
                             : () => set(() {
@@ -1453,6 +1455,7 @@ Future<void> showReceipt(BuildContext context, String ref) => showDialog(
           top: 8,
           right: 8,
           child: IconButton.filledTonal(
+            tooltip: 'Tutup',
             onPressed: () => Navigator.pop(ctx),
             icon: const Icon(PhB.x),
           ),
@@ -1507,6 +1510,8 @@ Future<void> openReport(BuildContext context) async {
     final ok = await saveFile(name, bytes, mime: 'application/pdf');
     if (ok && context.mounted) toast(context, 'Laporan disimpan: $name');
   } catch (e) {
-    if (context.mounted) toast(context, 'Gagal membuat laporan: $e');
+    if (context.mounted) {
+      toast(context, 'Gagal membuat laporan. ${friendlyError(e)}');
+    }
   }
 }

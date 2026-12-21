@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../data/repository.dart';
 import '../data/vault.dart';
 import 'sync_core.dart';
+import '../domain/errors.dart';
 
 export 'sync_core.dart'
     show PullKey, pullStart, parseRecoveryCode, formatRecoveryCode;
@@ -72,7 +73,7 @@ class SyncService extends ChangeNotifier {
         await Supabase.initialize(url: url, publishableKey: key);
         _ready = true;
       } catch (e) {
-        return _set(SyncState.error, 'Server tidak bisa dihubungi: $e');
+        return _set(SyncState.error, friendlyError(e));
       }
     }
     final k = repo.settings.extra['vault_key'] as String?;
@@ -197,7 +198,7 @@ class SyncService extends ChangeNotifier {
       lastSynced = DateTime.now();
       _set(SyncState.idle);
     } catch (e) {
-      _set(SyncState.error, '$e');
+      _set(SyncState.error, friendlyError(e));
       rethrow;
     } finally {
       _running = false;
@@ -268,7 +269,7 @@ class SyncService extends ChangeNotifier {
       _set(SyncState.needsPassphrase, e.message);
     } catch (e) {
       debugPrint('Sinkron gagal: $e');
-      _set(SyncState.error, '$e');
+      _set(SyncState.error, friendlyError(e));
     } finally {
       _running = false;
     }

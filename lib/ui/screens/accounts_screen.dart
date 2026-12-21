@@ -143,9 +143,12 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 children: [
                   AccountBadge(a, size: 40),
                   const Spacer(),
-                  Pill(
-                    kindOf(a.kind).label,
-                    color: liability ? context.c.expense : tone,
+                  Flexible(
+                    flex: 3,
+                    child: Pill(
+                      kindOf(a.kind).label,
+                      color: liability ? context.c.expense : tone,
+                    ),
                   ),
                 ],
               ),
@@ -182,15 +185,18 @@ class _AccountsScreenState extends State<AccountsScreen> {
     final hero = HeroCard(
       top: Row(
         children: [
-          const Text(
-            'Kekayaan bersih',
-            style: TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w700,
-              fontSize: 15,
+          const Expanded(
+            child: Text(
+              'Kekayaan bersih',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                fontSize: 15,
+              ),
             ),
           ),
-          const Spacer(),
           GlassButton(
             icon: PhB.arrowsLeftRight,
             label: 'Transfer',

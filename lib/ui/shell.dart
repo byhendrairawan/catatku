@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:animations/animations.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/icons.dart';
@@ -468,6 +469,7 @@ class _BottomBarState extends State<_BottomBar>
       });
   final _portal = OverlayPortalController();
   final _link = LayerLink();
+  bool _tip = false;
 
   bool get _open =>
       _fan.status == AnimationStatus.forward ||
@@ -481,8 +483,21 @@ class _BottomBarState extends State<_BottomBar>
 
   void _toggle() => _open ? _close() : _openFan();
 
+  /// Berapa kali menu catat sudah dibuka (untuk petunjuk pengguna baru).
+  int get _opens {
+    final r = AppScope.maybeRepo(context);
+    return (r?.settings.extra['fan_opens'] as num?)?.toInt() ?? 0;
+  }
+
   void _openFan() {
     HapticFeedback.lightImpact();
+    final r = AppScope.read(context);
+    // Petunjuk hanya untuk tiga kali pertama; setelah itu tidak disimpan lagi.
+    _tip = _opens < 3;
+    if (_tip) {
+      r.settings.extra['fan_opens'] = _opens + 1;
+      unawaited(r.saveSettings());
+    }
     _portal.show();
     if (MediaQuery.disableAnimationsOf(context)) {
       _fan.value = 1;
@@ -563,7 +578,16 @@ class _BottomBarState extends State<_BottomBar>
                     fontWeight: on ? FontWeight.w800 : FontWeight.w500,
                     color: on ? c.ink : c.mute,
                   ),
-                  child: Text(t.label, maxLines: 1),
+                  // Label bar dibatasi supaya ikon dan teks tetap muat
+                  // walau huruf sistem diperbesar (seperti NavigationBar).
+                  child: MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 1.1,
+                    child: Text(
+                      t.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 4),
                 AnimatedContainer(
@@ -607,6 +631,7 @@ class _BottomBarState extends State<_BottomBar>
           link: _link,
           onClose: _close,
           onPick: _pick,
+          tip: _tip,
           fab: _DockFab(anim: _fan, onTap: _close, onLongPress: null),
         ),
         child: SafeArea(
@@ -650,6 +675,24 @@ class _BottomBarState extends State<_BottomBar>
                     right: 0,
                     child: Center(child: fab),
                   ),
+                  // Pengguna baru: tunjukkan tempat mencatat sampai menu
+                  // pertama kali dibuka.
+                  if (_opens == 0 &&
+                      (AppScope.maybeRepo(context)?.settings.onboarded ??
+                          false))
+                    Positioned(
+                      top: -30,
+                      left: 0,
+                      right: 0,
+                      child: IgnorePointer(
+                        child: Center(
+                          child: _Bubble(
+                            text: 'Ketuk + untuk mencatat',
+                            calm: calm,
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -725,12 +768,16 @@ class _FanMenu extends StatelessWidget {
     required this.onClose,
     required this.onPick,
     required this.fab,
+    this.tip = false,
   });
   final Animation<double> anim;
   final LayerLink link;
   final VoidCallback onClose;
   final ValueChanged<TxKind> onPick;
   final Widget fab;
+
+  /// Tampilkan petunjuk "tahan + untuk catat cepat".
+  final bool tip;
 
   static const _boxW = 320.0, _boxH = 250.0;
 
@@ -823,6 +870,24 @@ class _FanMenu extends StatelessWidget {
                             ),
                           );
                         },
+                      ),
+                    if (tip)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        top: -24,
+                        child: Opacity(
+                          opacity: Curves.easeOut.transform(t),
+                          child: const Text(
+                            'Tips: tahan tombol + untuk catat cepat lewat teks',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
                       ),
                     Positioned(
                       left: fx - _dockFab / 2,
@@ -965,4 +1030,36 @@ class _Kbd extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Gelembung petunjuk kecil yang mengambang naik-turun pelan.
+class _Bubble extends StatelessWidget {
+  const _Bubble({required this.text, required this.calm});
+  final String text;
+  final bool calm;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final bubble = DecoratedBox(
+      decoration: BoxDecoration(
+        color: c.ink,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        child: Text(
+          text,
+          style: TextStyle(
+            color: c.bg,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+    if (calm) return bubble;
+    return bubble
+        .animate(onPlay: (a) => a.repeat(reverse: true))
+        .moveY(begin: 0, end: -4, duration: 900.ms, curve: Curves.easeInOut);
+  }
 }

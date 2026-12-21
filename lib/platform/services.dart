@@ -12,6 +12,7 @@ import 'files.dart';
 import 'gdrive.dart';
 import 'home_widget.dart';
 import 'notify.dart';
+import '../domain/errors.dart';
 
 /// Layanan latar: cadangan otomatis harian dan penjadwalan ulang pengingat.
 Future<void> startServices(Repository r) async {
@@ -149,7 +150,7 @@ Future<DriveFile?> runDriveBackup(
     await r.saveSettings();
     return f;
   } catch (e) {
-    s.extra['gd_error'] = '$e';
+    s.extra['gd_error'] = e is DriveException ? e.message : friendlyError(e);
     await r.saveSettings();
     debugPrint('Cadangan Drive gagal: $e');
     return null;

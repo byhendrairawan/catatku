@@ -8,35 +8,11 @@ import '../../core/theme.dart';
 import '../../platform/sync.dart';
 import '../widgets/common.dart';
 import 'managers.dart';
+import '../../domain/errors.dart';
+
+export '../../domain/errors.dart' show friendlyError;
 
 /// Pesan galat yang ramah dari pengecualian Supabase atau [SyncFailure].
-String friendlyError(Object e) {
-  final m = '$e';
-  if (m.contains('Invalid login credentials')) {
-    return 'Email atau kata sandi akun salah.';
-  }
-  if (m.contains('Email not confirmed')) {
-    return 'Email belum dikonfirmasi. Buka tautan di email dulu.';
-  }
-  if (m.contains('already registered')) {
-    return 'Email ini sudah terdaftar. Silakan masuk.';
-  }
-  if (m.contains('rate limit')) {
-    return 'Terlalu banyak email terkirim. Coba lagi sekitar satu jam lagi.';
-  }
-  if (m.contains('code verifier') || m.contains('PKCE')) {
-    return 'Tautan harus dibuka di perangkat yang sama dengan tempat meminta '
-        'atur ulang. Kirim ulang email dari perangkat ini.';
-  }
-  if (m.contains('expired') || m.contains('invalid flow state')) {
-    return 'Tautan sudah kedaluwarsa atau sudah dipakai. Kirim ulang email.';
-  }
-  if (m.contains('should be different')) {
-    return 'Kata sandi baru harus berbeda dari yang lama.';
-  }
-  return m.replaceFirst('AuthApiException', '').trim();
-}
-
 /// Kerangka sederhana untuk lembar bertahap dengan tombol utama.
 mixin _Busy<T extends StatefulWidget> on State<T> {
   bool busy = false;

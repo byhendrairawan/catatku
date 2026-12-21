@@ -626,12 +626,16 @@ class DebtSummary extends StatelessWidget {
               children: [
                 Icon(icon, size: 16, color: col),
                 const SizedBox(width: 6),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12.5,
-                    color: col,
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12.5,
+                      color: col,
+                    ),
                   ),
                 ),
               ],

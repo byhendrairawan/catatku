@@ -468,6 +468,7 @@ class _AiSettingsSheetState extends State<AiSettingsSheet> {
               decoration: InputDecoration(
                 labelText: 'Kunci API',
                 suffixIcon: IconButton(
+                  tooltip: show ? 'Sembunyikan kunci' : 'Tampilkan kunci',
                   icon: Icon(show ? PhR.eyeSlash : PhR.eye),
                   onPressed: () => setState(() => show = !show),
                 ),

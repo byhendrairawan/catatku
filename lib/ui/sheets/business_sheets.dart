@@ -824,6 +824,7 @@ class _InvoiceEditorState extends State<InvoiceEditor> {
                     ),
                   ),
                   IconButton(
+                    tooltip: 'Hapus baris',
                     icon: const Icon(PhR.x, size: 18),
                     onPressed: () => setState(() => rows.removeAt(i)),
                   ),

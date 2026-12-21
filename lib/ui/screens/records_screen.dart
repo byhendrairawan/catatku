@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/ph.dart';
@@ -17,6 +19,7 @@ import 'business_screen.dart';
 import '../sheets/txn_editor.dart';
 import '../widgets/common.dart';
 import '../sheets/game.dart';
+import '../sheets/home_layout.dart';
 import '../shell.dart';
 import '../widgets/txn_list.dart';
 
@@ -58,7 +61,8 @@ class RecordsScreen extends StatelessWidget {
 
     final actions = [
       ('Cepat', 'quick', 0xFFF59F00, () => openQuickEntry(context)),
-      ('Asisten', 'sparkle', 0xFF7048E8, () => openAssistant(context)),
+      if (!s.simple)
+        ('Asisten', 'sparkle', 0xFF7048E8, () => openAssistant(context)),
       (
         'Transfer',
         'swap',
@@ -67,7 +71,7 @@ class RecordsScreen extends StatelessWidget {
       ),
       ('Target', 'piggy', 0xFF0CA678, () => openGoals(context)),
       ('Utang', 'handcoins', 0xFFE8590C, () => openDebts(context)),
-      if (context.repo.businessBooks.isNotEmpty)
+      if (context.repo.businessBooks.isNotEmpty && !s.simple)
         ('Usaha', 'shop', 0xFF0F5C4D, () => openBusiness(context))
       else
         ('Reimburse', 'receipt', 0xFF1C7ED6, () => openReimburse(context)),
@@ -96,10 +100,17 @@ class RecordsScreen extends StatelessWidget {
       trendLabel: 'Belanja 7 hari',
       top: Row(
         children: [
-          BookChip(onManage: () => openBooks(context)),
-          const Spacer(),
+          Flexible(
+            flex: 3,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: BookChip(onManage: () => openBooks(context)),
+            ),
+          ),
+          const SizedBox(width: 8),
           Text(
             '${bulanPanjang[range.start.month - 1]} ${range.start.year}',
+            maxLines: 1,
             style: const TextStyle(
               color: Color(0xCCFFFFFF),
               fontWeight: FontWeight.w600,
@@ -203,50 +214,51 @@ class RecordsScreen extends StatelessWidget {
               ],
             ),
           ),
-          if (streakOf(r) case final st when st.current > 0)
-            Tooltip(
-              message: st.today
-                  ? '${st.current} hari berturut-turut mencatat'
-                  : 'Catat hari ini supaya rangkaian ${st.current} hari tidak putus',
-              child: InkWell(
-                borderRadius: BorderRadius.circular(20),
-                onTap: () => Shell.goTo(context, 2),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: st.today
-                        ? const Color(0xFFF76707).withValues(alpha: .14)
-                        : context.c.soft,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        PhF.fire,
-                        size: 16,
-                        color: st.today
-                            ? const Color(0xFFF76707)
-                            : context.c.faint,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${st.current}',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
+          if (!s.simple)
+            if (streakOf(r) case final st when st.current > 0)
+              Tooltip(
+                message: st.today
+                    ? '${st.current} hari berturut-turut mencatat'
+                    : 'Catat hari ini supaya rangkaian ${st.current} hari tidak putus',
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () => Shell.goTo(context, 2),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: st.today
+                          ? const Color(0xFFF76707).withValues(alpha: .14)
+                          : context.c.soft,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          PhF.fire,
+                          size: 16,
                           color: st.today
-                              ? const Color(0xFFD9480F)
-                              : context.c.mute,
+                              ? const Color(0xFFF76707)
+                              : context.c.faint,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 4),
+                        Text(
+                          '${st.current}',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: st.today
+                                ? const Color(0xFFD9480F)
+                                : context.c.mute,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
           IconButton(
             tooltip: s.hideAmounts ? 'Tampilkan jumlah' : 'Sembunyikan jumlah',
             onPressed: () {
@@ -267,6 +279,31 @@ class RecordsScreen extends StatelessWidget {
         ],
       ),
     );
+
+    // Kartu Beranda mengikuti urutan dan pilihan pengguna (Atur Beranda).
+    final hidden = s.homeHidden;
+    bool show(String k) => !hidden.contains(k);
+    final cards = <String, Widget>{
+      'quick': quick,
+      'due': const DueSoonCard(),
+      'recent': recent,
+      'insight': insight,
+      'bills': bills,
+      'budgets': budgets,
+      'nospend': const NoSpendCard(),
+    };
+    final order = [
+      for (final k in s.homeOrder)
+        if (show(k) && cards.containsKey(k)) k,
+    ];
+    final left = [
+      for (final k in order)
+        if (k == 'recent') k,
+    ];
+    final right = [
+      for (final k in order)
+        if (k != 'quick' && k != 'recent') k,
+    ];
 
     return ListView(
       padding: EdgeInsets.fromLTRB(0, 0, 0, context.wide ? 40 : 150),
@@ -293,69 +330,58 @@ class RecordsScreen extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
                                   FadeIn(child: hero),
-                                  const SizedBox(height: 22),
-                                  FadeIn(delay: 1, child: quick),
+                                  if (show('quick')) ...[
+                                    const SizedBox(height: 22),
+                                    FadeIn(delay: 1, child: quick),
+                                  ],
+                                  if (r.hasSamples) ...[
+                                    const SizedBox(height: 18),
+                                    const _SampleBanner(),
+                                  ],
+                                  for (final k in left) ...[
+                                    const SizedBox(height: 18),
+                                    FadeIn(delay: 2, child: cards[k]!),
+                                  ],
                                 ],
                               ),
-                            ),
-                            const SizedBox(width: 18),
-                            Expanded(
-                              flex: 10,
-                              child: FadeIn(delay: 1, child: insight),
-                            ),
-                          ],
-                        )
-                      else ...[
-                        FadeIn(child: hero),
-                        const SizedBox(height: 22),
-                        FadeIn(delay: 1, child: quick),
-                      ],
-                      if (r.hasSamples) ...[
-                        const SizedBox(height: 18),
-                        const _SampleBanner(),
-                      ],
-                      const SizedBox(height: 18),
-                      if (context.twoCol)
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              flex: 11,
-                              child: FadeIn(delay: 2, child: recent),
                             ),
                             const SizedBox(width: 18),
                             Expanded(
                               flex: 10,
                               child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  FadeIn(
-                                    delay: 2,
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [const DueSoonCard(), bills],
-                                    ),
-                                  ),
-                                  const SizedBox(height: 18),
-                                  FadeIn(delay: 3, child: budgets),
-                                  const SizedBox(height: 18),
-                                  const FadeIn(delay: 3, child: NoSpendCard()),
+                                  for (final (i, k) in right.indexed) ...[
+                                    if (i > 0 && k != 'due')
+                                      const SizedBox(height: 18),
+                                    FadeIn(delay: 1 + i ~/ 2, child: cards[k]!),
+                                  ],
                                 ],
                               ),
                             ),
                           ],
                         )
                       else ...[
-                        const DueSoonCard(),
-                        FadeIn(delay: 2, child: insight),
-                        const SizedBox(height: 16),
-                        FadeIn(delay: 3, child: recent),
-                        const SizedBox(height: 16),
-                        bills,
-                        const SizedBox(height: 16),
-                        budgets,
-                        const SizedBox(height: 16),
-                        const NoSpendCard(),
+                        FadeIn(child: hero),
+                        if (r.hasSamples) ...[
+                          const SizedBox(height: 18),
+                          const _SampleBanner(),
+                        ],
+                        const SizedBox(height: 18),
+                        for (final (i, k) in order.indexed) ...[
+                          FadeIn(delay: math.min(i, 3), child: cards[k]!),
+                          // Kartu "Perlu diurus" sudah punya jarak sendiri
+                          // (dan tidak tampil bila kosong).
+                          if (k != 'due')
+                            SizedBox(height: k == 'quick' ? 22 : 16),
+                        ],
+                        Center(
+                          child: TextButton.icon(
+                            onPressed: () => openHomeLayout(context),
+                            icon: const Icon(PhR.pencilSimple, size: 16),
+                            label: const Text('Atur Beranda'),
+                          ),
+                        ),
                       ],
                     ],
                   ),
@@ -448,10 +474,12 @@ class InsightCard extends StatelessWidget {
     return SectionCard(
       title: 'Insight bulan ini',
       subtitle: 'Dihitung otomatis dari catatanmu',
-      trailing: LinkButton(
-        'Tanya asisten',
-        onPressed: () => openAssistant(context, ask: 'Insight bulan ini'),
-      ),
+      trailing: context.repo.settings.simple
+          ? null
+          : LinkButton(
+              'Tanya asisten',
+              onPressed: () => openAssistant(context, ask: 'Insight bulan ini'),
+            ),
       child: Column(
         children: [
           for (final (i, x) in rows.indexed) ...[

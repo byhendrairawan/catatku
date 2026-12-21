@@ -22,7 +22,9 @@ export '../../platform/sfx.dart' show Sfx;
 
 export 'mascot.dart' show Mascot, Mood;
 
-Money moneyOf(BuildContext c) => Money(c.repo.settings);
+/// Format uang sesuai pengaturan (bawaan bila belum ada data, mis. di uji).
+Money moneyOf(BuildContext c) =>
+    Money(AppScope.maybeRepo(c)?.settings ?? Settings());
 
 void toast(BuildContext c, String msg) {
   ScaffoldMessenger.of(c)
@@ -512,7 +514,8 @@ class LinkButton extends StatelessWidget {
     style: TextButton.styleFrom(
       padding: const EdgeInsets.symmetric(horizontal: 10),
       minimumSize: const Size(0, 36),
-      visualDensity: VisualDensity.compact,
+      // Tampak ringkas, tapi area sentuh tetap 48 px.
+      tapTargetSize: MaterialTapTargetSize.padded,
     ),
     onPressed: onPressed,
     icon: icon == null ? null : Icon(icon, size: 16),
@@ -722,17 +725,24 @@ class Sparkline extends StatelessWidget {
   final double width, height;
   final Color color;
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: width,
-    height: height,
-    child: TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 1000),
-      curve: Curves.easeOutCubic,
-      builder: (_, t, _) =>
-          CustomPaint(painter: _SparkPainter(values, color, t)),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final m = moneyOf(context);
+    return Semantics(
+      label: 'Grafik tren: ${values.map(m.short).join(', ')}',
+      excludeSemantics: true,
+      child: SizedBox(
+        width: width,
+        height: height,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 1000),
+          curve: Curves.easeOutCubic,
+          builder: (_, t, _) =>
+              CustomPaint(painter: _SparkPainter(values, color, t)),
+        ),
+      ),
+    );
+  }
 }
 
 class _SparkPainter extends CustomPainter {
@@ -876,8 +886,10 @@ class GlassButton extends StatelessWidget {
     child: InkWell(
       customBorder: const StadiumBorder(),
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Container(
+        // Area sentuh minimal 48 px (pedoman aksesibilitas Android).
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -885,16 +897,18 @@ class GlassButton extends StatelessWidget {
               Icon(icon, size: 16, color: Colors.white),
               const SizedBox(width: 6),
             ],
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 150),
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
+            Flexible(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 150),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
                 ),
               ),
             ),
@@ -1303,6 +1317,12 @@ class _DonutState extends State<Donut> {
         ],
       );
     }
+    final m = moneyOf(context);
+    final summary = [
+      for (final x in slices)
+        '${x.label} ${m.short(x.value)} '
+            '(${(x.value / math.max(1, total) * 100).round()}%)',
+    ].join(', ');
     final body = SizedBox(
       width: widget.size,
       height: widget.size,
@@ -1338,8 +1358,11 @@ class _DonutState extends State<Donut> {
         ),
       ),
     );
-    if (!widget.interactive || slices.isEmpty) return body;
+    if (!widget.interactive || slices.isEmpty) {
+      return Semantics(label: summary, child: body);
+    }
     return Semantics(
+      label: summary,
       hint: 'Ketuk irisan untuk melihat rinciannya',
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -1560,24 +1583,31 @@ class LineChart extends StatelessWidget {
   final bool zeroBased;
   final String Function(int)? format;
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: height,
-    child: TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 900),
-      curve: Curves.easeOutCubic,
-      builder: (_, t, _) => CustomPaint(
-        size: Size.infinite,
-        painter: _LinePainter(
-          values,
-          labels,
-          color,
-          context.c.mute,
-          context.c.line,
-          context.c.surface,
-          zeroBased,
-          format ?? (v) => '$v',
-          t,
+  Widget build(BuildContext context) => Semantics(
+    label: [
+      for (var i = 0; i < values.length && i < labels.length; i++)
+        if (labels[i].isNotEmpty)
+          '${labels[i]}: ${format?.call(values[i]) ?? moneyOf(context).short(values[i])}',
+    ].join(', '),
+    child: SizedBox(
+      height: height,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 900),
+        curve: Curves.easeOutCubic,
+        builder: (_, t, _) => CustomPaint(
+          size: Size.infinite,
+          painter: _LinePainter(
+            values,
+            labels,
+            color,
+            context.c.mute,
+            context.c.line,
+            context.c.surface,
+            zeroBased,
+            format ?? (v) => '$v',
+            t,
+          ),
         ),
       ),
     ),

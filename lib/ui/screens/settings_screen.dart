@@ -21,6 +21,7 @@ import '../../platform/files.dart';
 import '../../platform/notify.dart';
 import '../../platform/services.dart';
 import '../sheets/extras.dart';
+import '../sheets/home_layout.dart';
 import '../sheets/managers.dart';
 import '../sheets/profile.dart';
 import 'business_screen.dart';
@@ -101,6 +102,21 @@ class SettingsScreen extends StatelessWidget {
       title: 'Tampilan',
       child: Column(
         children: [
+          sw(
+            'leaf',
+            0xFF0CA678,
+            'Mode sederhana',
+            'Sembunyikan usaha, kendaraan, zakat, tantangan, bot, dan asisten',
+            s.simple,
+            (v) => set(() => s.simple = v),
+          ),
+          item(
+            'home',
+            0xFF0F5C4D,
+            'Atur Beranda',
+            'Pilih dan urutkan kartu di Beranda',
+            onTap: () => openHomeLayout(context),
+          ),
           item(
             'sun',
             0xFFF59F00,
@@ -456,35 +472,37 @@ class SettingsScreen extends StatelessWidget {
             syncLabel(SyncService.instance),
             onTap: () => openSync(context),
           ),
-          ListenableBuilder(
-            listenable: TelegramService.instance ?? ValueNotifier(0),
-            builder: (context, _) => item(
-              'phone',
-              0xFF229ED9,
-              'Bot Telegram',
-              telegramLabel(TelegramService.instance),
-              onTap: () => openTelegram(context),
+          if (!s.simple) ...[
+            ListenableBuilder(
+              listenable: TelegramService.instance ?? ValueNotifier(0),
+              builder: (context, _) => item(
+                'phone',
+                0xFF229ED9,
+                'Bot Telegram',
+                telegramLabel(TelegramService.instance),
+                onTap: () => openTelegram(context),
+              ),
             ),
-          ),
-          item(
-            'sparkle',
-            0xFF7048E8,
-            'Asisten AI',
-            s.aiReady
-                ? 'AI daring: ${s.aiProvider.label}'
-                : 'Mode offline · catat lewat chat dan insight',
-            onTap: () async {
-              await showPanel(context, (_) => const AiSettingsSheet());
-              set(() {});
-            },
-          ),
-          item(
-            'shop',
-            0xFF0F5C4D,
-            'Mode usaha',
-            'Nota, stok, piutang, laba rugi, pajak UMKM',
-            onTap: () => openBusiness(context),
-          ),
+            item(
+              'sparkle',
+              0xFF7048E8,
+              'Asisten AI',
+              s.aiReady
+                  ? 'AI daring: ${s.aiProvider.label}'
+                  : 'Mode offline · catat lewat chat dan insight',
+              onTap: () async {
+                await showPanel(context, (_) => const AiSettingsSheet());
+                set(() {});
+              },
+            ),
+            item(
+              'shop',
+              0xFF0F5C4D,
+              'Mode usaha',
+              'Nota, stok, piutang, laba rugi, pajak UMKM',
+              onTap: () => openBusiness(context),
+            ),
+          ],
           item(
             'book',
             0xFFF59F00,
@@ -513,13 +531,14 @@ class SettingsScreen extends StatelessWidget {
             'Ringkasan per #tag dari catatan',
             onTap: () => openTags(context),
           ),
-          item(
-            'mosque',
-            0xFF0CA678,
-            'Kalkulator zakat',
-            'Zakat maal 2,5% dari harta yang mencapai nisab',
-            onTap: () => openZakat(context),
-          ),
+          if (!s.simple)
+            item(
+              'mosque',
+              0xFF0CA678,
+              'Kalkulator zakat',
+              'Zakat maal 2,5% dari harta yang mencapai nisab',
+              onTap: () => openZakat(context),
+            ),
           item(
             'bookmark',
             0xFFB7892B,
