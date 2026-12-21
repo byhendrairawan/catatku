@@ -20,6 +20,7 @@ class PlanScreen extends StatelessWidget {
     final r = context.repo;
     final m = moneyOf(context);
     final pad = context.wide ? 28.0 : 16.0;
+    final simple = r.settings.simple;
     final saved = r.goals.fold<int>(0, (a, g) => a + g.saved);
     final target = r.goals.fold<int>(0, (a, g) => a + g.target);
     final bills = r.recurring
@@ -127,7 +128,7 @@ class PlanScreen extends StatelessWidget {
                         style: Theme.of(context).textTheme.headlineSmall,
                       ),
                       Text(
-                        'Target, anggaran, tantangan, utang, tagihan, dan kendaraan',
+                        simple ? 'Target, anggaran, utang, dan tagihan' : 'Target, anggaran, tantangan, utang, tagihan, dan kendaraan',
                         style: TextStyle(color: context.c.mute, fontSize: 13),
                       ),
                     ],
@@ -145,10 +146,12 @@ class PlanScreen extends StatelessWidget {
                             FadeIn(delay: 1, child: goals),
                             const SizedBox(height: 18),
                             FadeIn(delay: 2, child: budgets),
-                            const SizedBox(height: 18),
-                            const FadeIn(delay: 3, child: challenges),
-                            const SizedBox(height: 18),
-                            FadeIn(delay: 3, child: vehicles),
+                            if (!simple) ...[
+                              const SizedBox(height: 18),
+                              const FadeIn(delay: 3, child: challenges),
+                              const SizedBox(height: 18),
+                              FadeIn(delay: 3, child: vehicles),
+                            ],
                           ],
                         ),
                       ),
@@ -156,8 +159,10 @@ class PlanScreen extends StatelessWidget {
                       Expanded(
                         child: Column(
                           children: [
-                            const FadeIn(delay: 1, child: achievements),
-                            const SizedBox(height: 18),
+                            if (!simple) ...[
+                              const FadeIn(delay: 1, child: achievements),
+                              const SizedBox(height: 18),
+                            ],
                             FadeIn(delay: 1, child: subs),
                             const SizedBox(height: 18),
                             FadeIn(delay: 2, child: debts),
@@ -173,16 +178,17 @@ class PlanScreen extends StatelessWidget {
                   const SizedBox(height: 16),
                   FadeIn(delay: 2, child: budgets),
                   const SizedBox(height: 16),
-                  challenges,
-                  const SizedBox(height: 16),
-                  achievements,
-                  const SizedBox(height: 16),
+                  if (!simple) ...[
+                    challenges,
+                    const SizedBox(height: 16),
+                    achievements,
+                    const SizedBox(height: 16),
+                  ],
                   subs,
                   const SizedBox(height: 16),
                   debts,
                   const SizedBox(height: 16),
-                  vehicles,
-                  const SizedBox(height: 16),
+                  if (!simple) ...[vehicles, const SizedBox(height: 16)],
                   reimb,
                 ],
               ],

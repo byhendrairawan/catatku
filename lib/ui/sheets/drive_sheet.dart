@@ -13,6 +13,7 @@ import '../screens/settings_screen.dart' show parseBackup;
 import '../widgets/common.dart';
 import '../widgets/guard.dart';
 import 'managers.dart';
+import '../../domain/errors.dart';
 
 Future<void> openDrive(BuildContext c) =>
     showPanel(c, (_) => const DriveSheet());
@@ -76,7 +77,7 @@ class _DriveSheetState extends State<DriveSheet> {
       error = e.message;
       if (e.authLost) await client.disconnect();
     } catch (e) {
-      error = 'Tidak bisa menghubungi Google: $e';
+      error = friendlyError(e);
     }
     await repo.saveSettings();
     if (mounted) setState(() => busy = false);

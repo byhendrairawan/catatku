@@ -721,6 +721,17 @@ class Debt extends Entity {
 }
 
 /// Pengaturan perangkat.
+/// Kartu yang bisa diatur di Beranda (urutan bawaan), dengan namanya.
+const homeCards = {
+  'quick': 'Pintasan',
+  'due': 'Perlu diurus',
+  'recent': 'Transaksi terbaru',
+  'insight': 'Insight bulan ini',
+  'bills': 'Tagihan mendatang',
+  'budgets': 'Anggaran',
+  'nospend': 'Hari tanpa belanja',
+};
+
 class Settings {
   String theme = 'system'; // system | light | dark
   String currencySymbol = 'Rp';
@@ -748,6 +759,26 @@ class Settings {
   set amoled(bool v) => extra['amoled'] = v;
   String get iconStyle => extra['iconStyle'] as String? ?? 'illus';
   set iconStyle(String v) => extra['iconStyle'] = v;
+
+  /// Mode sederhana: sembunyikan fitur lanjutan (usaha, kendaraan, zakat,
+  /// tantangan, bot Telegram, asisten) supaya aplikasi terasa ringan.
+  bool get simple => extra['simple'] as bool? ?? false;
+  set simple(bool v) => extra['simple'] = v;
+
+  /// Urutan kartu Beranda dan kartu yang disembunyikan.
+  List<String> get homeOrder {
+    final saved = (extra['home_order'] as List?)?.cast<String>() ?? const [];
+    return [
+      ...saved.where(homeCards.containsKey),
+      ...homeCards.keys.where((k) => !saved.contains(k)),
+    ];
+  }
+
+  set homeOrder(List<String> v) => extra['home_order'] = v;
+  Set<String> get homeHidden => {
+    ...?(extra['home_hidden'] as List?)?.cast<String>(),
+  };
+  set homeHidden(Set<String> v) => extra['home_hidden'] = v.toList();
 
   /// Efek suara kecil (koin saat menyimpan, sorak saat target tercapai).
   bool get sounds => extra['sounds'] as bool? ?? true;

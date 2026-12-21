@@ -26,6 +26,7 @@ import '../../domain/vehicle.dart';
 import 'extras.dart';
 import 'managers.dart';
 import 'txn_detail.dart';
+import '../../domain/errors.dart';
 
 Future<void> openTxnEditor(
   BuildContext context, {
@@ -223,7 +224,9 @@ class _TxnEditorState extends State<TxnEditor> {
             : 'Terbaca ${moneyOf(context)(g.total!)}${g.merchant.isEmpty ? '' : ' · ${g.merchant}'}. Periksa lagi sebelum simpan.',
       );
     } catch (e) {
-      if (mounted) toast(context, 'Gagal membaca struk: $e');
+      if (mounted) {
+        toast(context, 'Struk tidak bisa dibaca. ${friendlyError(e)}');
+      }
     } finally {
       if (mounted) setState(() => scanning = false);
     }
@@ -258,7 +261,9 @@ class _TxnEditorState extends State<TxnEditor> {
       final ref = await pickReceipt(d.id, camera: src);
       if (ref != null) setState(() => d.attachment = ref);
     } catch (e) {
-      if (mounted) toast(context, 'Foto tidak bisa diambil: $e');
+      if (mounted) {
+        toast(context, 'Foto tidak bisa diambil. ${friendlyError(e)}');
+      }
     }
   }
 

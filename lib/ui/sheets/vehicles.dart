@@ -774,7 +774,7 @@ class DueSoonCard extends StatelessWidget {
     final m = moneyOf(context);
     final now = DateTime.now();
     final rows = <(String, int, String, String, Color, VoidCallback)>[];
-    for (final v in r.vehicles) {
+    for (final v in r.settings.simple ? const <Vehicle>[] : r.vehicles) {
       for (final a in vehicleAlerts(v, now).where((a) => a.soon)) {
         rows.add((
           vehicleIcon(v),
