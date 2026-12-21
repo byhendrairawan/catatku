@@ -49,104 +49,117 @@ class TxnTile extends StatelessWidget {
       onTap: () => openTxnDetail(context, t),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
-        child: Row(
-          children: [
-            IconTile(
-              icon: isTr ? 'swap' : (cat?.icon ?? 'dots'),
-              color: isTr ? 0xFF6366F1 : (cat?.color ?? 0xFF94A3B8),
-              size: 44,
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        flex: 3,
-                        child: Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 15,
+        child: LayoutBuilder(
+          builder: (context, box) => Row(
+            children: [
+              IconTile(
+                icon: isTr ? 'swap' : (cat?.icon ?? 'dots'),
+                color: isTr ? 0xFF6366F1 : (cat?.color ?? 0xFF94A3B8),
+                size: 44,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          flex: 3,
+                          child: Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 15,
+                            ),
                           ),
                         ),
+                        if (t.bookmarked)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 6),
+                            child: Icon(
+                              PhF.star,
+                              size: 13,
+                              color: context.c.gold,
+                            ),
+                          ),
+                        if (t.archived)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 6),
+                            child: Icon(
+                              PhR.archive,
+                              size: 13,
+                              color: context.c.mute,
+                            ),
+                          ),
+                        if (t.attachment != null)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 6),
+                            child: Icon(
+                              PhB.paperclip,
+                              size: 13,
+                              color: context.c.mute,
+                            ),
+                          ),
+                        if (t.reimburse == 1)
+                          Flexible(
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 6),
+                              child: Pill('Reimburse', color: context.c.gold),
+                            ),
+                          ),
+                        if (t.reimburse == 2)
+                          Flexible(
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 6),
+                              child: Pill('Diganti', color: context.c.income),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      sub,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: context.c.mute,
+                        fontWeight: FontWeight.w500,
                       ),
-                      if (t.bookmarked)
-                        Padding(
-                          padding: const EdgeInsets.only(left: 6),
-                          child: Icon(
-                            PhF.star,
-                            size: 13,
-                            color: context.c.gold,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              // Nominal besar atau huruf besar: angka diperkecil, tidak terpotong.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: box.maxWidth * .38),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    isTr
+                        ? m(t.amount)
+                        : m(
+                            t.amount,
+                            sign: t.kind == TxKind.expense ? '-' : '+',
                           ),
-                        ),
-                      if (t.archived)
-                        Padding(
-                          padding: const EdgeInsets.only(left: 6),
-                          child: Icon(
-                            PhR.archive,
-                            size: 13,
-                            color: context.c.mute,
-                          ),
-                        ),
-                      if (t.attachment != null)
-                        Padding(
-                          padding: const EdgeInsets.only(left: 6),
-                          child: Icon(
-                            PhB.paperclip,
-                            size: 13,
-                            color: context.c.mute,
-                          ),
-                        ),
-                      if (t.reimburse == 1)
-                        Flexible(
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: 6),
-                            child: Pill('Reimburse', color: context.c.gold),
-                          ),
-                        ),
-                      if (t.reimburse == 2)
-                        Flexible(
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: 6),
-                            child: Pill('Diganti', color: context.c.income),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    sub,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 12.5,
-                      color: context.c.mute,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                      color: t.kind == TxKind.income
+                          ? context.c.income
+                          : context.c.ink,
+                      fontFeatures: moneyFeatures,
                     ),
                   ),
-                ],
+                ),
               ),
-            ),
-            const SizedBox(width: 10),
-            Text(
-              isTr
-                  ? m(t.amount)
-                  : m(t.amount, sign: t.kind == TxKind.expense ? '-' : '+'),
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 15,
-                color: t.kind == TxKind.income
-                    ? context.c.income
-                    : context.c.ink,
-                fontFeatures: moneyFeatures,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -382,27 +395,31 @@ class _DayHeader extends StatelessWidget {
             color: isToday ? c.brand : c.soft,
             borderRadius: BorderRadius.circular(14),
           ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                '${day.day}',
-                style: TextStyle(
-                  fontSize: 17,
-                  height: 1.05,
-                  fontWeight: FontWeight.w800,
-                  color: isToday ? c.onBrand : c.ink,
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  '${day.day}',
+                  style: TextStyle(
+                    fontSize: 17,
+                    height: 1.05,
+                    fontWeight: FontWeight.w800,
+                    color: isToday ? c.onBrand : c.ink,
+                  ),
                 ),
-              ),
-              Text(
-                bulan[day.month - 1],
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
-                  color: isToday ? c.onBrand.withValues(alpha: .8) : c.mute,
+                Text(
+                  bulan[day.month - 1],
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: isToday ? c.onBrand.withValues(alpha: .8) : c.mute,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         const SizedBox(width: 12),

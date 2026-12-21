@@ -54,6 +54,22 @@ void main() {
           expect(_contrast(c.ink, c.bg), greaterThanOrEqualTo(7));
           // teks putih di kartu bergradasi
           expect(_contrast(Colors.white, c.hero[1]), greaterThanOrEqualTo(4.5));
+          // Teks kecil (keterangan, status) terbaca di latar dan kartu.
+          for (final (n, fg) in [
+            ('mute', c.mute),
+            ('faint', c.faint),
+            ('gold', c.gold),
+            ('expense', c.expense),
+            ('income', c.income),
+          ]) {
+            for (final bg in [c.bg, c.surface]) {
+              expect(
+                _contrast(fg, bg),
+                greaterThanOrEqualTo(4.5),
+                reason: '${p.key} $b $amoled $n',
+              );
+            }
+          }
         }
       }
       buildTheme(Brightness.light, palette: p.key);

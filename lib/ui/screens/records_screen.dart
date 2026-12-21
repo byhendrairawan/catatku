@@ -96,10 +96,17 @@ class RecordsScreen extends StatelessWidget {
       trendLabel: 'Belanja 7 hari',
       top: Row(
         children: [
-          BookChip(onManage: () => openBooks(context)),
-          const Spacer(),
+          Flexible(
+            flex: 3,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: BookChip(onManage: () => openBooks(context)),
+            ),
+          ),
+          const SizedBox(width: 8),
           Text(
             '${bulanPanjang[range.start.month - 1]} ${range.start.year}',
+            maxLines: 1,
             style: const TextStyle(
               color: Color(0xCCFFFFFF),
               fontWeight: FontWeight.w600,

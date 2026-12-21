@@ -635,6 +635,7 @@ class _ReportsTabState extends State<ReportsTab> {
         Row(
           children: [
             IconButton(
+              tooltip: 'Periode sebelumnya',
               onPressed: () => setState(() => off--),
               icon: const Icon(PhB.caretLeft),
             ),
@@ -649,6 +650,7 @@ class _ReportsTabState extends State<ReportsTab> {
               ),
             ),
             IconButton(
+              tooltip: 'Periode berikutnya',
               onPressed: off >= 0 ? null : () => setState(() => off++),
               icon: const Icon(PhB.caretRight),
             ),

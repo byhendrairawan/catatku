@@ -1370,6 +1370,7 @@ Future<List<TxSplit>?> editSplits(
                       const SizedBox(width: 8),
                       Expanded(flex: 4, child: moneyField(ctx, ctrls[i], '')),
                       IconButton(
+                        tooltip: 'Hapus baris',
                         onPressed: items.length <= 2
                             ? null
                             : () => set(() {
@@ -1453,6 +1454,7 @@ Future<void> showReceipt(BuildContext context, String ref) => showDialog(
           top: 8,
           right: 8,
           child: IconButton.filledTonal(
+            tooltip: 'Tutup',
             onPressed: () => Navigator.pop(ctx),
             icon: const Icon(PhB.x),
           ),

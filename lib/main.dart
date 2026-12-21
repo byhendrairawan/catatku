@@ -74,21 +74,28 @@ class CatatkuApp extends StatelessWidget {
         builder: (context, child) {
           // Status bar transparan dengan ikon yang mengikuti tema.
           final dark = Theme.of(context).brightness == Brightness.dark;
-          return AnnotatedRegion<SystemUiOverlayStyle>(
-            value:
-                (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
-                    .copyWith(
-                      statusBarColor: Colors.transparent,
-                      systemNavigationBarColor: Theme.of(context)
-                          .scaffoldBackgroundColor,
-                    ),
-            child: IdleWatcher(
-              after: idleLockAfter(
-                repo.settings.lockAfter,
-                repo.settings.pin.isNotEmpty,
+          // Ukuran huruf sistem dihormati sampai 160%; di atas itu kartu dan
+          // angka uang tidak lagi muat di layar HP.
+          return MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.6,
+            child: AnnotatedRegion<SystemUiOverlayStyle>(
+              value:
+                  (dark
+                          ? SystemUiOverlayStyle.light
+                          : SystemUiOverlayStyle.dark)
+                      .copyWith(
+                        statusBarColor: Colors.transparent,
+                        systemNavigationBarColor: Theme.of(context)
+                            .scaffoldBackgroundColor,
+                      ),
+              child: IdleWatcher(
+                after: idleLockAfter(
+                  repo.settings.lockAfter,
+                  repo.settings.pin.isNotEmpty,
+                ),
+                onIdle: () => lockNow?.call(),
+                child: child!,
               ),
-              onIdle: () => lockNow?.call(),
-              child: child!,
             ),
           );
         },

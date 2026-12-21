@@ -117,7 +117,6 @@ class _StatsScreenState extends State<StatsScreen> {
         ],
         selected: {v},
         showSelectedIcon: false,
-        style: const ButtonStyle(visualDensity: VisualDensity.compact),
         onSelectionChanged: (s) => setState(() => on(s.first)),
       );
 
@@ -201,23 +200,30 @@ class _StatsScreenState extends State<StatsScreen> {
                                 ),
                               ),
                               if (subsOf(raw, parents, s.id).isNotEmpty)
-                                InkResponse(
-                                  radius: 18,
-                                  onTap: () => setState(
-                                    () => expanded.contains(s.id)
-                                        ? expanded.remove(s.id)
-                                        : expanded.add(s.id!),
-                                  ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
+                                Semantics(
+                                  button: true,
+                                  label: expanded.contains(s.id)
+                                      ? 'Sembunyikan subkategori ${s.label}'
+                                      : 'Tampilkan subkategori ${s.label}',
+                                  excludeSemantics: true,
+                                  child: InkResponse(
+                                    radius: 18,
+                                    onTap: () => setState(
+                                      () => expanded.contains(s.id)
+                                          ? expanded.remove(s.id)
+                                          : expanded.add(s.id!),
                                     ),
-                                    child: Icon(
-                                      expanded.contains(s.id)
-                                          ? PhB.caretUp
-                                          : PhB.caretDown,
-                                      size: 14,
-                                      color: context.c.mute,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                      ),
+                                      child: Icon(
+                                        expanded.contains(s.id)
+                                            ? PhB.caretUp
+                                            : PhB.caretDown,
+                                        size: 14,
+                                        color: context.c.mute,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -464,28 +470,31 @@ class _StatsScreenState extends State<StatsScreen> {
                         ? Border.all(color: context.c.ink, width: 1.6)
                         : null,
                   ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        '${d.day}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: fg,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          '${d.day}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: fg,
+                          ),
                         ),
-                      ),
-                      Text(
-                        sums[ymd(d)] == null ? '' : m.short(sums[ymd(d)]!),
-                        maxLines: 1,
-                        overflow: TextOverflow.clip,
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          color: fg ?? col,
+                        Text(
+                          sums[ymd(d)] == null ? '' : m.short(sums[ymd(d)]!),
+                          maxLines: 1,
+                          overflow: TextOverflow.clip,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: fg ?? col,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 );
               },
@@ -536,6 +545,10 @@ class _StatsScreenState extends State<StatsScreen> {
                         Text(
                           v[i] == 0 ? '' : m.short(v[i]),
                           maxLines: 1,
+                          // Grafik bertinggi tetap: angka tidak ikut membesar
+                          // lebih dari 120% supaya batang tetap terlihat.
+                          textScaler: MediaQuery.textScalerOf(context)
+                              .clamp(maxScaleFactor: 1.2),
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w700,
@@ -741,9 +754,6 @@ class _StatsScreenState extends State<StatsScreen> {
                         style: Theme.of(context).textTheme.headlineSmall,
                       ),
                       SegmentedButton<PeriodType>(
-                        style: const ButtonStyle(
-                          visualDensity: VisualDensity.compact,
-                        ),
                         segments: const [
                           ButtonSegment(
                             value: PeriodType.week,

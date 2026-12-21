@@ -563,7 +563,16 @@ class _BottomBarState extends State<_BottomBar>
                     fontWeight: on ? FontWeight.w800 : FontWeight.w500,
                     color: on ? c.ink : c.mute,
                   ),
-                  child: Text(t.label, maxLines: 1),
+                  // Label bar dibatasi supaya ikon dan teks tetap muat
+                  // walau huruf sistem diperbesar (seperti NavigationBar).
+                  child: MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 1.1,
+                    child: Text(
+                      t.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 4),
                 AnimatedContainer(
