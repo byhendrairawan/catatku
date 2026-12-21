@@ -12,7 +12,7 @@ class DateRange {
   final DateTime start; // tanggal, inklusif
   final DateTime end; // tanggal, inklusif
   bool contains(DateTime t) {
-    final d = DateTime(t.year, t.month, t.day);
+    final d = dayOf(t);
     return !d.isBefore(start) && !d.isAfter(end);
   }
 

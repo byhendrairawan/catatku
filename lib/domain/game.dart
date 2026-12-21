@@ -5,7 +5,7 @@ library;
 
 import '../data/models.dart';
 
-DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
+DateTime _day(DateTime d) => dayOf(d);
 
 /// Transaksi yang dicatat sendiri (bukan data contoh atau tagihan otomatis).
 bool _manual(Txn t) =>

@@ -167,6 +167,7 @@ class SyncService extends ChangeNotifier {
     }
     _vault = v;
     repo.settings.extra['vault_key'] = await v.exportKey();
+    repo.settings.extra['sync_used'] = true;
     await core.afterOpen(firstDevice: firstDevice);
     _set(SyncState.idle);
     await syncNow();
@@ -191,6 +192,7 @@ class SyncService extends ChangeNotifier {
       final v = await core.rekey(old, secret);
       _vault = v;
       repo.settings.extra['vault_key'] = await v.exportKey();
+      repo.settings.extra['sync_used'] = true;
       await repo.saveSettings();
       lastSynced = DateTime.now();
       _set(SyncState.idle);

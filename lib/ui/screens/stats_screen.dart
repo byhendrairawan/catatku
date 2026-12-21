@@ -599,9 +599,7 @@ class _StatsScreenState extends State<StatsScreen> {
       weekStart: s.weekStart,
     );
     bool match(Txn t) => q.isEmpty || txnMatches(r, t, q);
-    final list = r.txns
-        .where((t) => range.contains(t.occurredAt) && match(t))
-        .toList();
+    final list = r.txnsBetween(range.start, range.end).where(match).toList();
     final ex = list
         .where((t) => t.kind == TxKind.expense && t.personal)
         .toList();
@@ -618,7 +616,7 @@ class _StatsScreenState extends State<StatsScreen> {
     );
     // Pembanding memakai pencarian yang sama supaya persentasenya sebanding.
     final pe = sumKind(
-      r.txns.where((t) => prev.contains(t.occurredAt) && match(t)),
+      r.txnsBetween(prev.start, prev.end).where(match),
       TxKind.expense,
     );
     final change = pe == 0 ? null : ((e - pe) / pe * 100).round();
