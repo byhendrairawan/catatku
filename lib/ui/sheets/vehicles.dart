@@ -707,6 +707,8 @@ class _VehicleEditorState extends State<VehicleEditor> {
           ),
           const SizedBox(height: 14),
           DropdownButtonFormField<String?>(
+            isExpanded: true,
+            icon: const Icon(PhB.caretDown, size: 16),
             initialValue: loans.any((d) => d.id == v.debtId) ? v.debtId : null,
             decoration: const InputDecoration(
               labelText: 'Status',

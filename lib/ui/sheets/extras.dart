@@ -354,6 +354,8 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
             ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
+            isExpanded: true,
+            icon: const Icon(PhB.caretDown, size: 16),
             initialValue: accountId,
             decoration: const InputDecoration(labelText: 'Dari / ke akun'),
             items: [
@@ -1081,6 +1083,8 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
       ValueChanged<int?> on, {
       bool optional = false,
     }) => DropdownButtonFormField<int?>(
+      isExpanded: true,
+      icon: const Icon(PhB.caretDown, size: 16),
       initialValue: v,
       decoration: InputDecoration(labelText: label, isDense: true),
       items: [
@@ -1157,6 +1161,8 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
               onChanged: (v) => setState(() => header = v),
             ),
             DropdownButtonFormField<String>(
+              isExpanded: true,
+              icon: const Icon(PhB.caretDown, size: 16),
               initialValue: accountId,
               decoration: const InputDecoration(labelText: 'Masukkan ke akun'),
               items: [
@@ -1223,6 +1229,8 @@ Future<(String, double, double)?> askForeign(
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<String>(
+                isExpanded: true,
+                icon: const Icon(PhB.caretDown, size: 16),
                 initialValue: cur,
                 decoration: const InputDecoration(labelText: 'Mata uang'),
                 items: [
@@ -1335,8 +1343,9 @@ Future<List<TxSplit>?> editSplits(
                       Expanded(
                         flex: 5,
                         child: DropdownButtonFormField<String>(
-                          initialValue: items[i].categoryId,
                           isExpanded: true,
+                          icon: const Icon(PhB.caretDown, size: 16),
+                          initialValue: items[i].categoryId,
                           decoration: const InputDecoration(isDense: true),
                           items: [
                             for (final c in cats)

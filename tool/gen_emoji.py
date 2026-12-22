@@ -64,6 +64,9 @@ EMOJI = {
     'stamp': '📮', 'invoice': '🧾', 'diamond': '💎', 'watch': '⌚',
     'heart': '❤️', 'leaf': '🍃', 'brain': '🧠', 'hourglass': '⌛',
     'bag': '🛍️', 'camera2': '📸',
+    # v1.25: pasangan ikon buatan sendiri
+    'ojek': '🛵', 'token': '🔌', 'amplop': '🧧', 'ketupat': '🌙',
+    'arisan': '🎲', 'asisten': '💬',
 }
 
 

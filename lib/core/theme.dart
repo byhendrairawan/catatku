@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'ph.dart';
+
 /// Sistem desain Catatku: netral sejuk, hijau zamrud tua sebagai warna merek,
 /// emas sebagai aksen kecil. Semua teks utama lolos kontras WCAG AA.
 const kFont = 'PlusJakartaSans';
@@ -129,6 +131,11 @@ extension ColorsX on BuildContext {
   AppColors get c => Theme.of(this).extension<AppColors>()!;
 }
 
+/// Huruf sistem diperbesar cukup jauh (di atas 130%): baris yang menaruh nama
+/// dan nominal bersebelahan harus bertumpuk supaya keduanya tetap terbaca.
+bool isBigText(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(10) > 13;
+
 /// Warna kategori yang tersimpan (bisa pastel dari versi lama) diubah menjadi
 /// nada yang tegas untuk ikon, plus latar tipis berwarna sama.
 Color toneOf(int stored, {required bool dark}) {
@@ -142,6 +149,21 @@ Color toneOf(int stored, {required bool dark}) {
 
 Color tintOf(int stored, {required bool dark}) =>
     toneOf(stored, dark: dark).withValues(alpha: dark ? .18 : .11);
+
+/// Warna teks yang tetap terbaca di atas latar tipis berwarna sama: digelapkan
+/// (mode terang) atau diterangkan (mode gelap) sampai kontrasnya minimal 4,5:1.
+Color readableOn(Color text, Color background, {required bool dark}) {
+  double contrast(Color a) {
+    final x = a.computeLuminance(), y = background.computeLuminance();
+    return x > y ? (x + .05) / (y + .05) : (y + .05) / (x + .05);
+  }
+
+  var out = text;
+  for (var i = 0; i < 20 && contrast(out) < 4.5; i++) {
+    out = Color.lerp(out, dark ? Colors.white : Colors.black, .08)!;
+  }
+  return out;
+}
 
 /// Angka uang: tabular supaya kolom rapi, sedikit dirapatkan.
 const moneyFeatures = [FontFeature.tabularFigures()];
@@ -304,6 +326,11 @@ ThemeData buildTheme(
           labelLarge: t(14, FontWeight.w600),
           labelMedium: t(12.5, FontWeight.w600, c: ac.mute),
         ),
+    // Tombol kembali dan tutup memakai keluarga ikon yang sama dengan aplikasi.
+    actionIconTheme: ActionIconThemeData(
+      backButtonIconBuilder: (_) => const Icon(PhB.arrowLeft),
+      closeButtonIconBuilder: (_) => const Icon(PhB.x),
+    ),
     cardTheme: CardThemeData(
       color: ac.surface,
       elevation: 0,

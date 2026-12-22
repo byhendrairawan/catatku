@@ -71,9 +71,18 @@ class _BusinessScreenState extends State<BusinessScreen> {
               : DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
                     value: book.id,
+                    isExpanded: true,
+                    icon: const Icon(PhB.caretDown, size: 16),
                     items: [
                       for (final b in books)
-                        DropdownMenuItem(value: b.id, child: Text(b.shopName)),
+                        DropdownMenuItem(
+                          value: b.id,
+                          child: Text(
+                            b.shopName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                     ],
                     onChanged: (v) => setState(() => bookId = v),
                   ),
@@ -279,9 +288,6 @@ class _Overview extends StatelessWidget {
     );
   }
 }
-
-String fmtQty(num q) =>
-    q == q.roundToDouble() ? '${q.round()}' : q.toStringAsFixed(2);
 
 // ================================================================ nota
 class InvoicesTab extends StatefulWidget {

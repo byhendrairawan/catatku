@@ -189,11 +189,18 @@ class GoalCard extends StatelessWidget {
                       color: tone,
                       size: 40,
                       stroke: 4.5,
-                      child: Text(
-                        '${(p * 100).clamp(0, 999).round()}%',
-                        style: const TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
+                      child: Padding(
+                        padding: const EdgeInsets.all(6),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            // Dibulatkan ke bawah: 100% hanya bila tercapai.
+                            '${(p * 100).clamp(0, 999).floor()}%',
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -643,6 +650,7 @@ class DebtSummary extends StatelessWidget {
             const SizedBox(height: 6),
             FittedBox(
               fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
               child: Text(
                 m(v),
                 style: const TextStyle(
@@ -685,6 +693,26 @@ class DebtList extends StatelessWidget {
         ),
       );
     }
+    final big = isBigText(context);
+    Widget amountOf(Debt d) => Text.rich(
+      TextSpan(
+        text: m(d.remaining),
+        style: const TextStyle(
+          fontWeight: FontWeight.w700,
+          fontFeatures: moneyFeatures,
+        ),
+        children: [
+          TextSpan(
+            text: ' / ${m.short(d.amount)}',
+            style: TextStyle(
+              color: context.c.mute,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
     return Column(
       children: [
         for (final d in max == null ? list : list.take(max!))
@@ -721,24 +749,29 @@ class DebtList extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            Flexible(
+                            Expanded(
                               child: Text(
                                 d.person,
-                                maxLines: 1,
+                                maxLines: big ? 2 : 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 6),
-                            if (d.settled)
-                              Pill('Lunas', color: context.c.income)
-                            else if (d.due != null &&
-                                d.due!.isBefore(DateTime.now()))
-                              Pill('Lewat tempo', color: context.c.expense),
+                            if (!big) ...[
+                              const SizedBox(width: 10),
+                              amountOf(d),
+                            ],
                           ],
                         ),
+                        if (big) amountOf(d),
+                        // Status di baris sendiri supaya nama tidak terjepit.
+                        if (d.settled)
+                          Pill('Lunas', color: context.c.income)
+                        else if (d.due != null &&
+                            d.due!.isBefore(DateTime.now()))
+                          Pill('Lewat tempo', color: context.c.expense),
                         Text(
                           [
                             d.kind == DebtKind.owe
@@ -752,7 +785,7 @@ class DebtList extends StatelessWidget {
                               'tempo ${fshort(d.due!)}',
                             if (d.memo.isNotEmpty) d.memo,
                           ].join(' · '),
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: context.c.mute,
@@ -769,23 +802,6 @@ class DebtList extends StatelessWidget {
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        m(d.remaining),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontFeatures: moneyFeatures,
-                        ),
-                      ),
-                      Text(
-                        'dari ${m.short(d.amount)}',
-                        style: TextStyle(color: context.c.mute, fontSize: 12),
-                      ),
-                    ],
                   ),
                 ],
               ),
@@ -1065,6 +1081,8 @@ class _DebtEditorState extends State<DebtEditor> {
                     ),
                     if (recordTxn)
                       DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        icon: const Icon(PhB.caretDown, size: 16),
                         initialValue: payAccount,
                         decoration: const InputDecoration(
                           labelText: 'Dari akun',
@@ -1274,19 +1292,36 @@ class BillsView extends StatelessWidget {
                             fontSize: 12.5,
                           ),
                         ),
+                        if (isBigText(context))
+                          Text(
+                            m(
+                              x.amount,
+                              sign: x.kind == TxKind.income ? '+' : '',
+                            ),
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: x.kind == TxKind.income
+                                  ? context.c.income
+                                  : context.c.ink,
+                              fontFeatures: moneyFeatures,
+                            ),
+                          ),
                       ],
                     ),
                   ),
-                  Text(
-                    m(x.amount, sign: x.kind == TxKind.income ? '+' : ''),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: x.kind == TxKind.income
-                          ? context.c.income
-                          : context.c.ink,
-                      fontFeatures: moneyFeatures,
+                  if (!isBigText(context)) ...[
+                    const SizedBox(width: 12),
+                    Text(
+                      m(x.amount, sign: x.kind == TxKind.income ? '+' : ''),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: x.kind == TxKind.income
+                            ? context.c.income
+                            : context.c.ink,
+                        fontFeatures: moneyFeatures,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),

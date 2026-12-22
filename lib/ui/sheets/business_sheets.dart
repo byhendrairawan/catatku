@@ -13,9 +13,6 @@ import '../widgets/common.dart';
 import 'managers.dart';
 import 'plans.dart';
 
-String _qty(num q) =>
-    q == q.roundToDouble() ? '${q.round()}' : q.toStringAsFixed(2);
-
 // ================================================================ aktifkan
 class BusinessSetup extends StatefulWidget {
   const BusinessSetup({super.key});
@@ -44,6 +41,8 @@ class _BusinessSetupState extends State<BusinessSetup> {
           ),
           const SizedBox(height: 14),
           DropdownButtonFormField<String?>(
+            isExpanded: true,
+            icon: const Icon(PhB.caretDown, size: 16),
             initialValue: bookId,
             decoration: const InputDecoration(labelText: 'Buku usaha'),
             items: [
@@ -186,6 +185,8 @@ Future<void> openEquity(
             moneyField(ctx, amount, 'Jumlah', autofocus: true),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
+              isExpanded: true,
+              icon: const Icon(PhB.caretDown, size: 16),
               initialValue: acc,
               decoration: const InputDecoration(labelText: 'Akun'),
               items: [
@@ -384,7 +385,7 @@ class InvoiceDetail extends StatelessWidget {
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         Text(
-                          '${_qty(l.qty)} × ${m(l.price)}',
+                          '${fmtQty(l.qty)} × ${m(l.price)}',
                           style: TextStyle(
                             color: context.c.mute,
                             fontSize: 12.5,
@@ -538,6 +539,8 @@ class InvoiceDetail extends StatelessWidget {
             moneyField(ctx, amount, 'Jumlah', autofocus: true),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
+              isExpanded: true,
+              icon: const Icon(PhB.caretDown, size: 16),
               initialValue: acc,
               decoration: const InputDecoration(labelText: 'Akun'),
               items: [
@@ -582,7 +585,7 @@ class InvoiceEditor extends StatefulWidget {
 
 class _Row {
   _Row(this.line)
-    : qty = TextEditingController(text: _qty(line.qty)),
+    : qty = TextEditingController(text: fmtQty(line.qty)),
       price = TextEditingController(text: fmtInput(line.price)),
       name = TextEditingController(text: line.name);
   final InvoiceLine line;
@@ -634,7 +637,7 @@ class _InvoiceEditorState extends State<InvoiceEditor> {
     final existing = rows.where((r) => r.line.productId == p.id).firstOrNull;
     if (existing != null) {
       final q = (num.tryParse(existing.qty.text) ?? 0) + 1;
-      existing.qty.text = _qty(q);
+      existing.qty.text = fmtQty(q);
       return;
     }
     rows.add(
@@ -695,10 +698,11 @@ class _InvoiceEditorState extends State<InvoiceEditor> {
             children: [
               Expanded(
                 child: DropdownButtonFormField<String?>(
+                  isExpanded: true,
+                  icon: const Icon(PhB.caretDown, size: 16),
                   initialValue: contacts.any((c) => c.id == inv.contactId)
                       ? inv.contactId
                       : null,
-                  isExpanded: true,
                   decoration: InputDecoration(
                     labelText: sale ? 'Pelanggan' : 'Pemasok',
                   ),
@@ -768,7 +772,7 @@ class _InvoiceEditorState extends State<InvoiceEditor> {
                         avatar: const Icon(PhB.plus, size: 14),
                         label: Text(
                           p.trackStock
-                              ? '${p.name} (${_qty(p.stock)})'
+                              ? '${p.name} (${fmtQty(p.stock)})'
                               : p.name,
                         ),
                         onPressed: () => addProduct(p),
@@ -886,7 +890,7 @@ class _InvoiceEditorState extends State<InvoiceEditor> {
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
-                    'Stok ${p.name} tidak cukup (sisa ${_qty(p.stock)} ${p.unit})',
+                    'Stok ${p.name} tidak cukup (sisa ${fmtQty(p.stock)} ${p.unit})',
                     style: TextStyle(color: context.c.expense, fontSize: 13),
                   ),
                 ),
@@ -921,6 +925,8 @@ class _InvoiceEditorState extends State<InvoiceEditor> {
               moneyField(context, payNow, 'Uang muka / DP (boleh 0)'),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
+              isExpanded: true,
+              icon: const Icon(PhB.caretDown, size: 16),
               initialValue: acc,
               decoration: InputDecoration(
                 labelText: sale ? 'Masuk ke akun' : 'Dibayar dari akun',
@@ -970,8 +976,8 @@ class _ProductEditorState extends State<ProductEditor> {
   late final unit = TextEditingController(text: p.unit);
   late final price = TextEditingController(text: fmtInput(p.price));
   late final cost = TextEditingController(text: fmtInput(p.cost));
-  late final stock = TextEditingController(text: _qty(p.stock));
-  late final minStock = TextEditingController(text: _qty(p.minStock));
+  late final stock = TextEditingController(text: fmtQty(p.stock));
+  late final minStock = TextEditingController(text: fmtQty(p.minStock));
   @override
   Widget build(BuildContext context) {
     final r = context.repo;

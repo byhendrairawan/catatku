@@ -1,3 +1,7 @@
+// Tes cadangan berdata besar butuh sekitar 30 detik di mesin yang sibuk.
+@Timeout(Duration(minutes: 2))
+library;
+
 import 'dart:math';
 
 import 'package:catatku/data/models.dart';

@@ -233,6 +233,8 @@ class _AssistantSheetState extends State<AssistantSheet> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
               child: DropdownButtonFormField<String>(
+                isExpanded: true,
+                icon: const Icon(PhB.caretDown, size: 16),
                 initialValue: accountId,
                 isDense: true,
                 decoration: const InputDecoration(labelText: 'Catat ke dompet'),

@@ -878,7 +878,7 @@ String exportCsv(Repository r) {
       ftime(t.occurredAt),
       {
         TxKind.expense: 'Pengeluaran',
-        TxKind.income: 'Pendapatan',
+        TxKind.income: 'Pemasukan',
         TxKind.transfer: 'Transfer',
       }[t.kind]!,
       _catPath(r, t.categoryId),

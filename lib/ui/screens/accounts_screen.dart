@@ -142,12 +142,14 @@ class _AccountsScreenState extends State<AccountsScreen> {
               Row(
                 children: [
                   AccountBadge(a, size: 40),
-                  const Spacer(),
-                  Flexible(
-                    flex: 3,
-                    child: Pill(
-                      kindOf(a.kind).label,
-                      color: liability ? context.c.expense : tone,
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Pill(
+                        kindOf(a.kind).label,
+                        color: liability ? context.c.expense : tone,
+                      ),
                     ),
                   ),
                 ],
