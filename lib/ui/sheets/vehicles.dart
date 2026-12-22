@@ -815,18 +815,28 @@ class DueSoonCard extends StatelessWidget {
                     children: [
                       IconTile(icon: x.$1, color: x.$2, size: 38),
                       const SizedBox(width: 12),
+                      // Judul di atas, status di bawahnya: di HP keduanya
+                      // tidak saling berebut lebar.
                       Expanded(
-                        child: Text(
-                          x.$3,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                      Text(
-                        x.$4,
-                        style: TextStyle(
-                          color: x.$5,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              x.$3,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              x.$4,
+                              style: TextStyle(
+                                color: x.$5,
+                                fontWeight: FontWeight.w500,
+                                fontSize: 12.5,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],

@@ -98,26 +98,9 @@ class RecordsScreen extends StatelessWidget {
     final hero = HeroCard(
       trend: week,
       trendLabel: 'Belanja 7 hari',
-      top: Row(
-        children: [
-          Flexible(
-            flex: 3,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: BookChip(onManage: () => openBooks(context)),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            '${bulanPanjang[range.start.month - 1]} ${range.start.year}',
-            maxLines: 1,
-            style: const TextStyle(
-              color: Color(0xCCFFFFFF),
-              fontWeight: FontWeight.w600,
-              fontSize: 13,
-            ),
-          ),
-        ],
+      top: Align(
+        alignment: Alignment.centerLeft,
+        child: BookChip(onManage: () => openBooks(context)),
       ),
       label: 'Sisa bulan ini',
       amount: ins.net,
@@ -159,8 +142,8 @@ class RecordsScreen extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
@@ -188,30 +171,21 @@ class RecordsScreen extends StatelessWidget {
     );
 
     final header = Padding(
-      padding: EdgeInsets.fromLTRB(pad, context.wide ? 24 : 12, pad - 8, 14),
+      padding: EdgeInsets.fromLTRB(pad, context.wide ? 24 : 12, pad - 8, 12),
       child: Row(
         children: [
           if (!context.wide) ...[
             const BrandMark(size: 38),
             const SizedBox(width: 12),
           ],
+          // Judul = periode yang sedang dilihat, bukan sapaan.
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  greeting(now),
-                  style: TextStyle(
-                    color: context.c.mute,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                Text(
-                  'Ringkasan keuangan',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ],
+            child: Text(
+              '${bulanPanjang[range.start.month - 1]} ${range.start.year}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w600),
             ),
           ),
           if (!s.simple)
@@ -248,7 +222,7 @@ class RecordsScreen extends StatelessWidget {
                         Text(
                           '${st.current}',
                           style: TextStyle(
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             color: st.today
                                 ? const Color(0xFFD9480F)
                                 : context.c.mute,
@@ -331,21 +305,21 @@ class RecordsScreen extends StatelessWidget {
                                 children: [
                                   FadeIn(child: hero),
                                   if (show('quick')) ...[
-                                    const SizedBox(height: 22),
+                                    const SizedBox(height: 16),
                                     FadeIn(delay: 1, child: quick),
                                   ],
                                   if (r.hasSamples) ...[
-                                    const SizedBox(height: 18),
+                                    const SizedBox(height: 16),
                                     const _SampleBanner(),
                                   ],
                                   for (final k in left) ...[
-                                    const SizedBox(height: 18),
+                                    const SizedBox(height: 16),
                                     FadeIn(delay: 2, child: cards[k]!),
                                   ],
                                 ],
                               ),
                             ),
-                            const SizedBox(width: 18),
+                            const SizedBox(width: 16),
                             Expanded(
                               flex: 10,
                               child: Column(
@@ -353,7 +327,7 @@ class RecordsScreen extends StatelessWidget {
                                 children: [
                                   for (final (i, k) in right.indexed) ...[
                                     if (i > 0 && k != 'due')
-                                      const SizedBox(height: 18),
+                                      const SizedBox(height: 16),
                                     FadeIn(delay: 1 + i ~/ 2, child: cards[k]!),
                                   ],
                                 ],
@@ -364,16 +338,15 @@ class RecordsScreen extends StatelessWidget {
                       else ...[
                         FadeIn(child: hero),
                         if (r.hasSamples) ...[
-                          const SizedBox(height: 18),
+                          const SizedBox(height: 16),
                           const _SampleBanner(),
                         ],
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 16),
                         for (final (i, k) in order.indexed) ...[
                           FadeIn(delay: math.min(i, 3), child: cards[k]!),
                           // Kartu "Perlu diurus" sudah punya jarak sendiri
                           // (dan tidak tampil bila kosong).
-                          if (k != 'due')
-                            SizedBox(height: k == 'quick' ? 22 : 16),
+                          if (k != 'due') const SizedBox(height: 16),
                         ],
                         Center(
                           child: TextButton.icon(

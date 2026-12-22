@@ -8,6 +8,7 @@ import '../../core/format.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
+import '../../data/repository.dart';
 import '../sheets/txn_detail.dart';
 import '../sheets/txn_editor.dart';
 import 'common.dart';
@@ -33,7 +34,11 @@ class TxnTile extends StatelessWidget {
     final name = t.memo.isNotEmpty
         ? t.memo
         : (isTr ? 'Transfer' : (cat?.name ?? 'Tanpa kategori'));
-    final sub = [
+    String subOf({required bool tight}) => [
+      // Di baris sempit status reimburse pindah ke keterangan supaya
+      // label dan judul tidak sama-sama terpotong.
+      if (tight && t.reimburse == 1) 'Reimburse',
+      if (tight && t.reimburse == 2) 'Diganti',
       if (t.splits.isNotEmpty)
         'Split ${t.splits.length} kategori'
       else if (t.memo.isNotEmpty)
@@ -48,118 +53,118 @@ class TxnTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       onTap: () => openTxnDetail(context, t),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         child: LayoutBuilder(
-          builder: (context, box) => Row(
-            children: [
-              IconTile(
-                icon: isTr ? 'swap' : (cat?.icon ?? 'dots'),
-                color: isTr ? 0xFF6366F1 : (cat?.color ?? 0xFF94A3B8),
-                size: 44,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          flex: 3,
-                          child: Text(
-                            name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 15,
-                            ),
-                          ),
-                        ),
-                        if (t.bookmarked)
-                          Padding(
-                            padding: const EdgeInsets.only(left: 6),
-                            child: Icon(
-                              PhF.star,
-                              size: 13,
-                              color: context.c.gold,
-                            ),
-                          ),
-                        if (t.archived)
-                          Padding(
-                            padding: const EdgeInsets.only(left: 6),
-                            child: Icon(
-                              PhR.archive,
-                              size: 13,
-                              color: context.c.mute,
-                            ),
-                          ),
-                        if (t.attachment != null)
-                          Padding(
-                            padding: const EdgeInsets.only(left: 6),
-                            child: Icon(
-                              PhB.paperclip,
-                              size: 13,
-                              color: context.c.mute,
-                            ),
-                          ),
-                        if (t.reimburse == 1)
-                          Flexible(
-                            child: Padding(
-                              padding: const EdgeInsets.only(left: 6),
-                              child: Pill('Reimburse', color: context.c.gold),
-                            ),
-                          ),
-                        if (t.reimburse == 2)
-                          Flexible(
-                            child: Padding(
-                              padding: const EdgeInsets.only(left: 6),
-                              child: Pill('Diganti', color: context.c.income),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      sub,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: context.c.mute,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
+          builder: (context, box) {
+            final tight = box.maxWidth < 360;
+            final sub = subOf(tight: tight);
+            return Row(
+              children: [
+                IconTile(
+                  icon: isTr ? 'swap' : (cat?.icon ?? 'dots'),
+                  color: isTr ? 0xFF6366F1 : (cat?.color ?? 0xFF94A3B8),
+                  size: 40,
                 ),
-              ),
-              const SizedBox(width: 10),
-              // Nominal besar atau huruf besar: angka diperkecil, tidak terpotong.
-              ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: box.maxWidth * .38),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    isTr
-                        ? m(t.amount)
-                        : m(
-                            t.amount,
-                            sign: t.kind == TxKind.expense ? '-' : '+',
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            flex: 3,
+                            child: Text(
+                              name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 15,
+                              ),
+                            ),
                           ),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                      color: t.kind == TxKind.income
-                          ? context.c.income
-                          : context.c.ink,
-                      fontFeatures: moneyFeatures,
+                          if (t.bookmarked)
+                            Padding(
+                              padding: const EdgeInsets.only(left: 6),
+                              child: Icon(
+                                PhF.star,
+                                size: 13,
+                                color: context.c.gold,
+                              ),
+                            ),
+                          if (t.archived)
+                            Padding(
+                              padding: const EdgeInsets.only(left: 6),
+                              child: Icon(
+                                PhR.archive,
+                                size: 13,
+                                color: context.c.mute,
+                              ),
+                            ),
+                          if (t.attachment != null)
+                            Padding(
+                              padding: const EdgeInsets.only(left: 6),
+                              child: Icon(
+                                PhB.paperclip,
+                                size: 13,
+                                color: context.c.mute,
+                              ),
+                            ),
+                          if (t.reimburse == 1 && !tight)
+                            Flexible(
+                              child: Padding(
+                                padding: const EdgeInsets.only(left: 6),
+                                child: Pill('Reimburse', color: context.c.gold),
+                              ),
+                            ),
+                          if (t.reimburse == 2 && !tight)
+                            Flexible(
+                              child: Padding(
+                                padding: const EdgeInsets.only(left: 6),
+                                child: Pill('Diganti', color: context.c.income),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        sub,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12.5, color: context.c.mute),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                // Nominal besar atau huruf besar: angka diperkecil, tidak terpotong.
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: box.maxWidth * .38),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      isTr
+                          ? m(t.amount)
+                          : m(
+                              t.amount,
+                              sign: t.kind == TxKind.expense ? '-' : '+',
+                            ),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                        color: t.kind == TxKind.income
+                            ? context.c.income
+                            : context.c.ink,
+                        fontFeatures: moneyFeatures,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -214,19 +219,40 @@ class _TxnListState extends State<TxnList> {
       groups.putIfAbsent(ymd(t.occurredAt), () => []).add(t);
     }
     final order = {for (final (n, t) in visible.indexed) t.id: n};
-    final narrow = MediaQuery.sizeOf(context).width < 380;
-    final timeW = narrow ? 36.0 : 42.0;
+    return LayoutBuilder(
+      builder: (context, box) =>
+          _build(context, m, r, c, groups, order, more, box.maxWidth),
+    );
+  }
+
+  Widget _build(
+    BuildContext context,
+    Money m,
+    Repository r,
+    AppColors c,
+    Map<String, List<Txn>> groups,
+    Map<String, int> order,
+    int more,
+    double width,
+  ) {
+    // Di layar sempit kolom jam dilepas (jam pindah ke baris keterangan)
+    // supaya judul transaksi tidak terpotong.
+    final compact = width < 400;
+    final timeW = compact ? 0.0 : 42.0;
     const railW = 20.0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final (gi, g) in groups.entries.indexed) ...[
           Padding(
-            padding: EdgeInsets.fromLTRB(0, gi == 0 ? 0 : 16, 4, 6),
+            padding: EdgeInsets.fromLTRB(0, gi == 0 ? 0 : 16, 4, 8),
             child: _DayHeader(
               day: parseYmd(g.key),
               count: g.value.length,
-              totals: _dayTotal(context, m, g.value),
+              // Satu transaksi: totalnya sama dengan barisnya, tidak diulang.
+              totals: g.value.length > 1
+                  ? _dayTotal(context, m, g.value)
+                  : const SizedBox.shrink(),
             ),
           ),
           for (final (i, t) in g.value.indexed)
@@ -263,19 +289,20 @@ class _TxnListState extends State<TxnList> {
                     ),
                   Row(
                     children: [
-                      SizedBox(
-                        width: timeW,
-                        child: Text(
-                          ftime(t.occurredAt),
-                          textAlign: TextAlign.right,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: c.faint,
-                            fontFeatures: moneyFeatures,
+                      if (!compact)
+                        SizedBox(
+                          width: timeW,
+                          child: Text(
+                            ftime(t.occurredAt),
+                            textAlign: TextAlign.right,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: c.faint,
+                              fontFeatures: moneyFeatures,
+                            ),
                           ),
                         ),
-                      ),
                       SizedBox(
                         width: railW,
                         child: Center(
@@ -299,7 +326,7 @@ class _TxnListState extends State<TxnList> {
                           ),
                         ),
                       ),
-                      Expanded(child: TxnTile(t, showTime: false)),
+                      Expanded(child: TxnTile(t, showTime: compact)),
                     ],
                   ),
                 ],
@@ -351,7 +378,7 @@ class _TxnListState extends State<TxnList> {
         .where((t) => t.kind == TxKind.income)
         .fold<int>(0, (a, t) => a + t.amount);
     final st = TextStyle(
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w600,
       fontSize: 12.5,
       color: c.c.mute,
       fontFeatures: moneyFeatures,
@@ -406,7 +433,7 @@ class _DayHeader extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 17,
                     height: 1.05,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     color: isToday ? c.onBrand : c.ink,
                   ),
                 ),
@@ -414,7 +441,7 @@ class _DayHeader extends StatelessWidget {
                   bulan[day.month - 1],
                   style: TextStyle(
                     fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     color: isToday ? c.onBrand.withValues(alpha: .8) : c.mute,
                   ),
                 ),
@@ -430,7 +457,7 @@ class _DayHeader extends StatelessWidget {
               Text(
                 title,
                 style: const TextStyle(
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   fontSize: 14.5,
                 ),
               ),
