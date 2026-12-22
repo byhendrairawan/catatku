@@ -172,28 +172,34 @@ class TxnDetail extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      isTr
-                          ? m(t.amount)
-                          : m(
-                              t.amount,
-                              sign: t.kind == TxKind.expense ? '-' : '+',
-                            ),
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                        color: t.kind == TxKind.income
-                            ? context.c.income
-                            : (t.kind == TxKind.expense
-                                  ? context.c.expense
-                                  : context.c.ink),
-                        fontFeatures: moneyFeatures,
-                      ),
-                    ),
                   ],
                 ),
                 const SizedBox(height: 14),
+                // Nominal di baris sendiri: nama kategori dan angka panjang
+                // tidak berebut tempat.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    isTr
+                        ? m(t.amount)
+                        : m(
+                            t.amount,
+                            sign: t.kind == TxKind.expense ? '-' : '+',
+                          ),
+                    style: TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w700,
+                      color: t.kind == TxKind.income
+                          ? context.c.income
+                          : (t.kind == TxKind.expense
+                                ? context.c.expense
+                                : context.c.ink),
+                      fontFeatures: moneyFeatures,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
                 for (final (k, v) in rows)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
@@ -325,12 +331,19 @@ class _Action extends StatelessWidget {
                 children: [
                   Icon(icon, size: 22, color: fg),
                   const SizedBox(height: 4),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: fg,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: fg,
+                        ),
+                      ),
                     ),
                   ),
                 ],

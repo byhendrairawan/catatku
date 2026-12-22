@@ -480,27 +480,34 @@ class SectionTitle extends StatelessWidget {
   final String? subtitle;
   final Widget? trailing;
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(text, style: Theme.of(context).textTheme.titleMedium),
-            if (subtitle != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Text(
-                  subtitle!,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
-          ],
-        ),
-      ),
-      ?trailing,
-    ],
-  );
+  Widget build(BuildContext context) {
+    final head = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(text, style: Theme.of(context).textTheme.titleMedium),
+        if (subtitle != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              subtitle!,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+      ],
+    );
+    if (trailing != null && isBigText(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [head, const SizedBox(height: 4), trailing!],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: head),
+        ?trailing,
+      ],
+    );
+  }
 }
 
 /// Tombol teks kecil di pojok kartu ("Lihat semua", "Tambah").
@@ -694,11 +701,15 @@ class HeroCard extends StatelessWidget {
                 ],
                 if (stats.isNotEmpty) ...[
                   const SizedBox(height: 16),
-                  Row(
+                  // Huruf besar: angka bertumpuk, tidak dikecilkan.
+                  Flex(
+                    direction: isBigText(context)
+                        ? Axis.vertical
+                        : Axis.horizontal,
                     children: [
                       for (final (i, s) in stats.indexed) ...[
-                        if (i > 0) const SizedBox(width: 10),
-                        Expanded(child: s),
+                        if (i > 0) const SizedBox(width: 10, height: 8),
+                        if (isBigText(context)) s else Expanded(child: s),
                       ],
                     ],
                   ),
@@ -1307,7 +1318,7 @@ class _DonutState extends State<Donut> {
             ),
           ),
           Text(
-            '${(s.value / math.max(1, total) * 100).toStringAsFixed(1)}%',
+            fmtPercent(s.value / math.max(1, total)),
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
@@ -1522,6 +1533,17 @@ class Legend extends StatelessWidget {
         style: TextStyle(color: context.c.mute),
       );
     }
+    // Huruf besar: persen turun ke bawah nama, bukan mendorongnya keluar.
+    final big = isBigText(context);
+    Widget percent(Slice s) => Text(
+      fmtPercent(s.value / total),
+      style: TextStyle(
+        fontWeight: FontWeight.w700,
+        fontSize: 13.5,
+        color: context.c.mute,
+        fontFeatures: moneyFeatures,
+      ),
+    );
     return Column(
       children: [
         for (final s in slices.take(max))
@@ -1539,24 +1561,23 @@ class Legend extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(
-                    s.label,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13.5,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        s.label,
+                        maxLines: isBigText(context) ? 2 : 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                      if (big) percent(s),
+                    ],
                   ),
                 ),
-                Text(
-                  '${(s.value / total * 100).toStringAsFixed(1)}%',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13.5,
-                    color: context.c.mute,
-                    fontFeatures: moneyFeatures,
-                  ),
-                ),
+                if (!big) percent(s),
               ],
             ),
           ),
@@ -1846,6 +1867,11 @@ class Pill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = color ?? context.c.mute;
+    final text = readableOn(
+      c,
+      Color.alphaBlend(c.withValues(alpha: .12), context.c.surface),
+      dark: context.c.dark,
+    );
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
@@ -1853,14 +1879,14 @@ class Pill extends StatelessWidget {
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
-        text,
+        this.text,
         maxLines: 1,
         softWrap: false,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w700,
-          color: c,
+          color: text,
           letterSpacing: .1,
         ),
       ),

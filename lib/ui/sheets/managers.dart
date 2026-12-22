@@ -437,7 +437,7 @@ class _CategoriesSheetState extends State<CategoriesSheet> {
                   value: TxKind.expense,
                   label: Text('Pengeluaran'),
                 ),
-                ButtonSegment(value: TxKind.income, label: Text('Pendapatan')),
+                ButtonSegment(value: TxKind.income, label: Text('Pemasukan')),
               ],
               selected: {kind},
               showSelectedIcon: false,
@@ -621,6 +621,8 @@ class _CategoryEditorState extends State<CategoryEditor> {
           if (r.childrenOf(c.id).isEmpty) ...[
             const SizedBox(height: 10),
             DropdownButtonFormField<String?>(
+              isExpanded: true,
+              icon: const Icon(PhB.caretDown, size: 16),
               initialValue: r.rootsOf(c.kind).any((x) => x.id == parent)
                   ? parent
                   : null,
@@ -735,6 +737,8 @@ class _AccountEditorState extends State<AccountEditor> {
 
   Widget _dayField(String label, int value, ValueChanged<int> on) =>
       DropdownButtonFormField<int>(
+        isExpanded: true,
+        icon: const Icon(PhB.caretDown, size: 16),
         initialValue: value,
         decoration: InputDecoration(labelText: label),
         items: [
@@ -917,6 +921,23 @@ const cycleLabel = {
 class BudgetList extends StatelessWidget {
   const BudgetList({super.key, this.compact = false});
   final bool compact;
+
+  /// Nama dan nominal bersebelahan; bertumpuk bila huruf besar.
+  static Widget _pair(BuildContext context, Widget name, Widget amount) =>
+      isBigText(context)
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [name, amount],
+        )
+      : Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: name),
+            const SizedBox(width: 12),
+            amount,
+          ],
+        );
+
   @override
   Widget build(BuildContext context) {
     final r = context.repo;
@@ -961,56 +982,52 @@ class BudgetList extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Row(
+                      _pair(
+                        context,
+                        Text(
+                          b.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 15,
+                          ),
+                        ),
+                        Text(
+                          left >= 0
+                              ? '${m(left)} tersisa'
+                              : '${m(-left)} lewat',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13.5,
+                            color: left >= 0
+                                ? context.c.ink
+                                : context.c.expense,
+                            fontFeatures: moneyFeatures,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        spacing: 12,
                         children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  b.name,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 15,
-                                  ),
-                                ),
-                                Text(
-                                  '${cycleLabel[b.cycle]} · ${fshort(u.range.start)} – ${fshort(u.range.end)}',
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    color: context.c.mute,
-                                  ),
-                                ),
-                              ],
+                          Text(
+                            '${cycleLabel[b.cycle]} · ${fshort(u.range.start)} – ${fshort(u.range.end)}',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: context.c.mute,
                             ),
                           ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                left >= 0
-                                    ? '${m(left)} tersisa'
-                                    : '${m(-left)} lewat',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 13.5,
-                                  color: left >= 0
-                                      ? context.c.ink
-                                      : context.c.expense,
-                                  fontFeatures: moneyFeatures,
-                                ),
-                              ),
-                              Text(
-                                u.carry > 0
-                                    ? '${m(u.spent)} dari ${m(u.cap(b.limit))} (+${m.short(u.carry)} bergulir)'
-                                    : '${m(u.spent)} dari ${m(b.limit)}',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: context.c.mute,
-                                  fontFeatures: moneyFeatures,
-                                ),
-                              ),
-                            ],
+                          Text(
+                            u.carry > 0
+                                ? '${m(u.spent)} dari ${m(u.cap(b.limit))} (+${m.short(u.carry)} bergulir)'
+                                : '${m(u.spent)} dari ${m(b.limit)}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: context.c.mute,
+                              fontFeatures: moneyFeatures,
+                            ),
                           ),
                         ],
                       ),
@@ -1034,25 +1051,27 @@ class BudgetList extends StatelessWidget {
                                         size: 30,
                                       ),
                                       const SizedBox(width: 8),
-                                      Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            c.name,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w600,
-                                              fontSize: 12.5,
+                                      Flexible(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              c.name,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w600,
+                                                fontSize: 12.5,
+                                              ),
                                             ),
-                                          ),
-                                          Text(
-                                            '${m.short(u.items[it.categoryId] ?? 0)} / ${m.short(it.limit)}',
-                                            style: TextStyle(
-                                              fontSize: 11.5,
-                                              color: context.c.mute,
+                                            Text(
+                                              '${m.short(u.items[it.categoryId] ?? 0)} / ${m.short(it.limit)}',
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                color: context.c.mute,
+                                              ),
                                             ),
-                                          ),
-                                        ],
+                                          ],
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -1139,6 +1158,8 @@ class _BudgetEditorState extends State<BudgetEditor> {
             children: [
               Expanded(
                 child: DropdownButtonFormField<Cycle>(
+                  isExpanded: true,
+                  icon: const Icon(PhB.caretDown, size: 16),
                   initialValue: b.cycle,
                   decoration: const InputDecoration(labelText: 'Siklus'),
                   items: [
@@ -1398,7 +1419,7 @@ class _RecurringEditorState extends State<RecurringEditor> {
           SegmentedButton<TxKind>(
             segments: const [
               ButtonSegment(value: TxKind.expense, label: Text('Pengeluaran')),
-              ButtonSegment(value: TxKind.income, label: Text('Pendapatan')),
+              ButtonSegment(value: TxKind.income, label: Text('Pemasukan')),
             ],
             selected: {x.kind},
             showSelectedIcon: false,
@@ -1415,6 +1436,8 @@ class _RecurringEditorState extends State<RecurringEditor> {
           ),
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
+            isExpanded: true,
+            icon: const Icon(PhB.caretDown, size: 16),
             key: ValueKey(x.kind),
             initialValue: x.categoryId,
             decoration: const InputDecoration(labelText: 'Kategori'),
@@ -1429,6 +1452,8 @@ class _RecurringEditorState extends State<RecurringEditor> {
           ),
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
+            isExpanded: true,
+            icon: const Icon(PhB.caretDown, size: 16),
             initialValue: x.accountId,
             decoration: const InputDecoration(labelText: 'Akun'),
             items: [
@@ -1453,6 +1478,8 @@ class _RecurringEditorState extends State<RecurringEditor> {
               const SizedBox(width: 10),
               Expanded(
                 child: DropdownButtonFormField<Frequency>(
+                  isExpanded: true,
+                  icon: const Icon(PhB.caretDown, size: 16),
                   initialValue: x.frequency,
                   decoration: const InputDecoration(labelText: 'Satuan'),
                   items: [

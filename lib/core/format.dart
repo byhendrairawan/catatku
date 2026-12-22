@@ -130,3 +130,13 @@ String greeting([DateTime? now]) {
   if (h < 19) return 'Selamat sore';
   return 'Selamat malam';
 }
+
+/// Persentase dengan koma desimal Indonesia: 0.967 menjadi "96,7%".
+String fmtPercent(double ratio) =>
+    '${(ratio * 100).toStringAsFixed(1).replaceAll('.', ',')}%';
+
+/// Jumlah barang: bulat tanpa desimal, selain itu paling banyak dua angka
+/// di belakang koma ("12,5").
+String fmtQty(num q) => q == q.roundToDouble()
+    ? '${q.round()}'
+    : q.toStringAsFixed(2).replaceAll(RegExp(r'0+$'), '').replaceAll('.', ',');

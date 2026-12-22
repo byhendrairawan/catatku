@@ -150,7 +150,7 @@ const subcategories = <String, List<List<String>>>{
     ['Bensin', 'fuel'],
     ['Parkir', 'parking'],
     ['Tol', 'toll'],
-    ['Ojek online', 'motor'],
+    ['Ojek online', 'ojek'],
     ['Angkutan umum', 'train'],
     ['Taksi', 'taxi'],
     ['Tiket bus & kereta', 'ticket'],
@@ -196,7 +196,7 @@ const subcategories = <String, List<List<String>>>{
     ['Iuran sampah & keamanan', 'broom'],
   ],
   'Listrik': [
-    ['Token listrik', 'bolt'],
+    ['Token listrik', 'token'],
     ['Listrik pascabayar', 'receipt'],
   ],
   'Rumah': [
@@ -289,8 +289,8 @@ const subcategories = <String, List<List<String>>>{
     ['Traktir', 'food'],
   ],
   'Sosial': [
-    ['Kondangan', 'party'],
-    ['Arisan', 'coins'],
+    ['Kondangan', 'amplop'],
+    ['Arisan', 'arisan'],
     ['Sumbangan', 'charity'],
   ],
   'Zakat & sedekah': [
@@ -319,7 +319,7 @@ const _income = [
   ['Bonus', 'coins'],
   ['Bonus penjualan', 'shop'],
   ['Komisi', 'percent'],
-  ['THR', 'gift'],
+  ['THR', 'ketupat'],
   ['Lembur', 'clock'],
   ['Penjualan', 'store'],
   ['Investasi', 'trend'],

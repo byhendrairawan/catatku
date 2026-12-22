@@ -1,0 +1,64 @@
+import 'dart:io';
+
+import 'package:catatku/ui/screens/business_screen.dart';
+import 'package:catatku/ui/sheets/extras.dart';
+import 'package:catatku/ui/sheets/managers.dart';
+import 'package:catatku/ui/sheets/plans.dart';
+import 'package:catatku/ui/sheets/txn_detail.dart';
+import 'package:catatku/ui/sheets/txn_editor.dart';
+import 'package:catatku/ui/sheets/vehicles.dart';
+import 'package:catatku/data/models.dart';
+import 'package:catatku/data/repository.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Font asli supaya luapan tata letak sama dengan tampilan nyata.
+Future<void> loadAppFonts() async {
+  Future<void> load(String family, List<String> files) async {
+    final l = FontLoader(family);
+    for (final f in files) {
+      final b = File('assets/fonts/$f').readAsBytesSync();
+      l.addFont(Future.value(ByteData.sublistView(b)));
+    }
+    await l.load();
+  }
+
+  await load('PlusJakartaSans', [
+    for (final w in [400, 500, 600, 700, 800]) 'PlusJakartaSans-$w.ttf',
+  ]);
+  for (final f in ['Regular', 'Bold', 'Fill', 'Duotone']) {
+    await load('Phosphor$f', ['Phosphor$f.ttf']);
+  }
+}
+
+/// Lembar dan layar yang dibuka di atas tab, diuji dengan data terburuk.
+final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
+  'editor': (c, _) => openTxnEditor(c),
+  'detail': (c, r) => openTxnDetail(c, longestTxn(r)!),
+  'semua': (c, _) => openTxnSheet(c, 'Semua transaksi', (r) => r.txns),
+  'cepat': (c, _) => openQuickEntry(c),
+  'target': (c, _) => openGoals(c),
+  'utang': (c, _) => openDebts(c),
+  'tagihan': (c, _) => openBills(c),
+  'anggaran': (c, _) => openBudgets(c),
+  'buku': (c, _) => openBooks(c),
+  'kategori': (c, _) => openCategories(c),
+  'reimburse': (c, _) => openReimburse(c),
+  'tag': (c, _) => openTags(c),
+  'zakat': (c, _) => openZakat(c),
+  'kendaraan': (c, r) => openVehicle(c, r.vehicles.first),
+  'usaha': (c, _) => openBusiness(c),
+};
+
+/// Lembar yang perlu datanya ada lebih dulu.
+bool surfaceReady(String k, Repository r) => switch (k) {
+  'detail' => r.allTxns.isNotEmpty,
+  'kendaraan' => r.vehicles.isNotEmpty,
+  'usaha' => r.businessBooks.isNotEmpty,
+  _ => true,
+};
+
+/// Transaksi terpanjang, untuk rincian.
+Txn? longestTxn(Repository r) => r.allTxns.isEmpty
+    ? null
+    : r.allTxns.reduce((a, b) => b.memo.length > a.memo.length ? b : a);

@@ -794,6 +794,8 @@ class _TxnEditorState extends State<TxnEditor> {
       String? value,
       ValueChanged<String?> on,
     ) => DropdownButtonFormField<String>(
+      isExpanded: true,
+      icon: const Icon(PhB.caretDown, size: 16),
       initialValue: r.accounts.any((a) => a.id == value) ? value : null,
       decoration: InputDecoration(labelText: label),
       items: [
@@ -976,7 +978,7 @@ class _TxnEditorState extends State<TxnEditor> {
                   value: TxKind.expense,
                   label: Text('Pengeluaran'),
                 ),
-                ButtonSegment(value: TxKind.income, label: Text('Pendapatan')),
+                ButtonSegment(value: TxKind.income, label: Text('Pemasukan')),
                 ButtonSegment(value: TxKind.transfer, label: Text('Transfer')),
               ],
               selected: {d.kind},
@@ -1125,35 +1127,38 @@ class _TxnEditorState extends State<TxnEditor> {
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerRight,
-                                  child: Text.rich(
-                                    TextSpan(
-                                      children: [
-                                        TextSpan(
-                                          text: '${r.settings.currencySymbol} ',
-                                          style: TextStyle(
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.w600,
-                                            color: context.c.mute,
+                                Flexible(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerRight,
+                                    child: Text.rich(
+                                      TextSpan(
+                                        children: [
+                                          TextSpan(
+                                            text:
+                                                '${r.settings.currencySymbol} ',
+                                            style: TextStyle(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w600,
+                                              color: context.c.mute,
+                                            ),
                                           ),
-                                        ),
-                                        TextSpan(
-                                          text: m.num(evalExpression(expr)),
-                                          style: TextStyle(
-                                            fontSize: 26,
-                                            fontWeight: FontWeight.w700,
-                                            letterSpacing: -.5,
-                                            color: d.kind == TxKind.income
-                                                ? context.c.income
-                                                : context.c.ink,
+                                          TextSpan(
+                                            text: m.num(evalExpression(expr)),
+                                            style: TextStyle(
+                                              fontSize: 26,
+                                              fontWeight: FontWeight.w700,
+                                              letterSpacing: -.5,
+                                              color: d.kind == TxKind.income
+                                                  ? context.c.income
+                                                  : context.c.ink,
+                                            ),
                                           ),
-                                        ),
-                                      ],
-                                    ),
-                                    style: const TextStyle(
-                                      fontFeatures: moneyFeatures,
+                                        ],
+                                      ),
+                                      style: const TextStyle(
+                                        fontFeatures: moneyFeatures,
+                                      ),
                                     ),
                                   ),
                                 ),

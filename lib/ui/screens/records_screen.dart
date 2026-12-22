@@ -62,7 +62,7 @@ class RecordsScreen extends StatelessWidget {
     final actions = [
       ('Cepat', 'quick', 0xFFF59F00, () => openQuickEntry(context)),
       if (!s.simple)
-        ('Asisten', 'sparkle', 0xFF7048E8, () => openAssistant(context)),
+        ('Asisten', 'asisten', 0xFF7048E8, () => openAssistant(context)),
       (
         'Transfer',
         'swap',
@@ -137,13 +137,19 @@ class RecordsScreen extends StatelessWidget {
                 children: [
                   IconTile(icon: a.$2, color: a.$3, size: 52),
                   const SizedBox(height: 8),
-                  Text(
-                    a.$1,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
+                  // Enam kolom sempit: label mengecil sedikit, tidak terpotong.
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 1),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        a.$1,
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -547,16 +553,27 @@ class UpcomingCard extends StatelessWidget {
                                   fontSize: 12.5,
                                 ),
                               ),
+                              if (isBigText(context))
+                                Text(
+                                  m(u.rule.amount),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontFeatures: moneyFeatures,
+                                  ),
+                                ),
                             ],
                           ),
                         ),
-                        Text(
-                          m(u.rule.amount),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontFeatures: moneyFeatures,
+                        if (!isBigText(context)) ...[
+                          const SizedBox(width: 12),
+                          Text(
+                            m(u.rule.amount),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: moneyFeatures,
+                            ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                   ),

@@ -112,7 +112,7 @@ class _StatsScreenState extends State<StatsScreen> {
           ButtonSegment(
             value: TxKind.income,
             icon: Icon(PhB.arrowUp),
-            tooltip: 'Pendapatan',
+            tooltip: 'Pemasukan',
           ),
         ],
         selected: {v},
@@ -137,6 +137,26 @@ class _StatsScreenState extends State<StatsScreen> {
           id: e.key,
         ),
     ]..sort((a, b) => b.value.compareTo(a.value));
+    // Huruf besar: nominal turun ke bawah nama supaya batang tetap lebar.
+    final big = isBigText(context);
+    Widget amountOf(Slice s) => Column(
+      crossAxisAlignment: big
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.end,
+      children: [
+        Text(
+          m(s.value),
+          style: const TextStyle(
+            fontWeight: FontWeight.w700,
+            fontFeatures: moneyFeatures,
+          ),
+        ),
+        Text(
+          fmtPercent(s.value / total),
+          style: TextStyle(fontSize: 13, color: context.c.mute),
+        ),
+      ],
+    );
     return SectionCard(
       title: title,
       subtitle: '${slices.length} kategori',
@@ -207,15 +227,18 @@ class _StatsScreenState extends State<StatsScreen> {
                                       : 'Tampilkan subkategori ${s.label}',
                                   excludeSemantics: true,
                                   child: InkResponse(
-                                    radius: 18,
+                                    radius: 22,
                                     onTap: () => setState(
                                       () => expanded.contains(s.id)
                                           ? expanded.remove(s.id)
                                           : expanded.add(s.id!),
                                     ),
                                     child: Padding(
+                                      // Area sentuh diperluas dari 26 x 14
+                                      // menjadi 44 x 34 tanpa memperbesar ikon.
                                       padding: const EdgeInsets.symmetric(
-                                        horizontal: 6,
+                                        horizontal: 15,
+                                        vertical: 10,
                                       ),
                                       child: Icon(
                                         expanded.contains(s.id)
@@ -229,6 +252,7 @@ class _StatsScreenState extends State<StatsScreen> {
                                 ),
                             ],
                           ),
+                          if (big) amountOf(s),
                           const SizedBox(height: 6),
                           ProgressBar(
                             value: total == 0 ? 0 : s.value / total,
@@ -238,23 +262,7 @@ class _StatsScreenState extends State<StatsScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          m(s.value),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontFeatures: moneyFeatures,
-                          ),
-                        ),
-                        Text(
-                          '${(s.value / total * 100).toStringAsFixed(1)}%',
-                          style: TextStyle(fontSize: 13, color: context.c.mute),
-                        ),
-                      ],
-                    ),
+                    if (!big) ...[const SizedBox(width: 12), amountOf(s)],
                   ],
                 ),
               ),
@@ -580,6 +588,9 @@ class _StatsScreenState extends State<StatsScreen> {
                         const SizedBox(height: 6),
                         Text(
                           'Mg ${i + 1}',
+                          maxLines: 1,
+                          textScaler: MediaQuery.textScalerOf(context)
+                              .clamp(maxScaleFactor: 1.2),
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: i == cur
@@ -639,7 +650,7 @@ class _StatsScreenState extends State<StatsScreen> {
       children: [
         catBlock('Pengeluaran', TxKind.expense, ex, range),
         const SizedBox(height: 16),
-        catBlock('Pendapatan', TxKind.income, inc, range),
+        catBlock('Pemasukan', TxKind.income, inc, range),
       ],
     );
     final right = Column(
@@ -722,7 +733,7 @@ class _StatsScreenState extends State<StatsScreen> {
               '${change > 0 ? '▲' : '▼'} ${change.abs()}% dibanding periode sebelumnya',
             ),
       stats: [
-        HeroStat(label: 'Pendapatan', value: m(i), icon: PhB.arrowDownLeft),
+        HeroStat(label: 'Pemasukan', value: m(i), icon: PhB.arrowDownLeft),
         HeroStat(label: 'Selisih', value: m(i - e), icon: PhB.scales),
       ],
     );

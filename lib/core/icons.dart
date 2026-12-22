@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'drawn_icons.dart';
 import 'ph.dart';
 
 /// Ikon vektor duotone dari set SVG Phosphor (lisensi MIT), dikemas sebagai
@@ -123,8 +124,8 @@ const appIcons = <String, Duo>{
   'people': PhD.usersThree,
   'snack': PhD.cookie,
   'drink': PhD.pintGlass,
-  'galon': PhD.dropHalf,
-  'gas': PhD.flame,
+  'galon': Drawn.galon,
+  'gas': Drawn.elpiji,
   'parking': PhD.letterCircleP,
   'toll': PhD.roadHorizon,
   'engine': PhD.engine,
@@ -234,6 +235,13 @@ const appIcons = <String, Duo>{
   'hourglass': PhD.hourglass,
   'bag': PhD.shoppingBagOpen,
   'camera2': PhD.camera,
+  // buatan sendiri: hal khas Indonesia yang tidak ada di Phosphor
+  'ojek': Drawn.helm,
+  'token': Drawn.token,
+  'amplop': Drawn.amplop,
+  'ketupat': Drawn.ketupat,
+  'arisan': Drawn.arisan,
+  'asisten': Drawn.asisten,
 };
 
 Duo iconOf(String key) => appIcons[key] ?? PhD.dotsThreeOutline;
@@ -256,6 +264,17 @@ class DuoIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = color ?? IconTheme.of(context).color ?? const Color(0xFF000000);
+    final icon = this.icon;
+    if (icon is DrawnIcon) {
+      return CustomPaint(
+        size: Size.square(size),
+        painter: DrawnIconPainter(
+          icon,
+          c,
+          (secondaryColor ?? c).withValues(alpha: secondaryOpacity),
+        ),
+      );
+    }
     return SizedBox(
       width: size,
       height: size,
@@ -318,6 +337,7 @@ const categoryIconGroups = <String, List<String>>{
     'plug',
     'gas',
     'bolt',
+    'token',
     'water',
     'broom',
     'laundry',
@@ -347,6 +367,7 @@ const categoryIconGroups = <String, List<String>>{
     'bus',
     'car',
     'motor',
+    'ojek',
     'scooter',
     'bicycle',
     'train',
@@ -429,6 +450,9 @@ const categoryIconGroups = <String, List<String>>{
     'people',
     'charity',
     'mosque',
+    'ketupat',
+    'amplop',
+    'arisan',
     'pray',
     'cow',
     'gift',

@@ -569,6 +569,8 @@ class _ChallengeSetupState extends State<ChallengeSetup> {
         panelBody([
           if (kind == ChallengeKind.catcap) ...[
             DropdownButtonFormField<String>(
+              isExpanded: true,
+              icon: const Icon(PhB.caretDown, size: 16),
               initialValue: catId,
               decoration: const InputDecoration(labelText: 'Kategori'),
               items: [
