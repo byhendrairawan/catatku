@@ -453,7 +453,7 @@ class SectionCard extends StatelessWidget {
     required this.child,
     this.trailing,
     this.subtitle,
-    this.padding = const EdgeInsets.fromLTRB(18, 16, 18, 18),
+    this.padding = const EdgeInsets.fromLTRB(20, 16, 20, 20),
   });
   final String title;
   final String? subtitle;
@@ -467,7 +467,7 @@ class SectionCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionTitle(title, subtitle: subtitle, trailing: trailing),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         child,
       ],
     ),
@@ -617,11 +617,11 @@ class HeroCard extends StatelessWidget {
         children: [
           Positioned.fill(child: CustomPaint(painter: _HeroPattern())),
           Padding(
-            padding: EdgeInsets.all(context.wide ? 26 : 20),
+            padding: EdgeInsets.all(context.wide ? 24 : 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (top != null) ...[top!, const SizedBox(height: 18)],
+                if (top != null) ...[top!, const SizedBox(height: 16)],
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -633,8 +633,8 @@ class HeroCard extends StatelessWidget {
                             label,
                             style: const TextStyle(
                               color: Color(0xCCFFFFFF),
-                              fontWeight: FontWeight.w600,
-                              fontSize: 13.5,
+                              fontWeight: FontWeight.w500,
+                              fontSize: 14,
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -673,7 +673,7 @@ class HeroCard extends StatelessWidget {
                             style: const TextStyle(
                               color: Color(0xB3FFFFFF),
                               fontSize: 11,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ],
@@ -687,13 +687,13 @@ class HeroCard extends StatelessWidget {
                     style: const TextStyle(
                       color: Color(0xD9FFFFFF),
                       fontSize: 13,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                     child: caption!,
                   ),
                 ],
                 if (stats.isNotEmpty) ...[
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 16),
                   Row(
                     children: [
                       for (final (i, s) in stats.indexed) ...[
@@ -840,7 +840,7 @@ class HeroStat extends StatelessWidget {
                 style: const TextStyle(
                   color: Color(0xB3FFFFFF),
                   fontSize: 12,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
               FittedBox(
@@ -851,7 +851,7 @@ class HeroStat extends StatelessWidget {
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 15,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     fontFeatures: moneyFeatures,
                   ),
                 ),
