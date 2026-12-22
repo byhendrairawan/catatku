@@ -11,9 +11,10 @@ import 'ph.dart';
 class DrawnIcon extends Duo {
   const DrawnIcon(this.draw)
     : super(
-        // Cadangan bila ada pemanggil yang membaca glyph secara langsung.
-        const IconData(0xe1fe, fontFamily: 'PhosphorDuotone'),
-        const IconData(0xe1fe, fontFamily: 'PhosphorDuotone'),
+        // Cadangan (tiga titik) bila ada yang membaca glyph langsung. Harus ada
+        // di font subset, kalau tidak build rilis gagal.
+        const IconData(0xe205, fontFamily: 'PhosphorDuotone'),
+        const IconData(0xe204, fontFamily: 'PhosphorDuotone'),
       );
 
   /// Mengisi [fill] (lapisan belakang) dan [line] (garis depan).
