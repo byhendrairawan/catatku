@@ -19,9 +19,19 @@ class TxnTile extends StatelessWidget {
     super.key,
     this.showDate = false,
     this.showTime = true,
+    this.onTap,
+    this.onLongPress,
+    this.selected,
   });
   final Txn t;
   final bool showDate;
+
+  /// Pengganti aksi bawaan (membuka rincian).
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+
+  /// Mode pilih banyak: true/false menampilkan centang di ikon.
+  final bool? selected;
 
   /// Di linimasa jam sudah tampil di kolom kiri.
   final bool showTime;
@@ -50,9 +60,10 @@ class TxnTile extends StatelessWidget {
           : (r.account(t.accountId)?.name ?? '—'),
       if (showDate) fshort(t.occurredAt) else if (showTime) ftime(t.occurredAt),
     ].join(' · ');
-    return InkWell(
+    final tile = InkWell(
       borderRadius: BorderRadius.circular(14),
-      onTap: () => openTxnDetail(context, t),
+      onTap: onTap ?? () => openTxnDetail(context, t),
+      onLongPress: onLongPress,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         child: LayoutBuilder(
@@ -109,11 +120,22 @@ class TxnTile extends StatelessWidget {
             );
             return Row(
               children: [
-                IconTile(
-                  icon: isTr ? 'swap' : (cat?.icon ?? 'dots'),
-                  color: isTr ? 0xFF6366F1 : (cat?.color ?? 0xFF94A3B8),
-                  size: 40,
-                ),
+                if (selected ?? false)
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: context.c.brand,
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: Icon(PhB.check, size: 20, color: context.c.onBrand),
+                  )
+                else
+                  IconTile(
+                    icon: isTr ? 'swap' : (cat?.icon ?? 'dots'),
+                    color: isTr ? 0xFF6366F1 : (cat?.color ?? 0xFF94A3B8),
+                    size: 40,
+                  ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -154,6 +176,7 @@ class TxnTile extends StatelessWidget {
         ),
       ),
     );
+    return selected == null ? tile : Semantics(selected: selected, child: tile);
   }
 
   static Widget _mark(IconData icon, Color color) => Padding(
@@ -237,7 +260,7 @@ class _TxnListState extends State<TxnList> {
         for (final (gi, g) in groups.entries.indexed) ...[
           Padding(
             padding: EdgeInsets.fromLTRB(0, gi == 0 ? 0 : 16, 4, 8),
-            child: _DayHeader(
+            child: DayHeader(
               day: parseYmd(g.key),
               count: g.value.length,
               // Satu transaksi: totalnya sama dengan barisnya, tidak diulang.
@@ -361,45 +384,52 @@ class _TxnListState extends State<TxnList> {
         );
   }
 
-  Widget _dayTotal(BuildContext c, Money m, List<Txn> l) {
-    final big = isBigText(c);
-    final e = l
-        .where((t) => t.kind == TxKind.expense)
-        .fold<int>(0, (a, t) => a + t.amount);
-    final i = l
-        .where((t) => t.kind == TxKind.income)
-        .fold<int>(0, (a, t) => a + t.amount);
-    final st = TextStyle(
-      fontWeight: FontWeight.w600,
-      fontSize: 12.5,
-      color: c.c.mute,
-      fontFeatures: moneyFeatures,
-    );
-    return Column(
-      crossAxisAlignment: big
-          ? CrossAxisAlignment.start
-          : CrossAxisAlignment.end,
-      children: [
-        if (i > 0)
-          Text(
-            m(i, sign: '+'),
-            style: st.copyWith(color: c.c.income),
-          ),
-        if (e > 0) Text(m(e, sign: '-'), style: st),
-      ],
-    );
-  }
+  Widget _dayTotal(BuildContext c, Money m, List<Txn> l) =>
+      dayTotals(c, _sum(l, TxKind.income), _sum(l, TxKind.expense));
 }
 
-class _DayHeader extends StatelessWidget {
-  const _DayHeader({
+int _sum(List<Txn> l, TxKind k) =>
+    l.fold(0, (a, t) => t.kind == k ? a + t.amount : a);
+
+/// Total masuk dan keluar satu hari untuk [DayHeader].
+Widget dayTotals(BuildContext c, int income, int expense) {
+  final m = moneyOf(c);
+  final st = TextStyle(
+    fontWeight: FontWeight.w600,
+    fontSize: 12.5,
+    color: c.c.mute,
+    fontFeatures: moneyFeatures,
+  );
+  return Column(
+    crossAxisAlignment: isBigText(c)
+        ? CrossAxisAlignment.start
+        : CrossAxisAlignment.end,
+    children: [
+      if (income > 0)
+        Text(
+          m(income, sign: '+'),
+          style: st.copyWith(color: c.c.income),
+        ),
+      if (expense > 0) Text(m(expense, sign: '-'), style: st),
+    ],
+  );
+}
+
+/// Kepala satu hari: kotak tanggal, nama hari, dan totalnya.
+class DayHeader extends StatelessWidget {
+  const DayHeader({
+    super.key,
     required this.day,
     required this.count,
     required this.totals,
+    this.onPage = false,
   });
   final DateTime day;
   final int count;
   final Widget totals;
+
+  /// Dipasang langsung di latar halaman, bukan di dalam kartu.
+  final bool onPage;
   @override
   Widget build(BuildContext context) {
     final c = context.c;
@@ -414,7 +444,11 @@ class _DayHeader extends StatelessWidget {
           width: 44,
           height: 46,
           decoration: BoxDecoration(
-            color: isToday ? c.brand : c.soft,
+            color: isToday
+                ? c.brand
+                : onPage
+                ? c.surface
+                : c.soft,
             borderRadius: BorderRadius.circular(14),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 2),

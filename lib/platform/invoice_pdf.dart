@@ -219,6 +219,19 @@ Future<bool> shareInvoicePdf(
   return saveFile(fileName, bytes, mime: 'application/pdf');
 }
 
+/// Membagikan gambar PNG, atau menyimpannya di web dan Linux.
+Future<bool> sharePng(Uint8List bytes, String fileName, String text) async {
+  if (!canShareFiles) return saveFile(fileName, bytes, mime: 'image/png');
+  final res = await SharePlus.instance.share(
+    ShareParams(
+      files: [XFile.fromData(bytes, name: fileName, mimeType: 'image/png')],
+      fileNameOverrides: [fileName],
+      text: text,
+    ),
+  );
+  return res.status != ShareResultStatus.unavailable;
+}
+
 /// Nomor Indonesia ke format wa.me (08xx → 628xx).
 String waNumber(String phone) {
   var p = phone.replaceAll(RegExp(r'[^0-9+]'), '');

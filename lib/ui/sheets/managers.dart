@@ -1380,8 +1380,11 @@ Future<void> openRecurring(BuildContext c) => showPanel(c, (ctx) {
 });
 
 class RecurringEditor extends StatefulWidget {
-  const RecurringEditor({super.key, this.existing});
+  const RecurringEditor({super.key, this.existing, this.kind = TxKind.expense});
   final RecurringRule? existing;
+
+  /// Jenis awal untuk aturan baru.
+  final TxKind kind;
   @override
   State<RecurringEditor> createState() => _RecurringEditorState();
 }
@@ -1392,8 +1395,9 @@ class _RecurringEditorState extends State<RecurringEditor> {
       : RecurringRule(
           id: newId(),
           bookId: context.repo.defaultBookId,
+          kind: widget.kind,
           amount: 0,
-          categoryId: context.repo.rootsOf(TxKind.expense).firstOrNull?.id,
+          categoryId: context.repo.rootsOf(widget.kind).firstOrNull?.id,
           accountId: context.repo.accounts.firstOrNull?.id,
           nextDate: () {
             final n = DateTime.now();

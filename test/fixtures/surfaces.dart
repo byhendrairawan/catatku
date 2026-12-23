@@ -1,9 +1,13 @@
 import 'dart:io';
 
 import 'package:catatku/ui/screens/business_screen.dart';
+import 'package:catatku/ui/screens/history_screen.dart';
+import 'package:catatku/ui/screens/recap_screen.dart';
 import 'package:catatku/ui/sheets/extras.dart';
+import 'package:catatku/ui/sheets/forecast_sheet.dart';
 import 'package:catatku/ui/sheets/managers.dart';
 import 'package:catatku/ui/sheets/plans.dart';
+import 'package:catatku/ui/sheets/trash_sheet.dart';
 import 'package:catatku/ui/sheets/txn_detail.dart';
 import 'package:catatku/ui/sheets/txn_editor.dart';
 import 'package:catatku/ui/sheets/vehicles.dart';
@@ -48,11 +52,15 @@ final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
   'zakat': (c, _) => openZakat(c),
   'kendaraan': (c, r) => openVehicle(c, r.vehicles.first),
   'usaha': (c, _) => openBusiness(c),
+  'riwayat': (c, _) => openHistory(c),
+  'sampah': (c, _) => openTrash(c),
+  'perkiraan': (c, _) => openForecast(c),
+  'kilas': (c, r) => openRecap(c, year: r.txns.first.occurredAt.year),
 };
 
 /// Lembar yang perlu datanya ada lebih dulu.
 bool surfaceReady(String k, Repository r) => switch (k) {
-  'detail' => r.allTxns.isNotEmpty,
+  'detail' || 'kilas' => r.allTxns.isNotEmpty,
   'kendaraan' => r.vehicles.isNotEmpty,
   'usaha' => r.businessBooks.isNotEmpty,
   _ => true,

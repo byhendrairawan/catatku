@@ -6,12 +6,15 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 
 ## Fitur
 
-- **Beranda**: sisa uang bulan ini, batas aman belanja per hari, insight bulanan, tagihan terdekat, ringkasan anggaran, dan hari tanpa belanja.
+- **Beranda**: sisa uang bulan ini, batas aman belanja per hari (sudah dikurangi tagihan yang akan datang), **perkiraan saldo** 30 sampai 90 hari ke depan, insight bulanan, tagihan terdekat, ringkasan anggaran, dan hari tanpa belanja.
 - **Catat**:
   - **Scan struk otomatis** di HP: foto struk, lalu total, tanggal, dan nama toko terisi sendiri (dibaca di perangkat, tanpa internet).
   - Pengeluaran, pemasukan, dan transfer, dengan keypad kalkulator.
   - **Catat cepat** dari teks ("makan siang 25rb", "gaji 8jt"). Tekan lama tombol +, atau tombol Q di desktop.
   - **Split** satu transaksi ke beberapa kategori, **#tag** di catatan, **mata uang asing** dengan kurs, dan **foto struk**.
+- **Riwayat**: cari di semua waktu, saring menurut jenis, kategori, dompet, tanggal, dan jumlah, lalu **pilih banyak** untuk mengganti kategori atau dompet, memberi tag, atau menghapus sekaligus.
+  - **Tempat sampah**: catatan terhapus bisa dikembalikan selama 90 hari.
+- **Kilas balik**: cerita keuangan setahun dengan gambar yang bisa dibagikan (nominal disembunyikan kecuali diminta).
 - **Rencana**: target tabungan, utang & piutang, tagihan & langganan, anggaran (bisa **bergulir**), dan **reimburse**.
   - **Tantangan hemat** (hari tanpa belanja, batas kategori, batas harian, sisihkan uang), **rangkaian hari mencatat**, dan 12 **lencana**.
   - Reimburse tidak dihitung ke statistik pribadi.
@@ -20,7 +23,7 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
   - Jenis akun: tunai, bank, e-wallet, investasi, kartu kredit, dan paylater, dengan pilihan cepat bank/e-wallet Indonesia.
   - **Grafik kekayaan bersih** 12 bulan.
   - Kartu kredit dengan limit, tanggal cetak tagihan, dan jatuh tempo.
-- **Statistik**: donut pengeluaran dan **pemasukan per sumber**, kalender, kurva, histogram, dan pencarian.
+- **Statistik**: donut pengeluaran dan **pemasukan per sumber**, kalender, tren harian atau bulanan (batang atau garis), dan pencarian.
 - **Alat**: kalkulator **zakat maal**, ringkasan tag, bookmark.
 - **Sinkronisasi (opsional)**: satu akun untuk HP, laptop, dan browser, terenkripsi ujung-ke-ujung, dengan kode pemulihan, ganti kata sandi sinkron, dan hapus akun dari aplikasi.
 - **Bot Telegram (opsional)**: catat lewat chat ("makan 25rb") atau foto struk, cek `/saldo` dan `/budget`, serta ringkasan harian, peringatan anggaran, dan pengingat tagihan. Lihat [docs/telegram.md](docs/telegram.md).

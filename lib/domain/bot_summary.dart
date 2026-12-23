@@ -10,6 +10,7 @@ import '../data/models.dart';
 import '../data/repository.dart';
 import 'assistant.dart';
 import 'calc.dart';
+import 'month.dart';
 import 'vehicle.dart';
 
 const botSummaryVersion = 1;
@@ -34,7 +35,7 @@ Map<String, dynamic> buildBotSummary(Repository r, DateTime now) {
   final accounts = [for (final x in r.accounts) (x, r.balanceOf(x))]
     ..sort((p, q) => q.$2.compareTo(p.$2));
   final month = a.range(PeriodType.month, 0);
-  final ins = monthInsight(r.txns, month, a.range(PeriodType.month, -1), now);
+  final ins = currentMonthInsight(r, now);
   final today = DateTime(now.year, now.month, now.day);
 
   final bills = <Map<String, dynamic>>[

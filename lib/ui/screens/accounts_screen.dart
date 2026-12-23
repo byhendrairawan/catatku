@@ -6,6 +6,7 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../core/presets.dart';
+import '../../domain/calc.dart';
 import '../sheets/extras.dart';
 import '../sheets/managers.dart';
 import '../sheets/txn_editor.dart';
@@ -25,14 +26,10 @@ class _AccountsScreenState extends State<AccountsScreen> {
     final r = context.repo;
     final m = moneyOf(context);
     final bal = {for (final a in r.accounts) a: r.balanceOf(a)};
-    final assets = bal.entries
-        .where((e) => e.key.type == AccountType.asset)
-        .toList();
-    final liab = bal.entries
-        .where((e) => e.key.type == AccountType.liability)
-        .toList();
-    final at = assets.fold<int>(0, (s, e) => s + (e.value > 0 ? e.value : 0));
-    final lt = liab.fold<int>(0, (s, e) => s + (e.value < 0 ? -e.value : 0));
+    // Semua akun dihitung: dompet yang minus mengurangi kekayaan, kartu
+    // kredit yang lebih bayar menambahnya. Selisihnya selalu sama dengan
+    // jumlah seluruh saldo.
+    final (:assets, :debts) = netWorthParts(bal.values);
 
     // Grafik 30 hari
     final now = DateTime.now();
@@ -78,61 +75,37 @@ class _AccountsScreenState extends State<AccountsScreen> {
       values = [for (final d in days) sm[ymd(d)] ?? 0];
     }
 
-    Widget block(String title, List<MapEntry<Account, int>> list, bool neg) {
-      final slices = [
-        for (final e in list)
-          Slice(
-            e.key.name,
-            neg ? (e.value < 0 ? -e.value : 0) : (e.value > 0 ? e.value : 0),
-            e.key.color,
-          ),
-      ];
-      final total = slices.fold(0, (s, x) => s + x.value);
-      return SectionCard(
-        title: title,
-        trailing: Text(
-          m(total),
-          style: const TextStyle(
-            fontWeight: FontWeight.w700,
-            fontFeatures: moneyFeatures,
-          ),
-        ),
-        child: Row(
-          children: [
-            Donut(
-              slices: slices,
-              size: 128,
-              center: Text(
-                '${slices.where((x) => x.value > 0).length}\nakun',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: context.c.mute,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  height: 1.2,
-                ),
-              ),
+    final parts = [
+      for (final e in bal.entries)
+        if (e.value > 0) Slice(e.key.name, e.value, e.key.color),
+    ]..sort((a, b) => b.value.compareTo(a.value));
+    // Satu akun saja tidak punya komposisi untuk ditampilkan.
+    final mix = parts.length < 2
+        ? null
+        : SectionCard(
+            title: 'Komposisi aset',
+            subtitle: 'Di mana uangmu tersimpan',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                StackedBar(slices: parts),
+                const SizedBox(height: 12),
+                Legend(slices: parts, max: 6),
+              ],
             ),
-            const SizedBox(width: 18),
-            Expanded(child: Legend(slices: slices)),
-          ],
-        ),
-      );
-    }
+          );
 
+    final cards = r.accounts.any(
+      (a) => a.kind == 'credit' || a.kind == 'paylater',
+    );
     final pad = context.wide ? 28.0 : 16.0;
-    final w = MediaQuery.sizeOf(context).width;
     final cols = context.twoCol ? 4 : (context.wide ? 3 : 2);
-    final contentW =
-        (context.wide ? (w - (context.rail ? 92 : 250)) : w).clamp(0, 1144) -
-        pad * 2;
-    final cardW = (contentW - (cols - 1) * 12) / cols;
 
-    Widget accountCard(Account a, int v) {
+    Widget accountCard(Account a, int v, double width) {
       final tone = toneOf(a.color, dark: context.c.dark);
       final liability = a.type == AccountType.liability;
       return SizedBox(
-        width: cardW,
+        width: width,
         child: AppCard(
           padding: const EdgeInsets.all(14),
           onTap: () => showPanel(context, (_) => AccountEditor(existing: a)),
@@ -207,10 +180,14 @@ class _AccountsScreenState extends State<AccountsScreen> {
         ],
       ),
       label: 'Aset dikurangi liabilitas',
-      amount: at - lt,
+      amount: assets - debts,
       stats: [
-        HeroStat(label: 'Total aset', value: m(at), icon: PhB.trendUp),
-        HeroStat(label: 'Total liabilitas', value: m(lt), icon: PhB.creditCard),
+        HeroStat(label: 'Total aset', value: m(assets), icon: PhB.trendUp),
+        HeroStat(
+          label: 'Total liabilitas',
+          value: m(debts),
+          icon: PhB.creditCard,
+        ),
       ],
     );
 
@@ -242,6 +219,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
     );
 
     return ListView(
+      key: const PageStorageKey('accounts'),
       padding: EdgeInsets.fromLTRB(
         pad,
         context.wide ? 24 : 12,
@@ -279,7 +257,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(child: FadeIn(child: hero)),
-                      const SizedBox(width: 18),
+                      const SizedBox(width: 16),
                       Expanded(child: FadeIn(delay: 1, child: chart)),
                     ],
                   )
@@ -288,7 +266,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                   const SizedBox(height: 16),
                   FadeIn(delay: 1, child: chart),
                 ],
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
                 Padding(
                   padding: const EdgeInsets.only(left: 2, bottom: 10),
                   child: Text(
@@ -298,19 +276,26 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 ),
                 FadeIn(
                   delay: 2,
-                  child: Wrap(
-                    spacing: 12,
-                    runSpacing: 12,
-                    children: [
-                      for (final k in accountKinds)
-                        for (final e in bal.entries.where(
-                          (e) => e.key.kind == k.key,
-                        ))
-                          accountCard(e.key, e.value),
-                    ],
+                  child: LayoutBuilder(
+                    builder: (context, box) => Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
+                      children: [
+                        for (final k in accountKinds)
+                          for (final e in bal.entries.where(
+                            (e) => e.key.kind == k.key,
+                          ))
+                            accountCard(
+                              e.key,
+                              e.value,
+                              ((box.maxWidth - (cols - 1) * 12) / cols)
+                                  .floorToDouble(),
+                            ),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
                 if (context.wide)
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -318,39 +303,29 @@ class _AccountsScreenState extends State<AccountsScreen> {
                       const Expanded(
                         child: FadeIn(delay: 2, child: NetWorthCard()),
                       ),
-                      if (r.accounts.any(
-                        (a) => a.kind == 'credit' || a.kind == 'paylater',
-                      )) ...[
-                        const SizedBox(width: 18),
-                        const Expanded(
-                          child: FadeIn(delay: 2, child: CreditCards()),
+                      if (mix != null || cards) ...[
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              ?mix,
+                              if (mix != null && cards)
+                                const SizedBox(height: 16),
+                              if (cards) const CreditCards(),
+                            ],
+                          ),
                         ),
                       ],
                     ],
                   )
                 else ...[
-                  const NetWorthCard(),
-                  const SizedBox(height: 16),
-                  const CreditCards(),
-                  if (r.accounts.any(
-                    (a) => a.kind == 'credit' || a.kind == 'paylater',
-                  ))
+                  if (mix != null) ...[mix, const SizedBox(height: 16)],
+                  if (cards) ...[
+                    const CreditCards(),
                     const SizedBox(height: 16),
-                ],
-                const SizedBox(height: 18),
-                if (context.wide)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: block('Aset', assets, false)),
-                      const SizedBox(width: 18),
-                      Expanded(child: block('Liabilitas', liab, true)),
-                    ],
-                  )
-                else ...[
-                  block('Aset', assets, false),
-                  const SizedBox(height: 16),
-                  block('Liabilitas', liab, true),
+                  ],
+                  const NetWorthCard(),
                 ],
               ],
             ),

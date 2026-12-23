@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:catatku/core/format.dart';
 import 'package:catatku/data/models.dart';
 import 'package:catatku/data/repository.dart';
 import 'package:catatku/domain/assistant.dart';
@@ -332,7 +333,17 @@ void main() {
     await t.enterText(find.byType(TextField).last, 'pengeluaran hari ini?');
     await t.testTextInput.receiveAction(TextInputAction.send);
     await t.pump(const Duration(milliseconds: 300));
-    expect(find.textContaining('25.000'), findsWidgets);
+    // Jawabannya total hari ini, termasuk data contoh bertanggal hari ini.
+    final now = DateTime.now();
+    final total = r.allTxns
+        .where(
+          (x) =>
+              x.kind == TxKind.expense &&
+              x.personal &&
+              ymd(x.occurredAt) == ymd(now),
+        )
+        .fold(0, (a, x) => a + x.amount);
+    expect(find.textContaining(Money(r.settings).num(total)), findsWidgets);
     expect(t.takeException(), isNull);
   });
 }

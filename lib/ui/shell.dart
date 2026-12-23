@@ -88,7 +88,9 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
     onboarding = !r.settings.onboarded && fresh;
     if (!r.settings.onboarded && !fresh) {
       r.settings.onboarded = true;
-      r.saveSettings();
+      // Menyimpan memberi tahu seluruh layar, jadi tunggu sampai selesai
+      // digambar.
+      WidgetsBinding.instance.addPostFrameCallback((_) => r.saveSettings());
     }
   }
 

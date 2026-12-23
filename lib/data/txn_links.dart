@@ -80,43 +80,174 @@ void _unpay(Debt d, int amount) {
 
 /// Menghapus [t] beserta pasangannya. Mengembalikan salinan semua catatan
 /// yang ikut berubah (sebelum diubah) supaya bisa dikembalikan.
-Future<TxnSnapshot> deleteTxnLinked(Repository r, Txn t) async {
-  final before = <(String, Json)>[(tTxns, t.toJson())];
-  final out = <Entity>[t..deleted = true];
-  final income = t.kind == TxKind.expense ? reimburseIncomeOf(r, t.id) : null;
-  if (income != null) {
-    before.add((tTxns, income.toJson()));
-    out.add(income..deleted = true);
+Future<TxnSnapshot> deleteTxnLinked(Repository r, Txn t) =>
+    deleteTxnsLinked(r, [t]);
+
+/// Menghapus banyak catatan sekaligus dalam satu penyimpanan, dengan aturan
+/// pasangan yang sama seperti [deleteTxnLinked].
+Future<TxnSnapshot> deleteTxnsLinked(Repository r, Iterable<Txn> list) async {
+  final before = <String, (String, Json)>{};
+  final out = <String, Entity>{};
+  // Salinan pertama yang disimpan: catatan bisa tersentuh dua kali, mis.
+  // pengeluaran dan penggantiannya sama-sama dipilih.
+  void touch(String table, Entity e) {
+    before.putIfAbsent(e.id, () => (table, e.toJson()));
+    out[e.id] = e;
   }
-  final expense = r.allTxns
-      .where((x) => x.id == t.reimburseOf && x.id != t.id)
-      .firstOrNull;
-  if (expense != null && expense.reimburse == 2) {
-    // Penggantiannya dihapus: pengeluaran kembali menunggu diganti.
-    before.add((tTxns, expense.toJson()));
-    out.add(expense..reimburse = 1);
+
+  final incomes = {
+    for (final x in r.allTxns)
+      if (x.reimburseOf != null) x.reimburseOf!: x,
+  };
+  for (final t in list) {
+    if (t.deleted) continue;
+    touch(tTxns, t);
+    t.deleted = true;
+    final income = t.kind == TxKind.expense ? incomes[t.id] : null;
+    if (income != null && !income.deleted) {
+      touch(tTxns, income);
+      income.deleted = true;
+    }
+    final of = t.reimburseOf;
+    final expense = of == null || of == t.id ? null : r.byId(tTxns, of) as Txn?;
+    if (expense != null && !expense.deleted && expense.reimburse == 2) {
+      // Penggantiannya dihapus: pengeluaran kembali menunggu diganti.
+      touch(tTxns, expense);
+      expense.reimburse = 1;
+    }
+    final debt = r.debt(debtIdOf(t));
+    if (debt != null && !debt.deleted) {
+      // Pembayaran utang dihapus: sisa utangnya kembali bertambah.
+      touch(tDebts, debt);
+      _unpay(debt, t.amount);
+    }
   }
-  final debt = r.debt(debtIdOf(t));
-  if (debt != null && !debt.deleted) {
-    // Pembayaran utang dihapus: sisa utangnya kembali bertambah.
-    before.add((tDebts, debt.toJson()));
-    _unpay(debt, t.amount);
-    out.add(debt);
+  if (out.isEmpty) return const [];
+  await r.upsertAll(out.values);
+  await _syncInvoices(r, out.values);
+  return before.values.toList();
+}
+
+Future<void> _syncInvoices(Repository r, Iterable<Entity> list) async {
+  final ids = {for (final x in list.whereType<Txn>()) ?x.invoiceId};
+  for (final id in ids) {
+    await r.syncInvoicePaid(id);
   }
-  await r.upsertAll(out);
-  for (final x in out.whereType<Txn>()) {
-    await r.syncInvoicePaid(x.invoiceId);
+}
+
+/// Mengubah banyak catatan sekaligus. [change] mengembalikan false bila
+/// catatan itu tidak perlu atau tidak bisa diubah. Hasilnya salinan catatan
+/// yang berubah, untuk tombol "Batalkan".
+Future<TxnSnapshot> editTxns(
+  Repository r,
+  Iterable<Txn> list,
+  bool Function(Txn t) change,
+) async {
+  final before = <(String, Json)>[];
+  final out = <Txn>[];
+  for (final t in list) {
+    if (t.deleted) continue;
+    final old = t.toJson();
+    if (!change(t)) continue;
+    before.add((tTxns, old));
+    out.add(t);
   }
+  if (out.isNotEmpty) await r.upsertAll(out);
   return before;
+}
+
+/// Pindahkan ke kategori [categoryId]. Transfer, jenis lain, dan catatan
+/// split dilewati.
+bool setCategory(Txn t, TxKind kind, String categoryId) {
+  if (t.kind != kind || t.splits.isNotEmpty || t.categoryId == categoryId) {
+    return false;
+  }
+  t.categoryId = categoryId;
+  return true;
+}
+
+/// Pindahkan ke dompet [accountId]. Transfer dilewati karena punya dua dompet.
+bool setAccount(Txn t, String accountId) {
+  if (t.kind == TxKind.transfer || t.accountId == accountId) return false;
+  t.accountId = accountId;
+  return true;
+}
+
+/// Tambahkan [tag] (tanpa #) ke catatan bila belum ada.
+bool addTag(Txn t, String tag) {
+  if (t.tags.any((x) => x.toLowerCase() == tag.toLowerCase())) return false;
+  t.memo = '${t.memo} #$tag'.trim();
+  return true;
 }
 
 /// Mengembalikan data dari [snap] seperti sebelum dihapus.
 Future<void> restoreTxns(Repository r, TxnSnapshot snap) async {
   final list = [for (final (tbl, j) in snap) entityFromJson(tbl, j)];
   await r.upsertAll(list);
-  for (final x in list.whereType<Txn>()) {
-    await r.syncInvoicePaid(x.invoiceId);
+  await _syncInvoices(r, list);
+}
+
+/// Transaksi yang dihapus dalam [keep] terakhir, terbaru di atas. Setelah
+/// itu dibersihkan permanen (lihat [Repository.purgeTombstones]). Data contoh
+/// dan pembayaran dari nota yang ikut dihapus tidak ditampilkan.
+List<Txn> trashedTxns(
+  Repository r, {
+  Duration keep = const Duration(days: 90),
+  DateTime? now,
+}) {
+  final from = (now ?? DateTime.now()).toUtc().subtract(keep);
+  return [
+    for (final t in r.allOf(tTxns).cast<Txn>())
+      if (t.deleted &&
+          t.updatedAt.isAfter(from) &&
+          t.extra['sample'] != true &&
+          (t.invoiceId == null || r.invoice(t.invoiceId)?.deleted == false))
+        t,
+  ]..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+}
+
+/// Mengembalikan [t] dari Tempat sampah beserta pasangannya: penggantian
+/// reimburse, pembayaran utang, dan status nota kembali seperti semula.
+Future<void> restoreFromTrash(Repository r, Txn t) async {
+  if (!t.deleted) return;
+  final out = <Entity>{};
+  void revive(Txn x) {
+    x.deleted = false;
+    // Buku atau dompetnya mungkin sudah dihapus.
+    if (r.book(x.bookId)?.deleted != false) x.bookId = r.defaultBookId;
+    if (r.account(x.accountId)?.deleted != false) x.accountId = null;
+    out.add(x);
   }
+
+  revive(t);
+  if (t.reimburseOf != null) {
+    final e = r.byId(tTxns, t.reimburseOf!) as Txn?;
+    if (e != null) {
+      if (e.deleted) revive(e);
+      out.add(e..reimburse = 2);
+    }
+  } else if (t.kind == TxKind.expense && t.reimburse == 2) {
+    final income = r
+        .allOf(tTxns)
+        .cast<Txn>()
+        .where((x) => x.reimburseOf == t.id)
+        .firstOrNull;
+    if (income == null) {
+      t.reimburse = 1; // penggantiannya sudah tidak ada
+    } else if (income.deleted) {
+      revive(income);
+    }
+  }
+  final debt = r.debt(debtIdOf(t));
+  if (debt != null && !debt.deleted) {
+    out.add(
+      debt
+        ..paid += t.amount
+        ..payments.add(GoalDeposit(t.occurredAt, t.amount)),
+    );
+  }
+  await r.upsertAll(out);
+  await _syncInvoices(r, out);
 }
 
 /// Menyelaraskan pasangan reimburse dan pembayaran utang setelah [t]

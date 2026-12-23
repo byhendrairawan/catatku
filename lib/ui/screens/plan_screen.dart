@@ -13,8 +13,16 @@ import '../sheets/vehicles.dart';
 import '../widgets/common.dart';
 
 /// Tab Rencana: target tabungan, anggaran, utang-piutang, dan tagihan rutin.
-class PlanScreen extends StatelessWidget {
+class PlanScreen extends StatefulWidget {
   const PlanScreen({super.key});
+  @override
+  State<PlanScreen> createState() => _PlanScreenState();
+}
+
+class _PlanScreenState extends State<PlanScreen> {
+  /// Bagian yang ditampilkan di layar sempit (null = semua).
+  String? only;
+
   @override
   Widget build(BuildContext context) {
     final r = context.repo;
@@ -104,13 +112,81 @@ class PlanScreen extends StatelessWidget {
       child: const BillsView(max: 6),
     );
 
-    return ListView(
-      padding: EdgeInsets.fromLTRB(
-        pad,
-        context.wide ? 24 : 12,
-        pad,
-        context.wide ? 40 : 150,
+    final title = Padding(
+      padding: const EdgeInsets.only(bottom: 14, top: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Rencana', style: Theme.of(context).textTheme.headlineSmall),
+          Text(
+            simple
+                ? 'Target, anggaran, utang, dan tagihan'
+                : 'Target, anggaran, tantangan, utang, tagihan, dan kendaraan',
+            style: TextStyle(color: context.c.mute, fontSize: 13),
+          ),
+        ],
       ),
+    );
+    final insets = EdgeInsets.fromLTRB(
+      pad,
+      context.wide ? 24 : 12,
+      pad,
+      context.wide ? 40 : 150,
+    );
+    if (!context.twoCol) {
+      // Satu kolom: chip untuk langsung ke satu bagian, dan tiap kartu jadi
+      // anak daftar sendiri supaya yang belum terlihat tidak ikut dibangun.
+      final sections = <(String, Widget)>[
+        ('Target', goals),
+        ('Anggaran', budgets),
+        ('Tagihan', subs),
+        ('Utang', debts),
+        if (!simple) ('Tantangan', challenges),
+        if (!simple) ('Lencana', achievements),
+        if (!simple) ('Kendaraan', vehicles),
+        ('Reimburse', reimb),
+      ];
+      final shown = sections.any((s) => s.$1 == only) ? only : null;
+      return ListView(
+        key: const PageStorageKey('plan'),
+        padding: insets,
+        children: [
+          title,
+          FadeIn(child: hero),
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            child: Row(
+              children: [
+                for (final k in [null, for (final x in sections) x.$1])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(k ?? 'Semua'),
+                      selected: shown == k,
+                      showCheckmark: false,
+                      onSelected: (_) => setState(() => only = k),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          for (final x in sections)
+            if (shown == null || shown == x.$1)
+              Padding(
+                key: ValueKey(x.$1),
+                padding: EdgeInsets.only(
+                  top: shown != null || x == sections.first ? 8 : 16,
+                ),
+                child: x.$2,
+              ),
+        ],
+      );
+    }
+    return ListView(
+      key: const PageStorageKey('plan'),
+      padding: insets,
       children: [
         Center(
           child: ConstrainedBox(
@@ -118,79 +194,45 @@ class PlanScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 14, top: 4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Rencana',
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                      Text(
-                        simple ? 'Target, anggaran, utang, dan tagihan' : 'Target, anggaran, tantangan, utang, tagihan, dan kendaraan',
-                        style: TextStyle(color: context.c.mute, fontSize: 13),
-                      ),
-                    ],
-                  ),
-                ),
+                title,
                 FadeIn(child: hero),
-                const SizedBox(height: 18),
-                if (context.twoCol)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          children: [
-                            FadeIn(delay: 1, child: goals),
-                            const SizedBox(height: 18),
-                            FadeIn(delay: 2, child: budgets),
-                            if (!simple) ...[
-                              const SizedBox(height: 18),
-                              const FadeIn(delay: 3, child: challenges),
-                              const SizedBox(height: 18),
-                              FadeIn(delay: 3, child: vehicles),
-                            ],
+                const SizedBox(height: 16),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        children: [
+                          FadeIn(delay: 1, child: goals),
+                          const SizedBox(height: 16),
+                          FadeIn(delay: 2, child: budgets),
+                          if (!simple) ...[
+                            const SizedBox(height: 16),
+                            const FadeIn(delay: 3, child: challenges),
+                            const SizedBox(height: 16),
+                            FadeIn(delay: 3, child: vehicles),
                           ],
-                        ),
+                        ],
                       ),
-                      const SizedBox(width: 18),
-                      Expanded(
-                        child: Column(
-                          children: [
-                            if (!simple) ...[
-                              const FadeIn(delay: 1, child: achievements),
-                              const SizedBox(height: 18),
-                            ],
-                            FadeIn(delay: 1, child: subs),
-                            const SizedBox(height: 18),
-                            FadeIn(delay: 2, child: debts),
-                            const SizedBox(height: 18),
-                            const FadeIn(delay: 3, child: reimb),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        children: [
+                          if (!simple) ...[
+                            const FadeIn(delay: 1, child: achievements),
+                            const SizedBox(height: 16),
                           ],
-                        ),
+                          FadeIn(delay: 1, child: subs),
+                          const SizedBox(height: 16),
+                          FadeIn(delay: 2, child: debts),
+                          const SizedBox(height: 16),
+                          const FadeIn(delay: 3, child: reimb),
+                        ],
                       ),
-                    ],
-                  )
-                else ...[
-                  FadeIn(delay: 1, child: goals),
-                  const SizedBox(height: 16),
-                  FadeIn(delay: 2, child: budgets),
-                  const SizedBox(height: 16),
-                  if (!simple) ...[
-                    challenges,
-                    const SizedBox(height: 16),
-                    achievements,
-                    const SizedBox(height: 16),
+                    ),
                   ],
-                  subs,
-                  const SizedBox(height: 16),
-                  debts,
-                  const SizedBox(height: 16),
-                  if (!simple) ...[vehicles, const SizedBox(height: 16)],
-                  reimb,
-                ],
+                ),
               ],
             ),
           ),

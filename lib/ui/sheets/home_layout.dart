@@ -19,6 +19,7 @@ class HomeLayoutSheet extends StatelessWidget {
     'due': 'bell',
     'recent': 'list',
     'insight': 'sparkle',
+    'forecast': 'trend',
     'bills': 'receipt',
     'budgets': 'piggy',
     'nospend': 'leaf',

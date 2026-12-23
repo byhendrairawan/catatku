@@ -1,0 +1,854 @@
+import 'package:animations/animations.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/format.dart';
+import '../../core/ph.dart';
+import '../../core/scope.dart';
+import '../../core/theme.dart';
+import '../../data/models.dart';
+import '../../data/repository.dart';
+import '../../data/txn_links.dart';
+import '../../domain/calc.dart';
+import '../../domain/txn_filter.dart';
+import '../sheets/extras.dart' show chooseAccount;
+import '../sheets/managers.dart' show choose, panelBody, parseAmount;
+import '../sheets/pickers.dart';
+import '../sheets/plans.dart' show fmtInput, moneyField;
+import '../sheets/trash_sheet.dart';
+import '../widgets/common.dart';
+import '../widgets/txn_list.dart';
+
+/// Buka riwayat lengkap, langsung dengan saringan [filter] bila ada.
+Future<void> openHistory(
+  BuildContext context, {
+  TxnFilter filter = const TxnFilter(),
+}) => Navigator.of(context).push(
+  PageRouteBuilder<void>(
+    transitionDuration: const Duration(milliseconds: 380),
+    reverseTransitionDuration: const Duration(milliseconds: 300),
+    pageBuilder: (_, _, _) => HistoryScreen(filter: filter),
+    transitionsBuilder: (_, a, b, child) => SharedAxisTransition(
+      animation: a,
+      secondaryAnimation: b,
+      transitionType: SharedAxisTransitionType.horizontal,
+      child: child,
+    ),
+  ),
+);
+
+/// Riwayat semua catatan: cari di semua waktu, saring, dan ubah atau hapus
+/// banyak sekaligus. Barisnya dibangun saat terlihat, jadi puluhan ribu
+/// catatan tetap lancar digulir.
+class HistoryScreen extends StatefulWidget {
+  const HistoryScreen({super.key, this.filter = const TxnFilter()});
+  final TxnFilter filter;
+  @override
+  State<HistoryScreen> createState() => _HistoryScreenState();
+}
+
+/// Isi daftar: kepala hari atau satu catatan beserta posisinya di kartu.
+class _Day {
+  _Day(this.date);
+  final DateTime date;
+  int count = 0, income = 0, expense = 0;
+}
+
+class _Row {
+  const _Row(this.t, {required this.first, required this.last});
+  final Txn t;
+  final bool first, last;
+}
+
+class _HistoryScreenState extends State<HistoryScreen> {
+  late TxnFilter f = widget.filter;
+  late final search = TextEditingController(text: f.query);
+  final picked = <String>{};
+  bool picking = false;
+
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
+  void stopPicking() => setState(() {
+    picking = false;
+    picked.clear();
+  });
+
+  void toggle(Txn t) {
+    haptic(context);
+    setState(() {
+      picking = true;
+      if (!picked.remove(t.id)) picked.add(t.id);
+    });
+  }
+
+  static List<Object> _rows(List<Txn> list) {
+    final out = <Object>[];
+    _Day? day;
+    for (var i = 0; i < list.length; i++) {
+      final t = list[i], d = dayOf(t.occurredAt);
+      final first = day == null || day.date != d;
+      if (first) out.add(day = _Day(d));
+      day.count++;
+      if (t.kind == TxKind.income) day.income += t.amount;
+      if (t.kind == TxKind.expense) day.expense += t.amount;
+      final last = i == list.length - 1 || dayOf(list[i + 1].occurredAt) != d;
+      out.add(_Row(t, first: first, last: last));
+    }
+    return out;
+  }
+
+  // -------------------------------------------------------------- saringan
+
+  Future<void> _pickKind() async {
+    final v = await choose<TxKind?>(context, 'Jenis catatan', const [
+      (TxKind.expense, 'Pengeluaran'),
+      (TxKind.income, 'Pemasukan'),
+      (TxKind.transfer, 'Transfer'),
+    ], f.kind);
+    if (v != null) setState(() => f = f.copyWith(kind: () => v));
+  }
+
+  Future<void> _pickCategory() async {
+    final c = await pickCategory(
+      context,
+      'Saring kategori',
+      kind: f.kind == TxKind.transfer ? null : f.kind,
+    );
+    if (c != null) setState(() => f = f.copyWith(categoryId: () => c.id));
+  }
+
+  Future<void> _pickAccount() async {
+    final a = await chooseAccount(
+      context,
+      'Saring dompet',
+      context.repo.accounts,
+    );
+    if (a != null) setState(() => f = f.copyWith(accountId: () => a.id));
+  }
+
+  Future<void> _pickRange() async {
+    final now = DateTime.now();
+    final s = context.repo.settings;
+    DateRange per(PeriodType p, int off) => periodRange(
+      p,
+      off,
+      now,
+      monthStart: s.monthStart,
+      weekStart: s.weekStart,
+    );
+    final month = per(PeriodType.month, 0);
+    final v = await choose<Object?>(context, 'Rentang tanggal', [
+      (month, 'Bulan ini'),
+      (per(PeriodType.month, -1), 'Bulan lalu'),
+      (
+        DateRange(per(PeriodType.month, -2).start, month.end),
+        '3 bulan terakhir',
+      ),
+      (per(PeriodType.year, 0), 'Tahun ini'),
+      (per(PeriodType.year, -1), 'Tahun lalu'),
+      ('custom', 'Pilih tanggal sendiri'),
+    ], f.range);
+    if (!mounted || v == null) return;
+    if (v is DateRange) {
+      setState(() => f = f.copyWith(range: () => v));
+      return;
+    }
+    final p = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+      initialDateRange: f.range == null
+          ? null
+          : DateTimeRange(start: f.range!.start, end: f.range!.end),
+    );
+    if (p == null || !mounted) return;
+    setState(
+      () =>
+          f = f.copyWith(range: () => DateRange(dayOf(p.start), dayOf(p.end))),
+    );
+  }
+
+  Future<void> _pickAmount() async {
+    final v = await showPanel<(int, int)>(
+      context,
+      maxWidth: 420,
+      (_) => _AmountRange(min: f.min ?? 0, max: f.max ?? 0),
+    );
+    if (v == null) return;
+    // Terbalik (terkecil lebih besar dari terbesar) diluruskan.
+    var (lo, hi) = v;
+    if (hi > 0 && lo > hi) (lo, hi) = (hi, lo);
+    setState(
+      () => f = f.copyWith(
+        min: () => lo > 0 ? lo : null,
+        max: () => hi > 0 ? hi : null,
+      ),
+    );
+  }
+
+  String _rangeLabel(DateRange r) {
+    final a = r.start, b = r.end;
+    if (a == b) return fdate(a);
+    return a.year == b.year
+        ? '${fshort(a)} sampai ${fdate(b)}'
+        : '${fdate(a)} sampai ${fdate(b)}';
+  }
+
+  String _amountLabel(Money m) => f.min != null && f.max != null
+      ? '${m.short(f.min!)} sampai ${m.short(f.max!)}'
+      : f.min != null
+      ? 'Mulai ${m.short(f.min!)}'
+      : 'Paling banyak ${m.short(f.max!)}';
+
+  Widget _chips(Repository r, Money m) {
+    Widget chip(
+      String label,
+      String? value,
+      VoidCallback pick,
+      VoidCallback x,
+    ) {
+      final on = value != null;
+      return Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: InputChip(
+          label: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 220),
+            child: Text(value ?? label, overflow: TextOverflow.ellipsis),
+          ),
+          selected: on,
+          showCheckmark: false,
+          onPressed: pick,
+          onDeleted: on ? x : null,
+          deleteIcon: const Icon(PhB.x, size: 14),
+          deleteButtonTooltipMessage: 'Hapus saringan $label',
+        ),
+      );
+    }
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          chip(
+            'Jenis',
+            switch (f.kind) {
+              TxKind.expense => 'Pengeluaran',
+              TxKind.income => 'Pemasukan',
+              TxKind.transfer => 'Transfer',
+              null => null,
+            },
+            _pickKind,
+            () => setState(() => f = f.copyWith(kind: () => null)),
+          ),
+          chip(
+            'Kategori',
+            f.categoryId == null ? null : r.catLabel(f.categoryId),
+            _pickCategory,
+            () => setState(() => f = f.copyWith(categoryId: () => null)),
+          ),
+          chip(
+            'Dompet',
+            f.accountId == null
+                ? null
+                : (r.account(f.accountId)?.name ?? 'Dompet dihapus'),
+            _pickAccount,
+            () => setState(() => f = f.copyWith(accountId: () => null)),
+          ),
+          chip(
+            'Tanggal',
+            f.range == null ? null : _rangeLabel(f.range!),
+            _pickRange,
+            () => setState(() => f = f.copyWith(range: () => null)),
+          ),
+          chip(
+            'Jumlah',
+            f.min == null && f.max == null ? null : _amountLabel(m),
+            _pickAmount,
+            () => setState(
+              () => f = f.copyWith(min: () => null, max: () => null),
+            ),
+          ),
+          if (f.active)
+            TextButton(
+              onPressed: () => setState(() => f = TxnFilter(query: f.query)),
+              child: const Text('Reset'),
+            ),
+        ],
+      ),
+    );
+  }
+
+  // -------------------------------------------------------------- aksi massal
+
+  void _done(Repository r, TxnSnapshot snap, String msg) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(msg),
+          action: snap.isEmpty
+              ? null
+              : SnackBarAction(
+                  label: 'Batalkan',
+                  onPressed: () => restoreTxns(r, snap),
+                ),
+        ),
+      );
+    stopPicking();
+  }
+
+  /// Pesan hasil: berapa yang berubah dan berapa yang dilewati.
+  String _msg(int changed, int total, String done, String skipped) {
+    final skip = total - changed;
+    if (changed == 0) return 'Tidak ada yang diubah. $skipped';
+    return '$changed catatan $done${skip > 0 ? ', $skip dilewati' : ''}';
+  }
+
+  Future<void> _delete(List<Txn> sel) async {
+    final r = context.repo;
+    final linked = sel.any((t) => t.reimburse == 2 || t.reimburseOf != null);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Hapus ${sel.length} catatan?'),
+        content: Text(
+          'Catatan masuk ke Tempat sampah dan bisa dikembalikan selama 90 hari.'
+          '${linked ? ' Pasangan reimburse-nya ikut disesuaikan.' : ''}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: ctx.c.expense),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    sfx(context, Sfx.pop);
+    final snap = await deleteTxnsLinked(r, sel);
+    if (mounted) _done(r, snap, '${sel.length} catatan dihapus');
+  }
+
+  Future<void> _category(List<Txn> sel) async {
+    final r = context.repo;
+    final kinds = {
+      for (final t in sel)
+        if (t.kind != TxKind.transfer) t.kind,
+    };
+    if (kinds.length != 1) {
+      toast(
+        context,
+        kinds.isEmpty
+            ? 'Transfer tidak punya kategori'
+            : 'Pilih pengeluaran saja atau pemasukan saja',
+      );
+      return;
+    }
+    final c = await pickCategory(
+      context,
+      'Pindahkan ke kategori',
+      kind: kinds.first,
+    );
+    if (c == null || !mounted) return;
+    final snap = await editTxns(r, sel, (t) => setCategory(t, c.kind, c.id));
+    if (!mounted) return;
+    _done(
+      r,
+      snap,
+      _msg(
+        snap.length,
+        sel.length,
+        'dipindah ke ${c.name}',
+        'Transfer dan catatan split dilewati.',
+      ),
+    );
+  }
+
+  Future<void> _account(List<Txn> sel) async {
+    final r = context.repo;
+    final a = await chooseAccount(context, 'Pindahkan ke dompet', r.accounts);
+    if (a == null || !mounted) return;
+    final snap = await editTxns(r, sel, (t) => setAccount(t, a.id));
+    if (!mounted) return;
+    _done(
+      r,
+      snap,
+      _msg(
+        snap.length,
+        sel.length,
+        'dipindah ke ${a.name}',
+        'Transfer dilewati.',
+      ),
+    );
+  }
+
+  Future<void> _tag(List<Txn> sel) async {
+    final r = context.repo;
+    final tag = await showPanel<String>(
+      context,
+      maxWidth: 420,
+      (_) => const _TagInput(),
+    );
+    if (tag == null || tag.isEmpty || !mounted) return;
+    final snap = await editTxns(r, sel, (t) => addTag(t, tag));
+    if (!mounted) return;
+    _done(
+      r,
+      snap,
+      _msg(
+        snap.length,
+        sel.length,
+        'diberi #$tag',
+        'Semuanya sudah punya tag ini.',
+      ),
+    );
+  }
+
+  // -------------------------------------------------------------- tampilan
+
+  @override
+  Widget build(BuildContext context) {
+    final r = context.repo;
+    final m = moneyOf(context);
+    final c = context.c;
+    final list = f.apply(r, r.txns);
+    final rows = _rows(list);
+    var income = 0, expense = 0;
+    for (final t in list) {
+      if (t.kind == TxKind.income) income += t.amount;
+      if (t.kind == TxKind.expense) expense += t.amount;
+    }
+    final sel = picking
+        ? [
+            for (final t in list)
+              if (picked.contains(t.id)) t,
+          ]
+        : const <Txn>[];
+    final filtering = f.active || f.query.trim().isNotEmpty;
+    final pad = context.wide ? 28.0 : 16.0;
+
+    Widget center(Widget child) => Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 820),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: pad),
+          child: child,
+        ),
+      ),
+    );
+
+    return PopScope(
+      canPop: !picking,
+      onPopInvokedWithResult: (did, _) {
+        if (!did) stopPicking();
+      },
+      child: Scaffold(
+        backgroundColor: c.bg,
+        appBar: picking
+            ? AppBar(
+                backgroundColor: c.brandSoft,
+                leading: IconButton(
+                  tooltip: 'Batal memilih',
+                  icon: const Icon(PhB.x),
+                  onPressed: stopPicking,
+                ),
+                title: Text('${sel.length} dipilih'),
+                actions: [
+                  TextButton(
+                    onPressed: () => setState(() {
+                      sel.length == list.length
+                          ? picked.clear()
+                          : picked.addAll([for (final t in list) t.id]);
+                    }),
+                    child: Text(
+                      sel.length == list.length ? 'Kosongkan' : 'Pilih semua',
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+              )
+            : AppBar(
+                backgroundColor: c.bg,
+                title: const Text('Riwayat'),
+                actions: [
+                  if (list.isNotEmpty)
+                    TextButton(
+                      onPressed: () => setState(() => picking = true),
+                      child: const Text('Pilih'),
+                    ),
+                  IconButton(
+                    tooltip: 'Tempat sampah',
+                    icon: Icon(PhR.trash, color: c.mute),
+                    onPressed: () => openTrash(context),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+              ),
+        bottomNavigationBar: !picking
+            ? null
+            : _BulkBar(
+                enabled: sel.isNotEmpty,
+                onCategory: () => _category(sel),
+                onAccount: () => _account(sel),
+                onTag: () => _tag(sel),
+                onDelete: () => _delete(sel),
+              ),
+        body: CustomScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          slivers: [
+            SliverToBoxAdapter(
+              child: center(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: 4),
+                    TextField(
+                      controller: search,
+                      textInputAction: TextInputAction.search,
+                      decoration: InputDecoration(
+                        prefixIcon: const Icon(PhR.magnifyingGlass),
+                        hintText: 'Cari catatan, kategori, dompet, atau jumlah',
+                        suffixIcon: f.query.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Hapus pencarian',
+                                icon: const Icon(PhB.x, size: 16),
+                                onPressed: () {
+                                  search.clear();
+                                  setState(() => f = f.copyWith(query: ''));
+                                },
+                              ),
+                      ),
+                      onChanged: (v) =>
+                          setState(() => f = f.copyWith(query: v)),
+                    ),
+                    const SizedBox(height: 8),
+                    _chips(r, m),
+                    if (list.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      _Summary(
+                        count: list.length,
+                        income: income,
+                        expense: expense,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            if (list.isEmpty)
+              SliverToBoxAdapter(
+                child: center(
+                  Padding(
+                    padding: const EdgeInsets.only(top: 32),
+                    child: EmptyState(
+                      icon: filtering ? 'scan' : 'list',
+                      mood: filtering ? Mood.think : Mood.wave,
+                      title: filtering
+                          ? 'Tidak ada yang cocok'
+                          : 'Belum ada catatan',
+                      subtitle: filtering
+                          ? 'Coba kata lain atau kurangi saringannya'
+                          : 'Catatan yang kamu buat muncul di sini',
+                      action: filtering
+                          ? OutlinedButton(
+                              onPressed: () {
+                                search.clear();
+                                setState(() => f = const TxnFilter());
+                              },
+                              child: const Text('Hapus semua saringan'),
+                            )
+                          : null,
+                    ),
+                  ),
+                ),
+              )
+            else
+              SliverList.builder(
+                itemCount: rows.length,
+                itemBuilder: (context, i) => switch (rows[i]) {
+                  final _Day d => center(
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+                      child: DayHeader(
+                        day: d.date,
+                        count: d.count,
+                        onPage: true,
+                        totals: dayTotals(context, d.income, d.expense),
+                      ),
+                    ),
+                  ),
+                  final _Row x => center(
+                    _CardRow(
+                      first: x.first,
+                      last: x.last,
+                      selected: picking && picked.contains(x.t.id),
+                      child: TxnTile(
+                        x.t,
+                        key: ValueKey(x.t.id),
+                        selected: picking ? picked.contains(x.t.id) : null,
+                        onTap: picking ? () => toggle(x.t) : null,
+                        onLongPress: () => toggle(x.t),
+                      ),
+                    ),
+                  ),
+                  _ => null,
+                },
+              ),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 32 + MediaQuery.paddingOf(context).bottom,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Satu baris di dalam kartu harian: sudut membulat hanya di ujung.
+class _CardRow extends StatelessWidget {
+  const _CardRow({
+    required this.child,
+    required this.first,
+    required this.last,
+    required this.selected,
+  });
+  final Widget child;
+  final bool first, last, selected;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    const r = Radius.circular(20);
+    return Material(
+      color: selected ? c.brandSoft : c.surface,
+      borderRadius: BorderRadius.vertical(
+        top: first ? r : Radius.zero,
+        bottom: last ? r : Radius.zero,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(12, first ? 4 : 0, 12, last ? 4 : 0),
+            child: child,
+          ),
+          if (!last)
+            Divider(
+              height: 1,
+              thickness: 1,
+              indent: 68,
+              color: c.line.withValues(alpha: .7),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Summary extends StatelessWidget {
+  const _Summary({
+    required this.count,
+    required this.income,
+    required this.expense,
+  });
+  final int count, income, expense;
+  @override
+  Widget build(BuildContext context) {
+    final m = moneyOf(context);
+    final c = context.c;
+    Widget num(String label, String v, Color col) => Text.rich(
+      TextSpan(
+        text: '$label ',
+        style: TextStyle(color: c.mute, fontSize: 13),
+        children: [
+          TextSpan(
+            text: v,
+            style: TextStyle(
+              color: col,
+              fontWeight: FontWeight.w600,
+              fontFeatures: moneyFeatures,
+            ),
+          ),
+        ],
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Wrap(
+        spacing: 16,
+        runSpacing: 4,
+        children: [
+          num('Catatan', fmtQty(count), c.ink),
+          if (income > 0) num('Masuk', m(income), c.income),
+          if (expense > 0) num('Keluar', m(expense), c.ink),
+        ],
+      ),
+    );
+  }
+}
+
+class _BulkBar extends StatelessWidget {
+  const _BulkBar({
+    required this.enabled,
+    required this.onCategory,
+    required this.onAccount,
+    required this.onTag,
+    required this.onDelete,
+  });
+  final bool enabled;
+  final VoidCallback onCategory, onAccount, onTag, onDelete;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    Widget act(IconData icon, String label, VoidCallback on, [Color? color]) =>
+        Expanded(
+          child: TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: color ?? c.ink,
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+            ),
+            onPressed: enabled ? on : null,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 22),
+                const SizedBox(height: 4),
+                FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
+              ],
+            ),
+          ),
+        );
+    return Material(
+      color: c.surface,
+      child: SafeArea(
+        top: false,
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Row(
+                children: [
+                  act(PhR.chartPieSlice, 'Kategori', onCategory),
+                  act(PhR.wallet, 'Dompet', onAccount),
+                  act(PhR.pencilSimple, 'Tag', onTag),
+                  act(PhR.trash, 'Hapus', onDelete, c.expense),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AmountRange extends StatefulWidget {
+  const _AmountRange({required this.min, required this.max});
+  final int min, max;
+  @override
+  State<_AmountRange> createState() => _AmountRangeState();
+}
+
+class _AmountRangeState extends State<_AmountRange> {
+  late final lo = TextEditingController(text: fmtInput(widget.min));
+  late final hi = TextEditingController(text: fmtInput(widget.max));
+  @override
+  void dispose() {
+    lo.dispose();
+    hi.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const PanelHeader('Rentang jumlah'),
+      panelBody([
+        moneyField(context, lo, 'Paling sedikit', autofocus: true),
+        const SizedBox(height: 12),
+        moneyField(context, hi, 'Paling banyak'),
+        const SizedBox(height: 16),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, (
+            parseAmount(lo.text),
+            parseAmount(hi.text),
+          )),
+          child: const Text('Terapkan'),
+        ),
+      ]),
+    ],
+  );
+}
+
+class _TagInput extends StatefulWidget {
+  const _TagInput();
+  @override
+  State<_TagInput> createState() => _TagInputState();
+}
+
+class _TagInputState extends State<_TagInput> {
+  final text = TextEditingController();
+  @override
+  void dispose() {
+    text.dispose();
+    super.dispose();
+  }
+
+  void save([String? v]) => Navigator.pop(
+    context,
+    (v ?? text.text).replaceAll(RegExp(r'[^\p{L}\p{N}_-]', unicode: true), ''),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final used = {for (final t in context.repo.txns) ...t.tags}.take(12);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const PanelHeader('Tambah tag'),
+        panelBody([
+          TextField(
+            controller: text,
+            autofocus: true,
+            maxLength: 30,
+            decoration: const InputDecoration(
+              prefixText: '#',
+              hintText: 'liburan',
+              counterText: '',
+            ),
+            onSubmitted: save,
+          ),
+          if (used.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final t in used)
+                  ActionChip(label: Text('#$t'), onPressed: () => save(t)),
+              ],
+            ),
+          ],
+          const SizedBox(height: 16),
+          FilledButton(onPressed: save, child: const Text('Tambahkan')),
+        ]),
+      ],
+    );
+  }
+}

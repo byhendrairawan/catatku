@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../data/models.dart';
 import '../data/repository.dart';
 import '../data/seed.dart';
 import '../data/vault.dart';
@@ -129,16 +130,24 @@ class SyncCore {
           .order('tbl', ascending: true)
           .order('id', ascending: true)
           .limit(page);
+      final got = <(String, Json)>[];
       for (final r in rows) {
         final t = r['tbl'] as String;
         if (!dataTables.contains(t)) continue;
         try {
-          final j = jsonDecode(await v.decrypt(r['blob'] as String));
-          changed |= await repo.applyRemote(t, Map<String, dynamic>.from(j));
+          final j = Map<String, dynamic>.from(
+            jsonDecode(await v.decrypt(r['blob'] as String)),
+          );
+          entityFromJson(
+            t,
+            j,
+          ); // baris rusak dilewati, bukan menggagalkan semua
+          got.add((t, j));
         } catch (e) {
           debugPrint('Baris $t/${r['id']} tidak bisa dibuka: $e');
         }
       }
+      changed |= await repo.applyRemoteAll(got);
       if (rows.isEmpty) break;
       final last = rows.last;
       after = PullKey(
@@ -149,8 +158,11 @@ class SyncCore {
       if (maxTs == null || after.ts.compareTo(maxTs) > 0) maxTs = after.ts;
       if (rows.length < page) break;
     }
-    if (maxTs != null) repo.settings.extra['sync_cursor'] = maxTs;
-    await repo.saveSettings();
+    // Tidak ada yang baru: jangan menulis dan menggambar ulang semua layar.
+    if (maxTs != null && maxTs != saved) {
+      repo.settings.extra['sync_cursor'] = maxTs;
+      await repo.saveSettings();
+    }
     if (changed) {
       await mergeDuplicateCategories(repo);
       repo.notifyRemote();
@@ -175,9 +187,7 @@ class SyncCore {
             },
         ];
         await db.from('vault_items').upsert(rows, onConflict: 'user_id,tbl,id');
-        for (final e in chunk) {
-          await repo.markClean(t, e.id, sent[e.id]!);
-        }
+        await repo.markClean(t, sent);
       }
     }
   }
