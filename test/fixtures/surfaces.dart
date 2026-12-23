@@ -2,7 +2,12 @@ import 'dart:io';
 
 import 'package:catatku/ui/screens/business_screen.dart';
 import 'package:catatku/ui/screens/history_screen.dart';
+import 'package:catatku/domain/pos.dart';
+import 'package:catatku/ui/screens/pos_screen.dart';
 import 'package:catatku/ui/screens/recap_screen.dart';
+import 'package:catatku/ui/sheets/business_sheets.dart';
+import 'package:catatku/ui/sheets/pos_sheets.dart';
+import 'package:catatku/ui/widgets/common.dart';
 import 'package:catatku/ui/sheets/extras.dart';
 import 'package:catatku/ui/sheets/forecast_sheet.dart';
 import 'package:catatku/ui/sheets/managers.dart';
@@ -52,6 +57,25 @@ final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
   'zakat': (c, _) => openZakat(c),
   'kendaraan': (c, r) => openVehicle(c, r.vehicles.first),
   'usaha': (c, _) => openBusiness(c),
+  'kasir': (c, r) => openPos(c, r.businessBooks.first),
+  'bayar': (c, r) => showPanel(
+    c,
+    (_) => PaySheet(book: r.businessBooks.first, cart: worstCart(r)),
+  ),
+  'keranjang': (c, r) => showPanel(
+    c,
+    (_) => CartView(
+      cart: worstCart(r),
+      shrink: true,
+      onChanged: () {},
+      onPay: () {},
+      onHold: () {},
+    ),
+  ),
+  'rekap': (c, r) =>
+      showPanel(c, (_) => RecapSheet(book: r.businessBooks.first)),
+  'produk': (c, r) =>
+      showPanel(c, (_) => ProductEditor(book: r.businessBooks.first)),
   'riwayat': (c, _) => openHistory(c),
   'sampah': (c, _) => openTrash(c),
   'perkiraan': (c, _) => openForecast(c),
@@ -62,9 +86,24 @@ final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
 bool surfaceReady(String k, Repository r) => switch (k) {
   'detail' || 'kilas' => r.allTxns.isNotEmpty,
   'kendaraan' => r.vehicles.isNotEmpty,
-  'usaha' => r.businessBooks.isNotEmpty,
+  'usaha' ||
+  'kasir' ||
+  'bayar' ||
+  'keranjang' ||
+  'rekap' ||
+  'produk' => r.businessBooks.isNotEmpty,
   _ => true,
 };
+
+/// Keranjang berisi semua produk usaha dalam jumlah besar.
+Cart worstCart(Repository r) {
+  final c = Cart(discount: 1);
+  for (final p in r.productsOf(r.businessBooks.first.id)) {
+    c.add(p);
+    c.lines.last.qty = 12345.75;
+  }
+  return c;
+}
 
 /// Transaksi terpanjang, untuk rincian.
 Txn? longestTxn(Repository r) => r.allTxns.isEmpty

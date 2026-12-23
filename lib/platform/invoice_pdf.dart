@@ -194,6 +194,102 @@ Future<Uint8List> buildInvoicePdf(Repository r, Invoice inv) async {
   return doc.save();
 }
 
+/// Struk kasir untuk printer termal, lebar 58 atau 80 mm sesuai profil usaha.
+/// Panjang halaman mengikuti isi.
+Future<Uint8List> buildReceiptPdf(Repository r, Invoice inv) async {
+  final regular = pw.Font.ttf(
+    await rootBundle.load('assets/fonts/PlusJakartaSans-500.ttf'),
+  );
+  final bold = pw.Font.ttf(
+    await rootBundle.load('assets/fonts/PlusJakartaSans-700.ttf'),
+  );
+  final m = Money(r.settings);
+  final book = r.book(inv.bookId);
+  final wide = book?.receiptWidth == 80;
+  final size = wide ? 9.0 : 8.0;
+  final pay = r.allTxns.where((t) => t.invoiceId == inv.id).firstOrNull;
+  final strong = pw.TextStyle(font: bold);
+
+  pw.Widget center(String t, [pw.TextStyle? s]) => pw.Center(
+    child: pw.Text(t, textAlign: pw.TextAlign.center, style: s),
+  );
+  pw.Widget row(String a, String b, {pw.TextStyle? style}) => pw.Padding(
+    padding: const pw.EdgeInsets.symmetric(vertical: 1),
+    child: pw.Row(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Expanded(child: pw.Text(a, style: style)),
+        pw.SizedBox(width: 6),
+        pw.Text(b, style: style),
+      ],
+    ),
+  );
+  pw.Widget rule() => pw.Padding(
+    padding: const pw.EdgeInsets.symmetric(vertical: 4),
+    child: pw.Divider(
+      height: 1,
+      thickness: .6,
+      borderStyle: pw.BorderStyle.dashed,
+    ),
+  );
+
+  final doc = pw.Document(
+    theme: pw.ThemeData.withFont(base: regular, bold: bold).copyWith(
+      defaultTextStyle: pw.TextStyle(font: regular, fontSize: size),
+    ),
+  );
+  doc.addPage(
+    pw.Page(
+      pageFormat: PdfPageFormat(
+        (wide ? 80 : 58) * PdfPageFormat.mm,
+        double.infinity,
+        // Kepala cetak termal tidak menjangkau tepi kertas.
+        marginAll: (wide ? 4 : 3) * PdfPageFormat.mm,
+      ),
+      build: (_) => pw.Column(
+        mainAxisSize: pw.MainAxisSize.min,
+        crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+        children: [
+          center(
+            book?.shopName ?? 'Usaha',
+            pw.TextStyle(font: bold, fontSize: size + 3),
+          ),
+          if ((book?.shopAddress ?? '').isNotEmpty) center(book!.shopAddress),
+          if ((book?.shopPhone ?? '').isNotEmpty) center(book!.shopPhone),
+          rule(),
+          row(inv.number, '${fdate(inv.date)} ${ftime(inv.date)}'),
+          if (r.contact(inv.contactId) case final c?) row('Pelanggan', c.name),
+          rule(),
+          for (final l in inv.lines) ...[
+            pw.Text(l.name),
+            row('  ${fmtQty(l.qty)} x ${m.number(l.price)}', m.number(l.total)),
+          ],
+          rule(),
+          if (inv.discount > 0 || inv.shipping > 0)
+            row('Subtotal', m.number(inv.subtotal)),
+          if (inv.discount > 0) row('Diskon', '-${m.number(inv.discount)}'),
+          if (inv.shipping > 0) row('Ongkir', m.number(inv.shipping)),
+          row('Total', m.plain(inv.total), style: strong),
+          if (inv.cashGiven > 0) ...[
+            row('Tunai', m.number(inv.cashGiven)),
+            row('Kembali', m.number(inv.change)),
+          ] else if (pay != null)
+            row(
+              r.account(pay.accountId)?.name ?? 'Dibayar',
+              m.number(inv.paid),
+            ),
+          if (!inv.settled) row('Belum dibayar', m.number(inv.remaining)),
+          rule(),
+          if ((book?.invoiceNote ?? '').isNotEmpty) center(book!.invoiceNote),
+          center('Terima kasih'),
+          pw.SizedBox(height: 8),
+        ],
+      ),
+    ),
+  );
+  return doc.save();
+}
+
 /// Bisa membagikan file lewat menu bagikan sistem (WhatsApp, dll.)?
 bool get canShareFiles =>
     !kIsWeb && defaultTargetPlatform != TargetPlatform.linux;

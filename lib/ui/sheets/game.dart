@@ -652,6 +652,7 @@ class _ChallengeSetupState extends State<ChallengeSetup> {
 /// Merayakan lencana baru dan tantangan yang berhasil (sekali saja).
 /// Pada pemakaian pertama, pencapaian lama dicatat diam-diam.
 void checkAchievements(BuildContext context) {
+  if (holdCelebrations > 0) return;
   final r = context.repo;
   final s = r.settings;
   final now = DateTime.now();

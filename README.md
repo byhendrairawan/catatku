@@ -24,6 +24,9 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
   - **Grafik kekayaan bersih** 12 bulan.
   - Kartu kredit dengan limit, tanggal cetak tagihan, dan jatuh tempo.
 - **Statistik**: donut pengeluaran dan **pemasukan per sumber**, kalender, tren harian atau bulanan (batang atau garis), dan pencarian.
+- **Usaha (opsional)**: nota, stok, piutang, laba rugi, dan PPh UMKM.
+  - **Kasir**: ketuk barang atau pindai barcode (alat pindai USB/Bluetooth), diskon, tahan pesanan, hitung kembalian, bayar nanti.
+  - **Struk** PDF 58/80 mm atau lewat WhatsApp, dan **rekap harian** untuk mencocokkan uang di laci.
 - **Alat**: kalkulator **zakat maal**, ringkasan tag, bookmark.
 - **Sinkronisasi (opsional)**: satu akun untuk HP, laptop, dan browser, terenkripsi ujung-ke-ujung, dengan kode pemulihan, ganti kata sandi sinkron, dan hapus akun dari aplikasi.
 - **Bot Telegram (opsional)**: catat lewat chat ("makan 25rb") atau foto struk, cek `/saldo` dan `/budget`, serta ringkasan harian, peringatan anggaran, dan pengingat tagihan. Lihat [docs/telegram.md](docs/telegram.md).
