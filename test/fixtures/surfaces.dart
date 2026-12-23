@@ -20,6 +20,10 @@ import 'package:catatku/ui/sheets/txn_editor.dart';
 import 'package:catatku/ui/sheets/vehicles.dart';
 import 'package:catatku/data/models.dart';
 import 'package:catatku/data/repository.dart';
+import 'package:catatku/data/statement_ops.dart';
+import 'package:catatku/domain/statement.dart';
+import 'package:catatku/ui/screens/statement_screen.dart';
+import 'package:catatku/ui/sheets/statement_sheet.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -83,6 +87,17 @@ final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
   'asetbaru': (c, _) => openInvestmentEditor(c),
   'jual': (c, r) => openTrade(c, r.investments.last, kind: TradeKind.sell),
   'harga': (c, _) => openPrices(c),
+  'mutasi': (c, _) => openStatementImport(c),
+  'mutasikunci': (c, _) =>
+      showPanel(c, (_) => StatementSheet(locked: Uint8List(0))),
+  'tinjau': (c, r) => openStatementReview(c, worstStatement(r)),
+  'baris': (c, r) {
+    final i = planImport(r, worstStatement(r), r.accounts.first.id).first;
+    return showPanel(
+      c,
+      (_) => ImportItemSheet(item: i, account: r.accounts.first),
+    );
+  },
   'riwayat': (c, _) => openHistory(c),
   'sampah': (c, _) => openTrash(c),
   'perkiraan': (c, _) => openForecast(c),
@@ -93,6 +108,7 @@ final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
 bool surfaceReady(String k, Repository r) => switch (k) {
   'detail' || 'kilas' => r.allTxns.isNotEmpty,
   'kendaraan' => r.vehicles.isNotEmpty,
+  'baris' => r.accounts.isNotEmpty,
   'aset' || 'jual' => r.investments.isNotEmpty,
   'usaha' ||
   'kasir' ||
@@ -112,6 +128,31 @@ Cart worstCart(Repository r) {
   }
   return c;
 }
+
+/// Mutasi dengan nominal belasan digit dan keterangan panjang.
+Statement worstStatement(Repository r) => Statement(
+  account: '1234567890123456',
+  bank: 'BCA',
+  guessedSigns: 3,
+  rows: [
+    for (var i = 1; i <= 6; i++)
+      StatementRow(
+        date: DateTime(2026, 11, i, 23, 59),
+        hasTime: true,
+        amount: (i.isEven ? 1 : -1) * 123456789012345,
+        balance: 987654321098765,
+        raw:
+            'TRSF E-BANKING DB 0212/FTSCY/WS95051 PEMBAYARAN SEWA RUKO TAHUNAN PT MAJU TERUS PANTANG MUNDUR SEJAHTERA $i',
+      ),
+    // Baris yang sudah tercatat.
+    for (final t in r.txns.where((t) => t.accountId != null).take(2))
+      StatementRow(
+        date: t.occurredAt,
+        amount: accountDelta(t, r.accounts.first.id),
+        raw: t.memo.isEmpty ? 'Tanpa catatan' : t.memo,
+      ),
+  ],
+);
 
 /// Transaksi terpanjang, untuk rincian.
 Txn? longestTxn(Repository r) => r.allTxns.isEmpty

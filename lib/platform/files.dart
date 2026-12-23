@@ -34,3 +34,12 @@ Future<String?> autoBackup(String json) => impl.autoBackup(json);
 
 /// Folder tempat cadangan otomatis disimpan (null di web).
 Future<String?> backupDir() => impl.backupDir();
+
+/// Pilih berkas apa saja dan kembalikan isinya.
+Future<Uint8List?> pickBytes(List<String> extensions) async {
+  final f = await FilePicker.pickFile(
+    type: FileType.custom,
+    allowedExtensions: extensions,
+  );
+  return f?.xFile.readAsBytes();
+}

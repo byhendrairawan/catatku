@@ -28,6 +28,7 @@ import 'business_screen.dart';
 import '../sheets/privacy_sheet.dart';
 import '../sheets/sync_sheet.dart';
 import '../sheets/drive_sheet.dart';
+import '../sheets/statement_sheet.dart';
 import '../sheets/telegram_sheet.dart';
 import '../../platform/telegram.dart' show TelegramService, telegramLabel;
 import '../sheets/assistant_sheet.dart' show AiSettingsSheet;
@@ -644,10 +645,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
           item(
+            'bank',
+            0xFF1C7ED6,
+            'Impor mutasi bank',
+            'E-statement PDF, Excel, CSV, atau teks',
+            onTap: () => openStatementImport(context),
+          ),
+          item(
             'import',
             0xFF7048E8,
             'Impor CSV',
-            'Mutasi bank, e-wallet, atau aplikasi lain',
+            'Dari aplikasi lain, kolomnya diatur sendiri',
             onTap: () async {
               final choice = await choose(context, 'Impor CSV', [
                 (true, 'Pilih berkas .csv'),
