@@ -115,6 +115,15 @@ Future<TxnSnapshot> deleteTxnsLinked(Repository r, Iterable<Txn> list) async {
       touch(tTxns, expense);
       expense.reimburse = 1;
     }
+    final inv = r.investment(t.investId);
+    final trade = inv?.trades.where((x) => x.id == t.id).firstOrNull;
+    if (inv != null && !inv.deleted && trade != null) {
+      // Uangnya dihapus: catatan jual/belinya ikut, disimpan di transaksi
+      // supaya bisa kembali dari Tempat sampah.
+      touch(tInvestments, inv);
+      inv.trades.remove(trade);
+      t.extra['invest_trade'] = trade.toJson();
+    }
     final debt = r.debt(debtIdOf(t));
     if (debt != null && !debt.deleted) {
       // Pembayaran utang dihapus: sisa utangnya kembali bertambah.
@@ -189,7 +198,7 @@ Future<void> restoreTxns(Repository r, TxnSnapshot snap) async {
 
 /// Transaksi yang dihapus dalam [keep] terakhir, terbaru di atas. Setelah
 /// itu dibersihkan permanen (lihat [Repository.purgeTombstones]). Data contoh
-/// dan pembayaran dari nota yang ikut dihapus tidak ditampilkan.
+/// dan uang dari nota atau aset investasi yang ikut dihapus tidak ditampilkan.
 List<Txn> trashedTxns(
   Repository r, {
   Duration keep = const Duration(days: 90),
@@ -201,7 +210,8 @@ List<Txn> trashedTxns(
       if (t.deleted &&
           t.updatedAt.isAfter(from) &&
           t.extra['sample'] != true &&
-          (t.invoiceId == null || r.invoice(t.invoiceId)?.deleted == false))
+          (t.invoiceId == null || r.invoice(t.invoiceId)?.deleted == false) &&
+          (t.investId == null || r.investment(t.investId)?.deleted == false))
         t,
   ]..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
 }
@@ -237,6 +247,15 @@ Future<void> restoreFromTrash(Repository r, Txn t) async {
     } else if (income.deleted) {
       revive(income);
     }
+  }
+  final inv = r.investment(t.investId);
+  final trade = t.extra.remove('invest_trade');
+  if (inv != null &&
+      !inv.deleted &&
+      trade is Map &&
+      !inv.trades.any((x) => x.id == t.id)) {
+    inv.trades.add(InvestTrade.fromJson(Json.from(trade)));
+    out.add(inv);
   }
   final debt = r.debt(debtIdOf(t));
   if (debt != null && !debt.deleted) {

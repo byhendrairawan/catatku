@@ -1,10 +1,11 @@
 /// Daftar pengingat lokal yang akan dijadwalkan: catat harian, tagihan H-1,
-/// cicilan, utang, pajak/STNK, dan servis kendaraan. Murni (tanpa plugin),
+/// cicilan, utang, pajak/STNK, servis kendaraan, dan jatuh tempo investasi. Murni (tanpa plugin),
 /// supaya sama di semua platform dan mudah diuji.
 library;
 
 import '../data/models.dart';
 import 'calc.dart';
+import 'invest.dart';
 import 'vehicle.dart';
 
 /// Satu pengingat. [key] tetap untuk kejadian yang sama, dipakai untuk
@@ -39,6 +40,7 @@ List<PlannedReminder> planReminders({
   required List<RecurringRule> rules,
   required List<Debt> debts,
   List<Vehicle> vehicles = const [],
+  List<Investment> investments = const [],
   required String Function(int) money,
   required DateTime now,
   bool includePastToday = false,
@@ -121,6 +123,16 @@ List<PlannedReminder> planReminders({
         'Sudah ${v.serviceMonths} bulan sejak servis terakhir.',
       );
     }
+  }
+  // Deposito dan obligasi: sehari sebelum jatuh tempo, selama masih dimiliki.
+  for (final i in investments) {
+    if (i.due == null || !investStat(i, now).held) continue;
+    once(
+      'invest:${i.id}',
+      i.due!.subtract(const Duration(days: 1)),
+      'Besok jatuh tempo: ${i.name}',
+      'Cek pencairannya, lalu catat hasilnya di Investasi.',
+    );
   }
   // Utang bercicilan sudah diingatkan per cicilan di atas.
   for (final d in debts.where(

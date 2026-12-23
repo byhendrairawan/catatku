@@ -343,6 +343,12 @@ class Txn extends Entity {
   set invoiceId(String? v) =>
       v == null ? extra.remove('invoice_id') : extra['invoice_id'] = v;
 
+  /// Aset investasi yang dibeli, dijual, atau memberi hasil lewat transaksi
+  /// ini. Beli/jual adalah transfer dengan satu dompet saja.
+  String? get investId => extra['invest_id'] as String?;
+  set investId(String? v) =>
+      v == null ? extra.remove('invest_id') : extra['invest_id'] = v;
+
   /// Pasangan (kategori, jumlah) yang membentuk transaksi ini.
   List<(String?, int)> get parts {
     final sp = splits;
@@ -1349,6 +1355,134 @@ class Challenge extends Entity {
     amount: (j['amount'] as num?)?.toInt() ?? 0,
     target: (j['target'] as num?)?.toInt() ?? 0,
     categoryId: j['category_id'],
+    updatedAt: _ts(j['updated_at']),
+    deleted: j['deleted'] ?? false,
+    dirty: j['dirty'] ?? false,
+    extra: _extra(j, _k),
+  );
+}
+
+// ---------------------------------------------------------------- investasi
+
+enum TradeKind { buy, sell, income }
+
+/// Satu catatan jual/beli/hasil investasi. Bila uangnya keluar-masuk dompet,
+/// transaksinya memakai [id] yang sama (lihat data/invest_ops.dart).
+class InvestTrade {
+  InvestTrade({
+    required this.id,
+    required this.kind,
+    required this.at,
+    this.qty = 0,
+    required this.amount,
+    this.fee = 0,
+    this.note = '',
+  });
+  final String id;
+  TradeKind kind;
+  DateTime at;
+
+  /// Jumlah unit (gram, lembar, unit penyertaan); 0 untuk hasil.
+  double qty;
+
+  /// Nilai barangnya dalam rupiah, belum termasuk biaya.
+  int amount;
+  int fee;
+  String note;
+
+  /// Harga per unit saat transaksi.
+  double get price => qty <= 0 ? 0 : amount / qty;
+
+  /// Uang yang benar-benar keluar (beli) atau masuk (jual, hasil).
+  int get cash => kind == TradeKind.buy ? amount + fee : amount - fee;
+
+  Json toJson() => {
+    'id': id,
+    'kind': kind.name,
+    'at': ymd(at),
+    'qty': qty,
+    'amount': amount,
+    'fee': fee,
+    'note': note,
+  };
+  factory InvestTrade.fromJson(Json j) => InvestTrade(
+    id: j['id'] as String,
+    kind: TradeKind.values.asNameMap()[j['kind']] ?? TradeKind.buy,
+    at: parseYmd(j['at'] as String),
+    qty: (j['qty'] as num?)?.toDouble() ?? 0,
+    amount: (j['amount'] as num?)?.toInt() ?? 0,
+    fee: (j['fee'] as num?)?.toInt() ?? 0,
+    note: j['note'] as String? ?? '',
+  );
+}
+
+/// Harga per unit pada satu tanggal, diisi sendiri oleh pengguna.
+class PricePoint {
+  PricePoint(this.at, this.price);
+  final DateTime at;
+  final double price;
+}
+
+/// Satu aset investasi: emas, reksa dana, saham, deposito, dan lainnya.
+class Investment extends Entity {
+  Investment({
+    required super.id,
+    required this.name,
+    this.kind = 'gold',
+    List<InvestTrade>? trades,
+    List<PricePoint>? prices,
+    this.due,
+    this.note = '',
+    this.sort = 0,
+    super.updatedAt,
+    super.deleted,
+    super.dirty,
+    super.extra,
+  }) : trades = trades ?? [],
+       prices = prices ?? [];
+  String name;
+
+  /// Kunci jenis, lihat investKinds di domain/invest.dart.
+  String kind;
+  List<InvestTrade> trades;
+  List<PricePoint> prices;
+
+  /// Jatuh tempo (deposito, obligasi).
+  DateTime? due;
+  String note;
+  int sort;
+
+  static const _k = ['name', 'kind', 'trades', 'prices', 'due', 'note', 'sort'];
+  @override
+  Json fields() => {
+    'name': name,
+    'kind': kind,
+    'trades': [for (final t in trades) t.toJson()],
+    'prices': [
+      for (final p in prices) {'at': ymd(p.at), 'price': p.price},
+    ],
+    'due': due == null ? null : ymd(due!),
+    'note': note,
+    'sort': sort,
+  };
+  factory Investment.fromJson(Json j) => Investment(
+    id: j['id'],
+    name: j['name'] ?? '',
+    kind: j['kind'] ?? 'other',
+    trades: [
+      for (final x in j['trades'] as List? ?? const [])
+        InvestTrade.fromJson(Json.from(x as Map)),
+    ],
+    prices: [
+      for (final x in j['prices'] as List? ?? const [])
+        PricePoint(
+          parseYmd((x as Map)['at'] as String),
+          (x['price'] as num).toDouble(),
+        ),
+    ],
+    due: j['due'] == null ? null : parseYmd(j['due']),
+    note: j['note'] ?? '',
+    sort: j['sort'] ?? 0,
     updatedAt: _ts(j['updated_at']),
     deleted: j['deleted'] ?? false,
     dirty: j['dirty'] ?? false,

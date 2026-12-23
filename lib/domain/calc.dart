@@ -131,6 +131,16 @@ int evalExpression(String s) {
   return terms.fold<double>(0, (a, b) => a + b).round();
 }
 
+/// Perubahan jumlah uang di semua dompet karena [t]. Transfer antar dompet
+/// tidak mengubahnya; beli/jual investasi (transfer satu sisi) mengubahnya.
+int cashDelta(Txn t) => switch (t.kind) {
+  TxKind.income => t.amount,
+  TxKind.expense => -t.amount,
+  TxKind.transfer =>
+    (t.toAccountId == null ? 0 : t.amount) -
+        (t.accountId == null ? 0 : t.amount),
+};
+
 /// Saldo akun: saldo awal + pemasukan − pengeluaran − transfer keluar + transfer masuk.
 int accountBalance(Account a, Iterable<Txn> txns) {
   var b = a.initialBalance;

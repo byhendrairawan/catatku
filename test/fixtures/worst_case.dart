@@ -29,6 +29,7 @@ Future<void> applyFixture(Repository r, FixtureState s) async {
     tContacts,
     tInvoices,
     tChallenges,
+    tInvestments,
   ]) {
     for (final e in r.all(t).toList()) {
       e.deleted = true;
@@ -265,6 +266,52 @@ Future<void> _worst(Repository r) async {
       days: 7,
       amount: 1000000,
       categoryId: cat.id,
+    ),
+    Investment(
+      id: 'w-n1',
+      name: 'Logam Mulia Antam Certieye 100 gram (LM)',
+      trades: [
+        InvestTrade(
+          id: 'w-n1a',
+          kind: TradeKind.buy,
+          at: _ago(200),
+          qty: 1284.12345678,
+          amount: 1987654321,
+          fee: 12500000,
+          note: 'Butik emas Logam Mulia Pulo Gadung, antre dari subuh',
+        ),
+        InvestTrade(
+          id: 'w-n1b',
+          kind: TradeKind.sell,
+          at: _ago(3),
+          qty: 0.00000001,
+          amount: 1,
+        ),
+      ],
+      prices: [PricePoint(_ago(0), 2987654.4321)],
+      note: 'Kotak penyimpanan bank nomor 128B, kunci dipegang berdua',
+    ),
+    Investment(
+      id: 'w-n2',
+      name: 'X',
+      kind: 'deposit',
+      due: _ahead(1),
+      trades: [
+        InvestTrade(
+          id: 'w-n2a',
+          kind: TradeKind.buy,
+          at: _ago(90),
+          qty: 9876543210,
+          amount: 9876543210,
+        ),
+        InvestTrade(
+          id: 'w-n2b',
+          kind: TradeKind.income,
+          at: _ago(1),
+          amount: 123456789,
+        ),
+      ],
+      prices: [PricePoint(_ago(1), 0.5)],
     ),
     Product(
       id: 'w-p1',

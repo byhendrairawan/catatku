@@ -12,6 +12,7 @@ import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../domain/calc.dart';
 import '../../domain/extras.dart';
+import '../../domain/invest.dart';
 import '../../domain/secrets.dart';
 import '../../platform/attach.dart';
 import '../../platform/files.dart';
@@ -478,7 +479,12 @@ class NetWorthCard extends StatelessWidget {
     final m = moneyOf(context);
     final h = r.memo(
       'networth:${ymd(DateTime.now())}',
-      () => netWorthHistory(r.accounts, r.allTxns, DateTime.now()),
+      () => netWorthHistory(
+        r.accounts,
+        r.allTxns,
+        DateTime.now(),
+        investments: r.investments,
+      ),
     );
     final first = h.first.$2, last = h.last.$2;
     final diff = last - first;
@@ -644,8 +650,9 @@ class _ZakatSheetState extends State<ZakatSheet> {
     final owe = r.debts
         .where((d) => d.kind == DebtKind.owe)
         .fold<int>(0, (s, d) => s + d.remaining);
+    final invest = portfolio(r.investments, DateTime.now()).value;
     final z = zakatMaal(
-      assets: assets + parseAmount(other.text),
+      assets: assets + invest + parseAmount(other.text),
       debts: liab + owe,
       goldPricePerGram: parseAmount(gold.text),
     );
@@ -699,6 +706,7 @@ class _ZakatSheetState extends State<ZakatSheet> {
             child: Column(
               children: [
                 row('Saldo akun aset', m(assets)),
+                if (invest > 0) row('Investasi', m(invest)),
                 if (parseAmount(other.text) > 0)
                   row('Harta lain', m(parseAmount(other.text))),
                 row('Utang & tagihan', '−${m(liab + owe)}'),

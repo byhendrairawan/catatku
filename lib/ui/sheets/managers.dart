@@ -779,7 +779,7 @@ class _AccountEditorState extends State<AccountEditor> {
                   avatar: Glyph(
                     k.icon,
                     size: 16,
-                    color: a.kind == k.key ? context.c.onBrand : context.c.mute,
+                    color: a.kind == k.key ? context.c.brand : context.c.mute,
                   ),
                   label: Text(k.label),
                   selected: a.kind == k.key,

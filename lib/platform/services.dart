@@ -85,6 +85,7 @@ Future<void> rescheduleReminders(Repository r) async {
       rules: r.recurring,
       debts: r.debts,
       vehicles: r.vehicles,
+      investments: r.investments,
       money: m.plain,
       shown: shown,
       onShown: (key) async {

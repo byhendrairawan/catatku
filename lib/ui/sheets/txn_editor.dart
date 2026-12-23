@@ -24,6 +24,7 @@ import '../widgets/fx.dart';
 import 'vehicles.dart';
 import '../../domain/vehicle.dart';
 import 'extras.dart';
+import 'invest_sheets.dart';
 import 'managers.dart';
 import 'txn_detail.dart';
 import '../../domain/errors.dart';
@@ -34,15 +35,23 @@ Future<void> openTxnEditor(
   TxKind? kind,
   DateTime? date,
   String? bookId,
-}) => showPanel(
-  context,
-  (ctx) => TxnEditor(
-    existing: existing,
-    presetKind: kind,
-    presetDate: date,
-    presetBook: bookId,
-  ),
-);
+}) {
+  // Uang investasi diubah lewat catatan jual/belinya supaya tetap cocok.
+  final inv = context.repo.investment(existing?.investId);
+  final trade = inv?.trades.where((x) => x.id == existing!.id).firstOrNull;
+  if (inv != null && !inv.deleted && trade != null) {
+    return openTrade(context, inv, existing: trade);
+  }
+  return showPanel(
+    context,
+    (ctx) => TxnEditor(
+      existing: existing,
+      presetKind: kind,
+      presetDate: date,
+      presetBook: bookId,
+    ),
+  );
+}
 
 class TxnEditor extends StatefulWidget {
   const TxnEditor({

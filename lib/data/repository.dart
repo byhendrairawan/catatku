@@ -20,7 +20,8 @@ const tBooks = 'books',
     tProducts = 'products',
     tContacts = 'contacts',
     tInvoices = 'invoices',
-    tChallenges = 'challenges';
+    tChallenges = 'challenges',
+    tInvestments = 'investments';
 
 /// Semua tabel lokal (dipakai saat memuat, mencadangkan, dan memulihkan).
 const dataTables = [
@@ -37,6 +38,7 @@ const dataTables = [
   tContacts,
   tInvoices,
   tChallenges,
+  tInvestments,
 ];
 
 Entity entityFromJson(String table, Json j) => switch (table) {
@@ -53,6 +55,7 @@ Entity entityFromJson(String table, Json j) => switch (table) {
   tContacts => Contact.fromJson(j),
   tInvoices => Invoice.fromJson(j),
   tChallenges => Challenge.fromJson(j),
+  tInvestments => Investment.fromJson(j),
   _ => throw ArgumentError(table),
 };
 
@@ -70,6 +73,7 @@ String tableOf(Entity e) => switch (e) {
   Contact() => tContacts,
   Invoice() => tInvoices,
   Challenge() => tChallenges,
+  Investment() => tInvestments,
   _ => throw ArgumentError(e.runtimeType.toString()),
 };
 
@@ -303,6 +307,12 @@ class Repository extends ChangeNotifier {
         _live<Challenge>(tChallenges).toList()
           ..sort((a, b) => b.start.compareTo(a.start)),
   );
+  List<Investment> get investments => _m(
+    'investments',
+    () => _live<Investment>(tInvestments).toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())),
+  );
+  Investment? investment(String? id) => _data[tInvestments]![id] as Investment?;
   Vehicle? vehicle(String? id) => _data[tVehicles]![id] as Vehicle?;
   Debt? debt(String? id) => _data[tDebts]![id] as Debt?;
 
@@ -504,7 +514,8 @@ class Repository extends ChangeNotifier {
       debts.every((d) => d.extra['sample'] == true) &&
       vehicles.every((v) => v.extra['sample'] == true) &&
       _data[tInvoices]!.isEmpty &&
-      _data[tProducts]!.isEmpty;
+      _data[tProducts]!.isEmpty &&
+      _data[tInvestments]!.isEmpty;
 
   /// Menghapus semua data lokal (dipakai sebelum menarik data akun ke perangkat baru).
   Future<void> clearAll() async {

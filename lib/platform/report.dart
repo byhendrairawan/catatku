@@ -222,10 +222,10 @@ Future<Uint8List> buildReport(
                 [
                   fshort(t.occurredAt),
                   t.kind == TxKind.transfer
-                      ? 'Transfer'
+                      ? (t.investId == null ? 'Transfer' : 'Investasi')
                       : (r.category(t.categoryId)?.name ?? '-'),
                   t.memo,
-                  r.account(t.accountId)?.name ?? '-',
+                  r.account(t.accountId ?? t.toAccountId)?.name ?? '-',
                   '${t.kind == TxKind.expense
                       ? '-'
                       : t.kind == TxKind.income

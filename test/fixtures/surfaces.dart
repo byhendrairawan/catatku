@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:catatku/ui/screens/business_screen.dart';
 import 'package:catatku/ui/screens/history_screen.dart';
 import 'package:catatku/domain/pos.dart';
+import 'package:catatku/ui/screens/invest_screen.dart';
+import 'package:catatku/ui/sheets/invest_sheets.dart';
 import 'package:catatku/ui/screens/pos_screen.dart';
 import 'package:catatku/ui/screens/recap_screen.dart';
 import 'package:catatku/ui/sheets/business_sheets.dart';
@@ -76,6 +78,11 @@ final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
       showPanel(c, (_) => RecapSheet(book: r.businessBooks.first)),
   'produk': (c, r) =>
       showPanel(c, (_) => ProductEditor(book: r.businessBooks.first)),
+  'investasi': (c, _) => openInvestments(c),
+  'aset': (c, r) => openInvestment(c, r.investments.first),
+  'asetbaru': (c, _) => openInvestmentEditor(c),
+  'jual': (c, r) => openTrade(c, r.investments.last, kind: TradeKind.sell),
+  'harga': (c, _) => openPrices(c),
   'riwayat': (c, _) => openHistory(c),
   'sampah': (c, _) => openTrash(c),
   'perkiraan': (c, _) => openForecast(c),
@@ -86,6 +93,7 @@ final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
 bool surfaceReady(String k, Repository r) => switch (k) {
   'detail' || 'kilas' => r.allTxns.isNotEmpty,
   'kendaraan' => r.vehicles.isNotEmpty,
+  'aset' || 'jual' => r.investments.isNotEmpty,
   'usaha' ||
   'kasir' ||
   'bayar' ||
