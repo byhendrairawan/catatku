@@ -8,6 +8,7 @@ import '../../data/business_ops.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart' show newId;
 import '../../domain/business.dart';
+import '../../domain/pos.dart';
 import '../../platform/invoice_pdf.dart';
 import '../widgets/common.dart';
 import 'managers.dart';
@@ -96,6 +97,7 @@ class _ShopEditorState extends State<ShopEditor> {
   late final phone = TextEditingController(text: widget.book.shopPhone);
   late final address = TextEditingController(text: widget.book.shopAddress);
   late final note = TextEditingController(text: widget.book.invoiceNote);
+  late int paper = widget.book.receiptWidth;
   @override
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
@@ -127,6 +129,21 @@ class _ShopEditorState extends State<ShopEditor> {
             hintText: 'Contoh: Transfer ke BCA 1234567890 a.n. Sri',
           ),
         ),
+        const SizedBox(height: 16),
+        Text(
+          'Lebar kertas struk kasir',
+          style: Theme.of(context).textTheme.labelMedium,
+        ),
+        const SizedBox(height: 8),
+        SegmentedButton<int>(
+          segments: const [
+            ButtonSegment(value: 58, label: Text('58 mm')),
+            ButtonSegment(value: 80, label: Text('80 mm')),
+          ],
+          selected: {paper},
+          showSelectedIcon: false,
+          onSelectionChanged: (s) => setState(() => paper = s.first),
+        ),
         saveRow(
           context,
           onSave: () async {
@@ -138,6 +155,7 @@ class _ShopEditorState extends State<ShopEditor> {
               address: address.text,
               note: note.text,
             );
+            widget.book.receiptWidth = paper;
             await r.upsert(widget.book);
             nav.pop();
           },
@@ -335,6 +353,16 @@ class InvoiceDetail extends StatelessWidget {
     }
   }
 
+  Future<void> _receipt(BuildContext context, Invoice inv) async {
+    final r = context.repo;
+    final ok = await shareInvoicePdf(
+      await buildReceiptPdf(r, inv),
+      'struk-${inv.number}.pdf',
+      invoiceText(r, inv),
+    );
+    if (!ok && context.mounted) toast(context, 'Struk belum tersimpan');
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = context.repo;
@@ -412,6 +440,12 @@ class InvoiceDetail extends StatelessWidget {
               '${m(inv.total - inv.cogs)} (HPP ${m(inv.cogs)})',
             ),
           _kv(context, 'Dibayar', m(inv.paid)),
+          if (inv.change > 0)
+            _kv(
+              context,
+              'Kembalian',
+              '${m(inv.change)} dari ${m(inv.cashGiven)}',
+            ),
           if (!inv.settled)
             _kv(context, 'Sisa', m(inv.remaining), strong: true),
           if (!inv.settled && inv.due != null)
@@ -462,6 +496,14 @@ class InvoiceDetail extends StatelessWidget {
               ],
             ],
           ),
+          if (sale) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () => _receipt(context, inv),
+              icon: const Icon(PhR.notebook),
+              label: const Text('Struk kasir'),
+            ),
+          ],
           const SizedBox(height: 8),
           TextButton.icon(
             style: TextButton.styleFrom(foregroundColor: context.c.expense),
@@ -974,6 +1016,8 @@ class _ProductEditorState extends State<ProductEditor> {
       : Product(id: newId(), bookId: widget.book.id, name: '');
   late final name = TextEditingController(text: p.name);
   late final unit = TextEditingController(text: p.unit);
+  late final sku = TextEditingController(text: p.sku);
+  late final group = TextEditingController(text: p.group);
   late final price = TextEditingController(text: fmtInput(p.price));
   late final cost = TextEditingController(text: fmtInput(p.cost));
   late final stock = TextEditingController(text: fmtQty(p.stock));
@@ -1024,6 +1068,31 @@ class _ProductEditorState extends State<ProductEditor> {
                 style: TextStyle(color: context.c.income, fontSize: 13),
               ),
             ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: sku,
+                  decoration: const InputDecoration(
+                    labelText: 'Kode / barcode',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextField(
+                  controller: group,
+                  maxLength: 24,
+                  decoration: const InputDecoration(
+                    labelText: 'Kelompok',
+                    hintText: 'Contoh: Minuman',
+                    counterText: '',
+                  ),
+                ),
+              ),
+            ],
+          ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: p.trackStock,
@@ -1065,12 +1134,18 @@ class _ProductEditorState extends State<ProductEditor> {
               p
                 ..name = name.text.trim()
                 ..unit = unit.text.trim().isEmpty ? 'pcs' : unit.text.trim()
+                ..sku = sku.text.trim()
+                ..group = group.text
                 ..price = parseAmount(price.text)
                 ..cost = parseAmount(cost.text)
                 ..stock = num.tryParse(stock.text.replaceAll(',', '.')) ?? 0
                 ..minStock =
                     num.tryParse(minStock.text.replaceAll(',', '.')) ?? 0;
               if (p.name.isEmpty) return toast(context, 'Isi nama produk');
+              final same = productByCode(r.productsOf(widget.book.id), p.sku);
+              if (same != null && same.id != p.id) {
+                return toast(context, 'Kode ini sudah dipakai ${same.name}');
+              }
               final nav = Navigator.of(context);
               await r.upsert(p);
               nav.pop();

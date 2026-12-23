@@ -69,6 +69,9 @@ class Money {
   String plain(int v) =>
       '${v < 0 ? '-' : ''}${s.currencySymbol} ${_sep.format(v.abs())}';
 
+  /// Angka berpemisah ribuan tanpa simbol, untuk kolom sempit di struk.
+  String number(int v) => '${v < 0 ? '-' : ''}${_sep.format(v.abs())}';
+
   String short(int v) {
     if (s.hideAmounts) return '•';
     final sg = v < 0 ? '−' : '';

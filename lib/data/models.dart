@@ -2,6 +2,8 @@
 /// (sembast); semua data tetap di perangkat.
 library;
 
+import '../domain/pos.dart' show HeldOrder;
+
 typedef Json = Map<String, dynamic>;
 
 abstract class Entity {
@@ -80,6 +82,11 @@ class Book extends Entity {
   String get shopPhone => (extra['shop_phone'] as String?) ?? '';
   String get shopAddress => (extra['shop_address'] as String?) ?? '';
   String get invoiceNote => (extra['invoice_note'] as String?) ?? '';
+
+  /// Lebar kertas struk kasir dalam milimeter (58 atau 80).
+  int get receiptWidth => extra['receipt_mm'] == 80 ? 80 : 58;
+  set receiptWidth(int v) =>
+      v == 80 ? extra['receipt_mm'] = 80 : extra.remove('receipt_mm');
   void setShop({
     String? shopName,
     String? phone,
@@ -785,6 +792,26 @@ class Settings {
   int get recapHidden => (extra['recap_hidden'] as num?)?.toInt() ?? 0;
   set recapHidden(int v) => extra['recap_hidden'] = v;
 
+  /// Pesanan kasir yang ditahan di perangkat ini.
+  List<HeldOrder> get heldOrders => [
+    for (final h in (extra['pos_held'] as List?) ?? const [])
+      HeldOrder.fromJson(Map<String, dynamic>.from(h as Map)),
+  ];
+  set heldOrders(List<HeldOrder> v) => v.isEmpty
+      ? extra.remove('pos_held')
+      : extra['pos_held'] = [for (final h in v) h.toJson()];
+
+  /// Akun pembayaran yang terakhir dipakai di kasir.
+  String? get posAccount => extra['pos_account'] as String?;
+  set posAccount(String? v) =>
+      v == null ? extra.remove('pos_account') : extra['pos_account'] = v;
+
+  /// Modal awal laci kasir per buku usaha.
+  int posFloat(String bookId) =>
+      ((extra['pos_float'] as Map?)?[bookId] as num?)?.toInt() ?? 0;
+  void setPosFloat(String bookId, int v) =>
+      extra['pos_float'] = {...?(extra['pos_float'] as Map?), bookId: v};
+
   /// Efek suara kecil (koin saat menyimpan, sorak saat target tercapai).
   bool get sounds => extra['sounds'] as bool? ?? true;
   set sounds(bool v) => extra['sounds'] = v;
@@ -1019,6 +1046,11 @@ class Product extends Entity {
 
   bool get lowStock => trackStock && stock <= minStock;
 
+  /// Kelompok di kasir, mis. "Minuman" (kosong = tanpa kelompok).
+  String get group => extra['group'] as String? ?? '';
+  set group(String v) =>
+      v.trim().isEmpty ? extra.remove('group') : extra['group'] = v.trim();
+
   static const _k = [
     'book_id',
     'name',
@@ -1180,6 +1212,14 @@ class Invoice extends Entity {
     final t = subtotal - discount + shipping;
     return t < 0 ? 0 : t;
   }
+
+  /// Uang tunai yang diserahkan pembeli di kasir (0 = tidak dicatat).
+  int get cashGiven => (extra['cash_given'] as num?)?.toInt() ?? 0;
+  set cashGiven(int v) =>
+      v <= 0 ? extra.remove('cash_given') : extra['cash_given'] = v;
+
+  /// Kembalian dari [cashGiven].
+  int get change => cashGiven > total ? cashGiven - total : 0;
 
   int get cogs => lines.fold(0, (a, l) => a + l.totalCost);
   int get remaining => (total - paid).clamp(0, total);

@@ -104,6 +104,10 @@ class _CheckPainter extends CustomPainter {
   bool shouldRepaint(covariant _CheckPainter o) => o.p != p;
 }
 
+/// Lebih dari 0 selama layar yang tidak boleh diganggu terbuka (kasir saat
+/// melayani pembeli). Perayaan ditunda sampai perubahan data berikutnya.
+int holdCelebrations = 0;
+
 /// Hujan confetti + maskot bersorak, misalnya saat target tabungan tercapai.
 /// Ketuk di mana saja untuk menutup.
 void showCelebration(BuildContext context, String title, {String? subtitle}) {

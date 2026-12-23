@@ -12,6 +12,7 @@ import '../sheets/business_sheets.dart';
 import '../sheets/txn_editor.dart';
 import '../widgets/common.dart';
 import '../widgets/txn_list.dart';
+import 'pos_screen.dart';
 
 /// Membuka mode usaha. Bila belum ada buku usaha, tawarkan untuk membuatnya.
 Future<void> openBusiness(BuildContext context) async {
@@ -204,7 +205,13 @@ class _Overview extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          onPressed: () => openPos(context, book),
+          icon: const Icon(PhB.wallet),
+          label: const Text('Buka kasir'),
+        ),
+        const SizedBox(height: 16),
         Row(
           children: [
             for (final a in actions)

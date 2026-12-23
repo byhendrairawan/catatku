@@ -1,4 +1,5 @@
 import '../domain/business.dart';
+import '../domain/pos.dart';
 import 'models.dart';
 import 'repository.dart';
 import 'seed.dart';
@@ -89,6 +90,39 @@ Txn paymentTxn(
     occurredAt: at,
     memo: '${inv.number}${who == null ? '' : ' · $who'}',
   )..invoiceId = inv.id;
+}
+
+/// Menyimpan keranjang kasir sebagai nota penjualan. Tanpa [payLater] nota
+/// langsung lunas ke [accountId]; [cash] = uang yang diserahkan pembeli.
+Future<Invoice> checkoutCart(
+  Repository r,
+  Book book,
+  Cart cart, {
+  String? accountId,
+  int cash = 0,
+  bool payLater = false,
+  DateTime? at,
+}) async {
+  final now = at ?? DateTime.now();
+  final inv = Invoice(
+    id: newId(),
+    bookId: book.id,
+    number: nextInvoiceNumber(r.invoicesOf(book.id), InvoiceKind.sale, now),
+    contactId: cart.contactId,
+    date: now,
+    lines: [for (final l in cart.lines) InvoiceLine.fromJson(l.toJson())],
+    discount: cart.discountAmount,
+    memo: cart.memo,
+  );
+  if (!payLater) inv.cashGiven = cash;
+  await saveInvoice(
+    r,
+    inv,
+    payNow: payLater ? 0 : inv.total,
+    accountId: accountId,
+    paidAt: now,
+  );
+  return inv;
 }
 
 /// Mencatat pembayaran (pelunasan sebagian/penuh) untuk nota yang sudah ada.
