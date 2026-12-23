@@ -4,6 +4,7 @@ import '../../core/format.dart';
 import '../../core/ph.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
+import '../../data/invest_ops.dart';
 import '../../data/models.dart';
 import '../../data/txn_links.dart';
 import '../../platform/attach.dart';
@@ -27,9 +28,10 @@ Future<bool> confirmDeleteTxn(BuildContext context, Txn t) async {
     builder: (ctx) => AlertDialog(
       title: const Text('Hapus catatan ini?'),
       content: Text(
-        '${t.kind == TxKind.transfer ? 'Transfer' : (ctx.repo.category(t.categoryId)?.name ?? 'Catatan')} '
+        '${t.kind == TxKind.transfer ? transferName(t) : (ctx.repo.category(t.categoryId)?.name ?? 'Catatan')} '
         '${m(t.amount)} pada ${fdate(t.occurredAt)} akan dihapus dari semua perangkat.'
         '${income == null ? '' : ' Uang penggantian ${m(income.amount)} yang sudah dicatat masuk ke ${r.account(income.accountId)?.name ?? 'dompet'} ikut dihapus.'}'
+        '${t.investId == null ? '' : ' Catatan investasinya ikut dihapus.'}'
         '${isRefund ? ' Pengeluaran reimburse-nya kembali berstatus menunggu diganti.' : ''}',
       ),
       actions: [
@@ -90,10 +92,7 @@ class TxnDetail extends StatelessWidget {
       ('Waktu', ftime(t.occurredAt)),
       if (!isTr) ('Kategori', catName),
       if (isTr)
-        (
-          'Akun',
-          '${r.account(t.accountId)?.name ?? '—'} → ${r.account(t.toAccountId)?.name ?? '—'}',
-        )
+        ('Akun', transferRoute(r, t))
       else
         ('Dompet', r.account(t.accountId)?.name ?? '—'),
       ('Buku', r.book(t.bookId)?.name ?? '—'),
@@ -129,8 +128,12 @@ class TxnDetail extends StatelessWidget {
                 Row(
                   children: [
                     IconTile(
-                      icon: isTr ? 'swap' : (cat?.icon ?? 'dots'),
-                      color: isTr ? 0xFF6366F1 : (cat?.color ?? 0xFF94A3B8),
+                      icon: isTr
+                          ? (t.investId == null ? 'swap' : 'invest')
+                          : (cat?.icon ?? 'dots'),
+                      color: isTr
+                          ? (t.investId == null ? 0xFF6366F1 : 0xFF0CA678)
+                          : (cat?.color ?? 0xFF94A3B8),
                       size: 56,
                     ),
                     const SizedBox(width: 14),
@@ -143,7 +146,7 @@ class TxnDetail extends StatelessWidget {
                               Flexible(
                                 child: Text(
                                   isTr
-                                      ? 'Transfer'
+                                      ? transferName(t)
                                       : (cat?.name ?? 'Tanpa kategori'),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,

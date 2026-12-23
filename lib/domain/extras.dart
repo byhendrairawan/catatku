@@ -4,6 +4,7 @@ library;
 
 import '../data/models.dart';
 import 'calc.dart';
+import 'invest.dart';
 
 // ---------------------------------------------------------------- catat cepat
 
@@ -507,6 +508,7 @@ List<(DateTime, int)> netWorthHistory(
   List<Txn> txns,
   DateTime now, {
   int months = 12,
+  List<Investment> investments = const [],
 }) {
   // Satu kali lewat semua transaksi: tiap transaksi masuk ke bulan pertama
   // yang akhirnya tidak mendahului transaksi itu, lalu dijumlah kumulatif.
@@ -548,7 +550,11 @@ List<(DateTime, int)> netWorthHistory(
     if (lo < months) delta[lo] += d;
   }
   var total = accounts.fold(0, (s, a) => s + a.initialBalance);
-  return [for (var i = 0; i < months; i++) (starts[i], total += delta[i])];
+  final held = portfolioHistory(investments, now, months: months);
+  return [
+    for (var i = 0; i < months; i++)
+      (starts[i], (total += delta[i]) + held[i].$2),
+  ];
 }
 
 // ---------------------------------------------------------------- hari tanpa belanja

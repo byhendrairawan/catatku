@@ -7,10 +7,12 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../core/presets.dart';
 import '../../domain/calc.dart';
+import '../../domain/invest.dart';
 import '../sheets/extras.dart';
 import '../sheets/managers.dart';
 import '../sheets/txn_editor.dart';
 import '../widgets/common.dart';
+import 'invest_screen.dart';
 
 class AccountsScreen extends StatefulWidget {
   const AccountsScreen({super.key});
@@ -29,7 +31,8 @@ class _AccountsScreenState extends State<AccountsScreen> {
     // Semua akun dihitung: dompet yang minus mengurangi kekayaan, kartu
     // kredit yang lebih bayar menambahnya. Selisihnya selalu sama dengan
     // jumlah seluruh saldo.
-    final (:assets, :debts) = netWorthParts(bal.values);
+    final invest = portfolio(r.investments, DateTime.now()).value;
+    final (:assets, :debts) = netWorthParts([...bal.values, invest]);
 
     // Grafik 30 hari
     final now = DateTime.now();
@@ -39,23 +42,19 @@ class _AccountsScreenState extends State<AccountsScreen> {
     List<int> values;
     if (mode == 'total') {
       final delta = <String, int>{};
-      for (final t in r.allTxns.where((t) => t.kind != TxKind.transfer)) {
-        delta.update(
-          ymd(t.occurredAt),
-          (x) => x + (t.kind == TxKind.income ? t.amount : -t.amount),
-          ifAbsent: () => t.kind == TxKind.income ? t.amount : -t.amount,
-        );
+      for (final t in r.allTxns) {
+        final d = cashDelta(t);
+        if (d == 0) continue;
+        delta.update(ymd(t.occurredAt), (x) => x + d, ifAbsent: () => d);
       }
       var cur = bal.values.fold<int>(0, (a, b) => a + b);
       // abaikan transaksi bertanggal masa depan
       for (final t in r.allTxns.where(
-        (t) =>
-            t.kind != TxKind.transfer &&
-            t.occurredAt.isAfter(
-              DateTime(now.year, now.month, now.day, 23, 59, 59),
-            ),
+        (t) => t.occurredAt.isAfter(
+          DateTime(now.year, now.month, now.day, 23, 59, 59),
+        ),
       )) {
-        cur -= t.kind == TxKind.income ? t.amount : -t.amount;
+        cur -= cashDelta(t);
       }
       values = List.filled(days.length, 0);
       for (var k = days.length - 1; k >= 0; k--) {
@@ -78,6 +77,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
     final parts = [
       for (final e in bal.entries)
         if (e.value > 0) Slice(e.key.name, e.value, e.key.color),
+      if (invest > 0) Slice('Investasi', invest, 0xFF0CA678),
     ]..sort((a, b) => b.value.compareTo(a.value));
     // Satu akun saja tidak punya komposisi untuk ditampilkan.
     final mix = parts.length < 2
@@ -295,6 +295,8 @@ class _AccountsScreenState extends State<AccountsScreen> {
                     ),
                   ),
                 ),
+                const SizedBox(height: 12),
+                const FadeIn(delay: 2, child: InvestCard()),
                 const SizedBox(height: 16),
                 if (context.wide)
                   Row(

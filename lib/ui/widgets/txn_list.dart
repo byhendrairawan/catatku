@@ -7,6 +7,7 @@ import '../../core/ph.dart';
 import '../../core/format.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
+import '../../data/invest_ops.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../sheets/txn_detail.dart';
@@ -43,7 +44,7 @@ class TxnTile extends StatelessWidget {
     final isTr = t.kind == TxKind.transfer;
     final name = t.memo.isNotEmpty
         ? t.memo
-        : (isTr ? 'Transfer' : (cat?.name ?? 'Tanpa kategori'));
+        : (isTr ? transferName(t) : (cat?.name ?? 'Tanpa kategori'));
     String subOf({required bool tight}) => [
       // Di baris sempit status reimburse pindah ke keterangan supaya
       // label dan judul tidak sama-sama terpotong.
@@ -53,11 +54,9 @@ class TxnTile extends StatelessWidget {
       if (t.splits.isNotEmpty)
         'Split ${t.splits.length} kategori'
       else if (t.memo.isNotEmpty)
-        isTr ? 'Transfer' : (cat?.name ?? 'Tanpa kategori'),
+        isTr ? transferName(t) : (cat?.name ?? 'Tanpa kategori'),
       if (t.fxCurrency != null) '${t.fxCurrency} ${t.fxAmount}',
-      isTr
-          ? '${r.account(t.accountId)?.name ?? '—'} → ${r.account(t.toAccountId)?.name ?? '—'}'
-          : (r.account(t.accountId)?.name ?? '—'),
+      isTr ? transferRoute(r, t) : (r.account(t.accountId)?.name ?? '—'),
       if (showDate) fshort(t.occurredAt) else if (showTime) ftime(t.occurredAt),
     ].join(' · ');
     final tile = InkWell(
@@ -132,8 +131,12 @@ class TxnTile extends StatelessWidget {
                   )
                 else
                   IconTile(
-                    icon: isTr ? 'swap' : (cat?.icon ?? 'dots'),
-                    color: isTr ? 0xFF6366F1 : (cat?.color ?? 0xFF94A3B8),
+                    icon: isTr
+                        ? (t.investId == null ? 'swap' : 'invest')
+                        : (cat?.icon ?? 'dots'),
+                    color: isTr
+                        ? (t.investId == null ? 0xFF6366F1 : 0xFF0CA678)
+                        : (cat?.color ?? 0xFF94A3B8),
                     size: 40,
                   ),
                 const SizedBox(width: 12),

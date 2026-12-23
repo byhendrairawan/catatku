@@ -22,6 +22,7 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 - **Dompet**:
   - Jenis akun: tunai, bank, e-wallet, investasi, kartu kredit, dan paylater, dengan pilihan cepat bank/e-wallet Indonesia.
   - **Grafik kekayaan bersih** 12 bulan.
+  - **Investasi**: emas, reksa dana, saham, SBN, deposito, dan kripto, dengan modal rata-rata dan untung/rugi. Beli dan jual memindahkan saldo dompet tanpa dihitung sebagai belanja. Harga diisi sendiri.
   - Kartu kredit dengan limit, tanggal cetak tagihan, dan jatuh tempo.
 - **Statistik**: donut pengeluaran dan **pemasukan per sumber**, kalender, tren harian atau bulanan (batang atau garis), dan pencarian.
 - **Usaha (opsional)**: nota, stok, piutang, laba rugi, dan PPh UMKM.
