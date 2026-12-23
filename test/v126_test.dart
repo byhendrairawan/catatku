@@ -396,4 +396,16 @@ void main() {
     expect(find.text('Pengingat'), findsNothing);
     await t.pump(const Duration(seconds: 6));
   });
+
+  testWidgets('pengguna lama tanpa penanda perkenalan terbuka tanpa galat', (
+    t,
+  ) async {
+    final r = (await t.runAsync(_repo))!;
+    r.settings.onboarded = false;
+    await t.pumpWidget(CatatkuApp(repo: r));
+    await t.pump(const Duration(seconds: 1));
+    expect(t.takeException(), isNull);
+    expect(r.settings.onboarded, isTrue);
+    await t.pump(const Duration(seconds: 6));
+  });
 }
