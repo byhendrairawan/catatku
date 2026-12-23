@@ -327,7 +327,12 @@ class MonthInsight {
     required this.daysLeft,
     required this.topCategoryId,
     required this.topAmount,
+    this.reserved = 0,
   });
+
+  /// Tagihan, cicilan, dan utang yang masih harus dibayar sampai akhir
+  /// periode; sudah dikurangkan dari [safePerDay].
+  final int reserved;
   final int spent,
       income,
       prevSpentToDate,
@@ -346,6 +351,7 @@ class MonthInsight {
 
 /// Ringkasan cerdas untuk periode berjalan:
 /// proyeksi akhir periode, rata-rata harian, batas aman per hari, dan kategori terbesar.
+/// [reserved] = kewajiban yang belum dibayar sampai akhir periode.
 /// [budget] bila diisi dipakai sebagai acuan batas aman; tanpa itu dipakai pemasukan periode ini.
 MonthInsight monthInsight(
   Iterable<Txn> txns,
@@ -353,6 +359,7 @@ MonthInsight monthInsight(
   DateRange prev,
   DateTime now, {
   int? budget,
+  int reserved = 0,
 }) {
   final today = DateTime(now.year, now.month, now.day);
   final elapsed = today.difference(cur.start).inDays + 1;
@@ -382,7 +389,8 @@ MonthInsight monthInsight(
   );
   final dailyAvg = (spent / elapsed.clamp(1, total)).round();
   final cap = budget ?? income;
-  final safe = cap <= spent ? 0 : ((cap - spent) / daysLeft).floor();
+  final room = cap - spent - reserved;
+  final safe = room <= 0 ? 0 : (room / daysLeft).floor();
   return MonthInsight(
     spent: spent,
     income: income,
@@ -393,6 +401,7 @@ MonthInsight monthInsight(
     daysLeft: daysLeft,
     topCategoryId: top?.key,
     topAmount: top?.value ?? 0,
+    reserved: reserved,
   );
 }
 
@@ -445,4 +454,15 @@ int? goalMonthlyNeed(Goal g, DateTime now) {
       now.month +
       (g.deadline!.day >= now.day ? 1 : 0);
   return ((g.target - g.saved) / months.clamp(1, 1200)).ceil();
+}
+
+/// Total uang yang dimiliki dan total utang dari daftar saldo akun. Yang
+/// dilihat tandanya, bukan jenis akunnya: dompet minus adalah utang, kartu
+/// kredit lebih bayar adalah uang.
+({int assets, int debts}) netWorthParts(Iterable<int> balances) {
+  var assets = 0, debts = 0;
+  for (final v in balances) {
+    v >= 0 ? assets += v : debts -= v;
+  }
+  return (assets: assets, debts: debts);
 }

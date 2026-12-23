@@ -7,6 +7,7 @@ import '../core/format.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import 'calc.dart';
+import 'month.dart';
 import 'extras.dart';
 import 'secrets.dart';
 
@@ -264,7 +265,7 @@ class Assistant {
   List<String> monthlyInsights() {
     final cur = range(PeriodType.month, 0);
     final prev = range(PeriodType.month, -1);
-    final ins = monthInsight(r.txns, cur, prev, now);
+    final ins = currentMonthInsight(r, now);
     final txns = inRange(cur).toList();
     final out = <String>[];
     if (ins.spent == 0 && ins.income == 0) {
@@ -341,7 +342,7 @@ class Assistant {
   List<String> tips() {
     final cur = range(PeriodType.month, 0);
     final txns = inRange(cur).toList();
-    final ins = monthInsight(r.txns, cur, range(PeriodType.month, -1), now);
+    final ins = currentMonthInsight(r, now);
     final out = <String>[];
     final tops = topCats(txns, 1);
     if (tops.isNotEmpty && ins.spent > 0 && tops.first.value / ins.spent > .3) {

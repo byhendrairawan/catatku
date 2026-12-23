@@ -1,0 +1,238 @@
+/// Proyeksi saldo: perkiraan uang yang bisa dipakai (tunai, bank, e-wallet)
+/// beberapa minggu ke depan dari gaji/tagihan berulang, cicilan, utang,
+/// tagihan kartu, dan rata-rata belanja harian.
+library;
+
+import '../data/models.dart';
+import 'calc.dart';
+import 'extras.dart';
+import 'vehicle.dart';
+
+class ForecastEvent {
+  const ForecastEvent(this.date, this.label, this.amount, {this.categoryId});
+  final DateTime date;
+  final String label;
+
+  /// Positif = uang masuk, negatif = uang keluar.
+  final int amount;
+  final String? categoryId;
+}
+
+class Forecast {
+  const Forecast({
+    required this.start,
+    required this.days,
+    required this.balances,
+    required this.events,
+    required this.dailySpend,
+    required this.hasIncome,
+  });
+
+  /// Saldo hari ini.
+  final int start;
+
+  /// Tanggal dan perkiraan saldo di akhir tanggal itu; yang pertama hari ini.
+  final List<DateTime> days;
+  final List<int> balances;
+  final List<ForecastEvent> events;
+
+  /// Rata-rata belanja harian yang ikut dihitung (0 = tidak dihitung).
+  final int dailySpend;
+
+  /// Ada pemasukan terjadwal di rentang ini.
+  final bool hasIncome;
+
+  int get end => balances.last;
+  int get lowestIndex {
+    var k = 0;
+    for (var i = 1; i < balances.length; i++) {
+      if (balances[i] < balances[k]) k = i;
+    }
+    return k;
+  }
+
+  int get lowest => balances[lowestIndex];
+  DateTime get lowestDay => days[lowestIndex];
+
+  /// Hari pertama saldo diperkirakan minus (null = aman).
+  DateTime? get shortDay {
+    final i = balances.indexWhere((b) => b < 0);
+    return i < 0 ? null : days[i];
+  }
+}
+
+/// Akun yang uangnya bisa langsung dipakai.
+bool isLiquid(Account a) =>
+    a.type == AccountType.asset && a.kind != 'investment';
+
+/// Rata-rata belanja harian [window] hari terakhir, tanpa tagihan berulang
+/// dan pembayaran utang (keduanya sudah dihitung per tanggal). Hari dengan
+/// belanja luar biasa besar dibatasi supaya satu pembelian besar tidak
+/// membuat proyeksi terlalu suram.
+int typicalDailySpend(
+  Iterable<Txn> txns,
+  DateTime now,
+  Set<String> accountIds, {
+  int window = 60,
+}) {
+  final today = DateTime.utc(now.year, now.month, now.day);
+  final per = List.filled(window, 0);
+  var oldest = 0;
+  for (final t in txns) {
+    if (t.deleted || t.kind == TxKind.transfer) continue;
+    final d = t.occurredAt;
+    final ago = today.difference(DateTime.utc(d.year, d.month, d.day)).inDays;
+    if (ago < 1) continue;
+    if (ago > oldest) oldest = ago;
+    if (ago > window ||
+        t.kind != TxKind.expense ||
+        !accountIds.contains(t.accountId) ||
+        t.recurringId != null ||
+        t.extra['debt_id'] != null) {
+      continue;
+    }
+    per[ago - 1] += t.amount;
+  }
+  final n = oldest < window ? oldest : window;
+  if (n < 7) return 0; // data belum cukup untuk menebak kebiasaan
+  final used = per.sublist(0, n)..sort();
+  final cap = used[((n - 1) * .9).floor()];
+  return used.fold(0, (a, v) => a + (v > cap ? cap : v)) ~/ n;
+}
+
+Forecast forecastBalance({
+  required Iterable<Account> accounts,
+  required List<Txn> txns,
+  required Iterable<RecurringRule> rules,
+  required Iterable<Debt> debts,
+  required DateTime now,
+  required String Function(String? categoryId) categoryName,
+  int days = 30,
+  bool withDaily = true,
+}) {
+  final today = DateTime(now.year, now.month, now.day);
+  final tomorrow = DateTime(now.year, now.month, now.day + 1);
+  final until = DateTime(now.year, now.month, now.day + days);
+  final liquid = accounts.where(isLiquid).toList();
+  final ids = {for (final a in liquid) a.id};
+  final events = <ForecastEvent>[];
+
+  var start = liquid.fold(0, (s, a) => s + a.initialBalance);
+  for (final t in txns) {
+    if (t.deleted) continue;
+    var d = 0;
+    if (ids.contains(t.accountId)) {
+      d += t.kind == TxKind.income ? t.amount : -t.amount;
+    }
+    if (t.kind == TxKind.transfer && ids.contains(t.toAccountId)) d += t.amount;
+    if (d == 0) continue;
+    if (t.occurredAt.isBefore(tomorrow)) {
+      start += d;
+    } else {
+      // Catatan bertanggal nanti: baru memengaruhi saldo pada harinya.
+      events.add(
+        ForecastEvent(
+          dayOf(t.occurredAt),
+          t.memo.isNotEmpty ? t.memo : categoryName(t.categoryId),
+          d,
+          categoryId: t.categoryId,
+        ),
+      );
+    }
+  }
+
+  for (final r in rules) {
+    if (r.deleted || r.kind == TxKind.transfer) continue;
+    // Dibayar dengan kartu kredit/paylater: masuk lewat tagihan kartunya.
+    if (r.accountId != null && !ids.contains(r.accountId)) continue;
+    var d = dayOf(r.nextDate);
+    for (var guard = 0; !d.isAfter(until) && guard < 400; guard++) {
+      if (d.isAfter(today)) {
+        events.add(
+          ForecastEvent(
+            d,
+            r.memo.isNotEmpty ? r.memo : categoryName(r.categoryId),
+            r.kind == TxKind.income ? r.amount : -r.amount,
+            categoryId: r.categoryId,
+          ),
+        );
+      }
+      d = advance(d, r.frequency, anchorDay: r.anchorDay, every: r.every);
+    }
+  }
+
+  for (final d in debts) {
+    if (d.deleted || d.settled || d.kind != DebtKind.owe) continue;
+    if (d.isInstallment) {
+      var left = d.remaining;
+      var due = nextInstallmentDue(d);
+      var n = d.paidCount;
+      while (due != null && left > 0 && n < d.tenor && !due.isAfter(until)) {
+        final pay = d.installment < left ? d.installment : left;
+        events.add(
+          ForecastEvent(
+            // Yang sudah lewat dianggap dibayar besok.
+            due.isAfter(today) ? due : tomorrow,
+            'Cicilan ${d.person} ke-${n + 1}',
+            -pay,
+          ),
+        );
+        left -= pay;
+        n++;
+        due = _dayIn(DateTime(due.year, due.month + 1), d.payDay);
+      }
+    } else if (d.due != null && !d.due!.isAfter(until)) {
+      events.add(
+        ForecastEvent(
+          d.due!.isAfter(today) ? d.due! : tomorrow,
+          'Utang ke ${d.person}',
+          -d.remaining,
+        ),
+      );
+    }
+  }
+
+  for (final a in accounts.where((a) => a.type == AccountType.liability)) {
+    final ci = creditInfo(a, txns, now);
+    final due = ci.nextDue;
+    if (due == null || ci.used <= 0 || dayOf(due).isAfter(until)) continue;
+    events.add(
+      ForecastEvent(
+        dayOf(due).isAfter(today) ? dayOf(due) : tomorrow,
+        'Tagihan ${a.name}',
+        -ci.used,
+      ),
+    );
+  }
+
+  events.sort((a, b) => a.date.compareTo(b.date));
+  final daily = withDaily ? typicalDailySpend(txns, now, ids) : 0;
+  final dates = <DateTime>[today];
+  final bal = <int>[start];
+  var cur = start, k = 0;
+  for (var i = 1; i <= days; i++) {
+    final d = DateTime(now.year, now.month, now.day + i);
+    cur -= daily;
+    while (k < events.length && !events[k].date.isAfter(d)) {
+      cur += events[k++].amount;
+    }
+    dates.add(d);
+    bal.add(cur);
+  }
+  return Forecast(
+    start: start,
+    days: dates,
+    balances: bal,
+    events: [
+      for (final e in events)
+        if (!e.date.isAfter(until)) e,
+    ],
+    dailySpend: daily,
+    hasIncome: events.any((e) => e.amount > 0 && !e.date.isAfter(until)),
+  );
+}
+
+DateTime _dayIn(DateTime month, int day) {
+  final last = DateTime(month.year, month.month + 1, 0).day;
+  return DateTime(month.year, month.month, day > last ? last : day);
+}

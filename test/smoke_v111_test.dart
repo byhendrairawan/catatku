@@ -72,8 +72,17 @@ void main() {
       final shell = t.state<ShellState>(find.byType(Shell));
       shell.go(2);
       await t.pump(const Duration(seconds: 2));
-      expect(find.text('Tantangan hemat'), findsOneWidget);
-      expect(find.text('Pencapaian'), findsOneWidget);
+      // Kartu di bawah layar baru dibangun saat digulir.
+      for (final s in ['Tantangan hemat', 'Pencapaian']) {
+        if (find.text(s).evaluate().isEmpty) {
+          await t.scrollUntilVisible(
+            find.text(s),
+            300,
+            scrollable: find.byType(Scrollable).hitTestable().first,
+          );
+        }
+        expect(find.text(s), findsOneWidget);
+      }
       final ctx = t.element(find.byType(Shell));
 
       Future<void> panel(Widget w) async {

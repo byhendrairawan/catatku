@@ -7,7 +7,7 @@ import '../core/format.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import '../ui/screens/settings_screen.dart' show exportJson;
-import '../domain/calc.dart';
+import '../domain/month.dart';
 import 'files.dart';
 import 'gdrive.dart';
 import 'home_widget.dart';
@@ -48,21 +48,7 @@ Future<void> refreshHomeWidget(Repository r) async {
   if (!homeWidgetSupported) return;
   final s = r.settings;
   final now = DateTime.now();
-  final range = periodRange(
-    PeriodType.month,
-    0,
-    now,
-    monthStart: s.monthStart,
-    weekStart: s.weekStart,
-  );
-  final prev = periodRange(
-    PeriodType.month,
-    -1,
-    now,
-    monthStart: s.monthStart,
-    weekStart: s.weekStart,
-  );
-  final ins = monthInsight(r.txns, range, prev, now);
+  final ins = currentMonthInsight(r, now);
   final today = ymd(now);
   final spent = r.txns
       .where(

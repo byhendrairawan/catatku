@@ -116,6 +116,12 @@ void main() {
 
     testWidgets('Atur Beranda menyimpan pilihan', (t) async {
       final r = await open(t, (_) {});
+      // Kartu di bawah layar baru dibangun saat digulir.
+      await t.scrollUntilVisible(
+        find.text('Atur Beranda'),
+        400,
+        scrollable: find.byType(Scrollable).first,
+      );
       await t.ensureVisible(find.text('Atur Beranda'));
       await t.pump(const Duration(milliseconds: 300));
       await t.tap(find.text('Atur Beranda'));

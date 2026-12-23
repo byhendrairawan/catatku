@@ -154,7 +154,7 @@ void main() {
       ];
       await r.upsertAll(list, touch: false);
       for (final id in ['lama-terkirim', 'lama-berulang', 'lama-hidup']) {
-        await r.markClean(tTxns, id, old);
+        await r.markClean(tTxns, {id: old});
       }
       final n = await r.purgeTombstones();
       expect(n, 1);

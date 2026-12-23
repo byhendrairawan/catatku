@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/ph.dart';
@@ -9,8 +7,13 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../domain/calc.dart';
+import '../../domain/month.dart';
+import '../../domain/recap.dart';
 import '../sheets/assistant_sheet.dart';
 import '../sheets/extras.dart';
+import '../sheets/forecast_sheet.dart';
+import 'history_screen.dart';
+import 'recap_screen.dart';
 import '../sheets/managers.dart';
 import '../sheets/plans.dart';
 import '../sheets/profile.dart';
@@ -39,24 +42,7 @@ class RecordsScreen extends StatelessWidget {
       monthStart: s.monthStart,
       weekStart: s.weekStart,
     );
-    final prev = periodRange(
-      PeriodType.month,
-      -1,
-      now,
-      monthStart: s.monthStart,
-      weekStart: s.weekStart,
-    );
-    final sel = r.book(s.selectedBookId)?.deleted == false
-        ? s.selectedBookId
-        : null;
-    final monthly = overallMonthlyBudget(r.budgets, sel);
-    final ins = monthInsight(
-      r.txnsBetween(prev.start, range.end),
-      range,
-      prev,
-      now,
-      budget: monthly != null && monthly > 0 ? monthly : null,
-    );
+    final ins = currentMonthInsight(r, now);
     final pad = context.wide ? 28.0 : 16.0;
 
     final actions = [
@@ -104,13 +90,21 @@ class RecordsScreen extends StatelessWidget {
       ),
       label: 'Sisa bulan ini',
       amount: ins.net,
+      progress: ins.income > 0 ? ins.spent / ins.income : null,
+      progressLabel: ins.income > 0
+          ? '${(ins.spent / ins.income * 100).round()}% pemasukan terpakai, ${ins.daysLeft} hari lagi'
+          : '',
       caption: ins.safePerDay > 0
           ? Text(
-              'Aman dibelanjakan ${m(ins.safePerDay)}/hari · ${ins.daysLeft} hari lagi',
+              ins.reserved > 0
+                  ? 'Aman dibelanjakan ${m(ins.safePerDay)}/hari, sudah disisihkan ${m(ins.reserved)} untuk tagihan'
+                  : 'Aman dibelanjakan ${m(ins.safePerDay)}/hari',
             )
           : Text(
               ins.net < 0
                   ? 'Pengeluaran melebihi pemasukan bulan ini'
+                  : ins.net > 0 && ins.reserved >= ins.net
+                  ? 'Sisa uang sudah terpakai untuk tagihan ${m(ins.reserved)}'
                   : '${ins.daysLeft} hari lagi menuju akhir periode',
             ),
       stats: [
@@ -127,36 +121,39 @@ class RecordsScreen extends StatelessWidget {
       ],
     );
 
-    final quick = Row(
-      children: [
-        for (final a in actions)
-          Expanded(
-            child: Pressable(
-              onTap: a.$4,
-              child: Column(
-                children: [
-                  IconTile(icon: a.$2, color: a.$3, size: 52),
-                  const SizedBox(height: 8),
-                  // Enam kolom sempit: label mengecil sedikit, tidak terpotong.
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 1),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        a.$1,
-                        maxLines: 1,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
+    final quick = AppCard(
+      padding: const EdgeInsets.fromLTRB(8, 16, 8, 12),
+      child: Row(
+        children: [
+          for (final a in actions)
+            Expanded(
+              child: Pressable(
+                onTap: a.$4,
+                child: Column(
+                  children: [
+                    IconTile(icon: a.$2, color: a.$3, size: 46),
+                    const SizedBox(height: 8),
+                    // Enam kolom sempit: label mengecil sedikit, tidak terpotong.
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 1),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          a.$1,
+                          maxLines: 1,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
 
     final insight = InsightCard(ins: ins);
@@ -164,10 +161,12 @@ class RecordsScreen extends StatelessWidget {
       title: 'Transaksi terbaru',
       trailing: LinkButton(
         'Lihat semua',
-        onPressed: () =>
-            openTxnSheet(context, 'Semua transaksi', (r) => r.txns),
+        onPressed: () => openHistory(context),
       ),
-      child: TxnList(r.txns.where((t) => !t.archived).toList(), limit: 25),
+      child: TxnList(
+        // Cukup sebagian terbaru; selengkapnya di Riwayat.
+        r.txns.where((t) => !t.archived).take(context.twoCol ? 14 : 8).toList(),
+      ),
     );
     final bills = UpcomingCard(onMore: () => openBills(context));
     final budgets = SectionCard(
@@ -268,13 +267,17 @@ class RecordsScreen extends StatelessWidget {
       'due': const DueSoonCard(),
       'recent': recent,
       'insight': insight,
+      'forecast': const ForecastCard(),
       'bills': bills,
       'budgets': budgets,
       'nospend': const NoSpendCard(),
     };
     final order = [
       for (final k in s.homeOrder)
-        if (show(k) && cards.containsKey(k)) k,
+        if (show(k) &&
+            cards.containsKey(k) &&
+            (k != 'forecast' || (!s.simple && hasForecast(r))))
+          k,
     ];
     final left = [
       for (final k in order)
@@ -285,88 +288,107 @@ class RecordsScreen extends StatelessWidget {
         if (k != 'quick' && k != 'recent') k,
     ];
 
-    return ListView(
-      padding: EdgeInsets.fromLTRB(0, 0, 0, context.wide ? 40 : 150),
-      children: [
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1200),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                header,
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: pad),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (context.twoCol)
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              flex: 11,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  FadeIn(child: hero),
-                                  if (show('quick')) ...[
-                                    const SizedBox(height: 16),
-                                    FadeIn(delay: 1, child: quick),
-                                  ],
-                                  if (r.hasSamples) ...[
-                                    const SizedBox(height: 16),
-                                    const _SampleBanner(),
-                                  ],
-                                  for (final k in left) ...[
-                                    const SizedBox(height: 16),
-                                    FadeIn(delay: 2, child: cards[k]!),
-                                  ],
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              flex: 10,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  for (final (i, k) in right.indexed) ...[
-                                    if (i > 0 && k != 'due')
-                                      const SizedBox(height: 16),
-                                    FadeIn(delay: 1 + i ~/ 2, child: cards[k]!),
-                                  ],
-                                ],
-                              ),
-                            ),
-                          ],
-                        )
-                      else ...[
-                        FadeIn(child: hero),
-                        if (r.hasSamples) ...[
-                          const SizedBox(height: 16),
-                          const _SampleBanner(),
-                        ],
-                        const SizedBox(height: 16),
-                        for (final (i, k) in order.indexed) ...[
-                          FadeIn(delay: math.min(i, 3), child: cards[k]!),
-                          // Kartu "Perlu diurus" sudah punya jarak sendiri
-                          // (dan tidak tampil bila kosong).
-                          if (k != 'due') const SizedBox(height: 16),
-                        ],
-                        Center(
-                          child: TextButton.icon(
-                            onPressed: () => openHomeLayout(context),
-                            icon: const Icon(PhR.pencilSimple, size: 16),
-                            label: const Text('Atur Beranda'),
+    final recap = recapSeason(now);
+    final banner = recap != null && s.recapHidden != recap
+        ? RecapBanner(year: recap)
+        : null;
+
+    if (context.twoCol) {
+      return ListView(
+        key: const PageStorageKey('home'),
+        padding: const EdgeInsets.only(bottom: 40),
+        children: [
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1200),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  header,
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: pad),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          flex: 11,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              FadeIn(child: hero),
+                              if (show('quick')) ...[
+                                const SizedBox(height: 16),
+                                FadeIn(delay: 1, child: quick),
+                              ],
+                              if (r.hasSamples) ...[
+                                const SizedBox(height: 16),
+                                const _SampleBanner(),
+                              ],
+                              if (banner != null) ...[
+                                const SizedBox(height: 16),
+                                banner,
+                              ],
+                              for (final k in left) ...[
+                                const SizedBox(height: 16),
+                                FadeIn(delay: 2, child: cards[k]!),
+                              ],
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          flex: 10,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final (i, k) in right.indexed) ...[
+                                FadeIn(delay: 1 + i ~/ 2, child: cards[k]!),
+                                // "Perlu diurus" punya jarak sendiri (dan
+                                // tidak tampil bila kosong).
+                                if (k != 'due') const SizedBox(height: 16),
+                              ],
+                            ],
                           ),
                         ),
                       ],
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
+          ),
+        ],
+      );
+    }
+
+    // Satu kolom: tiap kartu jadi anak daftar sendiri supaya yang belum
+    // terlihat tidak ikut dibangun.
+    Widget box(Widget child) => Padding(
+      padding: EdgeInsets.symmetric(horizontal: pad),
+      child: child,
+    );
+    return ListView(
+      key: const PageStorageKey('home'),
+      padding: EdgeInsets.only(bottom: context.wide ? 40 : 150),
+      children: [
+        header,
+        box(FadeIn(child: hero)),
+        if (r.hasSamples) ...[
+          const SizedBox(height: 16),
+          box(const _SampleBanner()),
+        ],
+        const SizedBox(height: 16),
+        if (banner != null) ...[box(banner), const SizedBox(height: 16)],
+        for (final (i, k) in order.indexed) ...[
+          box(i < 3 ? FadeIn(delay: 1 + i, child: cards[k]!) : cards[k]!),
+          // "Perlu diurus" punya jarak sendiri (dan tidak tampil bila kosong).
+          if (k != 'due') const SizedBox(height: 16),
+        ],
+        Center(
+          child: TextButton.icon(
+            onPressed: () => openHomeLayout(context),
+            icon: const Icon(PhR.pencilSimple, size: 16),
+            label: const Text('Atur Beranda'),
           ),
         ),
       ],

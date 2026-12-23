@@ -45,7 +45,7 @@ void main() {
       await r.upsert(acc);
       expect(hits, 1);
       expect(r.dirtyOf(tAccounts).any((e) => e.id == acc.id), isTrue);
-      await r.markClean(tAccounts, acc.id, acc.updatedAt);
+      await r.markClean(tAccounts, {acc.id: acc.updatedAt});
       expect(r.dirtyOf(tAccounts).any((e) => e.id == acc.id), isFalse);
     });
 
@@ -55,7 +55,7 @@ void main() {
       final sent = acc.updatedAt;
       await Future<void>.delayed(const Duration(milliseconds: 2));
       await r.upsert(acc);
-      await r.markClean(tAccounts, acc.id, sent);
+      await r.markClean(tAccounts, {acc.id: sent});
       expect(acc.dirty, isTrue);
     });
 

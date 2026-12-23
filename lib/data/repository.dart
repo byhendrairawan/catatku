@@ -364,9 +364,13 @@ class Repository extends ChangeNotifier {
   }
 
   Future<void> upsertAll(Iterable<Entity> list, {bool touch = true}) async {
-    for (final e in list) {
-      await upsert(e, notify: false, touch: touch);
+    final all = list.toList();
+    final now = DateTime.now().toUtc();
+    for (final e in all) {
+      if (touch) e.updatedAt = now;
+      e.dirty = true;
     }
+    await _putAll([for (final e in all) (tableOf(e), e)]);
     _changed();
   }
 
@@ -382,6 +386,27 @@ class Repository extends ChangeNotifier {
     if (db != null) {
       await stringMapStoreFactory.store(table).record(e.id).put(db, e.toJson());
     }
+  }
+
+  /// Menyimpan banyak entitas dalam satu transaksi basis data. Jauh lebih
+  /// cepat daripada satu per satu (impor, pulihkan cadangan, sinkron), dan
+  /// kalau gagal di tengah jalan tidak meninggalkan data yang tersimpan separuh.
+  Future<void> _putAll(List<(String, Entity)> list) async {
+    if (list.isEmpty) return;
+    for (final (table, e) in list) {
+      _data[table]![e.id] = e;
+    }
+    _invalidate();
+    final db = _db;
+    if (db == null) return;
+    // Dibaca sekarang, bukan di dalam transaksi: entitas bisa diubah lagi
+    // selagi menunggu giliran menulis.
+    final rows = [for (final (table, e) in list) (table, e.id, e.toJson())];
+    await db.transaction((tx) async {
+      for (final (table, id, json) in rows) {
+        await stringMapStoreFactory.store(table).record(id).put(tx, json);
+      }
+    });
   }
 
   void _changed() {
@@ -401,23 +426,35 @@ class Repository extends ChangeNotifier {
       _data[table]!.values.where((e) => e.dirty).toList();
 
   /// Menandai entitas sudah terkirim, bila belum diubah lagi sejak dikirim.
-  Future<void> markClean(String table, String id, DateTime sentAt) async {
-    final e = _data[table]![id];
-    if (e == null || e.updatedAt != sentAt) return;
-    e.dirty = false;
-    await _put(table, e);
+  /// [sent] = id → waktu ubah saat dikirim.
+  Future<void> markClean(String table, Map<String, DateTime> sent) async {
+    final done = <(String, Entity)>[];
+    for (final MapEntry(key: id, value: at) in sent.entries) {
+      final e = _data[table]![id];
+      if (e == null || e.updatedAt != at) continue;
+      e.dirty = false;
+      done.add((table, e));
+    }
+    await _putAll(done);
   }
 
   /// Menerapkan baris dari perangkat lain (menang yang paling baru).
-  Future<bool> applyRemote(String table, Json j) async {
-    final remote = entityFromJson(table, j);
-    final local = _data[table]![remote.id];
-    if (local != null && !remote.updatedAt.isAfter(local.updatedAt)) {
-      return false;
+  Future<bool> applyRemote(String table, Json j) =>
+      applyRemoteAll([(table, j)]);
+
+  /// Menerapkan banyak baris sekaligus. Hasilnya true bila ada yang berubah.
+  Future<bool> applyRemoteAll(List<(String, Json)> rows) async {
+    final win = <String, (String, Entity)>{};
+    for (final (table, j) in rows) {
+      final remote = entityFromJson(table, j);
+      final key = '$table/${remote.id}';
+      final local = win[key]?.$2 ?? _data[table]![remote.id];
+      if (local != null && !remote.updatedAt.isAfter(local.updatedAt)) continue;
+      remote.dirty = false;
+      win[key] = (table, remote);
     }
-    remote.dirty = false;
-    await _put(table, remote);
-    return true;
+    await _putAll(win.values.toList());
+    return win.isNotEmpty;
   }
 
   /// Menghapus permanen catatan yang sudah lama dihapus (tombstone) supaya

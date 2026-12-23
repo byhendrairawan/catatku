@@ -727,6 +727,7 @@ const homeCards = {
   'due': 'Perlu diurus',
   'recent': 'Transaksi terbaru',
   'insight': 'Insight bulan ini',
+  'forecast': 'Perkiraan saldo',
   'bills': 'Tagihan mendatang',
   'budgets': 'Anggaran',
   'nospend': 'Hari tanpa belanja',
@@ -779,6 +780,10 @@ class Settings {
     ...?(extra['home_hidden'] as List?)?.cast<String>(),
   };
   set homeHidden(Set<String> v) => extra['home_hidden'] = v.toList();
+
+  /// Tahun kilas balik yang ajakannya sudah ditutup di Beranda.
+  int get recapHidden => (extra['recap_hidden'] as num?)?.toInt() ?? 0;
+  set recapHidden(int v) => extra['recap_hidden'] = v;
 
   /// Efek suara kecil (koin saat menyimpan, sorak saat target tercapai).
   bool get sounds => extra['sounds'] as bool? ?? true;

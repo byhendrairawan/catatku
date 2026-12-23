@@ -585,6 +585,8 @@ class HeroCard extends StatelessWidget {
     this.amountColor,
     this.trend,
     this.trendLabel = '7 hari terakhir',
+    this.progress,
+    this.progressLabel = '',
   });
   final String label;
   final int amount;
@@ -592,6 +594,10 @@ class HeroCard extends StatelessWidget {
   /// Grafik mini di sisi kanan angka utama (mis. pengeluaran 7 hari).
   final List<int>? trend;
   final String trendLabel;
+
+  /// Batang terpakai di bawah angka utama, 0 sampai 1 (null = tidak ada).
+  final double? progress;
+  final String progressLabel;
   final Widget? caption;
   final List<HeroStat> stats;
   final Widget? top;
@@ -622,7 +628,11 @@ class HeroCard extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          Positioned.fill(child: CustomPaint(painter: _HeroPattern())),
+          const Positioned.fill(
+            child: RepaintBoundary(
+              child: CustomPaint(painter: KawungPainter()),
+            ),
+          ),
           Padding(
             padding: EdgeInsets.all(context.wide ? 24 : 20),
             child: Column(
@@ -699,6 +709,10 @@ class HeroCard extends StatelessWidget {
                     child: caption!,
                   ),
                 ],
+                if (progress != null) ...[
+                  const SizedBox(height: 16),
+                  _HeroProgress(value: progress!, label: progressLabel),
+                ],
                 if (stats.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   // Huruf besar: angka bertumpuk, tidak dikecilkan.
@@ -721,6 +735,50 @@ class HeroCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _HeroProgress extends StatelessWidget {
+  const _HeroProgress({required this.value, required this.label});
+  final double value;
+  final String label;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      LayoutBuilder(
+        builder: (context, box) => Container(
+          height: 8,
+          alignment: Alignment.centerLeft,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: .16),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: value.clamp(0, 1).toDouble()),
+            duration: const Duration(milliseconds: 900),
+            curve: Curves.easeOutCubic,
+            builder: (_, v, _) => Container(
+              width: box.maxWidth * v,
+              decoration: BoxDecoration(
+                // Hampir habis atau lewat: kuning emas, tetap terbaca di hijau.
+                color: value > .9 ? const Color(0xFFFFC94D) : Colors.white,
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(height: 6),
+      Text(
+        label,
+        style: const TextStyle(
+          color: Color(0xCCFFFFFF),
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+    ],
+  );
 }
 
 /// Grafik garis mini putih untuk kartu bergradasi; titik terakhir disorot.
@@ -934,26 +992,53 @@ class GlassButton extends StatelessWidget {
   );
 }
 
-class _HeroPattern extends CustomPainter {
+/// Motif kawung (empat kelopak yang bertemu di satu titik) sebagai ciri
+/// kartu utama. Samar di kiri supaya angka tetap jelas, menguat ke kanan.
+class KawungPainter extends CustomPainter {
+  const KawungPainter({this.cell = 46, this.strength = 1});
+  final double cell, strength;
   @override
   void paint(Canvas canvas, Size size) {
-    final p = Paint()
+    final fill = Paint();
+    final edge = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..color = Colors.white.withValues(alpha: .07);
-    final o = Offset(size.width * .92, size.height * .05);
-    for (var r = 40.0; r < size.width * .9; r += 34) {
-      canvas.drawCircle(o, r, p);
-    }
-    canvas.drawCircle(
-      Offset(size.width * .95, -10),
-      90,
-      Paint()..color = Colors.white.withValues(alpha: .05),
+      ..strokeWidth = 1;
+    final petal = Rect.fromCenter(
+      center: Offset(cell * .345, 0),
+      width: cell * .5,
+      height: cell * .27,
     );
+    for (var y = 0.0, row = 0; y < size.height + cell; y += cell / 2, row++) {
+      for (
+        var x = row.isOdd ? cell / 2 : 0.0;
+        x < size.width + cell;
+        x += cell
+      ) {
+        final k = (x / size.width).clamp(0.0, 1.0);
+        final a = (k * k * .085 + .004) * strength;
+        if (a < .01) continue;
+        fill.color = Colors.white.withValues(alpha: a * .55);
+        edge.color = Colors.white.withValues(alpha: a);
+        canvas
+          ..save()
+          ..translate(x, y)
+          ..rotate(math.pi / 4);
+        for (var i = 0; i < 4; i++) {
+          canvas
+            ..drawOval(petal, fill)
+            ..drawOval(petal, edge)
+            ..rotate(math.pi / 2);
+        }
+        canvas
+          ..drawCircle(Offset.zero, cell * .035, fill)
+          ..restore();
+      }
+    }
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant KawungPainter o) =>
+      o.cell != cell || o.strength != strength;
 }
 
 /// Logo Catatku: buku catatan putih berjilid dengan huruf "C" dan koin emas
@@ -1577,7 +1662,7 @@ class Legend extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (!big) percent(s),
+                if (!big) ...[const SizedBox(width: 8), percent(s)],
               ],
             ),
           ),
@@ -1595,6 +1680,7 @@ class LineChart extends StatelessWidget {
     required this.color,
     this.height = 180,
     this.zeroBased = true,
+    this.markLowest = false,
     this.format,
   });
   final List<int> values;
@@ -1602,6 +1688,9 @@ class LineChart extends StatelessWidget {
   final Color color;
   final double height;
   final bool zeroBased;
+
+  /// Sorot titik terendah (bukan tertinggi), mis. untuk perkiraan saldo.
+  final bool markLowest;
   final String Function(int)? format;
   @override
   Widget build(BuildContext context) => Semantics(
@@ -1628,6 +1717,8 @@ class LineChart extends StatelessWidget {
             zeroBased,
             format ?? (v) => '$v',
             t,
+            lowest: markLowest,
+            warn: context.c.expense,
           ),
         ),
       ),
@@ -1645,8 +1736,12 @@ class _LinePainter extends CustomPainter {
     this.surface,
     this.zero,
     this.fmt,
-    this.t,
-  );
+    this.t, {
+    this.lowest = false,
+    required this.warn,
+  });
+  final bool lowest;
+  final Color warn;
   final List<int> v;
   final List<String> l;
   final Color color, mute, line, surface;
@@ -1676,6 +1771,17 @@ class _LinePainter extends CustomPainter {
         );
       }
     }
+    // Garis nol bila nilainya sempat minus.
+    if (mn < 0 && mx > 0) {
+      final z = mt + h * (1 + mn / span);
+      canvas.drawLine(
+        Offset(ml, z),
+        Offset(ml + w, z),
+        Paint()
+          ..color = warn.withValues(alpha: .5)
+          ..strokeWidth = 1.2,
+      );
+    }
     final path = Path()..moveTo(x(0), y(0));
     for (var i = 1; i < v.length; i++) {
       final cx = (x(i - 1) + x(i)) / 2;
@@ -1703,11 +1809,15 @@ class _LinePainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.round
         ..strokeCap = StrokeCap.round,
     );
-    final mi = v.indexOf(v.reduce(math.max));
-    if (mx > 0) {
+    final mi = v.indexOf(v.reduce(lowest ? math.min : math.max));
+    if (mx > 0 || lowest) {
       final pt = Offset(x(mi), y(mi));
       canvas.drawCircle(pt, 6, Paint()..color = surface);
-      canvas.drawCircle(pt, 4, Paint()..color = color);
+      canvas.drawCircle(
+        pt,
+        4,
+        Paint()..color = lowest && v[mi] < 0 ? warn : color,
+      );
       _text(
         canvas,
         fmt(v[mi]),
@@ -1746,7 +1856,7 @@ class _LinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _LinePainter o) =>
-      o.t != t || o.v != v || o.color != color;
+      o.t != t || o.v != v || o.color != color || o.lowest != lowest;
 }
 
 class Histogram extends StatelessWidget {
@@ -1857,6 +1967,50 @@ class ProgressBar extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Batang bertumpuk: komposisi beberapa bagian dalam satu garis.
+class StackedBar extends StatelessWidget {
+  const StackedBar({super.key, required this.slices, this.height = 16});
+  final List<Slice> slices;
+  final double height;
+  @override
+  Widget build(BuildContext context) {
+    final list = slices.where((s) => s.value > 0).toList();
+    final total = list.fold(0, (a, s) => a + s.value);
+    if (total == 0) return SizedBox(height: height);
+    return LayoutBuilder(
+      builder: (context, box) {
+        const gap = 3.0, least = 4.0;
+        final room = math.max(0.0, box.maxWidth - gap * (list.length - 1));
+        // Bagian kecil tetap terlihat; sisanya dibagi sesuai nilainya.
+        final raw = [
+          for (final s in list) math.max(least, room * s.value / total),
+        ];
+        final k = room / raw.fold(0.0, (a, b) => a + b);
+        return Row(
+          children: [
+            for (final (i, s) in list.indexed) ...[
+              if (i > 0) const SizedBox(width: gap),
+              Container(
+                width: raw[i] * k,
+                height: height,
+                decoration: BoxDecoration(
+                  color: toneOf(s.color, dark: context.c.dark),
+                  borderRadius: BorderRadius.horizontal(
+                    left: Radius.circular(i == 0 ? height / 2 : 3),
+                    right: Radius.circular(
+                      i == list.length - 1 ? height / 2 : 3,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
 }
 
 /// Label kecil berwarna (mis. "Lunas", "Reimburse").

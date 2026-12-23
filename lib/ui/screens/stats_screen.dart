@@ -5,32 +5,15 @@ import '../../core/format.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
-import '../../data/repository.dart';
 import '../../domain/calc.dart';
+import '../../domain/txn_filter.dart';
+export '../../domain/txn_filter.dart' show txnMatches;
 import '../sheets/managers.dart';
 import '../sheets/txn_editor.dart';
 import '../widgets/common.dart';
 import '../widgets/txn_list.dart';
-
-/// Pencarian catatan: catatan/memo, nama kategori (termasuk induk dan bagian
-/// split), nama akun, dan jumlah (boleh diketik dengan titik ribuan).
-bool txnMatches(Repository r, Txn t, String query) {
-  final q = query.trim().toLowerCase();
-  if (q.isEmpty) return true;
-  if (t.memo.toLowerCase().contains(q)) return true;
-  if (t.kind == TxKind.transfer) {
-    if ('transfer'.contains(q)) return true;
-  } else {
-    for (final (c, _) in t.parts) {
-      if (r.catLabel(c).toLowerCase().contains(q)) return true;
-    }
-  }
-  for (final a in [t.accountId, t.toAccountId]) {
-    if (r.account(a)?.name.toLowerCase().contains(q) ?? false) return true;
-  }
-  final digits = q.replaceAll(RegExp(r'[.,\s]|^rp'), '');
-  return RegExp(r'^\d+$').hasMatch(digits) && '${t.amount}'.contains(digits);
-}
+import 'history_screen.dart';
+import 'recap_screen.dart';
 
 /// Catatan yang membentuk satu irisan kategori di statistik: catatan pribadi
 /// yang (sebagian) berada di kategori [id] atau subkategorinya. "Tanpa
@@ -59,10 +42,15 @@ class _StatsScreenState extends State<StatsScreen> {
   PeriodType per = PeriodType.month;
   int off = 0;
   String q = '';
-  TxKind calK = TxKind.expense,
-      curK = TxKind.expense,
-      histK = TxKind.expense,
-      weekK = TxKind.expense;
+  final search = TextEditingController();
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
+  TxKind calK = TxKind.expense, curK = TxKind.expense, weekK = TxKind.expense;
+  bool line = false;
   final Set<String> expanded = {};
 
   String label(DateRange r) {
@@ -178,7 +166,7 @@ class _StatsScreenState extends State<StatsScreen> {
                   ),
                 ),
               ),
-              const SizedBox(width: 18),
+              const SizedBox(width: 16),
               Expanded(child: Legend(slices: slices)),
             ],
           ),
@@ -414,6 +402,9 @@ class _StatsScreenState extends State<StatsScreen> {
     double Function(DateTime) heat,
   ) {
     return GridView.count(
+      // Tanpa ini GridView mewarisi jarak bilah bawah dan menyisakan ruang
+      // kosong besar di bawah kalender.
+      padding: EdgeInsets.zero,
       crossAxisCount: 7,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -622,7 +613,8 @@ class _StatsScreenState extends State<StatsScreen> {
       monthStart: s.monthStart,
       weekStart: s.weekStart,
     );
-    bool match(Txn t) => q.isEmpty || txnMatches(r, t, q);
+    final query = TxnQuery(r, q);
+    bool match(Txn t) => query.matches(t);
     final list = r.txnsBetween(range.start, range.end).where(match).toList();
     final ex = list
         .where((t) => t.kind == TxKind.expense && t.personal)
@@ -638,59 +630,84 @@ class _StatsScreenState extends State<StatsScreen> {
       monthStart: s.monthStart,
       weekStart: s.weekStart,
     );
+    // Periode yang masih berjalan dibandingkan sampai hari yang sama di
+    // periode lalu, bukan dengan periode lalu yang sudah penuh.
+    final now = DateTime.now();
+    final running = off == 0 && range.contains(now) && !now.isAfter(range.end);
+    var prevEnd = prev.end;
+    if (running) {
+      final n = DateTime.utc(now.year, now.month, now.day)
+          .difference(
+            DateTime.utc(range.start.year, range.start.month, range.start.day),
+          )
+          .inDays;
+      final same = DateTime(
+        prev.start.year,
+        prev.start.month,
+        prev.start.day + n,
+      );
+      if (same.isBefore(prevEnd)) prevEnd = same;
+    }
     // Pembanding memakai pencarian yang sama supaya persentasenya sebanding.
     final pe = sumKind(
-      r.txnsBetween(prev.start, prev.end).where(match),
+      r.txnsBetween(prev.start, prevEnd).where(match),
       TxKind.expense,
     );
     final change = pe == 0 ? null : ((e - pe) / pe * 100).round();
-    final cur = series(list, range, curK), hist = series(list, range, histK);
+    final cur = series(list, range, curK);
 
-    final left = Column(
-      children: [
-        catBlock('Pengeluaran', TxKind.expense, ex, range),
-        const SizedBox(height: 16),
-        catBlock('Pemasukan', TxKind.income, inc, range),
-      ],
-    );
-    final right = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (per == PeriodType.month || per == PeriodType.week) ...[
-          calendar(list, range),
-          const SizedBox(height: 14),
-        ],
-        if (per == PeriodType.month) ...[
-          weekly(list, range),
-          const SizedBox(height: 14),
-        ],
-        SectionCard(
-          title: 'Kurva',
-          trailing: kindToggle(curK, (v) => curK = v),
-          child: LineChart(
-            values: cur.values,
-            labels: cur.labels,
-            color: kindColor(context, curK),
-            format: m.short,
-          ),
+    final cats = [
+      catBlock('Pengeluaran', TxKind.expense, ex, range),
+      catBlock('Pemasukan', TxKind.income, inc, range),
+    ];
+    final charts = [
+      if (per == PeriodType.month || per == PeriodType.week)
+        calendar(list, range),
+      if (per == PeriodType.month) weekly(list, range),
+      SectionCard(
+        title: per == PeriodType.year ? 'Tren per bulan' : 'Tren per hari',
+        trailing: kindToggle(curK, (v) => curK = v),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (line)
+              LineChart(
+                values: cur.values,
+                labels: cur.labels,
+                color: kindColor(context, curK),
+                format: m.short,
+              )
+            else
+              Histogram(
+                values: cur.values,
+                labels: cur.labels,
+                color: kindColor(context, curK),
+              ),
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerRight,
+              child: LinkButton(
+                line ? 'Tampilkan batang' : 'Tampilkan garis',
+                onPressed: () => setState(() => line = !line),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 14),
-        SectionCard(
-          title: 'Histogram',
-          trailing: kindToggle(histK, (v) => histK = v),
-          child: Histogram(
-            values: hist.values,
-            labels: hist.labels,
-            color: kindColor(context, histK),
-          ),
-        ),
-        const SizedBox(height: 14),
-        SectionCard(
-          title: 'Daftar transaksi',
-          child: TxnList(list, limit: 200),
-        ),
-      ],
-    );
+      ),
+      SectionCard(
+        title: 'Daftar transaksi',
+        trailing: list.isEmpty
+            ? null
+            : LinkButton(
+                'Cari & saring',
+                onPressed: () => openHistory(
+                  context,
+                  filter: TxnFilter(query: q, range: range),
+                ),
+              ),
+        child: TxnList(list, limit: 200, page: 12),
+      ),
+    ];
 
     final pad = context.wide ? 28.0 : 16.0;
     final hero = HeroCard(
@@ -730,7 +747,9 @@ class _StatsScreenState extends State<StatsScreen> {
       caption: change == null
           ? null
           : Text(
-              '${change > 0 ? '▲' : '▼'} ${change.abs()}% dibanding periode sebelumnya',
+              change == 0
+                  ? 'Sama dengan periode sebelumnya'
+                  : '${change > 0 ? 'Naik' : 'Turun'} ${change.abs()}% dibanding ${running ? 'periode lalu sampai hari yang sama' : 'periode sebelumnya'}',
             ),
       stats: [
         HeroStat(label: 'Pemasukan', value: m(i), icon: PhB.arrowDownLeft),
@@ -738,13 +757,79 @@ class _StatsScreenState extends State<StatsScreen> {
       ],
     );
 
-    return ListView(
-      padding: EdgeInsets.fromLTRB(
-        pad,
-        context.wide ? 24 : 12,
-        pad,
-        context.wide ? 40 : 150,
+    final title = Padding(
+      padding: const EdgeInsets.only(bottom: 14, top: 4),
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 10,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text('Statistik', style: Theme.of(context).textTheme.headlineSmall),
+          SegmentedButton<PeriodType>(
+            segments: const [
+              ButtonSegment(value: PeriodType.week, label: Text('Minggu')),
+              ButtonSegment(value: PeriodType.month, label: Text('Bulan')),
+              ButtonSegment(value: PeriodType.year, label: Text('Tahun')),
+            ],
+            selected: {per == PeriodType.day ? PeriodType.week : per},
+            showSelectedIcon: false,
+            onSelectionChanged: (v) => setState(() {
+              per = v.first;
+              off = 0;
+            }),
+          ),
+        ],
       ),
+    );
+    final find = TextField(
+      controller: search,
+      decoration: InputDecoration(
+        prefixIcon: const Icon(PhR.magnifyingGlass),
+        hintText: 'Cari jumlah, kategori, atau catatan',
+        suffixIcon: q.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Hapus pencarian',
+                icon: const Icon(PhB.x, size: 16),
+                onPressed: () {
+                  search.clear();
+                  setState(() => q = '');
+                },
+              ),
+      ),
+      onChanged: (v) => setState(() => q = v),
+    );
+    // Musim kilas balik atau saat melihat setahun penuh.
+    final recap = per == PeriodType.year && range.start.year <= now.year
+        ? RecapBanner(year: range.start.year, closable: false)
+        : null;
+    final insets = EdgeInsets.fromLTRB(
+      pad,
+      context.wide ? 24 : 12,
+      pad,
+      context.wide ? 40 : 150,
+    );
+    List<Widget> stack(List<Widget> l) => [
+      for (final (i, w) in l.indexed) ...[
+        if (i > 0) const SizedBox(height: 16),
+        w,
+      ],
+    ];
+    if (!context.twoCol) {
+      // Anak daftar terpisah: kartu di luar layar tidak ikut dibangun.
+      return ListView(
+        key: const PageStorageKey('stats'),
+        padding: insets,
+        children: [
+          title,
+          ...stack([FadeIn(child: hero), find, ?recap, ...cats, ...charts]),
+        ],
+      );
+    }
+    return ListView(
+      key: const PageStorageKey('stats'),
+      padding: insets,
       children: [
         Center(
           child: ConstrainedBox(
@@ -752,69 +837,26 @@ class _StatsScreenState extends State<StatsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 14, top: 4),
-                  child: Wrap(
-                    spacing: 12,
-                    runSpacing: 10,
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(
-                        'Statistik',
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                      SegmentedButton<PeriodType>(
-                        segments: const [
-                          ButtonSegment(
-                            value: PeriodType.week,
-                            label: Text('Minggu'),
-                          ),
-                          ButtonSegment(
-                            value: PeriodType.month,
-                            label: Text('Bulan'),
-                          ),
-                          ButtonSegment(
-                            value: PeriodType.year,
-                            label: Text('Tahun'),
-                          ),
-                        ],
-                        selected: {
-                          per == PeriodType.day ? PeriodType.week : per,
-                        },
-                        showSelectedIcon: false,
-                        onSelectionChanged: (v) => setState(() {
-                          per = v.first;
-                          off = 0;
-                        }),
-                      ),
-                    ],
-                  ),
-                ),
-                FadeIn(child: hero),
-                const SizedBox(height: 14),
-                TextField(
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(PhR.magnifyingGlass),
-                    hintText: 'Cari jumlah, kategori, atau catatan',
-                  ),
-                  onChanged: (v) => setState(() => q = v),
-                ),
-                const SizedBox(height: 16),
-                if (context.twoCol)
+                title,
+                ...stack([
+                  FadeIn(child: hero),
+                  find,
+                  ?recap,
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(flex: 23, child: left),
-                      const SizedBox(width: 18),
-                      Expanded(flex: 20, child: right),
+                      Expanded(flex: 23, child: Column(children: stack(cats))),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        flex: 20,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: stack(charts),
+                        ),
+                      ),
                     ],
-                  )
-                else ...[
-                  left,
-                  const SizedBox(height: 16),
-                  right,
-                ],
+                  ),
+                ]),
               ],
             ),
           ),

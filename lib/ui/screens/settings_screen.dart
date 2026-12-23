@@ -38,9 +38,18 @@ import '../../platform/update_check.dart' show Updater;
 import '../sheets/update_sheet.dart';
 import '../widgets/common.dart';
 import '../widgets/guard.dart';
+import '../sheets/trash_sheet.dart';
+import 'history_screen.dart';
+import 'recap_screen.dart';
 
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  String q = '';
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +60,26 @@ class SettingsScreen extends StatelessWidget {
       r.saveSettings();
     }
 
+    // Pencarian: baris yang tidak cocok disembunyikan, dan bagian tanpa
+    // hasil ikut hilang ([take] menghitung hasil sejak bagian sebelumnya).
+    final words = q.toLowerCase().split(' ').where((w) => w.isNotEmpty);
+    var hits = 0;
+    bool match(String title, String sub) {
+      final hay = '$title $sub'.toLowerCase();
+      return words.every(hay.contains);
+    }
+
+    // Baris yang dibangun belakangan (menunggu status layanan).
+    void later(String title, String sub) {
+      if (match(title, sub)) hits++;
+    }
+
+    bool take() {
+      final any = hits > 0;
+      hits = 0;
+      return any;
+    }
+
     Widget item(
       String icon,
       int color,
@@ -58,15 +87,20 @@ class SettingsScreen extends StatelessWidget {
       String sub, {
       Widget? trailing,
       VoidCallback? onTap,
-    }) => ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 2),
-      leading: IconTile(icon: icon, color: color, size: 40),
-      title: Text(title),
-      subtitle: Text(sub),
-      trailing:
-          trailing ?? Icon(PhB.caretRight, size: 16, color: context.c.faint),
-      onTap: onTap,
-    );
+    }) {
+      if (!match(title, sub)) return const SizedBox.shrink();
+      hits++;
+      return ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 2),
+        leading: IconTile(icon: icon, color: color, size: 40),
+        title: Text(title),
+        subtitle: Text(sub),
+        trailing:
+            trailing ?? Icon(PhB.caretRight, size: 16, color: context.c.faint),
+        onTap: onTap,
+      );
+    }
+
     Widget sw(
       String icon,
       int color,
@@ -224,6 +258,7 @@ class SettingsScreen extends StatelessWidget {
         ],
       ),
     );
+    final lookAny = take();
     final period = SectionCard(
       title: 'Periode & keamanan',
       child: Column(
@@ -382,6 +417,7 @@ class SettingsScreen extends StatelessWidget {
         ],
       ),
     );
+    final periodAny = take();
     final remind = SectionCard(
       title: 'Pengingat',
       subtitle: !Notifier.supported
@@ -447,6 +483,7 @@ class SettingsScreen extends StatelessWidget {
         ],
       ),
     );
+    final remindAny = take();
     final manage = SectionCard(
       title: 'Kelola',
       child: Column(
@@ -540,6 +577,20 @@ class SettingsScreen extends StatelessWidget {
               onTap: () => openZakat(context),
             ),
           item(
+            'list',
+            0xFF1C7ED6,
+            'Riwayat',
+            'Cari, saring, dan ubah banyak catatan sekaligus',
+            onTap: () => openHistory(context),
+          ),
+          item(
+            'sparkle',
+            0xFFE64980,
+            'Kilas balik',
+            'Cerita keuanganmu dalam setahun',
+            onTap: () => openRecap(context),
+          ),
+          item(
             'bookmark',
             0xFFB7892B,
             'Bookmark',
@@ -561,9 +612,18 @@ class SettingsScreen extends StatelessWidget {
               (r) => r.allTxns.where((t) => t.archived).toList(),
             ),
           ),
+          item(
+            'trash',
+            0xFFD92D20,
+            'Tempat sampah',
+            'Kembalikan catatan yang terhapus dalam 90 hari',
+            onTap: () => openTrash(context),
+          ),
         ],
       ),
     );
+    later('Bot Telegram', '');
+    final manageAny = take();
     final data = SectionCard(
       title: 'Data',
       subtitle: SyncService.instance?.user == null
@@ -692,6 +752,7 @@ class SettingsScreen extends StatelessWidget {
         ],
       ),
     );
+    final dataAny = take();
 
     final about = SectionCard(
       title: 'Tentang & privasi',
@@ -738,7 +799,17 @@ class SettingsScreen extends StatelessWidget {
         ],
       ),
     );
+    if (Updater.supported) later('Pembaruan aplikasi', '');
+    final aboutAny = take();
 
+    Widget column(List<(bool, Widget)> list) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (any, card) in list)
+          if (any)
+            Padding(padding: const EdgeInsets.only(bottom: 16), child: card),
+      ],
+    );
     final pad = context.wide ? 28.0 : 16.0;
     final profile = AppCard(
       padding: const EdgeInsets.all(18),
@@ -798,48 +869,58 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 FadeIn(child: profile),
                 const SizedBox(height: 16),
-                if (context.twoCol)
+                TextField(
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(PhR.magnifyingGlass),
+                    hintText: 'Cari pengaturan',
+                  ),
+                  onChanged: (v) => setState(() => q = v),
+                ),
+                const SizedBox(height: 16),
+                if (![
+                  lookAny,
+                  periodAny,
+                  remindAny,
+                  manageAny,
+                  dataAny,
+                  aboutAny,
+                ].contains(true))
+                  const EmptyState(
+                    icon: 'gear',
+                    mood: Mood.think,
+                    title: 'Pengaturan tidak ditemukan',
+                    subtitle: 'Coba kata lain, mis. "tema" atau "cadangan"',
+                  )
+                else if (context.twoCol)
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
-                        child: Column(
-                          children: [
-                            FadeIn(delay: 1, child: look),
-                            const SizedBox(height: 16),
-                            FadeIn(delay: 2, child: period),
-                            const SizedBox(height: 16),
-                            FadeIn(delay: 3, child: remind),
-                          ],
-                        ),
+                        child: column([
+                          (lookAny, look),
+                          (periodAny, period),
+                          (remindAny, remind),
+                        ]),
                       ),
-                      const SizedBox(width: 18),
+                      const SizedBox(width: 16),
                       Expanded(
-                        child: Column(
-                          children: [
-                            FadeIn(delay: 1, child: manage),
-                            const SizedBox(height: 16),
-                            FadeIn(delay: 2, child: data),
-                            const SizedBox(height: 16),
-                            FadeIn(delay: 3, child: about),
-                          ],
-                        ),
+                        child: column([
+                          (manageAny, manage),
+                          (dataAny, data),
+                          (aboutAny, about),
+                        ]),
                       ),
                     ],
                   )
-                else ...[
-                  FadeIn(delay: 1, child: look),
-                  const SizedBox(height: 16),
-                  FadeIn(delay: 2, child: period),
-                  const SizedBox(height: 16),
-                  remind,
-                  const SizedBox(height: 16),
-                  manage,
-                  const SizedBox(height: 16),
-                  data,
-                  const SizedBox(height: 16),
-                  about,
-                ],
+                else
+                  column([
+                    (lookAny, look),
+                    (periodAny, period),
+                    (remindAny, remind),
+                    (manageAny, manage),
+                    (dataAny, data),
+                    (aboutAny, about),
+                  ]),
                 const SizedBox(height: 20),
                 Center(
                   child: Text(
@@ -1057,6 +1138,7 @@ class PinPad extends StatelessWidget {
         SizedBox(
           width: 280,
           child: GridView.count(
+            padding: EdgeInsets.zero,
             crossAxisCount: 3,
             shrinkWrap: true,
             mainAxisSpacing: 8,
@@ -1220,7 +1302,7 @@ class _LockScreenState extends State<LockScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             const BrandMark(size: 64),
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
             Text('Masukkan PIN', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 4),
             Text(
