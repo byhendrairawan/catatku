@@ -8,6 +8,7 @@ import '../../data/models.dart';
 import '../../core/presets.dart';
 import '../../domain/calc.dart';
 import '../../domain/invest.dart';
+import '../sheets/statement_sheet.dart';
 import '../sheets/extras.dart';
 import '../sheets/managers.dart';
 import '../sheets/txn_editor.dart';
@@ -269,9 +270,20 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 const SizedBox(height: 16),
                 Padding(
                   padding: const EdgeInsets.only(left: 2, bottom: 10),
-                  child: Text(
-                    'Akun',
-                    style: Theme.of(context).textTheme.titleMedium,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Akun',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ),
+                      LinkButton(
+                        'Impor mutasi',
+                        icon: PhB.arrowDownLeft,
+                        onPressed: () => openStatementImport(context),
+                      ),
+                    ],
                   ),
                 ),
                 FadeIn(

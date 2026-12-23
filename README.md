@@ -33,7 +33,8 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 - **Bot Telegram (opsional)**: catat lewat chat ("makan 25rb") atau foto struk, cek `/saldo` dan `/budget`, serta ringkasan harian, peringatan anggaran, dan pengingat tagihan. Lihat [docs/telegram.md](docs/telegram.md).
 - **Data**:
   - **Laporan PDF** bulanan/tahunan.
-  - **Impor CSV** mutasi bank/e-wallet, ekspor **Excel (.xlsx)** dan CSV.
+  - **Impor mutasi bank** dari e-statement PDF (termasuk yang berkata sandi), Excel, CSV, atau teks tempel. Dibaca di perangkat, catatan ganda dikenali, transfer antar dompet digabung, dan semua baris ditinjau sebelum disimpan.
+  - **Impor CSV** dari aplikasi lain, ekspor **Excel (.xlsx)** dan CSV.
   - Cadangan ke berkas JSON, plus **cadangan otomatis harian** (5 salinan terakhir).
 - **Keamanan & pengingat**:
   - PIN plus **sidik jari/wajah**, **kunci otomatis** yang bisa diatur, dan batas tebakan PIN.

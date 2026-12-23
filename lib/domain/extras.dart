@@ -665,18 +665,25 @@ CreditInfo creditInfo(Account a, Iterable<Txn> txns, DateTime now) {
 
 // ---------------------------------------------------------------- impor CSV
 
+final _quoted = RegExp('"[^"]*"');
+
 /// Memecah CSV sederhana (koma, titik koma, atau tab; mendukung tanda kutip).
 List<List<String>> parseCsv(String text) {
   final lines = text
       .replaceAll('\r\n', '\n')
       .replaceAll('\r', '\n')
       .split('\n');
-  final head = lines.firstWhere((l) => l.trim().isNotEmpty, orElse: () => '');
-  final sep = [
-    ';',
-    '\t',
-    ',',
-  ].reduce((a, b) => head.split(a).length >= head.split(b).length ? a : b);
+  // Mutasi bank sering diawali beberapa baris nama dan nomor rekening, jadi
+  // pemisah kolom dipilih dari banyak baris, bukan baris pertama saja.
+  final some = lines.where((l) => l.trim().isNotEmpty).take(40).toList();
+  int score(String sep) {
+    final n = [
+      for (final l in some) sep.allMatches(l.replaceAll(_quoted, '')).length,
+    ];
+    return n.fold(0, (s, x) => s + x);
+  }
+
+  final sep = [';', '\t', ','].reduce((a, b) => score(b) > score(a) ? b : a);
   final rows = <List<String>>[];
   for (final line in lines) {
     if (line.trim().isEmpty) continue;
