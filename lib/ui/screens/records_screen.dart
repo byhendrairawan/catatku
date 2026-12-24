@@ -11,7 +11,10 @@ import '../../domain/month.dart';
 import '../../domain/recap.dart';
 import '../sheets/assistant_sheet.dart';
 import '../sheets/extras.dart';
+import '../sheets/feature_hub.dart';
 import '../sheets/forecast_sheet.dart';
+import '../sheets/patungan_sheet.dart';
+import '../sheets/struk_sheet.dart';
 import 'history_screen.dart';
 import 'recap_screen.dart';
 import '../sheets/managers.dart';
@@ -55,12 +58,13 @@ class RecordsScreen extends StatelessWidget {
         0xFF6366F1,
         () => openTxnEditor(context, kind: TxKind.transfer),
       ),
-      ('Target', 'piggy', 0xFF0CA678, () => openGoals(context)),
-      ('Utang', 'handcoins', 0xFFE8590C, () => openDebts(context)),
-      if (context.repo.businessBooks.isNotEmpty && !s.simple)
+      if (s.simple) ('Target', 'piggy', 0xFF0CA678, () => openGoals(context)),
+      if (r.businessBooks.isNotEmpty && !s.simple)
         ('Usaha', 'shop', 0xFF0F5C4D, () => openBusiness(context))
       else
-        ('Reimburse', 'receipt', 0xFF1C7ED6, () => openReimburse(context)),
+        ('Patungan', 'people', 0xFFE64980, () => openPatungan(context)),
+      ('Struk', 'receipt', 0xFF0F5C4D, () => openStruk(context)),
+      ('Semua', 'grid', 0xFF64748B, () => openFeatures(context)),
     ];
 
     // Pengeluaran pribadi 7 hari terakhir (hari ini paling kanan).
@@ -176,23 +180,12 @@ class RecordsScreen extends StatelessWidget {
     );
 
     final header = Padding(
-      padding: EdgeInsets.fromLTRB(pad, context.wide ? 24 : 12, pad - 8, 12),
-      child: Row(
-        children: [
-          if (!context.wide) ...[
-            const BrandMark(size: 38),
-            const SizedBox(width: 12),
-          ],
-          // Judul = periode yang sedang dilihat, bukan sapaan.
-          Expanded(
-            child: Text(
-              '${bulanPanjang[range.start.month - 1]} ${range.start.year}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w600),
-            ),
-          ),
+      padding: EdgeInsets.fromLTRB(pad, context.wide ? 24 : 12, pad - 8, 0),
+      child: PageTitle(
+        // Judul = periode yang sedang dilihat, bukan sapaan.
+        '${bulanPanjang[range.start.month - 1]} ${range.start.year}',
+        leading: context.wide ? null : const BrandMark(size: 38),
+        actions: [
           if (!s.simple)
             if (streakOf(r) case final st when st.current > 0)
               Tooltip(
@@ -262,6 +255,8 @@ class RecordsScreen extends StatelessWidget {
     // Kartu Beranda mengikuti urutan dan pilihan pengguna (Atur Beranda).
     final hidden = s.homeHidden;
     bool show(String k) => !hidden.contains(k);
+    // Bulan yang masih kosong belum punya insight untuk diceritakan.
+    final told = ins.spent > 0 || ins.income > 0;
     final cards = <String, Widget>{
       'quick': quick,
       'due': const DueSoonCard(),
@@ -276,6 +271,7 @@ class RecordsScreen extends StatelessWidget {
       for (final k in s.homeOrder)
         if (show(k) &&
             cards.containsKey(k) &&
+            (k != 'insight' || told) &&
             (k != 'forecast' || (!s.simple && hasForecast(r))))
           k,
     ];

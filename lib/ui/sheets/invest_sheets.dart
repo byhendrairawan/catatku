@@ -443,8 +443,7 @@ class _TradeSheetState extends State<TradeSheet> {
       children: [
         PanelHeader(i.name, subtitle: k.label),
         panelBody([
-          SegmentedButton<TradeKind>(
-            showSelectedIcon: false,
+          Segmented<TradeKind>(
             segments: [
               const ButtonSegment(value: TradeKind.buy, label: Text('Beli')),
               ButtonSegment(

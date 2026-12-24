@@ -16,11 +16,14 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../platform/sfx.dart';
+import 'cover.dart';
 import 'mascot.dart';
 
 export '../../platform/sfx.dart' show Sfx;
 
+export 'cover.dart' show KawungPainter, Motif, NotebookCover;
 export 'mascot.dart' show Mascot, Mood;
+export 'segmented.dart' show Segmented;
 
 /// Format uang sesuai pengaturan (bawaan bila belum ada data, mis. di uji).
 Money moneyOf(BuildContext c) =>
@@ -461,17 +464,81 @@ class SectionCard extends StatelessWidget {
   final Widget? trailing;
   final EdgeInsets padding;
   @override
-  Widget build(BuildContext context) => AppCard(
-    padding: padding,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionTitle(title, subtitle: subtitle, trailing: trailing),
-        const SizedBox(height: 12),
-        child,
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    // Tombol di pojok punya area sentuh 48 px; jarak kartu dikurangi sebesar
+    // ruang kosongnya supaya judul semua kartu mulai di garis yang sama.
+    final row = trailing != null && !isBigText(context);
+    final slim = !row ? 0.0 : (subtitle == null ? 14.0 : 5.0);
+    return AppCard(
+      padding: padding.copyWith(
+        top: math.max(0, padding.top - slim),
+        left: 0,
+        right: 0,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: EdgeInsets.only(
+              left: padding.left,
+              right: row && trailing is LinkButton
+                  ? math.max(0, padding.right - 10)
+                  : padding.right,
+            ),
+            child: SectionTitle(title, subtitle: subtitle, trailing: trailing),
+          ),
+          SizedBox(height: math.max(2, 12 - slim)),
+          Padding(
+            padding: EdgeInsets.only(left: padding.left, right: padding.right),
+            child: child,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Judul halaman tab: tinggi, huruf, dan jaraknya sama di semua tab.
+class PageTitle extends StatelessWidget {
+  const PageTitle(
+    this.text, {
+    super.key,
+    this.leading,
+    this.actions = const [],
+  });
+  final String text;
+  final Widget? leading;
+  final List<Widget> actions;
+  @override
+  Widget build(BuildContext context) {
+    final title = Semantics(
+      header: true,
+      child: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(context).textTheme.headlineSmall,
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: isBigText(context) && leading == null && actions.isNotEmpty
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [title, ...actions],
+              )
+            : Row(
+                children: [
+                  if (leading != null) ...[leading!, const SizedBox(width: 12)],
+                  Expanded(child: title),
+                  ...actions,
+                ],
+              ),
+      ),
+    );
+  }
 }
 
 class SectionTitle extends StatelessWidget {
@@ -573,7 +640,7 @@ class AnimatedAmount extends StatelessWidget {
   }
 }
 
-/// Kartu utama bergradasi zamrud dengan teks putih, dipakai di atas setiap tab.
+/// Kartu utama di atas setiap tab: sampul buku catatan dengan teks putih.
 class HeroCard extends StatelessWidget {
   const HeroCard({
     super.key,
@@ -587,9 +654,13 @@ class HeroCard extends StatelessWidget {
     this.trendLabel = '7 hari terakhir',
     this.progress,
     this.progressLabel = '',
+    this.motif = Motif.kawung,
   });
   final String label;
   final int amount;
+
+  /// Motif batik sampul; tiap tab punya motifnya sendiri.
+  final Motif motif;
 
   /// Grafik mini di sisi kanan angka utama (mis. pengeluaran 7 hari).
   final List<int>? trend;
@@ -604,133 +675,104 @@ class HeroCard extends StatelessWidget {
   final Color? amountColor;
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
     final m = moneyOf(context);
     final big = context.wide ? 40.0 : 32.0;
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
-        gradient: LinearGradient(
-          colors: c.hero,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        boxShadow: c.dark
-            ? null
-            : [
-                BoxShadow(
-                  color: c.hero[1].withValues(alpha: .28),
-                  blurRadius: 30,
-                  offset: const Offset(0, 14),
-                ),
-              ],
-      ),
-      child: Stack(
+    return NotebookCover(
+      motif: motif,
+      padding: EdgeInsets.all(context.wide ? 24 : 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Positioned.fill(
-            child: RepaintBoundary(
-              child: CustomPaint(painter: KawungPainter()),
-            ),
-          ),
-          Padding(
-            padding: EdgeInsets.all(context.wide ? 24 : 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (top != null) ...[top!, const SizedBox(height: 16)],
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+          if (top != null) ...[top!, const SizedBox(height: 16)],
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            label,
-                            style: const TextStyle(
-                              color: Color(0xCCFFFFFF),
-                              fontWeight: FontWeight.w500,
-                              fontSize: 14,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: AnimatedAmount(
-                              amount,
-                              format: (v) => m(v),
-                              style: TextStyle(
-                                color: amountColor ?? Colors.white,
-                                fontSize: big,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: -1.2,
-                                height: 1.1,
-                                fontFeatures: moneyFeatures,
-                              ),
-                            ),
-                          ),
-                        ],
+                    Text(
+                      label,
+                      style: const TextStyle(
+                        color: Color(0xCCFFFFFF),
+                        fontWeight: FontWeight.w500,
+                        fontSize: 14,
                       ),
                     ),
-                    if (trend != null && trend!.length > 1) ...[
-                      const SizedBox(width: 12),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Sparkline(
-                            values: trend!,
-                            width: context.wide ? 132 : 104,
-                            height: 42,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            trendLabel,
-                            style: const TextStyle(
-                              color: Color(0xB3FFFFFF),
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
+                    const SizedBox(height: 6),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: AnimatedAmount(
+                        amount,
+                        format: (v) => m(v),
+                        style: TextStyle(
+                          color: amountColor ?? Colors.white,
+                          fontSize: big,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -1.2,
+                          height: 1.1,
+                          fontFeatures: moneyFeatures,
+                        ),
                       ),
-                    ],
+                    ),
                   ],
                 ),
-                if (caption != null) ...[
-                  const SizedBox(height: 8),
-                  DefaultTextStyle.merge(
-                    style: const TextStyle(
-                      color: Color(0xD9FFFFFF),
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
+              ),
+              if (trend != null &&
+                  trend!.length > 1 &&
+                  trend!.any((v) => v != 0)) ...[
+                const SizedBox(width: 12),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Sparkline(
+                      values: trend!,
+                      width: context.wide ? 132 : 104,
+                      height: 42,
                     ),
-                    child: caption!,
-                  ),
-                ],
-                if (progress != null) ...[
-                  const SizedBox(height: 16),
-                  _HeroProgress(value: progress!, label: progressLabel),
-                ],
-                if (stats.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  // Huruf besar: angka bertumpuk, tidak dikecilkan.
-                  Flex(
-                    direction: isBigText(context)
-                        ? Axis.vertical
-                        : Axis.horizontal,
-                    children: [
-                      for (final (i, s) in stats.indexed) ...[
-                        if (i > 0) const SizedBox(width: 10, height: 8),
-                        if (isBigText(context)) s else Expanded(child: s),
-                      ],
-                    ],
-                  ),
+                    const SizedBox(height: 4),
+                    Text(
+                      trendLabel,
+                      style: const TextStyle(
+                        color: Color(0xB3FFFFFF),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+          if (caption != null) ...[
+            const SizedBox(height: 8),
+            DefaultTextStyle.merge(
+              style: const TextStyle(
+                color: Color(0xD9FFFFFF),
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
+              child: caption!,
+            ),
+          ],
+          if (progress != null) ...[
+            const SizedBox(height: 16),
+            _HeroProgress(value: progress!, label: progressLabel),
+          ],
+          if (stats.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            // Huruf besar: angka bertumpuk, tidak dikecilkan.
+            Flex(
+              direction: isBigText(context) ? Axis.vertical : Axis.horizontal,
+              children: [
+                for (final (i, s) in stats.indexed) ...[
+                  if (i > 0) const SizedBox(width: 10, height: 8),
+                  if (isBigText(context)) s else Expanded(child: s),
                 ],
               ],
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -746,26 +788,54 @@ class _HeroProgress extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       LayoutBuilder(
-        builder: (context, box) => Container(
-          height: 8,
-          alignment: Alignment.centerLeft,
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: .16),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: value.clamp(0, 1).toDouble()),
-            duration: const Duration(milliseconds: 900),
-            curve: Curves.easeOutCubic,
-            builder: (_, v, _) => Container(
-              width: box.maxWidth * v,
-              decoration: BoxDecoration(
-                // Hampir habis atau lewat: kuning emas, tetap terbaca di hijau.
-                color: value > .9 ? const Color(0xFFFFC94D) : Colors.white,
-                borderRadius: BorderRadius.circular(8),
+        builder: (context, box) => TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: value.clamp(0, 1).toDouble()),
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 900),
+          curve: Curves.easeOutCubic,
+          builder: (_, v, _) {
+            const coin = 24.0;
+            final x = (box.maxWidth - coin) * v;
+            return SizedBox(
+              height: coin,
+              child: Stack(
+                alignment: Alignment.centerLeft,
+                children: [
+                  Container(
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: .18),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  Container(
+                    width: x + coin / 2,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      // Hampir habis atau lewat: jingga, tetap terbaca di
+                      // atas semua tema.
+                      color: value > .9
+                          ? const Color(0xFFFF9F5A)
+                          : Colors.white,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  // Koin dari logo menggelinding sampai bagian yang terpakai.
+                  Positioned(
+                    left: x,
+                    child: Transform.rotate(
+                      angle: x / (coin / 2),
+                      child: CustomPaint(
+                        size: const Size.square(coin),
+                        painter: CoinPainter(rim: context.c.hero[1]),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
       const SizedBox(height: 6),
@@ -990,55 +1060,6 @@ class GlassButton extends StatelessWidget {
       ),
     ),
   );
-}
-
-/// Motif kawung (empat kelopak yang bertemu di satu titik) sebagai ciri
-/// kartu utama. Samar di kiri supaya angka tetap jelas, menguat ke kanan.
-class KawungPainter extends CustomPainter {
-  const KawungPainter({this.cell = 46, this.strength = 1});
-  final double cell, strength;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final fill = Paint();
-    final edge = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    final petal = Rect.fromCenter(
-      center: Offset(cell * .345, 0),
-      width: cell * .5,
-      height: cell * .27,
-    );
-    for (var y = 0.0, row = 0; y < size.height + cell; y += cell / 2, row++) {
-      for (
-        var x = row.isOdd ? cell / 2 : 0.0;
-        x < size.width + cell;
-        x += cell
-      ) {
-        final k = (x / size.width).clamp(0.0, 1.0);
-        final a = (k * k * .085 + .004) * strength;
-        if (a < .01) continue;
-        fill.color = Colors.white.withValues(alpha: a * .55);
-        edge.color = Colors.white.withValues(alpha: a);
-        canvas
-          ..save()
-          ..translate(x, y)
-          ..rotate(math.pi / 4);
-        for (var i = 0; i < 4; i++) {
-          canvas
-            ..drawOval(petal, fill)
-            ..drawOval(petal, edge)
-            ..rotate(math.pi / 2);
-        }
-        canvas
-          ..drawCircle(Offset.zero, cell * .035, fill)
-          ..restore();
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant KawungPainter o) =>
-      o.cell != cell || o.strength != strength;
 }
 
 /// Logo Catatku: buku catatan putih berjilid dengan huruf "C" dan koin emas

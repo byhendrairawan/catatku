@@ -191,6 +191,7 @@ class _Overview extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         HeroCard(
+          motif: Motif.parang,
           label: 'Laba bersih ${bulanPanjang[now.month - 1]}',
           amount: pl.netProfit,
           caption: Text(
@@ -319,7 +320,7 @@ class _InvoicesTabState extends State<InvoicesTab> {
       children: [
         Row(
           children: [
-            SegmentedButton<InvoiceKind>(
+            Segmented<InvoiceKind>(
               segments: const [
                 ButtonSegment(
                   value: InvoiceKind.sale,
@@ -331,7 +332,6 @@ class _InvoicesTabState extends State<InvoicesTab> {
                 ),
               ],
               selected: {kind},
-              showSelectedIcon: false,
               onSelectionChanged: (s) => setState(() => kind = s.first),
             ),
             const Spacer(),
@@ -500,7 +500,7 @@ class _ContactsTabState extends State<ContactsTab> {
       children: [
         Row(
           children: [
-            SegmentedButton<ContactKind>(
+            Segmented<ContactKind>(
               segments: const [
                 ButtonSegment(
                   value: ContactKind.customer,
@@ -512,7 +512,6 @@ class _ContactsTabState extends State<ContactsTab> {
                 ),
               ],
               selected: {kind},
-              showSelectedIcon: false,
               onSelectionChanged: (s) => setState(() => kind = s.first),
             ),
             const Spacer(),

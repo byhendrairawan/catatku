@@ -492,8 +492,12 @@ Future<int?> askAmount(BuildContext context, String title) {
 }
 
 class GoalEditor extends StatefulWidget {
-  const GoalEditor({super.key, this.existing});
+  const GoalEditor({super.key, this.existing, this.name = '', this.target = 0});
   final Goal? existing;
+
+  /// Isian awal target baru (mis. dari daftar keinginan).
+  final String name;
+  final int target;
   @override
   State<GoalEditor> createState() => _GoalEditorState();
 }
@@ -503,8 +507,8 @@ class _GoalEditorState extends State<GoalEditor> {
       ? Goal.fromJson(widget.existing!.toJson())
       : Goal(
           id: newId(),
-          name: '',
-          target: 0,
+          name: widget.name,
+          target: widget.target,
           color: 0xFF0CA678,
           sort: context.repo.goals.length,
         );
@@ -880,7 +884,7 @@ class _DebtEditorState extends State<DebtEditor> {
       children: [
         PanelHeader(isNew ? 'Utang / piutang baru' : d.person),
         panelBody([
-          SegmentedButton<DebtKind>(
+          Segmented<DebtKind>(
             segments: const [
               ButtonSegment(value: DebtKind.owe, label: Text('Saya berutang')),
               ButtonSegment(
@@ -889,7 +893,6 @@ class _DebtEditorState extends State<DebtEditor> {
               ),
             ],
             selected: {d.kind},
-            showSelectedIcon: false,
             onSelectionChanged: (s) => setState(() => d.kind = s.first),
           ),
           const SizedBox(height: 12),

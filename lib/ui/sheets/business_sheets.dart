@@ -135,13 +135,12 @@ class _ShopEditorState extends State<ShopEditor> {
           style: Theme.of(context).textTheme.labelMedium,
         ),
         const SizedBox(height: 8),
-        SegmentedButton<int>(
+        Segmented<int>(
           segments: const [
             ButtonSegment(value: 58, label: Text('58 mm')),
             ButtonSegment(value: 80, label: Text('80 mm')),
           ],
           selected: {paper},
-          showSelectedIcon: false,
           onSelectionChanged: (s) => setState(() => paper = s.first),
         ),
         saveRow(

@@ -11,7 +11,12 @@ import 'package:catatku/ui/sheets/business_sheets.dart';
 import 'package:catatku/ui/sheets/pos_sheets.dart';
 import 'package:catatku/ui/widgets/common.dart';
 import 'package:catatku/ui/sheets/extras.dart';
+import 'package:catatku/ui/sheets/feature_hub.dart';
 import 'package:catatku/ui/sheets/forecast_sheet.dart';
+import 'package:catatku/ui/sheets/patungan_sheet.dart';
+import 'package:catatku/ui/sheets/struk_sheet.dart';
+import 'package:catatku/ui/sheets/tax_sheet.dart';
+import 'package:catatku/ui/sheets/wish_sheet.dart';
 import 'package:catatku/ui/sheets/managers.dart';
 import 'package:catatku/ui/sheets/plans.dart';
 import 'package:catatku/ui/sheets/trash_sheet.dart';
@@ -41,6 +46,7 @@ Future<void> loadAppFonts() async {
   await load('PlusJakartaSans', [
     for (final w in [400, 500, 600, 700, 800]) 'PlusJakartaSans-$w.ttf',
   ]);
+  await load('StrukMono', ['StrukMono-400.ttf', 'StrukMono-600.ttf']);
   for (final f in ['Regular', 'Bold', 'Fill', 'Duotone']) {
     await load('Phosphor$f', ['Phosphor$f.ttf']);
   }
@@ -98,6 +104,12 @@ final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
       (_) => ImportItemSheet(item: i, account: r.accounts.first),
     );
   },
+  'fitur': (c, _) => openFeatures(c),
+  'patungan': (c, _) => openPatungan(c),
+  'keinginan': (c, _) => openWishes(c),
+  'keinginanbaru': (c, _) => showPanel(c, (_) => const WishEditor()),
+  'struk': (c, _) => openStruk(c),
+  'spt': (c, _) => openTaxRecap(c),
   'riwayat': (c, _) => openHistory(c),
   'sampah': (c, _) => openTrash(c),
   'perkiraan': (c, _) => openForecast(c),

@@ -34,6 +34,7 @@ class InvestScreen extends StatelessWidget {
     final shown = from < 0 ? <(DateTime, int)>[] : hist.sublist(from);
 
     final hero = HeroCard(
+      motif: Motif.megamendung,
       label: 'Nilai sekarang',
       amount: sum.value,
       stats: [

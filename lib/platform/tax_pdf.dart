@@ -1,0 +1,100 @@
+import 'dart:typed_data';
+
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+
+import '../core/format.dart';
+import '../domain/tax_recap.dart';
+
+/// Rekap SPT dalam satu berkas PDF, untuk dibuka di samping Coretax.
+Future<Uint8List> buildTaxPdf(TaxRecap x, Money m) async {
+  Future<pw.Font> font(int w) async =>
+      pw.Font.ttf(await rootBundle.load('assets/fonts/PlusJakartaSans-$w.ttf'));
+  final regular = await font(500), bold = await font(700);
+  const mute = PdfColor.fromInt(0xFF5B6475);
+  const line = PdfColor.fromInt(0xFFE4E7EC);
+  const brand = PdfColor.fromInt(0xFF0F5C4D);
+  final small = pw.TextStyle(font: regular, fontSize: 9, color: mute);
+
+  List<pw.Widget> section(TaxSection s) => [
+    pw.SizedBox(height: 16),
+    pw.Text(s.title, style: pw.TextStyle(font: bold, fontSize: 12)),
+    if (s.hint.isNotEmpty) pw.Text(s.hint, style: small),
+    pw.SizedBox(height: 4),
+    if (s.rows.isEmpty)
+      pw.Text('Tidak ada catatan', style: small)
+    else
+      pw.TableHelper.fromTextArray(
+        headers: ['Nama', 'Keterangan', 'Harga perolehan', 'Nilai'],
+        data: [
+          for (final r in s.rows)
+            [
+              r.name,
+              r.note,
+              r.cost == null ? '' : m.plain(r.cost!),
+              r.value == null ? 'isi sendiri' : m.plain(r.value!),
+            ],
+          if (s.rows.length > 1) ['Jumlah', '', '', m.plain(s.total)],
+        ],
+        columnWidths: const {
+          0: pw.FlexColumnWidth(3),
+          1: pw.FlexColumnWidth(2),
+          2: pw.FlexColumnWidth(2),
+          3: pw.FlexColumnWidth(2),
+        },
+        headerStyle: pw.TextStyle(font: bold, fontSize: 9, color: mute),
+        headerDecoration: const pw.BoxDecoration(),
+        cellStyle: pw.TextStyle(font: regular, fontSize: 9),
+        headerAlignment: pw.Alignment.centerLeft,
+        headerAlignments: const {
+          2: pw.Alignment.centerRight,
+          3: pw.Alignment.centerRight,
+        },
+        cellAlignments: const {
+          2: pw.Alignment.centerRight,
+          3: pw.Alignment.centerRight,
+        },
+        border: null,
+        rowDecoration: const pw.BoxDecoration(
+          border: pw.Border(bottom: pw.BorderSide(color: line, width: .5)),
+        ),
+      ),
+  ];
+
+  final doc = pw.Document(title: 'Rekap SPT ${x.year}', author: 'Catatku');
+  doc.addPage(
+    pw.MultiPage(
+      pageFormat: PdfPageFormat.a4,
+      margin: const pw.EdgeInsets.all(36),
+      theme: pw.ThemeData.withFont(base: regular, bold: bold),
+      footer: (c) => pw.Text(
+        'Catatku, halaman ${c.pageNumber} dari ${c.pagesCount}',
+        style: small,
+      ),
+      build: (_) => [
+        pw.Text(
+          'Rekap SPT Tahunan ${x.year}',
+          style: pw.TextStyle(font: bold, fontSize: 20, color: brand),
+        ),
+        pw.Text('Posisi harta dan utang per ${fdate(x.at)}', style: small),
+        pw.Text(
+          'Alat bantu dari catatan pribadi, bukan dokumen pajak. Cocokkan dengan bukti potong dan dokumen aslinya. Tanah dan bangunan belum termasuk.',
+          style: small,
+        ),
+        ...section(x.income),
+        if (x.business.rows.isNotEmpty) ...section(x.business),
+        if (x.zakat > 0) ...[
+          pw.SizedBox(height: 16),
+          pw.Text(
+            'Zakat yang tercatat: ${m.plain(x.zakat)}',
+            style: pw.TextStyle(font: bold, fontSize: 10),
+          ),
+        ],
+        for (final s in x.assets) ...section(s),
+        ...section(x.debts),
+      ],
+    ),
+  );
+  return doc.save();
+}

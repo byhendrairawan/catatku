@@ -1488,15 +1488,19 @@ Future<void> openReport(BuildContext context) async {
   final r = context.repo;
   final now = DateTime.now();
   final s = r.settings;
+  // Nama bulan mengikuti awal periodenya, sama seperti judul Beranda, supaya
+  // tetap cocok bila bulan dimulai dari tanggal gajian.
+  DateRange monthOf(int back) => periodRange(
+    PeriodType.month,
+    -back,
+    now,
+    monthStart: s.monthStart,
+    weekStart: s.weekStart,
+  );
+  String monthName(DateRange x) =>
+      '${bulanPanjang[x.start.month - 1]} ${x.start.year}';
   final options = <(int, String)>[
-    for (var i = 0; i < 6; i++)
-      (
-        i,
-        () {
-          final d = DateTime(now.year, now.month - i, 1);
-          return 'Bulan ${bulanPanjang[d.month - 1]} ${d.year}';
-        }(),
-      ),
+    for (var i = 0; i < 6; i++) (i, 'Bulan ${monthName(monthOf(i))}'),
     (100, 'Tahun ${now.year}'),
     (101, 'Tahun ${now.year - 1}'),
   ];
@@ -1510,15 +1514,8 @@ Future<void> openReport(BuildContext context) async {
     range = DateRange(DateTime(y, 1, 1), DateTime(y, 12, 31));
     title = 'Laporan Tahun $y';
   } else {
-    range = periodRange(
-      PeriodType.month,
-      -pick,
-      now,
-      monthStart: s.monthStart,
-      weekStart: s.weekStart,
-    );
-    final d = DateTime(now.year, now.month - pick, 1);
-    title = 'Laporan ${bulanPanjang[d.month - 1]} ${d.year}';
+    range = monthOf(pick);
+    title = 'Laporan ${monthName(range)}';
   }
   toast(context, 'Menyiapkan laporan…');
   try {

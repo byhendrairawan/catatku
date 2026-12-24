@@ -578,7 +578,7 @@ class _VehicleEditorState extends State<VehicleEditor> {
       children: [
         PanelHeader(isNew ? 'Kendaraan baru' : 'Ubah kendaraan'),
         panelBody([
-          SegmentedButton<VehicleKind>(
+          Segmented<VehicleKind>(
             segments: const [
               ButtonSegment(
                 value: VehicleKind.motor,
@@ -592,7 +592,6 @@ class _VehicleEditorState extends State<VehicleEditor> {
               ),
             ],
             selected: {v.kind},
-            showSelectedIcon: false,
             onSelectionChanged: (s) => setKind(s.first),
           ),
           const SizedBox(height: 12),
