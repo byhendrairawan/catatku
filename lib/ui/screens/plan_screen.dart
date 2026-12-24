@@ -50,9 +50,15 @@ class _PlanScreenState extends State<PlanScreen> {
         HeroStat(
           label: 'Tagihan/bulan',
           value: m(bills),
-          icon: PhB.calendarCheck,
+          icon: 'calcheck',
+          color: 0xFF1C7ED6,
         ),
-        HeroStat(label: 'Sisa utang', value: m(owe), icon: PhB.handCoins),
+        HeroStat(
+          label: 'Sisa utang',
+          value: m(owe),
+          icon: 'handcoins',
+          color: 0xFF7048E8,
+        ),
       ],
     );
     final goals = SectionCard(

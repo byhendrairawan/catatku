@@ -80,6 +80,18 @@ class NotebookCover extends StatelessWidget {
           ),
           child: Stack(
             children: [
+              // Cahaya hangat dari pojok kanan atas, seperti lampu meja.
+              const Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      colors: [Color(0x2EFFC46B), Color(0x00FFC46B)],
+                      center: Alignment(1.05, -1.1),
+                      radius: 1.1,
+                    ),
+                  ),
+                ),
+              ),
               Positioned.fill(
                 child: RepaintBoundary(
                   child: CustomPaint(painter: painterOf(motif)),

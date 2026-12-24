@@ -64,7 +64,8 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 ## Desain
 
 - Huruf Plus Jakarta Sans (OFL) dengan angka tabular untuk nominal.
-- Ikon Phosphor (MIT) dalam gaya duotone, regular, bold, dan fill, dipaket sebagai font subset (`tool/gen_icons.py`).
+- 221 ikon SVG buatan sendiri di `assets/ikon` untuk kategori, dompet, dan fitur; diubah menjadi `lib/core/icon_art.dart` oleh `tool/gen_icon_art.py`.
+- Ikon Phosphor (MIT) dalam gaya regular, bold, dan fill untuk tombol kecil, dipaket sebagai font subset (`tool/gen_icons.py`).
 - Palet hijau zamrud tua dengan kontras teks yang memenuhi WCAG AA, plus mode gelap.
 
 ## Struktur
@@ -77,6 +78,7 @@ lib/
   platform/    fitur platform; sync_core.dart = inti sinkron, sync.dart = akun
   ui/          shell responsif, layar, sheet editor
 supabase/sync.sql                   skema server sinkron (tabel, RLS, hapus akun)
+tool/gen_icon_art.py                generator ikon Catatku dari assets/ikon
 tool/gen_icons.py                   generator ikon Phosphor
 tool/audit_licenses.py              audit lisensi dependensi
 tool/sync_test_server.sh            Postgres + PostgREST lokal untuk integration test

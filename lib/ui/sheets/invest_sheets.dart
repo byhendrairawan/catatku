@@ -205,8 +205,8 @@ class _InvestmentEditorState extends State<InvestmentEditor> {
               for (final x in investKinds)
                 if (!locked || (x.byValue == k.byValue && x.lot == k.lot))
                   ChoiceChip(
-                    avatar: DuoIcon(
-                      iconOf(x.icon),
+                    avatar: ArtIcon(
+                      x.icon,
                       size: 16,
                       color: x == k ? context.c.brand : context.c.mute,
                     ),

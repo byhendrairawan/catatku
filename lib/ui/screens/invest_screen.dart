@@ -38,12 +38,18 @@ class InvestScreen extends StatelessWidget {
       label: 'Nilai sekarang',
       amount: sum.value,
       stats: [
-        HeroStat(label: 'Modal', value: m(sum.cost), icon: PhB.arrowDownLeft),
+        HeroStat(
+          label: 'Modal',
+          value: m(sum.cost),
+          icon: 'coins',
+          color: 0xFFF59F00,
+        ),
         HeroStat(
           label:
               '${sum.gain < 0 ? 'Rugi' : 'Untung'} ${fmtPercent(sum.gainRatio.abs())}',
           value: m(sum.gain, sign: sum.gain > 0 ? '+' : ''),
-          icon: sum.gain < 0 ? PhB.arrowDown : PhB.trendUp,
+          icon: 'invest',
+          color: sum.gain < 0 ? 0xFFE5484D : 0xFF0CA678,
         ),
       ],
     );

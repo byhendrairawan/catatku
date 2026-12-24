@@ -1,36 +1,81 @@
-import 'package:catatku/core/drawn_icons.dart';
+import 'dart:io';
+
 import 'package:catatku/core/format.dart';
+import 'package:catatku/core/icon_paint.dart';
 import 'package:catatku/core/icons.dart';
 import 'package:catatku/core/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  test('ikon buatan sendiri tergambar di dalam bidang 256 x 256', () {
-    final own = {
-      for (final e in appIcons.entries)
-        if (e.value case final DrawnIcon d) e.key: d,
-    };
-    expect(own, hasLength(8));
-    for (final e in own.entries) {
-      final fill = Path(), line = Path();
-      e.value.draw(fill, line);
+  test('tiap ikon tergambar utuh di bidang 48 x 48', () {
+    for (final key in appIcons.keys) {
       // Diukur dari titik di sepanjang garis: getBounds ikut menghitung titik
       // kendali lengkungan yang tidak tergambar.
-      final points = [
-        for (final m in line.computeMetrics())
-          for (var d = 0.0; d <= m.length; d += 2)
-            m.getTangentForOffset(d)!.position,
-      ];
-      final b = points
-          .map((p) => p & Size.zero)
-          .reduce((a, b) => a.expandToInclude(b))
-          .inflate(8);
-      expect(b.left, greaterThanOrEqualTo(8), reason: e.key);
-      expect(b.top, greaterThanOrEqualTo(8), reason: e.key);
-      expect(b.right, lessThanOrEqualTo(248), reason: e.key);
-      expect(b.bottom, lessThanOrEqualTo(248), reason: e.key);
-      expect(b.longestSide, greaterThan(180), reason: e.key);
+      Rect? all;
+      for (final l in iconLayers(key)) {
+        for (final m in l.path.computeMetrics()) {
+          for (var d = 0.0; d <= m.length; d += .5) {
+            final p = m.getTangentForOffset(d)!.position;
+            final r = (p & Size.zero).inflate(l.width / 2);
+            all = all?.expandToInclude(r) ?? r;
+          }
+        }
+      }
+      expect(all!.left, greaterThanOrEqualTo(-.5), reason: key);
+      expect(all.top, greaterThanOrEqualTo(-.5), reason: key);
+      expect(all.right, lessThanOrEqualTo(48.5), reason: key);
+      expect(all.bottom, lessThanOrEqualTo(48.5), reason: key);
+      expect(all.longestSide, greaterThan(30), reason: key);
+    }
+  });
+
+  test('gambar ikon sama dengan berkas SVG sumbernya', () {
+    final svg = {
+      for (final f in Directory('assets/ikon').listSync())
+        f.uri.pathSegments.last.split('.').first,
+    };
+    // Empat kunci lama memakai gambar ikon lain.
+    expect(appIcons.keys.toSet().difference(svg), {
+      'shop',
+      'quick',
+      'credit',
+      'camera2',
+    });
+    expect(svg.difference(appIcons.keys.toSet()), isEmpty);
+  });
+
+  test('aksen tidak hilang di atas kotak sewarna', () {
+    for (var hue = 0; hue < 360; hue += 10) {
+      final tile = jewelOf(
+        HSLColor.fromAHSL(1, hue.toDouble(), .8, .5).toColor().toARGB32(),
+      );
+      for (final slot in ['g', 'r', 'l', 'O']) {
+        final a = iconSlotColor(slot, tile);
+        final d =
+            (a.r - tile.r).abs() + (a.g - tile.g).abs() + (a.b - tile.b).abs();
+        expect(d, greaterThan(.35), reason: '$slot di rona $hue');
+      }
+    }
+  });
+
+  test('teks putih terbaca di sampul semua tema', () {
+    for (final p in palettes) {
+      for (final c in [p.light, p.dark]) {
+        for (final h in c.hero) {
+          final ratio = 1.05 / (h.computeLuminance() + .05);
+          expect(ratio, greaterThanOrEqualTo(4.5), reason: '${p.key} $h');
+        }
+      }
+    }
+  });
+
+  test('tiap tab punya warna yang berbeda di semua tema', () {
+    for (final p in palettes) {
+      final keys = {for (var i = 0; i < 4; i++) tabPalette(p.key, i)};
+      expect(keys, hasLength(4), reason: p.key);
+      expect(tabPalette(p.key, 0), p.key);
+      expect(tabPalette(p.key, 4), p.key);
     }
   });
 

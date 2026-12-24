@@ -769,6 +769,8 @@ class Settings {
   /// Tema warna (lihat `palettes`), latar hitam pekat, dan gaya ikon.
   String get palette => extra['palette'] as String? ?? 'emerald';
   set palette(String v) => extra['palette'] = v;
+  bool get tabColors => extra['tabColors'] as bool? ?? true;
+  set tabColors(bool v) => extra['tabColors'] = v;
   bool get amoled => extra['amoled'] as bool? ?? false;
   set amoled(bool v) => extra['amoled'] = v;
   String get iconStyle => extra['iconStyle'] as String? ?? 'illus';
