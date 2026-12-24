@@ -226,6 +226,7 @@ Future<void> restoreFromTrash(Repository r, Txn t) async {
     // Buku atau dompetnya mungkin sudah dihapus.
     if (r.book(x.bookId)?.deleted != false) x.bookId = r.defaultBookId;
     if (r.account(x.accountId)?.deleted != false) x.accountId = null;
+    if (r.account(x.toAccountId)?.deleted != false) x.toAccountId = null;
     out.add(x);
   }
 

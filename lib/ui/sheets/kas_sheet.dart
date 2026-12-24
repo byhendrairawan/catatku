@@ -256,6 +256,20 @@ class _KasEntryEditorState extends State<KasEntryEditor> {
     super.dispose();
   }
 
+  /// Catatan selain yang sedang diubah. Dicari menurut isinya bila barisnya
+  /// sudah diganti sinkron selagi lembar ini terbuka, supaya tidak dobel.
+  List<KasEntry> _others(Kas k) {
+    final old = widget.existing;
+    if (old == null) return k.entries;
+    var i = k.entries.indexWhere((x) => identical(x, old));
+    if (i < 0) {
+      i = k.entries.indexWhere(
+        (x) => x.at == old.at && x.amount == old.amount && x.memo == old.memo,
+      );
+    }
+    return i < 0 ? k.entries : ([...k.entries]..removeAt(i));
+  }
+
   Future<void> save() async {
     final v = parseAmount(amount.text);
     if (v <= 0) return toast(context, 'Isi jumlah');
@@ -270,11 +284,7 @@ class _KasEntryEditorState extends State<KasEntryEditor> {
       out ? -v : v,
       text.isEmpty ? (out ? 'Uang keluar' : 'Uang masuk') : text,
     );
-    k.entries = [
-      for (final x in k.entries)
-        if (!identical(x, widget.existing)) x,
-      e,
-    ];
+    k.entries = [..._others(k), e];
     await r.upsert(k);
     if (mounted) Navigator.pop(context);
   }
@@ -322,10 +332,7 @@ class _KasEntryEditorState extends State<KasEntryEditor> {
               : () async {
                   final r = context.repo;
                   final k = r.byId(tKas, widget.kasId)! as Kas;
-                  k.entries = [
-                    for (final x in k.entries)
-                      if (!identical(x, widget.existing)) x,
-                  ];
+                  k.entries = _others(k);
                   await r.upsert(k);
                   if (context.mounted) Navigator.pop(context);
                 },
@@ -391,7 +398,16 @@ class _KasEditorState extends State<KasEditor> {
       ..opening = parseAmount(opening.text);
     if (k.name.isEmpty) return toast(context, 'Isi nama kas');
     if (k.members.isEmpty) return toast(context, 'Tambah minimal satu anggota');
-    await context.repo.upsert(k);
+    // Masih ada nama yang belum masuk karena batas anggota.
+    if (friend.text.trim().isNotEmpty) return;
+    final r = context.repo;
+    // Iuran dan catatan bisa bertambah dari perangkat lain selagi diubah.
+    if (r.byId(tKas, k.id) case final Kas now) {
+      k
+        ..paid = now.paid
+        ..entries = now.entries;
+    }
+    await r.upsert(k);
     if (mounted) Navigator.pop(context);
   }
 

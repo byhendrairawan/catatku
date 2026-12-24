@@ -1154,7 +1154,10 @@ Future<List<TxSplit>?> editSplits(
                         child: DropdownButtonFormField<String>(
                           isExpanded: true,
                           icon: const Icon(PhB.caretDown, size: 16),
-                          initialValue: items[i].categoryId,
+                          initialValue:
+                              cats.any((c) => c.id == items[i].categoryId)
+                              ? items[i].categoryId
+                              : null,
                           decoration: const InputDecoration(isDense: true),
                           items: [
                             for (final c in cats)

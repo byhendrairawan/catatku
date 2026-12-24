@@ -77,7 +77,9 @@ terenkripsi oleh Catatku) disimpan di folder **Catatku Cadangan** pada Drive
 Anda sendiri, paling banyak 14 salinan. Izin yang diminta hanya `drive.file`:
 Catatku hanya bisa melihat berkas yang dibuatnya, bukan isi Drive lainnya.
 Pengembang tidak menerima salinan ini. Putuskan kapan saja di Pengaturan ›
-Cadangan Google Drive, atau cabut akses di myaccount.google.com.
+Cadangan Google Drive, atau cabut akses di myaccount.google.com. Salinan bisa
+dihapus satu per satu di layar yang sama; memutuskan sambungan atau menghapus
+data di perangkat tidak menghapus salinan di Drive.
 
 ### Bot Telegram (opsional)
 
@@ -152,7 +154,9 @@ email akun; permintaan diproses paling lambat 3 × 24 jam sesuai UU PDP.
 **Menghapus data di perangkat**
 
 - **Pengaturan › Tentang & privasi › Hapus semua data di perangkat ini**
-  menghapus seluruh catatan, foto struk, dan pengaturan di perangkat tersebut.
+  menghapus seluruh catatan, foto struk, dan data pribadi di pengaturan
+  perangkat tersebut. Cadangan otomatis di perangkat hanya ikut terhapus bila
+  pilihannya dinyalakan di layar itu.
   Bila sinkronisasi aktif, keluarlah dulu dari akun supaya data di server
   tidak ikut terhapus.
 - Mencopot aplikasi juga menghapus data aplikasi. Di desktop, folder cadangan

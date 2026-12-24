@@ -2,9 +2,11 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:archive/archive.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:http/http.dart' as http;
 
 import '../data/models.dart';
+import 'files.dart' show decodeBackup;
 
 /// Klien OAuth Google bawaan (jenis "TV dan perangkat input terbatas").
 /// Untuk aplikasi terpasang, "client secret" Google memang bukan rahasia
@@ -83,6 +85,7 @@ class DriveClient {
   final Settings settings;
   final http.Client _http;
   String? _access;
+  bool _folderOk = false;
   DateTime _accessExp = DateTime(2000);
 
   static const _oauth = 'https://oauth2.googleapis.com';
@@ -240,6 +243,7 @@ class DriveClient {
       settings.extra.remove(k);
     }
     _access = null;
+    _folderOk = false;
   }
 
   // ------------------------------------------------------------ berkas
@@ -255,13 +259,28 @@ class DriveClient {
       _access = null;
       throw DriveException('Akses Google kedaluwarsa, coba lagi.');
     }
-    final msg = (_json(r)['error'] as Map?)?['message'] ?? r.statusCode;
+    final e = _json(r)['error'];
+    final msg = (e is Map ? e['message'] : e) ?? r.statusCode;
     throw DriveException('$what gagal: $msg');
   }
 
   Future<String> _folder() async {
     final cached = settings.extra['gd_folder'] as String?;
-    if (cached != null) return cached;
+    if (cached != null && _folderOk) return cached;
+    if (cached != null) {
+      // Foldernya bisa sudah dihapus dari Drive. Mengunggah ke folder di tempat
+      // sampah tetap "berhasil", padahal isinya ikut terhapus 30 hari lagi.
+      final r = await _http.get(
+        Uri.parse('$_api/files/$cached?fields=id,trashed'),
+        headers: await _auth(),
+      );
+      if (r.statusCode != 404) _check(r, 'Memeriksa folder');
+      if (r.statusCode != 404 && _json(r)['trashed'] != true) {
+        _folderOk = true;
+        return cached;
+      }
+      settings.extra.remove('gd_folder');
+    }
     const q =
         "name = '$driveFolderName' and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
     final r = await _http.get(
@@ -287,6 +306,7 @@ class DriveClient {
       id = _json(c)['id'] as String;
     }
     settings.extra['gd_folder'] = id;
+    _folderOk = true;
     return id;
   }
 
@@ -349,19 +369,29 @@ class DriveClient {
     );
     _check(r, 'Mengunggah cadangan');
     final j = _json(r);
-    await _prune();
+    try {
+      await _prune();
+    } catch (e) {
+      // Cadangannya sudah tersimpan; yang lama dirapikan lain kali.
+      debugPrint('Merapikan cadangan Drive gagal: $e');
+    }
     return DriveFile(j['id'] as String, name, t, data.length);
   }
 
   Future<void> _prune() async {
     final all = await list();
     for (final f in all.skip(driveKeep)) {
-      final r = await _http.delete(
-        Uri.parse('$_api/files/${f.id}'),
-        headers: await _auth(),
-      );
-      if (r.statusCode != 204 && r.statusCode != 404) _check(r, 'Merapikan');
+      await delete(f.id);
     }
+  }
+
+  /// Menghapus satu cadangan dari Drive (permanen).
+  Future<void> delete(String id) async {
+    final r = await _http.delete(
+      Uri.parse('$_api/files/$id'),
+      headers: await _auth(),
+    );
+    if (r.statusCode != 404) _check(r, 'Menghapus cadangan');
   }
 
   /// Mengunduh satu cadangan dan mengembalikan teks JSON-nya.
@@ -371,8 +401,6 @@ class DriveClient {
       headers: await _auth(),
     );
     _check(r, 'Mengunduh cadangan');
-    final bytes = r.bodyBytes;
-    final isGzip = bytes.length > 2 && bytes[0] == 0x1f && bytes[1] == 0x8b;
-    return utf8.decode(isGzip ? const GZipDecoder().decodeBytes(bytes) : bytes);
+    return decodeBackup(r.bodyBytes);
   }
 }

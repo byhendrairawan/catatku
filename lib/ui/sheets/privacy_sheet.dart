@@ -5,7 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../core/version.dart';
+import '../../domain/errors.dart';
 import '../../platform/attach.dart';
+import '../../platform/files.dart';
+import '../../platform/gdrive.dart';
 import '../../platform/sync.dart';
 import '../widgets/common.dart';
 import 'managers.dart';
@@ -190,12 +193,60 @@ class WipeLocalSheet extends StatefulWidget {
 
 class _WipeLocalSheetState extends State<WipeLocalSheet> {
   final confirm = TextEditingController();
-  bool busy = false;
+  bool busy = false, dropBackups = false;
+  int backups = 0;
+  String? err;
+
+  @override
+  void initState() {
+    super.initState();
+    countAutoBackups()
+        .then((n) {
+          if (mounted) setState(() => backups = n);
+        })
+        .catchError((Object e) => debugPrint('Hitung cadangan: $e'));
+  }
+
+  @override
+  void dispose() {
+    confirm.dispose();
+    super.dispose();
+  }
+
+  Future<void> _wipe() async {
+    final repo = context.repo;
+    final sync = SyncService.instance;
+    setState(() {
+      busy = true;
+      err = null;
+    });
+    try {
+      // Juga saat sesi akun sudah berakhir: kunci sinkron masih tersimpan.
+      if (sync != null &&
+          (sync.user != null || repo.settings.extra['vault_key'] != null)) {
+        await sync.signOut();
+      }
+      await repo.wipeLocal();
+      await deleteAllReceipts();
+      if (dropBackups) await deleteAutoBackups();
+      if (!mounted) return;
+      Navigator.pop(context);
+      toast(context, 'Semua data di perangkat ini dihapus');
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          busy = false;
+          err = 'Belum semua terhapus. ${friendlyError(e)}';
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final sync = SyncService.instance;
     final signedIn = sync?.user != null;
+    final drive = context.repo.settings.driveConnected;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -208,9 +259,20 @@ class _WipeLocalSheetState extends State<WipeLocalSheet> {
             'aplikasi kembali ke data bawaan. Pengaturan tampilan dan PIN '
             'tetap.'
             '${signedIn ? '\n\nPerangkat ini juga akan keluar dari akun sinkron. Catatan di server dan di perangkat lain TIDAK ikut terhapus; untuk itu pakai Hapus akun & data server di menu Sinkronisasi.' : ''}'
+            '${drive ? '\n\nCadangan di Google Drive tidak ikut terhapus. Hapus satu per satu di Cadangan Google Drive.' : ''}'
             '\n\nBuat cadangan dulu bila masih perlu.',
             style: TextStyle(color: context.c.ink, height: 1.45),
           ),
+          if (backups > 0)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Hapus juga cadangan otomatis'),
+              subtitle: Text(
+                '$backups berkas di perangkat ini berisi salinan catatan',
+              ),
+              value: dropBackups,
+              onChanged: busy ? null : (v) => setState(() => dropBackups = v),
+            ),
           const SizedBox(height: 12),
           TextField(
             controller: confirm,
@@ -224,19 +286,14 @@ class _WipeLocalSheetState extends State<WipeLocalSheet> {
             style: FilledButton.styleFrom(backgroundColor: context.c.expense),
             onPressed: busy || confirm.text.trim().toUpperCase() != 'HAPUS'
                 ? null
-                : () async {
-                    setState(() => busy = true);
-                    final repo = context.repo;
-                    if (signedIn) await sync!.signOut();
-                    await deleteAllReceipts();
-                    await repo.wipeLocal();
-                    if (context.mounted) {
-                      Navigator.pop(context);
-                      toast(context, 'Semua data di perangkat ini dihapus');
-                    }
-                  },
+                : () => once('hapus-semua', _wipe),
             child: Text(busy ? 'Menghapus…' : 'Hapus permanen'),
           ),
+          if (err != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(err!, style: TextStyle(color: context.c.expense)),
+            ),
         ]),
       ],
     );

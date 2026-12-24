@@ -33,12 +33,21 @@ Future<void> boot() async {
   } on DbKeyMissing catch (e) {
     runApp(LockedDbApp(error: e, onRetry: boot));
     return;
+  } on DbInUse {
+    runApp(const AlreadyOpenApp(onRetry: boot));
+    return;
   }
   runApp(CatatkuApp(repo: repo));
   unawaited(startServices(repo));
   final sync = SyncService(repo);
   TelegramService.instance = TelegramService(repo, sync);
-  unawaited(sync.start());
+  unawaited(
+    sync.start().whenComplete(() async {
+      if (repo.settings.extra['vault_key'] != null) {
+        await catchUpRecurring(repo);
+      }
+    }),
+  );
   // Beri waktu aplikasi tampil dulu sebelum memeriksa pembaruan.
   Future.delayed(const Duration(seconds: 8), () => autoCheckUpdate(repo));
 }

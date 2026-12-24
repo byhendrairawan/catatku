@@ -13,6 +13,7 @@ import 'files.dart';
 import 'gdrive.dart';
 import 'home_widget.dart';
 import 'notify.dart';
+import 'sync.dart';
 import '../domain/errors.dart';
 
 /// Layanan latar: cadangan otomatis harian dan penjadwalan ulang pengingat.
@@ -31,18 +32,37 @@ Future<void> startServices(Repository r) async {
   // berganti, buat tagihan/gaji berulang yang jatuh tempo dan segarkan widget
   // (sebelumnya hanya terjadi saat aplikasi baru dibuka).
   var day = ymd(DateTime.now());
-  void newDay() {
+  Future<void> newDay() async {
     final d = ymd(DateTime.now());
     if (d == day) return;
     day = d;
-    // Tanpa tagihan baru pun layar harus pindah ke tanggal hari ini.
-    if (r.runRecurring() == 0) r.notifyRemote();
+    // Layar pindah ke tanggal hari ini walau tidak ada tagihan baru.
+    r.notifyRemote();
     unawaited(refreshHomeWidget(r));
     unawaited(runAutoBackup(r));
+    await catchUpRecurring(r);
   }
 
   Timer.periodic(const Duration(minutes: 5), (_) => newDay());
   AppLifecycleListener(onResume: newDay);
+}
+
+/// Membuat tagihan/gaji berulang yang jatuh tempo. Bila sinkron aktif, tarik
+/// dulu perubahan terbaru (paling lama 20 detik), supaya aturan yang sudah
+/// diubah atau dihapus di perangkat lain tidak membuat catatan lama.
+Future<void> catchUpRecurring(Repository r) async {
+  final sync = SyncService.instance;
+  if (sync != null && r.settings.extra['vault_key'] != null) {
+    try {
+      final pulled = sync.state == SyncState.syncing
+          ? sync.settled
+          : sync.syncNow();
+      await pulled.timeout(const Duration(seconds: 20));
+    } on TimeoutException {
+      // Jaringan lambat: catat saja, id-nya tetap sehingga tidak dobel.
+    }
+  }
+  r.runRecurring();
 }
 
 /// Isi widget layar utama: sisa bulan ini dan belanja hari ini.
@@ -98,7 +118,10 @@ Future<void> rescheduleReminders(Repository r) async {
 Future<void> runAutoBackup(Repository r, {bool force = false}) async {
   final s = r.settings;
   final today = ymd(DateTime.now());
-  if (s.autoBackup && (force || s.lastBackup != today)) {
+  // Tanpa catatan sendiri (baru dipasang, baru dihapus, atau "Mulai baru"
+  // setelah kunci hilang) jangan mencadangkan: data bawaan akan menimpa
+  // cadangan hari ini dan lama-lama menggeser semua cadangan yang berisi.
+  if (s.autoBackup && r.worthBackup && (force || s.lastBackup != today)) {
     try {
       final path = await autoBackup(exportJson(r));
       if (path != null) {
@@ -121,9 +144,14 @@ Future<DriveFile?> runDriveBackup(
 }) async {
   final s = r.settings;
   if (!s.driveConnected || !s.driveConfigured) return null;
-  if (!force && (!s.driveAuto || s.driveLast == ymd(DateTime.now()))) {
+  if (!force &&
+      (_driveBusy ||
+          !s.driveAuto ||
+          !r.worthBackup ||
+          s.driveLast == ymd(DateTime.now()))) {
     return null;
   }
+  _driveBusy = true;
   try {
     final f = await (client ?? DriveClient(s)).upload(exportJson(r));
     s.extra['gd_last'] = ymd(DateTime.now());
@@ -135,5 +163,9 @@ Future<DriveFile?> runDriveBackup(
     await r.saveSettings();
     debugPrint('Cadangan Drive gagal: $e');
     return null;
+  } finally {
+    _driveBusy = false;
   }
 }
+
+bool _driveBusy = false;

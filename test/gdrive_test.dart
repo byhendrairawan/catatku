@@ -22,6 +22,8 @@ class FakeGoogle {
   var revoked = false;
   var seq = 0;
   String? folderId;
+  var trashed = false; // foldernya dibuang pengguna dari Drive
+  var pruneFails = false;
 
   http.Response _j(Object o, [int code = 200]) => http.Response(
     jsonEncode(o),
@@ -68,7 +70,7 @@ class FakeGoogle {
       if (qq.contains('mimeType')) {
         return _j({
           'files': [
-            if (folderId != null) {'id': folderId},
+            if (folderId != null && !trashed) {'id': folderId},
           ],
         });
       }
@@ -90,8 +92,17 @@ class FakeGoogle {
             );
       return _j({'files': list});
     }
+    if (q.method == 'GET' && u.queryParameters['fields'] == 'id,trashed') {
+      final id = u.pathSegments.last;
+      return id == folderId
+          ? _j({'id': id, 'trashed': trashed})
+          : _j({
+              'error': {'message': 'File not found'},
+            }, 404);
+    }
     if (q.method == 'POST' && u.path == '/drive/v3/files') {
-      folderId = 'folder1';
+      folderId = trashed ? 'folder2' : 'folder1';
+      trashed = false;
       return _j({'id': folderId});
     }
     if (q.method == 'POST' && u.path == '/upload/drive/v3/files') {
@@ -118,6 +129,10 @@ class FakeGoogle {
       return _j({'id': id});
     }
     if (q.method == 'DELETE') {
+      if (pruneFails) return _j({'error': 'sibuk'}, 503);
+      if (!files.containsKey(u.pathSegments.last)) {
+        return _j({'error': 'tidak ada'}, 404);
+      }
       files.remove(u.pathSegments.last);
       return http.Response('', 204);
     }
@@ -164,6 +179,41 @@ void main() {
     expect(g.revoked, isTrue);
   });
 
+  test('folder di tempat sampah tidak dipakai lagi', () async {
+    final g = FakeGoogle()..pending = 0;
+    final s = Settings()
+      ..extra['gd_client_id'] = 'klien'
+      ..extra['gd_refresh'] = 'segar';
+    await DriveClient(s, client: MockClient(g.handle)).upload('{"n":1}');
+    expect(s.extra['gd_folder'], 'folder1');
+
+    g.trashed = true;
+    await DriveClient(s, client: MockClient(g.handle)).upload('{"n":2}');
+    expect(s.extra['gd_folder'], 'folder2');
+  });
+
+  test(
+    'hapus satu cadangan, dan gagal merapikan bukan gagal cadangan',
+    () async {
+      final g = FakeGoogle();
+      final s = Settings()
+        ..extra['gd_client_id'] = 'klien'
+        ..extra['gd_refresh'] = 'segar';
+      final c = DriveClient(s, client: MockClient(g.handle));
+      final f = await c.upload('{"n":0}');
+      await c.delete(f.id);
+      expect(g.files, isEmpty);
+      await c.delete(f.id); // sudah dihapus dari HP lain: bukan galat
+
+      g.pruneFails = true;
+      for (var i = 0; i < driveKeep + 1; i++) {
+        await c.upload('{"n":$i}');
+      }
+      expect(g.files.length, driveKeep + 1);
+      await expectLater(c.delete('f1'), throwsA(isA<DriveException>()));
+    },
+  );
+
   test('izin dicabut: galat authLost', () async {
     final g = FakeGoogle()..revoked = true;
     final s = Settings()
@@ -187,6 +237,19 @@ void main() {
     await r.upsert(Account(id: 'a1', name: 'Dompet'));
     final c = DriveClient(r.settings, client: MockClient(g.handle));
 
+    // HP baru tanpa catatan: jangan menggeser cadangan yang berisi.
+    expect(await runDriveBackup(r, client: c), isNull);
+    expect(g.files, isEmpty);
+
+    await r.upsert(
+      Txn(
+        id: 't1',
+        bookId: '',
+        kind: TxKind.expense,
+        amount: 5000,
+        occurredAt: DateTime(2026, 12),
+      ),
+    );
     expect(await runDriveBackup(r, client: c), isNotNull);
     expect(r.settings.driveLast, isNotNull);
     expect(await runDriveBackup(r, client: c), isNull); // sudah hari ini
