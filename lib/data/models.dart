@@ -349,6 +349,14 @@ class Txn extends Entity {
   set investId(String? v) =>
       v == null ? extra.remove('invest_id') : extra['invest_id'] = v;
 
+  /// Acara dan pos biayanya yang dibayar oleh transaksi ini.
+  String? get eventId => extra['event_id'] as String?;
+  set eventId(String? v) =>
+      v == null ? extra.remove('event_id') : extra['event_id'] = v;
+  String? get eventItem => extra['event_item'] as String?;
+  set eventItem(String? v) =>
+      v == null ? extra.remove('event_item') : extra['event_item'] = v;
+
   /// Pasangan (kategori, jumlah) yang membentuk transaksi ini.
   List<(String?, int)> get parts {
     final sp = splits;
@@ -1636,4 +1644,236 @@ class Arisan extends Entity {
       extra: _extra(j, _k),
     );
   }
+}
+
+/// Satu barang di daftar belanja. [price] harga untuk seluruh jumlahnya
+/// ("beras 5 kg" = harga lima kilonya), 0 bila belum tahu.
+class ShopItem {
+  ShopItem(this.name, {this.price = 0, this.done = false});
+  String name;
+  int price;
+  bool done;
+  Json toJson() => {'name': name, 'price': price, if (done) 'done': true};
+  factory ShopItem.fromJson(Map j) => ShopItem(
+    '${j['name'] ?? ''}',
+    price: (j['price'] as num?)?.toInt() ?? 0,
+    done: j['done'] == true,
+  );
+}
+
+/// Daftar belanja yang dipakai berulang dan ingat harga terakhir.
+class ShopList extends Entity {
+  ShopList({
+    required super.id,
+    required this.name,
+    List<ShopItem>? items,
+    Map<String, int>? prices,
+    super.updatedAt,
+    super.deleted,
+    super.dirty,
+    super.extra,
+  }) : items = items ?? [],
+       prices = prices ?? {};
+  String name;
+  List<ShopItem> items;
+
+  /// Harga terakhir per nama barang (huruf kecil).
+  Map<String, int> prices;
+
+  int get total => items.fold(0, (a, i) => a + i.price);
+  Iterable<ShopItem> get taken => items.where((i) => i.done);
+  int get takenTotal => taken.fold(0, (a, i) => a + i.price);
+
+  static const _k = ['name', 'items', 'prices'];
+  @override
+  Json fields() => {
+    'name': name,
+    'items': [for (final i in items) i.toJson()],
+    'prices': prices,
+  };
+  factory ShopList.fromJson(Json j) => ShopList(
+    id: j['id'],
+    name: j['name'] ?? '',
+    items: [
+      for (final i in (j['items'] as List?) ?? const [])
+        ShopItem.fromJson(i as Map),
+    ],
+    prices: {
+      for (final e in ((j['prices'] as Map?) ?? const {}).entries)
+        '${e.key}': (e.value as num).toInt(),
+    },
+    updatedAt: _ts(j['updated_at']),
+    deleted: j['deleted'] ?? false,
+    dirty: j['dirty'] ?? false,
+    extra: _extra(j, _k),
+  );
+}
+
+/// Satu pos biaya acara, mis. "Katering".
+class EventItem {
+  EventItem(this.id, this.name, this.plan);
+  final String id;
+  String name;
+  int plan;
+  Json toJson() => {'id': id, 'name': name, 'plan': plan};
+  factory EventItem.fromJson(Map j) => EventItem(
+    '${j['id']}',
+    '${j['name'] ?? ''}',
+    (j['plan'] as num?)?.toInt() ?? 0,
+  );
+}
+
+/// Acara dengan anggaran per pos (nikah, mudik, syukuran). Yang sudah dibayar
+/// dihitung dari transaksi yang menunjuk ke acara ini ([Txn.eventId]).
+class EventPlan extends Entity {
+  EventPlan({
+    required super.id,
+    required this.name,
+    this.icon = 'party',
+    this.date,
+    this.categoryId,
+    List<EventItem>? items,
+    super.updatedAt,
+    super.deleted,
+    super.dirty,
+    super.extra,
+  }) : items = items ?? [];
+  String name, icon;
+  DateTime? date;
+  String? categoryId;
+  List<EventItem> items;
+
+  int get plan => items.fold(0, (a, i) => a + i.plan);
+
+  static const _k = ['name', 'icon', 'date', 'category_id', 'items'];
+  @override
+  Json fields() => {
+    'name': name,
+    'icon': icon,
+    'date': date == null ? null : ymd(date!),
+    'category_id': categoryId,
+    'items': [for (final i in items) i.toJson()],
+  };
+  factory EventPlan.fromJson(Json j) => EventPlan(
+    id: j['id'],
+    name: j['name'] ?? '',
+    icon: j['icon'] ?? 'party',
+    date: j['date'] == null ? null : parseYmd(j['date']),
+    categoryId: j['category_id'],
+    items: [
+      for (final i in (j['items'] as List?) ?? const [])
+        EventItem.fromJson(i as Map),
+    ],
+    updatedAt: _ts(j['updated_at']),
+    deleted: j['deleted'] ?? false,
+    dirty: j['dirty'] ?? false,
+    extra: _extra(j, _k),
+  );
+}
+
+class KasMember {
+  KasMember(this.id, this.name);
+  final int id;
+  String name;
+}
+
+/// Uang masuk (positif) atau keluar (negatif) di luar iuran.
+class KasEntry {
+  KasEntry(this.at, this.amount, this.memo);
+  DateTime at;
+  int amount;
+  String memo;
+}
+
+/// Kas bersama (RT, kelas, komunitas). Uangnya milik bersama, jadi tidak
+/// pernah masuk ke saldo atau statistik pribadi.
+class Kas extends Entity {
+  Kas({
+    required super.id,
+    required this.name,
+    this.dues = 0,
+    this.weekly = false,
+    this.opening = 0,
+    List<KasMember>? members,
+    Map<String, Set<int>>? paid,
+    Map<String, int>? rates,
+    List<KasEntry>? entries,
+    super.updatedAt,
+    super.deleted,
+    super.dirty,
+    super.extra,
+  }) : members = members ?? [],
+       paid = paid ?? {},
+       rates = rates ?? {},
+       entries = entries ?? [];
+  String name;
+
+  /// Iuran per anggota yang berlaku sekarang.
+  int dues;
+  bool weekly;
+  int opening;
+  List<KasMember> members;
+
+  /// Periode ("2026-12" atau tanggal Senin) -> id anggota yang sudah bayar.
+  Map<String, Set<int>> paid;
+
+  /// Besar iuran saat periode itu mulai dibayar, supaya mengubah iuran tidak
+  /// mengubah laporan bulan lalu.
+  Map<String, int> rates;
+  List<KasEntry> entries;
+
+  static const _k = [
+    'name',
+    'dues',
+    'weekly',
+    'opening',
+    'members',
+    'paid',
+    'rates',
+    'entries',
+  ];
+
+  // Ditulis ringkas ([id, nama]) karena satu baris sinkron dibatasi 64 KB.
+  @override
+  Json fields() => {
+    'name': name,
+    'dues': dues,
+    'weekly': weekly,
+    'opening': opening,
+    'members': [
+      for (final m in members) [m.id, m.name],
+    ],
+    'paid': {for (final e in paid.entries) e.key: e.value.toList()},
+    'rates': rates,
+    'entries': [
+      for (final e in entries) [ymd(e.at), e.amount, e.memo],
+    ],
+  };
+  factory Kas.fromJson(Json j) => Kas(
+    id: j['id'],
+    name: j['name'] ?? '',
+    dues: (j['dues'] as num?)?.toInt() ?? 0,
+    weekly: j['weekly'] == true,
+    opening: (j['opening'] as num?)?.toInt() ?? 0,
+    members: [
+      for (final m in ((j['members'] as List?) ?? const []).cast<List>())
+        KasMember((m[0] as num).toInt(), '${m[1]}'),
+    ],
+    paid: {
+      for (final e in ((j['paid'] as Map?) ?? const {}).entries)
+        '${e.key}': {for (final i in e.value as List) (i as num).toInt()},
+    },
+    rates: {
+      for (final e in ((j['rates'] as Map?) ?? const {}).entries)
+        '${e.key}': (e.value as num).toInt(),
+    },
+    entries: [
+      for (final e in ((j['entries'] as List?) ?? const []).cast<List>())
+        KasEntry(parseYmd(e[0]), (e[1] as num).toInt(), '${e[2]}'),
+    ],
+    updatedAt: _ts(j['updated_at']),
+    deleted: j['deleted'] ?? false,
+    dirty: j['dirty'] ?? false,
+    extra: _extra(j, _k),
+  );
 }

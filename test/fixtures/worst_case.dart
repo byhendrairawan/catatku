@@ -32,6 +32,9 @@ Future<void> applyFixture(Repository r, FixtureState s) async {
     tInvestments,
     tWishes,
     tArisans,
+    tShopLists,
+    tEvents,
+    tKas,
   ]) {
     for (final e in r.all(t).toList()) {
       e.deleted = true;
@@ -276,6 +279,55 @@ Future<void> _worst(Repository r) async {
       members: ['Aku', for (var i = 1; i < 12; i++) 'Bu Sri Wahyuningsih $i'],
       winners: [0, 3, 5],
       startDate: _ago(90),
+    ),
+    ShopList(
+      id: 'w-s1',
+      name: 'Belanja bulanan di pasar induk untuk warung dan rumah ibu',
+      items: [
+        ShopItem(
+          'Beras pandan wangi kemasan dua puluh lima kilogram merek Rojolele',
+          price: 123456789012,
+          done: true,
+        ),
+        ShopItem('X'),
+        for (var i = 0; i < 20; i++) ShopItem('Barang $i', price: 1000 * i),
+      ],
+      prices: {
+        'minyak goreng kemasan pouch dua liter isi ulang hemat': 45000,
+        'telur': 28000,
+      },
+    ),
+    EventPlan(
+      id: 'w-e1',
+      name: 'Pernikahan Raden Ayu Kusumaningrum di Gedung Serbaguna Lama',
+      icon: 'heart',
+      date: _ahead(75),
+      items: [
+        EventItem('0', 'Katering prasmanan untuk seribu dua ratus tamu', 1),
+        EventItem('1', 'X', 123456789012345),
+        EventItem('2', 'Rias & busana', 0),
+      ],
+    ),
+    Kas(
+      id: 'w-k1',
+      name: 'Kas paguyuban warga RT 05 RW 12 Perumahan Griya Asri Sejahtera',
+      dues: 1234567890,
+      opening: 123456789012,
+      members: [
+        for (var i = 0; i < 40; i++)
+          KasMember(i, 'Ibu Sri Wahyuningsih Kusumawardani $i'),
+      ],
+      paid: {
+        ymd(DateTime.now()).substring(0, 7): {0, 1, 2},
+      },
+      entries: [
+        KasEntry(
+          _ago(3),
+          -98765432109,
+          'Perbaikan gapura dan lampu jalan sepanjang gang utama warga',
+        ),
+        KasEntry(_ago(2), 5, 'X'),
+      ],
     ),
     Wish(
       id: 'w-w1',
