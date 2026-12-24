@@ -109,7 +109,7 @@ class _PosScreenState extends State<PosScreen> {
       ...s.heldOrders,
       HeldOrder(book.id, name, DateTime.now(), cart),
     ];
-    setState(() => cart = Cart());
+    if (mounted) setState(() => cart = Cart());
     await r.saveSettings();
   }
 

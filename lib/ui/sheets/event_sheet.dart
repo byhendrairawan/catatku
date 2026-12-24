@@ -155,7 +155,7 @@ class _EventEditorState extends State<EventEditor> {
     final t = widget.template;
     final old = widget.existing;
     final e =
-        old ??
+        (old == null ? null : r.live(old)) ??
         EventPlan(
           id: newId(),
           name: n,
@@ -406,6 +406,13 @@ class _EventItemSheetState extends State<EventItemSheet> {
       toast(context, 'Isi nama pos');
       return false;
     }
+    // Acara bisa berubah dari perangkat lain selama lembar ini terbuka.
+    e = context.repo.live(e!);
+    if (item != null) {
+      final now = e!.items.where((i) => i.id == item!.id).firstOrNull;
+      if (now == null) e!.items = [...e!.items, item!];
+      item = now ?? item;
+    }
     if (item == null) {
       item = EventItem(newId(), n, 0);
       e!.items = [...e!.items, item!];
@@ -459,9 +466,10 @@ class _EventItemSheetState extends State<EventItemSheet> {
           onDelete: widget.itemId == null
               ? null
               : () async {
+                  e = context.repo.live(e!);
                   e!.items = [
                     for (final i in e!.items)
-                      if (!identical(i, item)) i,
+                      if (i.id != item!.id) i,
                   ];
                   await context.repo.upsert(e!);
                   if (context.mounted) Navigator.pop(context);

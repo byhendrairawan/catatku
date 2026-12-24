@@ -148,10 +148,12 @@ class _TxnEditorState extends State<TxnEditor> {
     if (d.kind == TxKind.transfer) return;
     final r = AppScope.read(context);
     final cs = r.categoriesOf(d.kind);
-    if (!cs.any((c) => c.id == d.categoryId)) {
-      final roots = r.rootsOf(d.kind);
-      d.categoryId = roots.isEmpty ? null : roots.first.id;
-    }
+    if (cs.any((c) => c.id == d.categoryId)) return;
+    // Catatan lama yang kategorinya sudah dihapus masuk "Lainnya", bukan
+    // diam-diam menjadi kategori pertama di daftar.
+    d.categoryId = !isNew && r.liveCategory(d.categoryId) == null
+        ? r.fallbackCategory(d.kind)?.id
+        : r.rootsOf(d.kind).firstOrNull?.id;
   }
 
   void press(String k) {
@@ -197,7 +199,7 @@ class _TxnEditorState extends State<TxnEditor> {
         ),
       ),
     );
-    if (src == null) return;
+    if (src == null || !mounted) return;
     setState(() => scanning = true);
     try {
       final ref = await pickReceipt(d.id, camera: src);
@@ -268,7 +270,7 @@ class _TxnEditorState extends State<TxnEditor> {
     if (src == null) return;
     try {
       final ref = await pickReceipt(d.id, camera: src);
-      if (ref != null) setState(() => d.attachment = ref);
+      if (ref != null && mounted) setState(() => d.attachment = ref);
     } catch (e) {
       if (mounted) {
         toast(context, 'Foto tidak bisa diambil. ${friendlyError(e)}');
@@ -329,7 +331,19 @@ class _TxnEditorState extends State<TxnEditor> {
       d.reimburse = 0;
       d.splits = [];
     }
-    if (d.kind == TxKind.transfer) d.setFx(null, null);
+    if (d.kind == TxKind.transfer) {
+      // Transfer bukan biaya acara, kendaraan, atau modal usaha.
+      d
+        ..setFx(null, null)
+        ..eventId = null
+        ..eventItem = null
+        ..equity = null;
+    }
+    if (d.kind != TxKind.expense) {
+      d
+        ..vehicleId = null
+        ..km = null;
+    }
     final sp = d.splits;
     if (sp.isNotEmpty) {
       final sum = sp.fold(0, (a, x) => a + x.amount);
@@ -1147,7 +1161,7 @@ class _TxnEditorState extends State<TxnEditor> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
-                                if (expr.contains(RegExp(r'[+−×÷]')))
+                                if (expr.contains(RegExp(r'[+\-×÷]')))
                                   Text(
                                     expr,
                                     maxLines: 1,

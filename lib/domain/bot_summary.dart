@@ -5,6 +5,8 @@
 /// Pembacanya: supabase/functions/telegram-bot/lib/summary.ts.
 library;
 
+import 'dart:math' show min;
+
 import '../core/format.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
@@ -50,17 +52,22 @@ Map<String, dynamic> buildBotSummary(Repository r, DateTime now) {
         'k': 'bill',
       },
     for (final d in r.debts)
-      if (nextInstallmentDue(d) case final due?)
-        if (!due.isBefore(today) && due.difference(today).inDays <= 35)
-          {
-            'id': 'cicil:${d.id}:${d.paidCount + 1}',
-            'n': 'Cicilan ${d.person}',
-            'amt': d.installment,
-            'd': ymd(due),
-            'k': 'cicilan',
-          },
+      if (d.kind == DebtKind.owe)
+        if (nextInstallmentDue(d) case final due?)
+          if (!due.isBefore(today) && due.difference(today).inDays <= 35)
+            {
+              'id': 'cicil:${d.id}:${d.paidCount + 1}',
+              'n': 'Cicilan ${d.person}',
+              'amt': min(d.installment, d.remaining),
+              'd': ymd(due),
+              'k': 'cicilan',
+            },
     for (final d in r.debts)
-      if (!d.settled && d.due != null && d.kind == DebtKind.owe)
+      // Utang bercicilan sudah masuk sebagai cicilan di atas.
+      if (!d.settled &&
+          !d.isInstallment &&
+          d.due != null &&
+          d.kind == DebtKind.owe)
         if (!d.due!.isBefore(today) && d.due!.difference(today).inDays <= 35)
           {
             'id': 'utang:${d.id}',

@@ -714,7 +714,40 @@ List<QuickParse> parseQuickMany(String text, List<Category> categories) {
     carry = '';
     if (parseQuick(whole, categories) case final p?) out.add(p);
   }
+  // Potongan terakhir tanpa angka ("kopi 18rb, sama teman") melengkapi catatan
+  // terakhir, bukan hilang.
+  if (carry.isNotEmpty && out.isNotEmpty) {
+    final p = out.removeLast();
+    out.add(
+      QuickParse(
+        kind: p.kind,
+        amount: p.amount,
+        categoryId: p.categoryId,
+        memo: p.memo.isEmpty ? carry : '${p.memo}, $carry',
+      ),
+    );
+  }
   return out;
+}
+
+int _unitOf(RegExpMatch m) => _toAmount('1', m.group(2));
+
+/// Nominal yang disebut bertingkat: "1jt 500rb" atau "1 juta 500 ribu".
+/// [i] = letak angka utama di [ms]; hasilnya jumlah dan akhir teksnya.
+(int, int) _stacked(String raw, List<RegExpMatch> ms, int i) {
+  var sum = _toAmount(ms[i].group(1)!, ms[i].group(2));
+  var end = ms[i].end;
+  for (var k = i; k + 1 < ms.length; k++) {
+    final a = ms[k], b = ms[k + 1];
+    if (a.group(2) == null || b.group(2) == null) break;
+    if (raw.substring(a.end, b.start).trim().isNotEmpty) break;
+    final v = _toAmount(b.group(1)!, b.group(2));
+    // "500rb 200rb" adalah dua angka, bukan satu nominal bertingkat.
+    if (_unitOf(b) >= _unitOf(a) || v >= _unitOf(a)) break;
+    sum += v;
+    end = b.end;
+  }
+  return (sum, end);
 }
 
 /// Mengurai teks seperti "makan siang 25rb", "gaji 8jt", "+150000 jual buku".
@@ -731,9 +764,9 @@ QuickParse? parseQuick(String text, List<Category> categories) {
     if (au != bu) return bu ? b : a;
     return score(b) >= score(a) ? b : a;
   });
-  final amount = _toAmount(m.group(1)!, m.group(2));
+  final (amount, end) = _stacked(raw, ms, ms.indexOf(m));
   if (amount <= 0) return null;
-  final words = (raw.substring(0, m.start) + raw.substring(m.end))
+  final words = (raw.substring(0, m.start) + raw.substring(end))
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
   final lower = raw.toLowerCase();
@@ -1076,10 +1109,14 @@ DateTime? _realDate(int y, int m, int d) {
   return t.month == m && t.day == d ? t : null;
 }
 
-/// Tanggal dari format umum mutasi bank: 2026-12-05, 05/12/2026, 05-12-26, 05 Des 2026.
-DateTime? parseLooseDate(String s) {
+/// Tanggal dari format umum mutasi bank: 2026-12-05, 2026/12/05, 20261205,
+/// 05/12/2026, 05-12-26, 05 Des 2026, 05-Des-26. Tanpa tahun ("28/12") dibaca
+/// sebagai tanggal terakhir yang sudah lewat menurut [now].
+DateTime? parseLooseDate(String s, {DateTime? now}) {
   s = s.trim();
-  final iso = RegExp(r'^(\d{4})-(\d{1,2})-(\d{1,2})').firstMatch(s);
+  final iso =
+      RegExp(r'^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?!\d)').firstMatch(s) ??
+      RegExp(r'^(20\d{2})(\d{2})(\d{2})(?!\d)').firstMatch(s);
   if (iso != null) {
     return _realDate(
       int.parse(iso[1]!),
@@ -1087,14 +1124,25 @@ DateTime? parseLooseDate(String s) {
       int.parse(iso[3]!),
     );
   }
-  final dmy = RegExp(r'^(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2,4}))?')
-      .firstMatch(s);
+  // Tidak diikuti angka lagi, supaya nominal "12.100" bukan 12 Oktober.
+  final dmy = RegExp(
+    r'^(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{4}|\d{2}))?(?!\d|[.]\d)',
+  ).firstMatch(s);
   if (dmy != null) {
-    var y = dmy[3] == null ? DateTime.now().year : int.parse(dmy[3]!);
+    final today = now ?? DateTime.now();
+    var y = dmy[3] == null ? today.year : int.parse(dmy[3]!);
     if (y < 100) y += 2000;
     final d = int.parse(dmy[1]!), m = int.parse(dmy[2]!);
     // "12/25/2026" hanya masuk akal sebagai bulan/tanggal (gaya Amerika).
-    return m > 12 && d <= 12 ? _realDate(y, d, m) : _realDate(y, m, d);
+    DateTime? at(int y) =>
+        m > 12 && d <= 12 ? _realDate(y, d, m) : _realDate(y, m, d);
+    final res = at(y);
+    // Mutasi Desember yang diimpor di bulan Januari milik tahun lalu.
+    return dmy[3] == null &&
+            res != null &&
+            res.isAfter(today.add(const Duration(days: 7)))
+        ? at(y - 1)
+        : res;
   }
   const bulan = [
     'jan',
@@ -1124,14 +1172,17 @@ DateTime? parseLooseDate(String s) {
     'nov',
     'dec',
   ];
-  final txt = RegExp(r'^(\d{1,2})\s+([A-Za-z]{3})[A-Za-z]*\s+(\d{4})')
-      .firstMatch(s);
+  final txt = RegExp(
+    r"^(\d{1,2})[\s/.-]+([A-Za-z]{3})[A-Za-z]{0,6}[\s/.,'-]+(\d{4}|\d{2})(?!\d)",
+  ).firstMatch(s);
   if (txt != null) {
     final k = txt[2]!.toLowerCase();
     var mi = bulan.indexOf(k);
     if (mi < 0) mi = month.indexOf(k);
+    if (k == 'agt' || k == 'ags') mi = 7;
     if (mi >= 0) {
-      return _realDate(int.parse(txt[3]!), mi + 1, int.parse(txt[1]!));
+      final y = int.parse(txt[3]!);
+      return _realDate(y < 100 ? 2000 + y : y, mi + 1, int.parse(txt[1]!));
     }
   }
   return null;
@@ -1139,11 +1190,13 @@ DateTime? parseLooseDate(String s) {
 
 /// Nominal dari teks mutasi: "1.250.000", "-25,000.00", "25000 DB", "(15.000)".
 int? parseLooseAmount(String s) {
-  var t = s.trim();
+  var t = s.trim().replaceAll(RegExp('[\u2212\u2012\u2013]'), '-');
   if (t.isEmpty) return null;
   final neg =
-      t.startsWith('-') ||
-      (t.startsWith('(') && t.endsWith(')')) ||
+      // "-25.000", "Rp -25.000", dan "25.000-" (bukan "25.000,-").
+      RegExp(r'^([A-Za-z]{1,3}\.?\s*)?-').hasMatch(t) ||
+      RegExp(r'\d\s*-$').hasMatch(t) ||
+      RegExp(r'\([^)]*\d[^)]*\)$').hasMatch(t) ||
       RegExp(r'\b(DB|D|DR)\b', caseSensitive: false).hasMatch(t);
   t = t.replaceAll(RegExp(r'[^0-9.,]'), '');
   if (t.isEmpty) return null;

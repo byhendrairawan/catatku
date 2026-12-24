@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../data/invest_ops.dart';
 import '../../data/models.dart';
 import '../../data/txn_links.dart';
+import '../../domain/invest.dart' show fmtUnits;
 import '../../platform/attach.dart';
 import '../widgets/common.dart';
 import '../widgets/paper.dart';
@@ -101,7 +102,7 @@ class TxnDetail extends StatelessWidget {
       if (t.reimburse == 1) ('Reimburse', 'Menunggu diganti'),
       if (t.reimburse == 2) ('Reimburse', 'Sudah diganti'),
       if (t.fxCurrency != null)
-        ('Mata uang asing', '${t.fxCurrency} ${t.fxAmount}'),
+        ('Mata uang asing', '${t.fxCurrency} ${fmtUnits(t.fxAmount ?? 0)}'),
       if (r.vehicle(t.vehicleId) != null)
         ('Kendaraan', r.vehicle(t.vehicleId)!.name),
       for (final s in t.splits)

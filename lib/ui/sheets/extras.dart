@@ -742,7 +742,7 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
       'uraian',
       'note',
     ]);
-    colKind = find(['jenis', 'tipe', 'type']);
+    colKind = find(['jenis', 'tipe', 'type', 'db/cr', 'd/k', 'dk', 'dbcr']);
     int? exact(List<String> keys) {
       final i = h.indexWhere((x) => keys.contains(x.trim()));
       return i < 0 ? null : i;
@@ -826,9 +826,11 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
       // pengeluaran. Transfer dilewati karena butuh dua akun.
       final jenis = at(row, colKind).toLowerCase();
       if (jenis.contains('transfer')) continue;
-      if (RegExp(r'pendapatan|pemasukan|income').hasMatch(jenis)) {
+      if (RegExp(r'pendapatan|pemasukan|income').hasMatch(jenis) ||
+          RegExp(r'^(cr|c|k|kredit|credit|masuk)\.?$').hasMatch(jenis)) {
         kind = TxKind.income;
-      } else if (RegExp(r'pengeluaran|expense').hasMatch(jenis)) {
+      } else if (RegExp(r'pengeluaran|expense').hasMatch(jenis) ||
+          RegExp(r'^(db|dr|d|debit|debet|keluar)\.?$').hasMatch(jenis)) {
         kind = TxKind.expense;
       }
       final memo = at(row, colMemo);

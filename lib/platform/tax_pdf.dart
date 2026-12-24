@@ -66,6 +66,7 @@ Future<Uint8List> buildTaxPdf(TaxRecap x, Money m) async {
   doc.addPage(
     pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
+      maxPages: 1000,
       margin: const pw.EdgeInsets.all(36),
       theme: pw.ThemeData.withFont(base: regular, bold: bold),
       footer: (c) => pw.Text(

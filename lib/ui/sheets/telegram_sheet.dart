@@ -371,6 +371,23 @@ class _PendingTileState extends State<_PendingTile> {
   bool busy = false;
 
   @override
+  void dispose() {
+    amount.dispose();
+    super.dispose();
+  }
+
+  Future<void> _do(Future<void> Function() f, {String? done}) async {
+    setState(() => busy = true);
+    try {
+      await f();
+      if (done != null && mounted) toast(context, done);
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final c = context.c;
     final p = widget.p;
@@ -426,10 +443,9 @@ class _PendingTileState extends State<_PendingTile> {
                     TextButton(
                       onPressed: busy
                           ? null
-                          : () async {
-                              setState(() => busy = true);
-                              await TelegramService.instance!.dropPending(p);
-                            },
+                          : () => _do(
+                              () => TelegramService.instance!.dropPending(p),
+                            ),
                       child: const Text('Buang'),
                     ),
                     const Spacer(),
@@ -444,9 +460,11 @@ class _PendingTileState extends State<_PendingTile> {
                               if (v == null) {
                                 return toast(context, 'Isi totalnya dulu');
                               }
-                              setState(() => busy = true);
-                              await TelegramService.instance!.savePending(p, v);
-                              if (context.mounted) toast(context, 'Tersimpan');
+                              await _do(
+                                () =>
+                                    TelegramService.instance!.savePending(p, v),
+                                done: 'Tersimpan',
+                              );
                             },
                       child: const Text('Simpan'),
                     ),

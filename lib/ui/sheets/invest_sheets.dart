@@ -138,7 +138,9 @@ class _InvestmentEditorState extends State<InvestmentEditor> {
     if (n.isEmpty) return toast(context, 'Isi nama aset');
     final r = context.repo;
     final nav = Navigator.of(context);
-    final i = widget.existing ?? Investment(id: newId(), name: n);
+    final i = widget.existing == null
+        ? Investment(id: newId(), name: n)
+        : r.live(widget.existing!);
     i
       ..name = n
       ..kind = kind
@@ -154,7 +156,7 @@ class _InvestmentEditorState extends State<InvestmentEditor> {
 
   Future<void> delete() async {
     final r = context.repo;
-    final i = widget.existing!;
+    final i = r.live(widget.existing!);
     final nav = Navigator.of(context);
     final ms = ScaffoldMessenger.of(context);
     final n = i.trades.where((t) => tradeTxn(r, t.id) != null).length;
@@ -285,7 +287,7 @@ class TradeSheet extends StatefulWidget {
 }
 
 class _TradeSheetState extends State<TradeSheet> {
-  Investment get i => widget.investment;
+  Investment get i => context.repo.live(widget.investment);
   late final k = investKindOf(i.kind);
   late TradeKind kind = widget.existing?.kind ?? widget.kind;
   late DateTime at = widget.existing?.at ?? dayOf(DateTime.now());
@@ -374,7 +376,9 @@ class _TradeSheetState extends State<TradeSheet> {
         // Tanpa jumlah: nominal dibagi harga saat itu supaya kenaikan nilai
         // yang sudah dicatat tidak ikut mengalikan uang baru.
         final e = widget.existing;
-        final p = e != null && e.price > 0 ? e.price : priceAt(i, at) ?? 1;
+        final p = e != null && e.price > 0 && dayOf(e.at) == dayOf(at)
+            ? e.price
+            : priceAt(i, at) ?? 1;
         q = amount / p;
         final most = sellableAt(i, at, except: e?.id);
         // Selisih pembulatan rupiah saat mencairkan semuanya.
@@ -658,7 +662,7 @@ class _PricesSheetState extends State<PricesSheet> {
     final m = moneyOf(context);
     final now = DateTime.now();
     final list = widget.only != null
-        ? [widget.only!]
+        ? [context.repo.live(widget.only!)]
         : [
             for (final i in context.repo.investments)
               if (investStat(i, now).held) i,

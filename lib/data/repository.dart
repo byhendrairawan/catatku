@@ -456,6 +456,20 @@ class Repository extends ChangeNotifier {
   Book? book(String? id) => _data[tBooks]![id] as Book?;
   Account? account(String? id) => _data[tAccounts]![id] as Account?;
   Category? category(String? id) => _data[tCategories]![id] as Category?;
+
+  /// Kategori [id] yang belum dihapus.
+  Category? liveCategory(String? id) {
+    final c = category(id);
+    return c == null || c.deleted ? null : c;
+  }
+
+  /// Isi terbaru dari [e]. Lembar yang terbuka bisa memegang baris lama, karena
+  /// sinkron mengganti objeknya; menyimpan baris lama menimpa isi yang baru.
+  T live<T extends Entity>(T e) {
+    final now = _data[tableOf(e)]![e.id];
+    return now is T && !now.deleted ? now : e;
+  }
+
   Entity? byId(String table, String id) => _data[table]![id];
   Iterable<Entity> all(String table) =>
       _data[table]!.values.where((e) => !e.deleted);
