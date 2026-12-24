@@ -29,10 +29,14 @@ class NotebookCover extends StatelessWidget {
     required this.child,
     this.motif = Motif.kawung,
     this.padding = const EdgeInsets.all(20),
+    this.colors,
   });
   final Widget child;
   final Motif motif;
   final EdgeInsets padding;
+
+  /// Warna sampul; bawaannya warna tema.
+  final List<Color>? colors;
 
   /// Tinggi kawat yang menonjol di atas sampul.
   static const _rise = 8.0;
@@ -69,7 +73,7 @@ class NotebookCover extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24),
             gradient: LinearGradient(
-              colors: c.hero,
+              colors: colors ?? c.hero,
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),

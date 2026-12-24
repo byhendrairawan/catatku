@@ -13,6 +13,7 @@ import '../sheets/extras.dart';
 import '../sheets/managers.dart';
 import '../sheets/txn_editor.dart';
 import '../widgets/common.dart';
+import '../widgets/money_card.dart';
 import 'invest_screen.dart';
 
 class AccountsScreen extends StatefulWidget {
@@ -102,79 +103,14 @@ class _AccountsScreenState extends State<AccountsScreen> {
     final pad = context.wide ? 28.0 : 16.0;
     final cols = context.twoCol ? 4 : (context.wide ? 3 : 2);
 
-    Widget accountCard(Account a, int v, double width) {
-      final tone = toneOf(a.color, dark: context.c.dark);
-      final liability = a.type == AccountType.liability;
-      return SizedBox(
-        width: width,
-        child: AppCard(
-          padding: const EdgeInsets.all(14),
-          onTap: () => showPanel(context, (_) => AccountEditor(existing: a)),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  AccountBadge(a, size: 40),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: Pill(
-                        kindOf(a.kind).label,
-                        color: liability ? context.c.expense : tone,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Text(
-                a.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13.5,
-                  color: context.c.mute,
-                ),
-              ),
-              const SizedBox(height: 2),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text.rich(
-                  TextSpan(
-                    text: liability ? m(v < 0 ? -v : 0) : m(v),
-                    // Angka kartu kredit adalah utang, bukan uang yang ada.
-                    children: [
-                      if (liability)
-                        TextSpan(
-                          text: ' terpakai',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w500,
-                            color: context.c.mute,
-                          ),
-                        ),
-                    ],
-                  ),
-                  strutStyle: const StrutStyle(
-                    fontSize: 18,
-                    forceStrutHeight: true,
-                  ),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 18,
-                    fontFeatures: moneyFeatures,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
+    Widget accountCard(Account a, int v, double width) => SizedBox(
+      width: width,
+      child: MoneyCard(
+        account: a,
+        balance: v,
+        onTap: () => showPanel(context, (_) => AccountEditor(existing: a)),
+      ),
+    );
 
     final hero = HeroCard(
       motif: Motif.megamendung,
@@ -207,25 +143,35 @@ class _AccountsScreenState extends State<AccountsScreen> {
       ],
     );
 
+    // Di HP sempit pilihan pindah ke bawah judul supaya judulnya tidak
+    // terpotong tiga baris.
+    final tight = MediaQuery.sizeOf(context).width < 360 || isBigText(context);
+    final pick = Segmented<String>(
+      segments: const [
+        ButtonSegment(value: 'total', label: Text('Saldo')),
+        ButtonSegment(value: 'exp', label: Text('Keluar')),
+        ButtonSegment(value: 'inc', label: Text('Masuk')),
+      ],
+      selected: {mode},
+      onSelectionChanged: (s) => setState(() => mode = s.first),
+    );
     final chart = SectionCard(
       title: 'Arus 30 hari',
-      trailing: Segmented<String>(
-        segments: const [
-          ButtonSegment(value: 'total', label: Text('Saldo')),
-          ButtonSegment(value: 'exp', label: Text('Keluar')),
-          ButtonSegment(value: 'inc', label: Text('Masuk')),
+      trailing: tight ? null : pick,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (tight) ...[pick, const SizedBox(height: 12)],
+          LineChart(
+            values: values,
+            labels: [for (final d in days) '${d.day} ${bulan[d.month - 1]}'],
+            color: mode == 'exp'
+                ? context.c.spend
+                : (mode == 'inc' ? context.c.income : context.c.brand),
+            zeroBased: mode != 'total',
+            format: m.short,
+          ),
         ],
-        selected: {mode},
-        onSelectionChanged: (s) => setState(() => mode = s.first),
-      ),
-      child: LineChart(
-        values: values,
-        labels: [for (final d in days) '${d.day} ${bulan[d.month - 1]}'],
-        color: mode == 'exp'
-            ? context.c.expense
-            : (mode == 'inc' ? context.c.income : context.c.brand),
-        zeroBased: mode != 'total',
-        format: m.short,
       ),
     );
 

@@ -443,44 +443,7 @@ class DayHeader extends StatelessWidget {
     final title = rel.contains(',') ? hariPanjang[day.weekday - 1] : rel;
     return Row(
       children: [
-        Container(
-          width: 44,
-          height: 46,
-          decoration: BoxDecoration(
-            color: isToday
-                ? c.brand
-                : onPage
-                ? c.surface
-                : c.soft,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  '${day.day}',
-                  style: TextStyle(
-                    fontSize: 17,
-                    height: 1.05,
-                    fontWeight: FontWeight.w600,
-                    color: isToday ? c.onBrand : c.ink,
-                  ),
-                ),
-                Text(
-                  bulan[day.month - 1],
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w500,
-                    color: isToday ? c.onBrand.withValues(alpha: .8) : c.mute,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+        _DayLeaf(day: day, today: isToday, onPage: onPage),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -503,6 +466,69 @@ class DayHeader extends StatelessWidget {
         ),
         if (!big) totals,
       ],
+    );
+  }
+}
+
+/// Tanggal sebagai lembar kalender sobek: bulan di pita atas, angka di
+/// bawah. Hari ini memakai pita warna merek.
+class _DayLeaf extends StatelessWidget {
+  const _DayLeaf({
+    required this.day,
+    required this.today,
+    required this.onPage,
+  });
+  final DateTime day;
+  final bool today, onPage;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Container(
+      width: 44,
+      height: 48,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: onPage || c.dark ? c.surface : c.bg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: today ? c.brand : c.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            height: 17,
+            alignment: Alignment.center,
+            color: today ? c.brand : c.brandSoft,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                bulan[day.month - 1],
+                style: TextStyle(
+                  fontSize: 10.5,
+                  height: 1.2,
+                  fontWeight: FontWeight.w600,
+                  color: today ? c.onBrand : c.brand,
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '${day.day}',
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: c.ink,
+                  fontFeatures: moneyFeatures,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
