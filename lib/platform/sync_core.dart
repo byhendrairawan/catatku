@@ -105,7 +105,7 @@ class SyncCore {
   }
 
   Future<void> pull(Vault v) async {
-    final saved = repo.settings.extra['sync_cursor'] as String?;
+    final saved = savedCursor(repo.settings.extra);
     var changed = false;
     String? maxTs = saved;
     // Mulai sedikit sebelum kursor: baris yang ditulis bersamaan bisa saja
@@ -161,6 +161,7 @@ class SyncCore {
     // Tidak ada yang baru: jangan menulis dan menggambar ulang semua layar.
     if (maxTs != null && maxTs != saved) {
       repo.settings.extra['sync_cursor'] = maxTs;
+      repo.settings.extra['sync_tables'] = dataTables.length;
       await repo.saveSettings();
     }
     if (changed) {
@@ -286,6 +287,13 @@ class PullKey {
         'and(server_ts.eq.$t,tbl.eq.$tbl,id.gt.$id)';
   }
 }
+
+/// Kursor yang masih berlaku. Versi lama melewati baris dari tabel yang belum
+/// dikenalnya, jadi setelah pembaruan membawa tabel baru semuanya dibaca ulang
+/// sekali supaya data dari perangkat lain tidak tertinggal.
+String? savedCursor(Json extra) => extra['sync_tables'] == dataTables.length
+    ? extra['sync_cursor'] as String?
+    : null;
 
 /// Titik awal tarikan: kursor tersimpan dikurangi 2 menit (null = dari awal).
 String? pullStart(String? cursor) {

@@ -9,6 +9,7 @@ import 'package:catatku/domain/kas.dart';
 import 'package:catatku/domain/shopping.dart';
 import 'package:catatku/domain/subscriptions.dart';
 import 'package:catatku/main.dart';
+import 'package:catatku/platform/sync_core.dart';
 import 'package:catatku/ui/sheets/event_sheet.dart';
 import 'package:catatku/ui/sheets/kas_sheet.dart';
 import 'package:catatku/ui/sheets/shop_sheet.dart';
@@ -246,6 +247,15 @@ void main() {
     x = compareMonths(r, -1, CompareWith.previous, now);
     expect((x.now, x.days, x.hasBefore), (1569, 0, false));
     expect(compareMonths(r, 0, CompareWith.lastYear, now).hasBefore, isFalse);
+  });
+
+  test('sinkron membaca ulang semua setelah ada tabel baru', () {
+    expect(savedCursor({'sync_cursor': 'x', 'sync_tables': 3}), isNull);
+    expect(savedCursor({'sync_cursor': 'x'}), isNull);
+    expect(
+      savedCursor({'sync_cursor': 'x', 'sync_tables': dataTables.length}),
+      'x',
+    );
   });
 
   test('masa depan: setoran yang dihitung memang mencapai target', () {
