@@ -1,3 +1,5 @@
+import 'dart:math' show min;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
@@ -213,8 +215,7 @@ class VehicleDetail extends StatelessWidget {
                 onPressed: () async {
                   final km = await askKm(context, v.odometer);
                   if (km == null || km <= 0) return;
-                  v.odometer = km;
-                  await r.upsert(v);
+                  await r.upsert(r.live<Vehicle>(v)..odometer = km);
                 },
                 icon: const Icon(PhR.gauge),
                 label: const Text('Update km'),
@@ -412,12 +413,13 @@ class _VehicleCostSheetState extends State<VehicleCostSheet> {
 
   Future<void> _save() async {
     final r = context.repo;
-    final v = Vehicle.fromJson(widget.vehicle.toJson());
+    final v = Vehicle.fromJson(r.live(widget.vehicle).toJson());
     final a = parseAmount(amount.text);
     if (a <= 0) return toast(context, 'Isi jumlah');
     final k = parseAmount(km.text);
     final info = vehicleCostInfo[kind]!;
-    final cat = r.byPath(TxKind.expense, info.$3);
+    final cat =
+        r.byPath(TxKind.expense, info.$3) ?? r.fallbackCategory(TxKind.expense);
     final t =
         Txn(
             id: newId(),
@@ -796,7 +798,7 @@ class DueSoonCard extends StatelessWidget {
         'credit',
         0xFF7048E8,
         'Cicilan ${d.person} ke-${d.paidCount + 1}',
-        '${m(d.installment)} · ${dueLabel(due)}',
+        '${m(min(d.installment, d.remaining))} · ${dueLabel(due)}',
         due.isBefore(now) ? context.c.expense : context.c.gold,
         () => showPanel(context, (_) => DebtEditor(existing: d)),
       ));

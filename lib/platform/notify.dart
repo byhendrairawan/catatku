@@ -121,6 +121,11 @@ class Notifier {
   /// Jadwalkan ulang semua pengingat sesuai pengaturan dan data terbaru.
   /// [shown] dan [onShown] (Linux): kunci pengingat yang sudah tampil, supaya
   /// tidak muncul dua kali saat aplikasi dibuka ulang.
+  static Future<void> _queue = Future.value();
+  static int _turn = 0;
+
+  /// Dijalankan bergiliran: dua penjadwalan yang berbarengan saling menghapus
+  /// atau menggandakan pengingat. Yang sudah basi dilewati.
   static Future<void> reschedule({
     required Settings settings,
     required List<RecurringRule> rules,
@@ -129,6 +134,36 @@ class Notifier {
     List<Investment> investments = const [],
     required String Function(int) money,
     Set<String> shown = const {},
+    Future<void> Function(String key)? onShown,
+  }) {
+    final turn = ++_turn;
+    final run = _queue.then((_) async {
+      if (turn != _turn) return;
+      await _reschedule(
+        turn,
+        settings: settings,
+        rules: rules,
+        debts: debts,
+        vehicles: vehicles,
+        investments: investments,
+        money: money,
+        shown: shown,
+        onShown: onShown,
+      );
+    });
+    _queue = run.catchError((_) {});
+    return run;
+  }
+
+  static Future<void> _reschedule(
+    int turn, {
+    required Settings settings,
+    required List<RecurringRule> rules,
+    required List<Debt> debts,
+    required List<Vehicle> vehicles,
+    required List<Investment> investments,
+    required String Function(int) money,
+    required Set<String> shown,
     Future<void> Function(String key)? onShown,
   }) async {
     if (!await _init()) return;
@@ -164,6 +199,7 @@ class Notifier {
       }
       // Satu pewaktu untuk pengingat berikutnya; setelah tampil, susun ulang.
       void arm() {
+        if (turn != _turn) return;
         final next = plan()..sort((a, b) => a.at.compareTo(b.at));
         if (next.isEmpty) return;
         final wait = next.first.at.difference(DateTime.now());

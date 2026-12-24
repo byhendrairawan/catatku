@@ -103,7 +103,9 @@ class _ShopListEditorState extends State<ShopListEditor> {
     final n = name.text.trim();
     if (n.isEmpty) return toast(context, 'Isi nama daftar');
     final old = widget.existing;
-    final l = old ?? ShopList(id: newId(), name: n);
+    final l = old == null
+        ? ShopList(id: newId(), name: n)
+        : context.repo.live(old);
     l.name = n;
     await context.repo.upsert(l);
     if (!mounted) return;
@@ -168,20 +170,21 @@ class _ShopDetailState extends State<ShopDetail> {
     super.dispose();
   }
 
-  void add(ShopList l, String s) {
+  bool add(ShopList l, String s) {
     final items = parseShopping(s, l.prices);
-    if (items.isEmpty) return;
+    if (items.isEmpty) return true;
     if (l.items.length + items.length > 200) {
-      return toast(context, 'Satu daftar paling banyak 200 barang');
+      toast(context, 'Satu daftar paling banyak 200 barang');
+      return false;
     }
     l.items = [...l.items, ...items];
     context.repo.upsert(l);
+    return true;
   }
 
   void submit(ShopList l) {
-    final s = text.text;
-    text.clear();
-    add(l, s);
+    // Yang ditolak karena daftar penuh tetap ada di kolomnya.
+    if (add(l, text.text)) text.clear();
     focus.requestFocus();
   }
 
@@ -355,15 +358,26 @@ class ShopItemEditor extends StatefulWidget {
 
 class _ShopItemEditorState extends State<ShopItemEditor> {
   final name = TextEditingController(), price = TextEditingController();
-  late ShopList l;
   ShopItem? item;
+
+  /// Daftar terbaru dan barang ini di dalamnya. Posisinya bisa bergeser kalau
+  /// daftar berubah dari perangkat lain selama lembar ini terbuka.
+  (ShopList, ShopItem?) latest() {
+    final l = context.repo.byId(tShopLists, widget.listId)! as ShopList;
+    final at = widget.index < l.items.length ? l.items[widget.index] : null;
+    if (identical(at, item) || at?.name == before) return (l, at);
+    return (l, l.items.where((x) => x.name == before).firstOrNull);
+  }
+
+  String before = '';
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (item != null) return;
-    l = context.repo.byId(tShopLists, widget.listId)! as ShopList;
+    final l = context.repo.byId(tShopLists, widget.listId)! as ShopList;
     item = l.items[widget.index];
+    before = item!.name;
     name.text = item!.name;
     price.text = fmtInput(item!.price);
   }
@@ -378,7 +392,9 @@ class _ShopItemEditorState extends State<ShopItemEditor> {
   Future<void> save() async {
     final n = name.text.trim();
     if (n.isEmpty) return toast(context, 'Isi nama barang');
-    item!
+    var (l, x) = latest();
+    if (x == null) l.items = [...l.items, x = item!];
+    x
       ..name = n
       ..price = parseAmount(price.text);
     await context.repo.upsert(l);
@@ -412,9 +428,10 @@ class _ShopItemEditorState extends State<ShopItemEditor> {
           context,
           onSave: save,
           onDelete: () async {
+            final (l, gone) = latest();
             l.items = [
               for (final x in l.items)
-                if (!identical(x, item)) x,
+                if (!identical(x, gone)) x,
             ];
             await context.repo.upsert(l);
             if (context.mounted) Navigator.pop(context);
@@ -461,7 +478,7 @@ class _CheckoutSheetState extends State<CheckoutSheet> {
     if (acc == null || !mounted) return;
     await checkout(
       r,
-      l!,
+      r.live(l!),
       amount: v,
       accountId: acc.id,
       categoryId: category?.id,

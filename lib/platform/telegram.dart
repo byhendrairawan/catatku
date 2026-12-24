@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../data/inbox_crypto.dart';
 import '../data/repository.dart';
 import '../domain/bot_summary.dart';
+import '../domain/errors.dart';
 import '../domain/telegram_inbox.dart';
 import 'attach.dart';
 import 'ocr.dart';
@@ -90,7 +91,7 @@ class TelegramService extends ChangeNotifier {
       error = null;
       await _remember(link != null);
     } catch (e) {
-      error = '$e';
+      error = friendlyError(e);
     }
     notifyListeners();
     return link;

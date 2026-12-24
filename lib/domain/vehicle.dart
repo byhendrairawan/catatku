@@ -77,6 +77,9 @@ void applyVehicleCost(Vehicle v, VehicleCost c, DateTime at, int? km) {
   if (km != null && km > v.odometer) v.odometer = km;
   switch (c) {
     case VehicleCost.service:
+      // Servis lama yang baru dicatat tidak memundurkan jadwal servis.
+      final last = v.lastServiceAt;
+      if (last != null && dayOf(at).isBefore(dayOf(last))) break;
       v.lastServiceAt = at;
       if (km != null) v.lastServiceKm = km;
     case VehicleCost.tax:

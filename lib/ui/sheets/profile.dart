@@ -59,7 +59,9 @@ class _StarterSheetState extends State<StarterSheet> {
     StarterKind.book => 'book',
   };
 
-  Future<void> apply() async {
+  Future<void> apply() => once(this, _apply);
+
+  Future<void> _apply() async {
     final r = context.repo;
     final nav = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);

@@ -61,6 +61,17 @@ final _questionRe = RegExp(
   caseSensitive: false,
 );
 
+/// Nominal yang jelas uang ("25rb", "25.000"), bukan tahun atau jumlah hari.
+final _moneyRe = RegExp(
+  r'\d\s*(rb|ribu|k|jt|juta)\b|\d\.\d{3}\b',
+  caseSensitive: false,
+);
+final _asksRe = RegExp(
+  r'\?|^(berapa|apa|apakah|kapan|mana|gimana|bagaimana|kenapa|mengapa|tolong|coba|bisa|tunjukkan|lihat|cek|insight|ringkas|ringkasan|rangkum|laporan|analisis|analisa|evaluasi|tips|saran)\b|'
+  r'\b(saldo|anggaran|budget)\b',
+  caseSensitive: false,
+);
+
 bool _has(String s, List<String> words) =>
     words.any((w) => RegExp('\\b$w', caseSensitive: false).hasMatch(s));
 
@@ -134,7 +145,10 @@ class Assistant {
     final text = msg.trim();
     if (text.isEmpty) return help();
     final drafts = parseQuickMany(text, r.categories);
-    if (drafts.isNotEmpty && !_questionRe.hasMatch(text)) {
+    // "makan paket hemat 25rb" itu catatan walau ada kata "hemat".
+    if (drafts.isNotEmpty &&
+        (!_questionRe.hasMatch(text) ||
+            _moneyRe.hasMatch(text) && !_asksRe.hasMatch(text))) {
       return AssistantReply(
         drafts.length == 1
             ? 'Siap dicatat. Periksa dulu, lalu tekan Simpan.'
@@ -194,15 +208,19 @@ class Assistant {
       final cat = mentionedCategory(l);
       final txns = inRange(d);
       if (cat != null) {
-        final root = r.rootId(cat.id) ?? cat.id;
-        final v = perRoot(txns, TxKind.expense)[root] ?? 0;
-        final n = txns
-            .where(
-              (t) => t.kind == TxKind.expense && r.rootId(t.categoryId) == root,
-            )
-            .length;
+        // Subkategori yang disebut ("parkir") dijawab untuk itu saja, bukan
+        // seluruh kategori utamanya.
+        bool mine(String? id) => id == cat.id || r.parentMap[id] == cat.id;
+        var v = 0, n = 0;
+        for (final t in txns) {
+          if (t.kind != TxKind.expense || !t.personal) continue;
+          final hit = t.parts.where((p) => mine(p.$1));
+          if (hit.isEmpty) continue;
+          n++;
+          v += hit.fold(0, (a, p) => a + p.$2);
+        }
         return AssistantReply(
-          'Pengeluaran ${catName(root)} $label: ${m(v)} dari $n catatan.',
+          'Pengeluaran ${cat.name} $label: ${m(v)} dari $n catatan.',
         );
       }
       final v = sumKind(txns, TxKind.expense);

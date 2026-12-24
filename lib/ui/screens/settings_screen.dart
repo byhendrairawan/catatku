@@ -741,7 +741,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ],
       ),
     );
-    later('Bot Telegram', '');
+    if (!s.simple) later('Bot Telegram', '');
     final manageAny = take();
     final data = SectionCard(
       title: 'Data',
@@ -804,9 +804,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'Berkas .xlsx berisi transaksi, ringkasan, kategori, dompet',
             onTap: () async {
               if (!await confirmIdentity(context, 'Ekspor Excel')) return;
-              final ok = await saveFile(
+              if (!context.mounted) return;
+              final ok = await _save(
+                context,
                 'catatku-${_stamp()}.xlsx',
-                buildXlsx(r),
+                () => buildXlsx(r),
                 mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
               );
               if (ok && context.mounted) {
@@ -821,9 +823,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'Teks sederhana untuk aplikasi lain',
             onTap: () async {
               if (!await confirmIdentity(context, 'Ekspor CSV')) return;
-              final ok = await saveFile(
+              if (!context.mounted) return;
+              final ok = await _save(
+                context,
                 'catatku-${_stamp()}.csv',
-                Uint8List.fromList(utf8.encode(exportCsv(r))),
+                () => Uint8List.fromList(utf8.encode(exportCsv(r))),
                 mime: 'text/csv',
               );
               if (ok && context.mounted) toast(context, 'Berkas CSV disimpan');
@@ -838,9 +842,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
               if (!await confirmIdentity(context, 'Cadangkan ke berkas')) {
                 return;
               }
-              final ok = await saveFile(
+              if (!context.mounted) return;
+              final ok = await _save(
+                context,
                 'catatku-cadangan-${_stamp()}.json',
-                Uint8List.fromList(utf8.encode(exportJson(r))),
+                () => Uint8List.fromList(utf8.encode(exportJson(r))),
                 mime: 'application/json',
               );
               if (ok && context.mounted) toast(context, 'Cadangan disimpan');
@@ -1106,6 +1112,24 @@ String _catPath(Repository r, String? id) {
   if (c == null) return '';
   final p = r.category(c.parentId);
   return p == null || p.deleted ? c.name : '${p.name}/${c.name}';
+}
+
+/// Membuat lalu menyimpan berkas ekspor. Kegagalan (penyimpanan penuh, izin
+/// ditolak) disampaikan, tidak diam saja.
+Future<bool> _save(
+  BuildContext context,
+  String name,
+  Uint8List Function() bytes, {
+  required String mime,
+}) async {
+  try {
+    return await saveFile(name, bytes(), mime: mime);
+  } catch (e) {
+    if (context.mounted) {
+      toast(context, 'Berkas belum tersimpan. ${friendlyError(e)}');
+    }
+    return false;
+  }
 }
 
 String exportJson(Repository r) => const JsonEncoder.withIndent(' ').convert({

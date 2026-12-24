@@ -324,7 +324,7 @@ Future<int> applyStarter(
   final hasBookItem = picked.any((i) => i.kind == StarterKind.book);
   if (hasBookItem) {
     final existing = r.books
-        .where((b) => b.name.toLowerCase() == 'usaha')
+        .where((b) => !b.archived && b.name.toLowerCase() == 'usaha')
         .firstOrNull;
     if (existing != null) {
       book = existing..business = true;

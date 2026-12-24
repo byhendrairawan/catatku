@@ -102,7 +102,11 @@ class SyncService extends ChangeNotifier {
     final k = repo.settings.extra['vault_key'] as String?;
     if (k != null) _vault = Vault.fromKey(k);
     repo.onLocalChange = _schedule;
-    _authSub ??= _client!.auth.onAuthStateChange.listen((_) => _refresh());
+    _authSub ??= _client!.auth.onAuthStateChange.listen(
+      (_) => _refresh(),
+      // Tanpa internet, pembaruan sesi gagal lewat sini; dicoba lagi nanti.
+      onError: (Object e) => debugPrint('Sesi sinkron: $e'),
+    );
     _timer ??= Timer.periodic(const Duration(minutes: 2), (_) => syncNow());
     _life ??= AppLifecycleListener(
       onResume: syncNow,

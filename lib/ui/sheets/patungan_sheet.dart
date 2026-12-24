@@ -49,16 +49,18 @@ class _PatunganSheetState extends State<PatunganSheet> {
     final names = friend.text
         .split(',')
         .map((x) => x.trim())
-        .where((x) => x.isNotEmpty);
+        .where((x) => x.isNotEmpty)
+        .toList();
     if (names.isEmpty) return;
+    final fit = names.take(30 - people.length).toList();
     setState(() {
-      for (final n in names) {
-        if (people.length >= 30) break;
+      for (final n in fit) {
         people.add(n);
         orders.add(TextEditingController());
       }
-      friend.clear();
+      friend.text = names.skip(fit.length).join(', ');
     });
+    if (fit.length < names.length) toast(context, 'Paling banyak 30 orang');
     friendFocus.requestFocus();
   }
 
