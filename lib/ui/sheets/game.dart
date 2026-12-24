@@ -597,7 +597,7 @@ class _ChallengeSetupState extends State<ChallengeSetup> {
             const SizedBox(height: 14),
             Text('Lama', style: TextStyle(color: context.c.mute, fontSize: 13)),
             const SizedBox(height: 6),
-            SegmentedButton<int>(
+            Segmented<int>(
               segments: const [
                 ButtonSegment(value: 7, label: Text('7 hari')),
                 ButtonSegment(value: 14, label: Text('14 hari')),

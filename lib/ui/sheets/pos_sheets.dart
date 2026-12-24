@@ -369,13 +369,12 @@ class _DiscountSheetState extends State<DiscountSheet> {
     children: [
       const PanelHeader('Diskon'),
       panelBody([
-        SegmentedButton<bool>(
+        Segmented<bool>(
           segments: const [
             ButtonSegment(value: false, label: Text('Rupiah')),
             ButtonSegment(value: true, label: Text('Persen')),
           ],
           selected: {percent},
-          showSelectedIcon: false,
           onSelectionChanged: (s) => setState(() {
             percent = s.first;
             value.clear();

@@ -261,6 +261,9 @@ void registerAssetLicenses() {
       'Plus Jakarta Sans',
     ], await rootBundle.loadString('assets/fonts/OFL-PlusJakartaSans.txt'));
     yield LicenseEntryWithLineBreaks(const [
+      'Struk Mono (IBM Plex Mono)',
+    ], await rootBundle.loadString('assets/fonts/OFL-IBMPlexMono.txt'));
+    yield LicenseEntryWithLineBreaks(const [
       'Phosphor Icons',
     ], await rootBundle.loadString('assets/fonts/LICENSE-Phosphor.txt'));
     yield LicenseEntryWithLineBreaks(const [

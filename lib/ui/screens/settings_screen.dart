@@ -37,6 +37,10 @@ import '../../core/version.dart';
 import '../../platform/sync.dart';
 import '../../platform/update_check.dart' show Updater;
 import '../sheets/update_sheet.dart';
+import '../sheets/patungan_sheet.dart';
+import '../sheets/struk_sheet.dart';
+import '../sheets/tax_sheet.dart';
+import '../sheets/wish_sheet.dart';
 import '../widgets/common.dart';
 import '../widgets/guard.dart';
 import '../sheets/trash_sheet.dart';
@@ -156,11 +160,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'sun',
             0xFFF59F00,
             'Tema',
-            {
-              'system': 'Ikuti sistem',
-              'light': 'Terang',
-              'dark': 'Gelap',
-            }[s.theme]!,
+            'Terang, gelap, atau ikut sistem',
             trailing: val(
               {
                 'system': 'Otomatis',
@@ -563,6 +563,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onTap: () => openReimburse(context),
           ),
           item(
+            'people',
+            0xFFE64980,
+            'Patungan',
+            'Bagi tagihan bersama dan catat yang ditalangi',
+            onTap: () => openPatungan(context),
+          ),
+          item(
+            'bag',
+            0xFFE64980,
+            'Daftar keinginan',
+            'Tahan dulu beberapa hari sebelum membeli',
+            onTap: () => openWishes(context),
+          ),
+          item(
             'hash',
             0xFF7048E8,
             'Tag',
@@ -583,6 +597,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'Riwayat',
             'Cari, saring, dan ubah banyak catatan sekaligus',
             onTap: () => openHistory(context),
+          ),
+          item(
+            'receipt',
+            0xFF0F5C4D,
+            'Struk bulanan',
+            'Belanja sebulan dalam satu struk, bisa dibagikan',
+            onTap: () => openStruk(context),
           ),
           item(
             'sparkle',
@@ -643,6 +664,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 unawaited(openReport(context));
               }
             },
+          ),
+          item(
+            'scales',
+            0xFFF59F00,
+            'Rekap SPT Tahunan',
+            'Penghasilan, harta, dan utang untuk Coretax pajak',
+            onTap: () => openTaxRecap(context),
           ),
           item(
             'bank',
@@ -868,13 +896,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 14, top: 4),
-                  child: Text(
-                    'Pengaturan',
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                ),
+                const PageTitle('Pengaturan'),
                 FadeIn(child: profile),
                 const SizedBox(height: 16),
                 TextField(

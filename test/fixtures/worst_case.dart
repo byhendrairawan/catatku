@@ -30,6 +30,7 @@ Future<void> applyFixture(Repository r, FixtureState s) async {
     tInvoices,
     tChallenges,
     tInvestments,
+    tWishes,
   ]) {
     for (final e in r.all(t).toList()) {
       e.deleted = true;
@@ -266,6 +267,20 @@ Future<void> _worst(Repository r) async {
       days: 7,
       amount: 1000000,
       categoryId: cat.id,
+    ),
+    Wish(
+      id: 'w-w1',
+      name: 'Sepeda gunung karbon suspensi penuh warna hijau zamrud edisi',
+      price: 123456789012345,
+      waitDays: 30,
+    ),
+    Wish(id: 'w-w2', name: 'X', price: 1, createdAt: _ago(40)),
+    Wish(
+      id: 'w-w3',
+      name: 'Kamera mirrorless lengkap dengan tiga lensa dan tas kulitnya',
+      price: 98765432109,
+      status: WishStatus.skipped,
+      decidedAt: _ago(1),
     ),
     Investment(
       id: 'w-n1',

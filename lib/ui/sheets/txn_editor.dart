@@ -981,7 +981,7 @@ class _TxnEditorState extends State<TxnEditor> {
           PanelHeader(isNew ? 'Catat transaksi' : 'Ubah transaksi'),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-            child: SegmentedButton<TxKind>(
+            child: Segmented<TxKind>(
               segments: const [
                 ButtonSegment(
                   value: TxKind.expense,
@@ -991,7 +991,6 @@ class _TxnEditorState extends State<TxnEditor> {
                 ButtonSegment(value: TxKind.transfer, label: Text('Transfer')),
               ],
               selected: {d.kind},
-              showSelectedIcon: false,
               onSelectionChanged: (s) => setState(() {
                 d.kind = s.first;
                 _fixCategory();

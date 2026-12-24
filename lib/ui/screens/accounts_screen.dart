@@ -143,8 +143,26 @@ class _AccountsScreenState extends State<AccountsScreen> {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text(
-                  liability ? m(v < 0 ? -v : 0) : m(v),
+                child: Text.rich(
+                  TextSpan(
+                    text: liability ? m(v < 0 ? -v : 0) : m(v),
+                    // Angka kartu kredit adalah utang, bukan uang yang ada.
+                    children: [
+                      if (liability)
+                        TextSpan(
+                          text: ' terpakai',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                            color: context.c.mute,
+                          ),
+                        ),
+                    ],
+                  ),
+                  strutStyle: const StrutStyle(
+                    fontSize: 18,
+                    forceStrutHeight: true,
+                  ),
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 18,
@@ -159,6 +177,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
     }
 
     final hero = HeroCard(
+      motif: Motif.megamendung,
       top: Row(
         children: [
           const Expanded(
@@ -180,32 +199,23 @@ class _AccountsScreenState extends State<AccountsScreen> {
           ),
         ],
       ),
-      label: 'Aset dikurangi liabilitas',
+      label: 'Aset dikurangi utang',
       amount: assets - debts,
       stats: [
         HeroStat(label: 'Total aset', value: m(assets), icon: PhB.trendUp),
-        HeroStat(
-          label: 'Total liabilitas',
-          value: m(debts),
-          icon: PhB.creditCard,
-        ),
+        HeroStat(label: 'Total utang', value: m(debts), icon: PhB.creditCard),
       ],
     );
 
     final chart = SectionCard(
       title: 'Arus 30 hari',
-      trailing: SegmentedButton<String>(
-        style: const ButtonStyle(
-          visualDensity: VisualDensity.compact,
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        ),
+      trailing: Segmented<String>(
         segments: const [
           ButtonSegment(value: 'total', label: Text('Saldo')),
           ButtonSegment(value: 'exp', label: Text('Keluar')),
           ButtonSegment(value: 'inc', label: Text('Masuk')),
         ],
         selected: {mode},
-        showSelectedIcon: false,
         onSelectionChanged: (s) => setState(() => mode = s.first),
       ),
       child: LineChart(
@@ -234,24 +244,16 @@ class _AccountsScreenState extends State<AccountsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 14, top: 4),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Dompet',
-                          style: Theme.of(context).textTheme.headlineSmall,
-                        ),
-                      ),
-                      LinkButton(
-                        'Tambah akun',
-                        icon: PhB.plus,
-                        onPressed: () =>
-                            showPanel(context, (_) => const AccountEditor()),
-                      ),
-                    ],
-                  ),
+                PageTitle(
+                  'Dompet',
+                  actions: [
+                    LinkButton(
+                      'Tambah akun',
+                      icon: PhB.plus,
+                      onPressed: () =>
+                          showPanel(context, (_) => const AccountEditor()),
+                    ),
+                  ],
                 ),
                 if (context.twoCol)
                   Row(

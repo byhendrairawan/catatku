@@ -179,14 +179,13 @@ class _ForecastSheetState extends State<ForecastSheet> {
           subtitle: 'Uang tunai, bank, dan e-wallet',
         ),
         panelBody([
-          SegmentedButton<int>(
+          Segmented<int>(
             segments: const [
               ButtonSegment(value: 30, label: Text('30 hari')),
               ButtonSegment(value: 60, label: Text('60 hari')),
               ButtonSegment(value: 90, label: Text('90 hari')),
             ],
             selected: {days},
-            showSelectedIcon: false,
             onSelectionChanged: (v) => setState(() => days = v.first),
           ),
           const SizedBox(height: 16),

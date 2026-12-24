@@ -21,7 +21,8 @@ const tBooks = 'books',
     tContacts = 'contacts',
     tInvoices = 'invoices',
     tChallenges = 'challenges',
-    tInvestments = 'investments';
+    tInvestments = 'investments',
+    tWishes = 'wishes';
 
 /// Semua tabel lokal (dipakai saat memuat, mencadangkan, dan memulihkan).
 const dataTables = [
@@ -39,6 +40,7 @@ const dataTables = [
   tInvoices,
   tChallenges,
   tInvestments,
+  tWishes,
 ];
 
 Entity entityFromJson(String table, Json j) => switch (table) {
@@ -56,6 +58,7 @@ Entity entityFromJson(String table, Json j) => switch (table) {
   tInvoices => Invoice.fromJson(j),
   tChallenges => Challenge.fromJson(j),
   tInvestments => Investment.fromJson(j),
+  tWishes => Wish.fromJson(j),
   _ => throw ArgumentError(table),
 };
 
@@ -74,6 +77,7 @@ String tableOf(Entity e) => switch (e) {
   Invoice() => tInvoices,
   Challenge() => tChallenges,
   Investment() => tInvestments,
+  Wish() => tWishes,
   _ => throw ArgumentError(e.runtimeType.toString()),
 };
 
@@ -311,6 +315,14 @@ class Repository extends ChangeNotifier {
     'investments',
     () => _live<Investment>(tInvestments).toList()
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())),
+  );
+
+  /// Daftar keinginan, yang terbaru di atas.
+  List<Wish> get wishes => _m(
+    'wishes',
+    () =>
+        _live<Wish>(tWishes).toList()
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
   );
   Investment? investment(String? id) => _data[tInvestments]![id] as Investment?;
   Vehicle? vehicle(String? id) => _data[tVehicles]![id] as Vehicle?;

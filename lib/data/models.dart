@@ -1489,3 +1489,71 @@ class Investment extends Entity {
     extra: _extra(j, _k),
   );
 }
+
+// ---------------------------------------------------------------- keinginan
+
+enum WishStatus { waiting, bought, skipped }
+
+/// Barang yang ingin dibeli. Ditahan [waitDays] hari dulu supaya keputusan
+/// belinya tidak buru-buru.
+class Wish extends Entity {
+  Wish({
+    required super.id,
+    required this.name,
+    required this.price,
+    this.waitDays = 7,
+    DateTime? createdAt,
+    this.status = WishStatus.waiting,
+    this.decidedAt,
+    this.categoryId,
+    super.updatedAt,
+    super.deleted,
+    super.dirty,
+    super.extra,
+  }) : createdAt = createdAt ?? DateTime.now();
+  String name;
+  int price;
+  int waitDays;
+  DateTime createdAt;
+  WishStatus status;
+  DateTime? decidedAt;
+  String? categoryId;
+
+  /// Hari pertama boleh diputuskan.
+  DateTime get readyAt =>
+      DateTime(createdAt.year, createdAt.month, createdAt.day + waitDays);
+
+  static const _k = [
+    'name',
+    'price',
+    'wait_days',
+    'created_at',
+    'status',
+    'decided_at',
+    'category_id',
+  ];
+  @override
+  Json fields() => {
+    'name': name,
+    'price': price,
+    'wait_days': waitDays,
+    'created_at': ymd(createdAt),
+    'status': status.name,
+    'decided_at': decidedAt == null ? null : ymd(decidedAt!),
+    'category_id': categoryId,
+  };
+  factory Wish.fromJson(Json j) => Wish(
+    id: j['id'],
+    name: j['name'] ?? '',
+    price: (j['price'] as num?)?.toInt() ?? 0,
+    waitDays: (j['wait_days'] as num?)?.toInt() ?? 7,
+    createdAt: j['created_at'] == null ? null : parseYmd(j['created_at']),
+    status: WishStatus.values.asNameMap()[j['status']] ?? WishStatus.waiting,
+    decidedAt: j['decided_at'] == null ? null : parseYmd(j['decided_at']),
+    categoryId: j['category_id'],
+    updatedAt: _ts(j['updated_at']),
+    deleted: j['deleted'] ?? false,
+    dirty: j['dirty'] ?? false,
+    extra: _extra(j, _k),
+  );
+}

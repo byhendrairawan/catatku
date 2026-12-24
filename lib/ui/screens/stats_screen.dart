@@ -89,24 +89,22 @@ class _StatsScreenState extends State<StatsScreen> {
     );
   }
 
-  Widget kindToggle(TxKind v, ValueChanged<TxKind> on) =>
-      SegmentedButton<TxKind>(
-        segments: const [
-          ButtonSegment(
-            value: TxKind.expense,
-            icon: Icon(PhB.arrowDown),
-            tooltip: 'Pengeluaran',
-          ),
-          ButtonSegment(
-            value: TxKind.income,
-            icon: Icon(PhB.arrowUp),
-            tooltip: 'Pemasukan',
-          ),
-        ],
-        selected: {v},
-        showSelectedIcon: false,
-        onSelectionChanged: (s) => setState(() => on(s.first)),
-      );
+  Widget kindToggle(TxKind v, ValueChanged<TxKind> on) => Segmented<TxKind>(
+    segments: const [
+      ButtonSegment(
+        value: TxKind.expense,
+        icon: Icon(PhB.arrowDown),
+        tooltip: 'Pengeluaran',
+      ),
+      ButtonSegment(
+        value: TxKind.income,
+        icon: Icon(PhB.arrowUp),
+        tooltip: 'Pemasukan',
+      ),
+    ],
+    selected: {v},
+    onSelectionChanged: (s) => setState(() => on(s.first)),
+  );
 
   Widget catBlock(String title, TxKind kind, List<Txn> list, DateRange range) {
     final r = context.repo;
@@ -341,7 +339,7 @@ class _StatsScreenState extends State<StatsScreen> {
     final lead = (days.first.weekday - s.weekStart + 7) % 7;
     final today = ymd(DateTime.now());
     final col = kindColor(context, calK);
-    // Kalender panas: makin besar jumlahnya, makin pekat warnanya.
+    // Kalender harian: makin besar jumlahnya, makin pekat warnanya.
     final peak = sums.values.fold<int>(0, (a, b) => b > a ? b : a);
     double heat(DateTime d) {
       final v = sums[ymd(d)] ?? 0;
@@ -350,12 +348,30 @@ class _StatsScreenState extends State<StatsScreen> {
     }
 
     return SectionCard(
-      title: 'Kalender panas',
+      title: 'Kalender harian',
       subtitle: 'Warna makin pekat, makin besar jumlahnya',
       trailing: kindToggle(calK, (v) => calK = v),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Row(
+            children: [
+              for (var k = 0; k < 7; k++)
+                Expanded(
+                  child: Text(
+                    hariPendek[(s.weekStart - 1 + k) % 7],
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: context.c.mute,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
           _calGrid(context, days, lead, s, today, m, sums, col, heat),
           const SizedBox(height: 10),
           Row(
@@ -412,22 +428,6 @@ class _StatsScreenState extends State<StatsScreen> {
       crossAxisSpacing: 5,
       childAspectRatio: .9,
       children: [
-        for (var k = 0; k < 7; k++)
-          Container(
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: context.c.soft,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              hariPendek[(s.weekStart - 1 + k) % 7],
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: context.c.mute,
-              ),
-            ),
-          ),
         for (var k = 0; k < lead; k++) const SizedBox.shrink(),
         for (final d in days)
           InkWell(
@@ -656,9 +656,21 @@ class _StatsScreenState extends State<StatsScreen> {
     final change = pe == 0 ? null : ((e - pe) / pe * 100).round();
     final cur = series(list, range, curK);
 
+    // Donat kosong tidak bercerita apa-apa: tampilkan yang ada isinya saja.
     final cats = [
-      catBlock('Pengeluaran', TxKind.expense, ex, range),
-      catBlock('Pemasukan', TxKind.income, inc, range),
+      if (e > 0) catBlock('Pengeluaran', TxKind.expense, ex, range),
+      if (i > 0) catBlock('Pemasukan', TxKind.income, inc, range),
+      if (e <= 0 && i <= 0)
+        AppCard(
+          child: EmptyState(
+            icon: 'chart',
+            mood: q.isEmpty ? Mood.wave : Mood.think,
+            title: q.isEmpty ? 'Belum ada catatan' : 'Tidak ketemu',
+            subtitle: q.isEmpty
+                ? 'Grafik kategori muncul begitu ada catatan di periode ini'
+                : 'Tidak ada catatan yang cocok di periode ini',
+          ),
+        ),
     ];
     final charts = [
       if (per == PeriodType.month || per == PeriodType.week)
@@ -711,6 +723,7 @@ class _StatsScreenState extends State<StatsScreen> {
 
     final pad = context.wide ? 28.0 : 16.0;
     final hero = HeroCard(
+      motif: Motif.parang,
       top: Row(
         children: [
           IconButton(
@@ -757,30 +770,22 @@ class _StatsScreenState extends State<StatsScreen> {
       ],
     );
 
-    final title = Padding(
-      padding: const EdgeInsets.only(bottom: 14, top: 4),
-      child: Wrap(
-        spacing: 12,
-        runSpacing: 10,
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Text('Statistik', style: Theme.of(context).textTheme.headlineSmall),
-          SegmentedButton<PeriodType>(
-            segments: const [
-              ButtonSegment(value: PeriodType.week, label: Text('Minggu')),
-              ButtonSegment(value: PeriodType.month, label: Text('Bulan')),
-              ButtonSegment(value: PeriodType.year, label: Text('Tahun')),
-            ],
-            selected: {per == PeriodType.day ? PeriodType.week : per},
-            showSelectedIcon: false,
-            onSelectionChanged: (v) => setState(() {
-              per = v.first;
-              off = 0;
-            }),
-          ),
-        ],
-      ),
+    final title = PageTitle(
+      'Statistik',
+      actions: [
+        Segmented<PeriodType>(
+          segments: const [
+            ButtonSegment(value: PeriodType.week, label: Text('Minggu')),
+            ButtonSegment(value: PeriodType.month, label: Text('Bulan')),
+            ButtonSegment(value: PeriodType.year, label: Text('Tahun')),
+          ],
+          selected: {per == PeriodType.day ? PeriodType.week : per},
+          onSelectionChanged: (v) => setState(() {
+            per = v.first;
+            off = 0;
+          }),
+        ),
+      ],
     );
     final find = TextField(
       controller: search,

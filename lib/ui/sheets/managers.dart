@@ -185,13 +185,12 @@ class _BooksSheetState extends State<BooksSheet> {
         panelBody([
           Align(
             alignment: Alignment.centerLeft,
-            child: SegmentedButton<bool>(
+            child: Segmented<bool>(
               segments: const [
                 ButtonSegment(value: false, label: Text('Aktif')),
                 ButtonSegment(value: true, label: Text('Arsip')),
               ],
               selected: {archived},
-              showSelectedIcon: false,
               onSelectionChanged: (s) => setState(() => archived = s.first),
             ),
           ),
@@ -431,7 +430,7 @@ class _CategoriesSheetState extends State<CategoriesSheet> {
         panelBody([
           Align(
             alignment: Alignment.centerLeft,
-            child: SegmentedButton<TxKind>(
+            child: Segmented<TxKind>(
               segments: const [
                 ButtonSegment(
                   value: TxKind.expense,
@@ -440,7 +439,6 @@ class _CategoriesSheetState extends State<CategoriesSheet> {
                 ButtonSegment(value: TxKind.income, label: Text('Pemasukan')),
               ],
               selected: {kind},
-              showSelectedIcon: false,
               onSelectionChanged: (s) => setState(() => kind = s.first),
             ),
           ),
@@ -1420,13 +1418,12 @@ class _RecurringEditorState extends State<RecurringEditor> {
           widget.existing == null ? 'Aturan berulang baru' : 'Ubah aturan',
         ),
         panelBody([
-          SegmentedButton<TxKind>(
+          Segmented<TxKind>(
             segments: const [
               ButtonSegment(value: TxKind.expense, label: Text('Pengeluaran')),
               ButtonSegment(value: TxKind.income, label: Text('Pemasukan')),
             ],
             selected: {x.kind},
-            showSelectedIcon: false,
             onSelectionChanged: (s) => setState(() {
               x.kind = s.first;
               x.categoryId = r.rootsOf(x.kind).firstOrNull?.id;

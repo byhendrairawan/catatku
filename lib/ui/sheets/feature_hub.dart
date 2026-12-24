@@ -1,0 +1,162 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/scope.dart';
+import '../../core/theme.dart';
+import '../../data/models.dart';
+import '../screens/business_screen.dart';
+import '../screens/history_screen.dart';
+import '../screens/invest_screen.dart';
+import '../screens/recap_screen.dart';
+import '../widgets/common.dart';
+import '../widgets/guard.dart';
+import 'assistant_sheet.dart';
+import 'extras.dart';
+import 'forecast_sheet.dart';
+import 'managers.dart';
+import 'patungan_sheet.dart';
+import 'plans.dart';
+import 'statement_sheet.dart';
+import 'struk_sheet.dart';
+import 'tax_sheet.dart';
+import 'txn_editor.dart';
+import 'wish_sheet.dart';
+
+/// Satu pintu ke semua alat, supaya tidak perlu dicari di Pengaturan.
+Future<void> openFeatures(BuildContext c) =>
+    showPanel(c, (_) => const FeatureHub());
+
+typedef _Tool = (String, String, int, void Function(BuildContext));
+
+class FeatureHub extends StatelessWidget {
+  const FeatureHub({super.key});
+
+  List<(String, List<_Tool>)> _groups(bool simple) => [
+    (
+      'Catat',
+      [
+        ('Catat cepat', 'quick', 0xFFF59F00, openQuickEntry),
+        (
+          'Transfer',
+          'swap',
+          0xFF6366F1,
+          (c) => openTxnEditor(c, kind: TxKind.transfer),
+        ),
+        ('Patungan', 'people', 0xFFE64980, openPatungan),
+        ('Impor mutasi', 'bank', 0xFF1C7ED6, openStatementImport),
+      ],
+    ),
+    (
+      'Rencanakan',
+      [
+        ('Target', 'piggy', 0xFF0CA678, openGoals),
+        ('Anggaran', 'pie', 0xFF0F5C4D, openBudgets),
+        ('Keinginan', 'bag', 0xFFE64980, openWishes),
+        ('Tagihan', 'cal', 0xFF1C7ED6, openBills),
+      ],
+    ),
+    (
+      'Lihat hasilnya',
+      [
+        ('Struk bulanan', 'receipt', 0xFF0F5C4D, openStruk),
+        ('Kilas balik', 'sparkle', 0xFF9C2A6E, openRecap),
+        ('Perkiraan', 'trend', 0xFF0CA678, openForecast),
+        ('Riwayat', 'list', 0xFF1C7ED6, openHistory),
+        if (!simple) ('Asisten', 'asisten', 0xFF7048E8, openAssistant),
+        ('Tag', 'hash', 0xFF7048E8, openTags),
+        (
+          'Laporan PDF',
+          'pdf',
+          0xFFD92D20,
+          (c) async {
+            if (await confirmIdentity(c, 'Buat laporan PDF') && c.mounted) {
+              unawaited(openReport(c));
+            }
+          },
+        ),
+      ],
+    ),
+    (
+      'Harta dan kewajiban',
+      [
+        ('Investasi', 'invest', 0xFF0CA678, openInvestments),
+        ('Utang', 'handcoins', 0xFFE8590C, openDebts),
+        ('Reimburse', 'receipt', 0xFF1C7ED6, openReimburse),
+        ('Rekap SPT', 'scales', 0xFFF59F00, openTaxRecap),
+        if (!simple) ('Zakat', 'mosque', 0xFF0CA678, openZakat),
+        if (!simple) ('Usaha', 'shop', 0xFF0F5C4D, openBusiness),
+      ],
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final big = isBigText(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const PanelHeader('Semua fitur'),
+        panelBody([
+          for (final (i, g) in _groups(
+            context.repo.settings.simple,
+          ).indexed) ...[
+            if (i > 0) const SizedBox(height: 20),
+            Text(g.$1, style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 12),
+            LayoutBuilder(
+              builder: (context, box) {
+                final n = big ? 3 : (box.maxWidth >= 480 ? 6 : 4);
+                return Wrap(
+                  runSpacing: 16,
+                  children: [
+                    for (final (name, icon, color, open) in g.$2)
+                      SizedBox(
+                        width: (box.maxWidth / n).floorToDouble(),
+                        child: Semantics(
+                          button: true,
+                          child: Pressable(
+                            onTap: () {
+                              // Tutup laci dulu, lalu buka dari halaman di
+                              // bawahnya supaya Kembali tidak bertumpuk.
+                              final nav = Navigator.of(context);
+                              final host = nav.context;
+                              nav.pop();
+                              open(host);
+                            },
+                            child: Column(
+                              children: [
+                                IconTile(icon: icon, color: color, size: 48),
+                                const SizedBox(height: 8),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                  ),
+                                  child: Text(
+                                    name,
+                                    maxLines: 2,
+                                    textAlign: TextAlign.center,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      height: 1.25,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ]),
+      ],
+    );
+  }
+}

@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/ph.dart';
 import '../../core/scope.dart';
-import '../../core/theme.dart';
 import '../../domain/calc.dart';
 import '../../data/models.dart';
 import '../sheets/extras.dart';
@@ -39,6 +38,7 @@ class _PlanScreenState extends State<PlanScreen> {
         .fold<int>(0, (a, d) => a + d.remaining);
 
     final hero = HeroCard(
+      motif: Motif.truntum,
       label: 'Total terkumpul untuk target',
       amount: saved,
       caption: Text(
@@ -97,7 +97,7 @@ class _PlanScreenState extends State<PlanScreen> {
     );
     const reimb = SectionCard(
       title: 'Reimburse',
-      subtitle: 'Uang kantor yang menunggu diganti',
+      subtitle: 'Uang yang menunggu diganti kantor atau teman',
       child: ReimburseView(),
     );
     const challenges = ChallengesCard();
@@ -112,21 +112,7 @@ class _PlanScreenState extends State<PlanScreen> {
       child: const BillsView(max: 6),
     );
 
-    final title = Padding(
-      padding: const EdgeInsets.only(bottom: 14, top: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Rencana', style: Theme.of(context).textTheme.headlineSmall),
-          Text(
-            simple
-                ? 'Target, anggaran, utang, dan tagihan'
-                : 'Target, anggaran, tantangan, utang, tagihan, dan kendaraan',
-            style: TextStyle(color: context.c.mute, fontSize: 13),
-          ),
-        ],
-      ),
-    );
+    const title = PageTitle('Rencana');
     final insets = EdgeInsets.fromLTRB(
       pad,
       context.wide ? 24 : 12,

@@ -338,21 +338,6 @@ ThemeData buildTheme(
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     ),
-    segmentedButtonTheme: SegmentedButtonThemeData(
-      style: ButtonStyle(
-        side: WidgetStatePropertyAll(BorderSide(color: ac.line)),
-        shape: WidgetStatePropertyAll(r14),
-        // Area sentuh 48 px walau tombolnya tampak 40 px.
-        tapTargetSize: MaterialTapTargetSize.padded,
-        textStyle: const WidgetStatePropertyAll(label),
-        foregroundColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? ac.onBrand : ac.mute,
-        ),
-        backgroundColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? ac.brand : ac.surface,
-        ),
-      ),
-    ),
     chipTheme: ChipThemeData(
       backgroundColor: ac.surface,
       selectedColor: ac.brandSoft,

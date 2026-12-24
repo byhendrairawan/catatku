@@ -32,7 +32,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     ),
     _Step(
       'Lihat ke mana uangmu pergi',
-      'Kategori berwarna, grafik, dan kalender panas menunjukkan pola belanjamu tanpa perlu hitung manual.',
+      'Kategori berwarna, grafik, dan kalender harian menunjukkan pola belanjamu tanpa perlu hitung manual.',
       (c) => const _Art(
         mood: Mood.coin,
         tiles: [
