@@ -47,9 +47,15 @@ Tidak termasuk:
 
 ## Model keamanan singkat
 
-- Data lokal disimpan tanpa enkripsi tambahan di folder data aplikasi;
-  perlindungannya mengandalkan sandbox sistem operasi dan kunci aplikasi.
-  Enkripsi basis data lokal masih ada di rencana.
+- Data lokal dienkripsi AES-256-GCM. Kuncinya disimpan di penyimpanan aman
+  sistem operasi (Keystore, Keychain, Credential Manager, libsecret).
+  Cadangan harian otomatis di perangkat **tidak** dienkripsi supaya tetap bisa
+  dipulihkan bila kunci itu hilang. Di Linux dan macOS foldernya hanya bisa
+  dibuka oleh akun pemakai perangkat.
+- Kunci aplikasi menutup semua lembar dan dialog yang sedang terbuka. Salah
+  PIN berulang kali memicu jeda yang tidak bisa dilewati dengan mengubah jam.
+- Menghubungkan Google Drive, bot Telegram, dan akun sinkron meminta PIN lagi
+  bila kunci aplikasi aktif.
 - Sinkronisasi: kunci = PBKDF2-HMAC-SHA256(kata sandi sinkron, salt acak
   16 byte, 150.000 putaran) → AES-256-GCM per baris dengan nonce acak.
   Kunci tersimpan lokal setelah dibuka supaya tidak perlu diketik ulang.

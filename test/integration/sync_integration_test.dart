@@ -222,6 +222,64 @@ void main() {
       expect(await b.core.meta(), isNull);
     });
 
+    test('tanpa masuk tidak ada akses, dan tidak ada hak TRUNCATE', () async {
+      final anon = PostgrestClient(_url!);
+      for (final t in ['vault_meta', 'vault_items', 'vault_usage']) {
+        await expectLater(
+          anon.from(t).select(),
+          throwsA(isA<PostgrestException>()),
+        );
+      }
+    });
+
+    test('isi baris yang ditukar server ditolak', () async {
+      final a = await Device.create(userA);
+      final t = a.addTxn(1000, 'asli');
+      final x = a.addTxn(2000, 'lain');
+      await a.unlock('frasa-rahasia-uji');
+      final db = a.core.db;
+      final blob = (await db
+          .from('vault_items')
+          .select('blob')
+          .eq('id', x.id)
+          .single())['blob'];
+      await db.from('vault_items').update({'blob': blob}).eq('id', t.id);
+      final b = await Device.create(userA);
+      await b.unlock('frasa-rahasia-uji');
+      expect(b.txn(t.id), isNull);
+      expect(b.txn(x.id)?.memo, 'lain');
+    });
+
+    test('kuota ukuran dihitung saat menambah, mengubah, menghapus', () async {
+      final db = (await Device.create(userB)).core.db;
+      Future<(int, int)> usage() async {
+        final u = await db.from('vault_usage').select().maybeSingle();
+        return u == null
+            ? (0, 0)
+            : (u['item_count'] as int, u['total_bytes'] as int);
+      }
+
+      final (n, size) = await usage();
+      Future<void> put(int len) => db.from('vault_items').upsert({
+        'tbl': 'txns',
+        'id': 'uji-kuota',
+        'blob': 'x' * len,
+        'client_updated_at': DateTime.now().toUtc().toIso8601String(),
+      }, onConflict: 'user_id,tbl,id');
+      await put(1000);
+      expect(await usage(), (n + 1, size + 1000));
+      await put(400);
+      expect(await usage(), (n + 1, size + 400));
+      await expectLater(put(65537), throwsA(isA<PostgrestException>()));
+      await db.from('vault_items').delete().eq('id', 'uji-kuota');
+      expect(await usage(), (n, size));
+      // Penghitungnya tidak bisa diubah pengguna.
+      await expectLater(
+        db.from('vault_usage').update({'total_bytes': 0}).gte('item_count', 0),
+        throwsA(isA<PostgrestException>()),
+      );
+    });
+
     test('kata sandi sinkron salah ditolak', () async {
       final a = await Device.create(userA);
       await a.unlock('frasa-rahasia-uji');

@@ -23,6 +23,15 @@ const builtInSupabaseKey = String.fromEnvironment(
   defaultValue: 'sb_publishable_gqHiz2YS5xiHVTjU1ce87w_rYC8C8rW',
 );
 
+/// Kata sandi akun dikirim ke server ini, jadi wajib https. Pengecualian
+/// hanya server uji di komputer sendiri.
+bool isSafeServerUrl(String url) {
+  final u = Uri.tryParse(url.trim());
+  if (u == null || u.host.isEmpty) return false;
+  return u.scheme == 'https' ||
+      (u.scheme == 'http' && const {'localhost', '127.0.0.1'}.contains(u.host));
+}
+
 enum SyncState { off, signedOut, needsPassphrase, idle, syncing, error }
 
 /// Sinkronisasi terenkripsi antar perangkat lewat Supabase.
@@ -133,6 +142,9 @@ class SyncService extends ChangeNotifier {
 
   /// Menyimpan alamat server sendiri (bila tidak memakai bawaan).
   Future<void> configure(String url, String key) async {
+    if (!isSafeServerUrl(url)) {
+      throw const SyncFailure('Alamat server harus diawali https://');
+    }
     repo.settings.extra['sb_url'] = url.trim();
     repo.settings.extra['sb_key'] = key.trim();
     await repo.saveSettings();

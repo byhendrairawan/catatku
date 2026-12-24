@@ -1,17 +1,43 @@
 // @ts-nocheck
-// Catatku bot Telegram (gabungan semua berkas supabase/functions/telegram-bot, v1.20.0).
+// Catatku bot Telegram (gabungan semua berkas supabase/functions/telegram-bot, v1.37.1).
 // Untuk deploy lewat editor Dashboard Supabase (satu berkas). Buat ulang:
 //   cd supabase/functions/telegram-bot && deno bundle -o bundle/index.ts index.ts (lalu tambah @ts-nocheck)
 // lib/keywords.ts
 var KEYWORDS = {
-  "Orang tua & keluarga": ["orang tua", "ortu", "nafkah"],
-  "Hari raya": ["lebaran", "natal", "imlek", "nyepi", "waisak"],
-  "Hajatan": ["hajatan"],
-  "Ibadah": ["ibadah"],
-  "Pekerjaan": ["coworking"],
-  "Dokumen & surat": ["paspor", "skck", "notaris", "legalisir"],
-  "Dapat arisan": ["dapat arisan", "menang arisan"],
-  "Bantuan & subsidi": ["bantuan pemerintah"],
+  "Orang tua & keluarga": [
+    "orang tua",
+    "ortu",
+    "nafkah",
+  ],
+  "Hari raya": [
+    "lebaran",
+    "natal",
+    "imlek",
+    "nyepi",
+    "waisak",
+  ],
+  "Hajatan": [
+    "hajatan",
+  ],
+  "Ibadah": [
+    "ibadah",
+  ],
+  "Pekerjaan": [
+    "coworking",
+  ],
+  "Dokumen & surat": [
+    "paspor",
+    "skck",
+    "notaris",
+    "legalisir",
+  ],
+  "Dapat arisan": [
+    "dapat arisan",
+    "menang arisan",
+  ],
+  "Bantuan & subsidi": [
+    "bantuan pemerintah",
+  ],
   "Makanan": [
     "makan",
     "nasi",
@@ -25,16 +51,55 @@ var KEYWORDS = {
     "gofood",
     "grabfood",
     "snack",
-    "jajan"
+    "jajan",
   ],
-  "Kopi": ["kopi", "coffee", "starbucks", "latte", "teh", "boba"],
-  "Rokok": ["rokok", "sigaret", "kretek", "surya", "sampoerna", "djarum"],
-  "Perawatan diri": ["sabun", "sampo", "odol", "parfum", "cukur"],
-  "Kebersihan & laundry": ["laundry", "deterjen", "cuci"],
-  "Langganan": ["langganan", "subscription", "premium"],
-  "Biaya bank & admin": ["biaya admin", "fee", "admin"],
-  "Sepeda": ["sepeda", "gowes"],
-  "Olahraga": ["gym", "olahraga", "futsal"],
+  "Kopi": [
+    "kopi",
+    "coffee",
+    "starbucks",
+    "latte",
+    "teh",
+    "boba",
+  ],
+  "Rokok": [
+    "rokok",
+    "sigaret",
+    "kretek",
+    "surya",
+    "sampoerna",
+    "djarum",
+  ],
+  "Perawatan diri": [
+    "sabun",
+    "sampo",
+    "odol",
+    "parfum",
+    "cukur",
+  ],
+  "Kebersihan & laundry": [
+    "laundry",
+    "deterjen",
+    "cuci",
+  ],
+  "Langganan": [
+    "langganan",
+    "subscription",
+    "premium",
+  ],
+  "Biaya bank & admin": [
+    "biaya admin",
+    "fee",
+    "admin",
+  ],
+  "Sepeda": [
+    "sepeda",
+    "gowes",
+  ],
+  "Olahraga": [
+    "gym",
+    "olahraga",
+    "futsal",
+  ],
   "Belanja": [
     "belanja",
     "indomaret",
@@ -43,7 +108,7 @@ var KEYWORDS = {
     "shopee",
     "tokopedia",
     "sabun",
-    "pasar"
+    "pasar",
   ],
   "Transportasi": [
     "bensin",
@@ -58,30 +123,103 @@ var KEYWORDS = {
     "kereta",
     "krl",
     "bus",
-    "angkot"
+    "angkot",
   ],
-  "Listrik": ["listrik", "pln", "token"],
+  "Listrik": [
+    "listrik",
+    "pln",
+    "token",
+  ],
   "Internet & Pulsa": [
     "pulsa",
     "kuota",
     "internet",
     "wifi",
     "indihome",
-    "paket data"
+    "paket data",
   ],
-  "Tagihan": ["tagihan", "bpjs", "pdam", "air", "cicilan", "iuran"],
-  "Rumah": ["kos", "kost", "sewa", "kontrakan", "rumah"],
-  "Hiburan": ["nonton", "bioskop", "netflix", "spotify", "konser", "game"],
-  "Kesehatan": ["obat", "apotek", "dokter", "klinik", "vitamin", "rumah sakit"],
-  "Pakaian": ["baju", "celana", "sepatu", "kaos", "jaket"],
-  "Pendidikan": ["buku", "kursus", "sekolah", "kuliah", "spp"],
-  "Hadiah": ["kado", "hadiah", "sumbangan", "sedekah", "infak", "zakat"],
-  "Gaji": ["gaji", "salary", "payroll"],
-  "Bonus": ["bonus", "thr", "insentif"],
-  "Bonus penjualan": ["penjualan", "komisi", "fee"],
-  "Lembur": ["lembur"],
-  "Sampingan": ["freelance", "proyek", "sampingan", "jualan"],
-  "Investasi": ["dividen", "bunga", "investasi"]
+  "Tagihan": [
+    "tagihan",
+    "bpjs",
+    "pdam",
+    "air",
+    "cicilan",
+    "iuran",
+  ],
+  "Rumah": [
+    "kos",
+    "kost",
+    "sewa",
+    "kontrakan",
+    "rumah",
+  ],
+  "Hiburan": [
+    "nonton",
+    "bioskop",
+    "netflix",
+    "spotify",
+    "konser",
+    "game",
+  ],
+  "Kesehatan": [
+    "obat",
+    "apotek",
+    "dokter",
+    "klinik",
+    "vitamin",
+    "rumah sakit",
+  ],
+  "Pakaian": [
+    "baju",
+    "celana",
+    "sepatu",
+    "kaos",
+    "jaket",
+  ],
+  "Pendidikan": [
+    "buku",
+    "kursus",
+    "sekolah",
+    "kuliah",
+    "spp",
+  ],
+  "Hadiah": [
+    "kado",
+    "hadiah",
+    "sumbangan",
+    "sedekah",
+    "infak",
+    "zakat",
+  ],
+  "Gaji": [
+    "gaji",
+    "salary",
+    "payroll",
+  ],
+  "Bonus": [
+    "bonus",
+    "thr",
+    "insentif",
+  ],
+  "Bonus penjualan": [
+    "penjualan",
+    "komisi",
+    "fee",
+  ],
+  "Lembur": [
+    "lembur",
+  ],
+  "Sampingan": [
+    "freelance",
+    "proyek",
+    "sampingan",
+    "jualan",
+  ],
+  "Investasi": [
+    "dividen",
+    "bunga",
+    "investasi",
+  ],
 };
 var INCOME_HINTS = [
   "gaji",
@@ -98,7 +236,7 @@ var INCOME_HINTS = [
   "freelance",
   "fee",
   "insentif",
-  "salary"
+  "salary",
 ];
 var EXPENSE_HINTS = [
   "fee transfer",
@@ -107,11 +245,12 @@ var EXPENSE_HINTS = [
   "biaya",
   "admin bank",
   "beli ",
-  "bayar "
+  "bayar ",
 ];
 
 // lib/parse.ts
-var AMOUNT_RE = /(\d+(?:[.,]\d+)*)\s*(rb|ribu|k|jt|juta|miliar|milyar|mlr|m)?\b/gi;
+var AMOUNT_RE =
+  /(\d+(?:[.,]\d+)*)\s*(rb|ribu|k|jt|juta|miliar|milyar|mlr|m)?\b/gi;
 var INCOME_CATS = /* @__PURE__ */ new Set([
   "Gaji",
   "Bonus",
@@ -120,7 +259,7 @@ var INCOME_CATS = /* @__PURE__ */ new Set([
   "Sampingan",
   "Investasi",
   "Dapat arisan",
-  "Bantuan & subsidi"
+  "Bantuan & subsidi",
 ]);
 function toAmount(num, unit) {
   const n = num.replace(/[.,](?=\d{3}\b)/g, "").replace(",", ".");
@@ -155,13 +294,14 @@ function guessCategory(lower, kind) {
   return null;
 }
 function cleanMemo(words) {
-  return words.replace(/^[+-]\s*/, "").replace(/(^|\s)[+-](?=\s|$)/g, " ").replace(/\s+/g, " ").trim();
+  return words.replace(/^[+-]\s*/, "").replace(/(^|\s)[+-](?=\s|$)/g, " ")
+    .replace(/\s+/g, " ").trim();
 }
 function parseQuick(text) {
   const raw = text.trim();
   if (!raw) return null;
   const ms = [
-    ...raw.matchAll(AMOUNT_RE)
+    ...raw.matchAll(AMOUNT_RE),
   ];
   if (ms.length === 0) return null;
   const score = (x) => toAmount(x[1], x[2]);
@@ -170,12 +310,27 @@ function parseQuick(text) {
     if (au !== bu) return bu ? b : a;
     return score(b) >= score(a) ? b : a;
   });
-  const amount = score(m);
+  let first = ms.indexOf(m), last = first;
+  const joined = (a, b) =>
+    toAmount("1", a[2]) > toAmount("1", b[2]) && toAmount("1", b[2]) > 1 &&
+    score(b) < toAmount("1", a[2]) &&
+    raw.substring((a.index ?? 0) + a[0].length, b.index).trim() === "";
+  while (first > 0 && joined(ms[first - 1], ms[first])) first--;
+  while (last < ms.length - 1 && joined(ms[last], ms[last + 1])) last++;
+  const amount = ms.slice(first, last + 1).reduce((n, x) => n + score(x), 0);
   if (amount <= 0) return null;
-  const start = m.index ?? 0;
-  const words = (raw.substring(0, start) + raw.substring(start + m[0].length)).replace(/\s+/g, " ").trim();
+  const start = ms[first].index ?? 0;
+  const end = (ms[last].index ?? 0) + ms[last][0].length;
+  const words = (raw.substring(0, start) + raw.substring(end)).replace(
+    /\s+/g,
+    " ",
+  ).trim();
   const lower = raw.toLowerCase();
-  let kind = raw.startsWith("+") || INCOME_HINTS.some((h) => lower.includes(h)) && !EXPENSE_HINTS.some((h) => `${lower} `.includes(h)) ? "income" : "expense";
+  let kind = raw.startsWith("+") ||
+      INCOME_HINTS.some((h) => lower.includes(h)) &&
+        !EXPENSE_HINTS.some((h) => `${lower} `.includes(h))
+    ? "income"
+    : "expense";
   if (raw.startsWith("-")) kind = "expense";
   const memo = cleanMemo(words);
   let category = guessCategory(lower, kind);
@@ -190,7 +345,7 @@ function parseQuick(text) {
     kind,
     amount,
     memo,
-    category
+    category,
   };
 }
 function parseQuickMany(text) {
@@ -226,46 +381,74 @@ function b64decode(s) {
 }
 async function aesKey(shared, ephPub, recipient) {
   const ikm = await crypto.subtle.importKey("raw", shared, "HKDF", false, [
-    "deriveKey"
+    "deriveKey",
   ]);
   const salt = new Uint8Array(64);
   salt.set(ephPub, 0);
   salt.set(recipient, 32);
-  return crypto.subtle.deriveKey({
-    name: "HKDF",
-    hash: "SHA-256",
-    salt,
-    info: INFO
-  }, ikm, {
-    name: "AES-GCM",
-    length: 256
-  }, false, [
-    "encrypt",
-    "decrypt"
-  ]);
+  return crypto.subtle.deriveKey(
+    {
+      name: "HKDF",
+      hash: "SHA-256",
+      salt,
+      info: INFO,
+    },
+    ikm,
+    {
+      name: "AES-GCM",
+      length: 256,
+    },
+    false,
+    [
+      "encrypt",
+      "decrypt",
+    ],
+  );
 }
 async function seal(plain, recipientB64) {
   const recipient = b64decode(recipientB64);
   if (recipient.length !== 32) throw new Error("Kunci publik tidak sah");
-  const pub = await crypto.subtle.importKey("raw", recipient, {
-    name: "X25519"
-  }, false, []);
-  const eph = await crypto.subtle.generateKey({
-    name: "X25519"
-  }, true, [
-    "deriveBits"
-  ]);
-  const ephPub = new Uint8Array(await crypto.subtle.exportKey("raw", eph.publicKey));
-  const shared = await crypto.subtle.deriveBits({
-    name: "X25519",
-    public: pub
-  }, eph.privateKey, 256);
+  const pub = await crypto.subtle.importKey(
+    "raw",
+    recipient,
+    {
+      name: "X25519",
+    },
+    false,
+    [],
+  );
+  const eph = await crypto.subtle.generateKey(
+    {
+      name: "X25519",
+    },
+    true,
+    [
+      "deriveBits",
+    ],
+  );
+  const ephPub = new Uint8Array(
+    await crypto.subtle.exportKey("raw", eph.publicKey),
+  );
+  const shared = await crypto.subtle.deriveBits(
+    {
+      name: "X25519",
+      public: pub,
+    },
+    eph.privateKey,
+    256,
+  );
   const key = await aesKey(shared, ephPub, recipient);
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = new Uint8Array(await crypto.subtle.encrypt({
-    name: "AES-GCM",
-    iv
-  }, key, new TextEncoder().encode(plain)));
+  const ct = new Uint8Array(
+    await crypto.subtle.encrypt(
+      {
+        name: "AES-GCM",
+        iv,
+      },
+      key,
+      new TextEncoder().encode(plain),
+    ),
+  );
   const out = new Uint8Array(1 + 32 + 12 + ct.length);
   out[0] = 1;
   out.set(ephPub, 1);
@@ -280,7 +463,10 @@ function esc(t) {
 }
 function money(v, cur = "Rp") {
   const neg = v < 0;
-  const s = Math.abs(Math.round(v)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  const s = Math.abs(Math.round(v)).toString().replace(
+    /\B(?=(\d{3})+(?!\d))/g,
+    ".",
+  );
   return `${neg ? "-" : ""}${esc(cur)}${s}`;
 }
 var HARI = [
@@ -290,7 +476,7 @@ var HARI = [
   "Rabu",
   "Kamis",
   "Jumat",
-  "Sabtu"
+  "Sabtu",
 ];
 var BULAN = [
   "Jan",
@@ -304,7 +490,7 @@ var BULAN = [
   "Sep",
   "Okt",
   "Nov",
-  "Des"
+  "Des",
 ];
 function tanggal(ymd, withDay = true) {
   const [y, m, d] = ymd.split("-").map(Number);
@@ -318,7 +504,7 @@ function localNow(now, offsetMin) {
   return {
     ymd,
     hour: l.getUTCHours(),
-    weekday: l.getUTCDay()
+    weekday: l.getUTCDay(),
   };
 }
 function addDays(ymd, n) {
@@ -328,17 +514,24 @@ function addDays(ymd, n) {
 function freshness(s, now, offsetMin) {
   const at = new Date(s.at);
   const l = localNow(at, offsetMin);
-  const hm = new Date(at.getTime() + offsetMin * 6e4).toISOString().slice(11, 16).replace(":", ".");
+  const hm = new Date(at.getTime() + offsetMin * 6e4).toISOString().slice(
+    11,
+    16,
+  ).replace(":", ".");
   const today = localNow(now, offsetMin).ymd;
   if (l.ymd === today) return `Data per hari ini ${hm}`;
   if (l.ymd === addDays(today, -1)) return `Data per kemarin ${hm}`;
   return `Data per ${tanggal(l.ymd, false)} ${hm}. Buka Catatku supaya terbaru`;
 }
 function topLines(top, cur, n = 3) {
-  return top.slice(0, n).map(([name, v]) => `  \u2022 ${esc(name)}: ${money(v, cur)}`).join("\n");
+  return top.slice(0, n).map(([name, v]) =>
+    `  \u2022 ${esc(name)}: ${money(v, cur)}`
+  ).join("\n");
 }
 function saldoText(s) {
-  const lines = s.accounts.slice(0, 10).map((a) => `\u2022 ${esc(a.n)}: ${money(a.b, s.cur)}`);
+  const lines = s.accounts.slice(0, 10).map((a) =>
+    `\u2022 ${esc(a.n)}: ${money(a.b, s.cur)}`
+  );
   return `\u{1F4B0} <b>Total saldo: ${money(s.total, s.cur)}</b>
 ${lines.join("\n")}`;
 }
@@ -351,10 +544,12 @@ Belum ada data dari aplikasi untuk hari ini.`;
   const parts = [
     `\u{1F4C5} <b>${label}</b> (${tanggal(ymd)})`,
     `Keluar: ${money(d.out, s.cur)}`,
-    `Masuk: ${money(d.in, s.cur)}`
+    `Masuk: ${money(d.in, s.cur)}`,
   ];
-  if (d.top.length) parts.push(`Terbesar:
+  if (d.top.length) {
+    parts.push(`Terbesar:
 ${topLines(d.top, s.cur)}`);
+  }
   return parts.join("\n");
 }
 function monthText(s) {
@@ -363,13 +558,19 @@ function monthText(s) {
     `\u{1F5D3} <b>${esc(m.label)}</b>`,
     `Keluar: ${money(m.out, s.cur)}`,
     `Masuk: ${money(m.in, s.cur)}`,
-    `Selisih: ${money(m.in - m.out, s.cur)}`
+    `Selisih: ${money(m.in - m.out, s.cur)}`,
   ];
   if (m.safe > 0) {
-    parts.push(`Aman dibelanjakan \xB1${money(m.safe, s.cur)}/hari (${m.daysLeft} hari lagi)`);
+    parts.push(
+      `Aman dibelanjakan \xB1${
+        money(m.safe, s.cur)
+      }/hari (${m.daysLeft} hari lagi)`,
+    );
   }
-  if (m.top.length) parts.push(`Terbesar:
+  if (m.top.length) {
+    parts.push(`Terbesar:
 ${topLines(m.top, s.cur, 5)}`);
+  }
   return parts.join("\n");
 }
 function budgetText(s) {
@@ -379,8 +580,18 @@ function budgetText(s) {
   const lines = s.budgets.map((b) => {
     const pct = b.cap > 0 ? Math.round(b.spent / b.cap * 100) : 0;
     const left = b.cap - b.spent;
-    const icon = pct >= 100 ? "\u{1F534}" : pct >= 80 ? "\u{1F7E0}" : "\u{1F7E2}";
-    return left >= 0 ? `${icon} ${esc(b.n)}: sisa ${money(left, s.cur)} dari ${money(b.cap, s.cur)} (${pct}%)` : `${icon} ${esc(b.n)}: lewat ${money(-left, s.cur)} dari ${money(b.cap, s.cur)}`;
+    const icon = pct >= 100
+      ? "\u{1F534}"
+      : pct >= 80
+      ? "\u{1F7E0}"
+      : "\u{1F7E2}";
+    return left >= 0
+      ? `${icon} ${esc(b.n)}: sisa ${money(left, s.cur)} dari ${
+        money(b.cap, s.cur)
+      } (${pct}%)`
+      : `${icon} ${esc(b.n)}: lewat ${money(-left, s.cur)} dari ${
+        money(b.cap, s.cur)
+      }`;
   });
   return `\u{1F4CA} <b>Anggaran</b>
 ${lines.join("\n")}`;
@@ -388,9 +599,15 @@ ${lines.join("\n")}`;
 function billsText(s, today, days = 14) {
   const until = addDays(today, days);
   const list = s.bills.filter((b) => b.d >= today && b.d <= until);
-  if (!list.length) return `\u{1F9FE} Tidak ada tagihan dalam ${days} hari ke depan.`;
+  if (!list.length) {
+    return `\u{1F9FE} Tidak ada tagihan dalam ${days} hari ke depan.`;
+  }
   const lines = list.slice(0, 15).map((b) => {
-    const when = b.d === today ? "hari ini" : b.d === addDays(today, 1) ? "besok" : tanggal(b.d);
+    const when = b.d === today
+      ? "hari ini"
+      : b.d === addDays(today, 1)
+      ? "besok"
+      : tanggal(b.d);
     return `\u2022 ${when}: ${esc(b.n)} ${money(b.amt, s.cur)}`;
   });
   return `\u{1F9FE} <b>Tagihan ${days} hari ke depan</b>
@@ -398,37 +615,56 @@ ${lines.join("\n")}`;
 }
 function dailyReport(s, today, pending) {
   const parts = [
-    dayText(s, today, "Ringkasan hari ini")
+    dayText(s, today, "Ringkasan hari ini"),
   ];
   if (s.today.slice(0, 7) === today.slice(0, 7)) {
-    parts.push(`Bulan ini keluar ${money(s.month.out, s.cur)}${s.month.safe > 0 ? `, aman \xB1${money(s.month.safe, s.cur)}/hari` : ""}.`);
+    parts.push(
+      `Bulan ini keluar ${money(s.month.out, s.cur)}${
+        s.month.safe > 0 ? `, aman \xB1${money(s.month.safe, s.cur)}/hari` : ""
+      }.`,
+    );
   }
   const tomorrow = addDays(today, 1);
   const due = s.bills.filter((b) => b.d === tomorrow);
   if (due.length) {
-    parts.push(`Besok jatuh tempo: ${due.map((b) => `${esc(b.n)} ${money(b.amt, s.cur)}`).join(", ")}.`);
+    parts.push(
+      `Besok jatuh tempo: ${
+        due.map((b) => `${esc(b.n)} ${money(b.amt, s.cur)}`).join(", ")
+      }.`,
+    );
   }
   if (pending > 0) {
-    parts.push(`${pending} catatan dari Telegram belum masuk. Buka Catatku untuk menyimpannya.`);
+    parts.push(
+      `${pending} catatan dari Telegram belum masuk. Buka Catatku untuk menyimpannya.`,
+    );
   }
   parts.push('Ada yang belum dicatat? Balas saja, mis. "bakso 15rb".');
   return parts.join("\n\n");
 }
 function weeklyReport(s, today) {
   const lastEnd = addDays(today, -1);
-  const w = s.weeks.find((x) => x.to === lastEnd) ?? s.weeks.find((x) => x.to < today);
+  const w = s.weeks.find((x) => x.to === lastEnd) ??
+    s.weeks.find((x) => x.to < today);
   if (!w) return null;
   const parts = [
-    `\u{1F4C8} <b>Ringkasan minggu lalu</b> (${tanggal(w.from, false)}\u2013${tanggal(w.to, false)})`,
+    `\u{1F4C8} <b>Ringkasan minggu lalu</b> (${tanggal(w.from, false)}\u2013${
+      tanggal(w.to, false)
+    })`,
     `Keluar: ${money(w.out, s.cur)}`,
-    `Masuk: ${money(w.in, s.cur)}`
+    `Masuk: ${money(w.in, s.cur)}`,
   ];
-  if (w.top.length) parts.push(`Terbesar:
+  if (w.top.length) {
+    parts.push(`Terbesar:
 ${topLines(w.top, s.cur)}`);
+  }
   const prev = s.weeks.find((x) => x.to === addDays(w.from, -1));
   if (prev && prev.out > 0) {
     const ch = Math.round((w.out - prev.out) / prev.out * 100);
-    parts.push(`${ch >= 0 ? "Naik" : "Turun"} ${Math.abs(ch)}% dibanding minggu sebelumnya.`);
+    parts.push(
+      `${ch >= 0 ? "Naik" : "Turun"} ${
+        Math.abs(ch)
+      }% dibanding minggu sebelumnya.`,
+    );
   }
   return parts.join("\n");
 }
@@ -436,7 +672,10 @@ ${topLines(w.top, s.cur)}`);
 // lib/bot.ts
 var MAX_INBOX = 300;
 var MAX_TEXT = 2e3;
-var MAX_PHOTO = 12e5;
+var MAX_PHOTO = 11e5;
+var MAX_DOWNLOAD = 8e6;
+var MAX_PENDING_PHOTO = 30;
+var MAX_CRON_ITEMS = 100;
 var HELP = [
   "\u{1F4DD} <b>Mencatat</b>: kirim pesan seperti",
   "  \u2022 <code>makan siang 25rb</code>",
@@ -449,16 +688,18 @@ var HELP = [
   '\u{1F4CA} <b>Cek cepat</b> (aktifkan "Ringkasan untuk bot" di aplikasi):',
   "/saldo \xB7 /hariini \xB7 /bulanini \xB7 /budget \xB7 /tagihan",
   "",
-  "/batal membatalkan kiriman terakhir \xB7 /putus memutuskan akun"
+  "/batal membatalkan kiriman terakhir \xB7 /putus memutuskan akun",
 ].join("\n");
+var NOT_YOU =
+  "\u26A0\uFE0F Catatan yang kamu kirim ke sini masuk ke akun Catatku pembuat kode ini. Bukan kamu yang membuat kodenya? Kirim /putus sekarang.";
 var NOT_LINKED = [
   "Halo! Aku bot Catatku. Hubungkan dulu dengan akunmu:",
   "1. Buka Catatku \u203A Pengaturan \u203A Bot Telegram (perlu masuk Sinkronisasi).",
-  "2. Ketuk <b>Buat kode</b>, lalu kirim ke sini: <code>/start KODE</code>"
+  "2. Ketuk <b>Buat kode</b>, lalu kirim ke sini: <code>/start KODE</code>",
 ].join("\n");
 var NEED_SUMMARY = [
   "Perintah ini butuh ringkasan dari aplikasi.",
-  "Aktifkan di Catatku \u203A Pengaturan \u203A Bot Telegram \u203A <b>Ringkasan untuk bot</b>, lalu buka aplikasi sekali supaya ringkasannya terkirim."
+  "Aktifkan di Catatku \u203A Pengaturan \u203A Bot Telegram \u203A <b>Ringkasan untuk bot</b>, lalu buka aplikasi sekali supaya ringkasannya terkirim.",
 ].join("\n");
 function kindLabel(q) {
   return q.kind === "income" ? "\u2795 Masuk" : "\u2796 Keluar";
@@ -470,10 +711,12 @@ function quickLine(q) {
 }
 function command(text) {
   const m = text.trim().match(/^\/([a-zA-Z_]+)(?:@\w+)?(?:\s+([\s\S]*))?$/);
-  return m ? [
-    m[1].toLowerCase(),
-    (m[2] ?? "").trim()
-  ] : null;
+  return m
+    ? [
+      m[1].toLowerCase(),
+      (m[2] ?? "").trim(),
+    ]
+    : null;
 }
 async function handleUpdate(u, d) {
   const msg = u.message;
@@ -483,12 +726,23 @@ async function handleUpdate(u, d) {
   const say = (html) => d.tg.send(chat, html);
   const cmd = msg.text ? command(msg.text) : null;
   if (cmd && (cmd[0] === "start" || cmd[0] === "hubungkan") && cmd[1]) {
-    const name = msg.from?.username ? `@${msg.from.username}` : msg.from?.first_name ?? "";
+    const name = msg.from?.username
+      ? `@${msg.from.username}`
+      : msg.from?.first_name ?? "";
+    if (await d.store.linkByChat(chat)) {
+      return say(
+        "Chat ini sudah terhubung dengan akun Catatku. Kirim /putus dulu bila ingin menghubungkan akun lain.",
+      );
+    }
     const uid = await d.store.redeem(cmd[1], chat, name);
     if (!uid) {
-      return say("Kode salah atau sudah kedaluwarsa (berlaku 15 menit). Buat kode baru di Catatku \u203A Pengaturan \u203A Bot Telegram.");
+      return say(
+        "Kode salah atau sudah kedaluwarsa (berlaku 15 menit). Buat kode baru di Catatku \u203A Pengaturan \u203A Bot Telegram.",
+      );
     }
     return say(`\u2705 Terhubung dengan Catatku!
+
+${NOT_YOU}
 
 ${HELP}`);
   }
@@ -503,26 +757,36 @@ function isImageDoc(m) {
 }
 async function inboxFull(link, d, say) {
   if (await d.store.inboxCount(link.user_id) < MAX_INBOX) return false;
-  await say(`Kotak masuk penuh (${MAX_INBOX} kiriman belum diambil). Buka Catatku supaya catatannya tersimpan, lalu coba lagi.`);
+  await say(
+    `Kotak masuk penuh (${MAX_INBOX} kiriman belum diambil). Buka Catatku supaya catatannya tersimpan, lalu coba lagi.`,
+  );
   return true;
 }
 async function record(msg, link, d, say) {
   const text = (msg.text ?? "").slice(0, MAX_TEXT);
   const items = parseQuickMany(text);
   if (!items.length) {
-    return say(`Aku belum menemukan nominalnya. Contoh: <code>makan siang 25rb</code>
+    return say(
+      `Aku belum menemukan nominalnya. Contoh: <code>makan siang 25rb</code>
 
-Ketik /bantuan untuk semua perintah.`);
+Ketik /bantuan untuk semua perintah.`,
+    );
   }
   if (await inboxFull(link, d, say)) return;
   const at = new Date(msg.date * 1e3).toISOString();
-  const blob = await seal(JSON.stringify({
-    t: "text",
-    text,
-    at
-  }), link.inbox_pubkey);
+  const blob = await seal(
+    JSON.stringify({
+      t: "text",
+      text,
+      at,
+    }),
+    link.inbox_pubkey,
+  );
   await d.store.addInbox(link.user_id, "text", blob);
-  const total = items.reduce((s, q) => s + (q.kind === "income" ? q.amount : -q.amount), 0);
+  const total = items.reduce(
+    (s, q) => s + (q.kind === "income" ? q.amount : -q.amount),
+    0,
+  );
   const lines = items.map(quickLine);
   if (items.length > 1) lines.push(`Selisih: ${money(total)}`);
   return say(`\u2705 Dicatat:
@@ -532,10 +796,18 @@ ${lines.join("\n")}
 }
 async function receipt(msg, link, d, say) {
   if (await inboxFull(link, d, say)) return;
-  const sizes = (msg.photo ?? []).slice().sort((a, b) => (b.file_size ?? b.width * b.height) - (a.file_size ?? a.width * a.height));
-  const pick = sizes.find((s) => (s.file_size ?? 0) <= MAX_PHOTO) ?? sizes.at(-1);
+  const sizes = (msg.photo ?? []).slice().sort((a, b) =>
+    (b.file_size ?? b.width * b.height) - (a.file_size ?? a.width * a.height)
+  );
+  const pick = sizes.find((s) => (s.file_size ?? 0) <= MAX_PHOTO) ??
+    sizes.at(-1);
   const fileId = pick?.file_id ?? msg.document?.file_id;
   if (!fileId) return;
+  if ((pick?.file_size ?? msg.document?.file_size ?? 0) > MAX_DOWNLOAD) {
+    return say(
+      "Fotonya terlalu besar (maksimal 8 MB). Kirim sebagai foto biasa, bukan berkas.",
+    );
+  }
   const mime = msg.document?.mime_type ?? "image/jpeg";
   let photo = null;
   try {
@@ -554,7 +826,9 @@ async function receipt(msg, link, d, say) {
       console.error("struk", e);
     }
   }
-  const keepPhoto = photo.length <= MAX_PHOTO;
+  const small = photo.length <= MAX_PHOTO;
+  const keepPhoto = small &&
+    await d.store.inboxCount(link.user_id) < MAX_PENDING_PHOTO;
   const payload = {
     t: "receipt",
     at: new Date(msg.date * 1e3).toISOString(),
@@ -563,11 +837,15 @@ async function receipt(msg, link, d, say) {
     merchant: guess?.merchant ?? "",
     date: guess?.date ?? null,
     mime,
-    photo: keepPhoto ? b64encode(photo) : null
+    photo: keepPhoto ? b64encode(photo) : null,
   };
   const blob = await seal(JSON.stringify(payload), link.inbox_pubkey);
   await d.store.addInbox(link.user_id, "receipt", blob);
-  const tail = keepPhoto ? "Foto struk ikut dilampirkan ke catatannya." : "Foto terlalu besar, jadi hanya hasil bacaannya yang disimpan.";
+  const tail = keepPhoto
+    ? "Foto struk ikut dilampirkan ke catatannya."
+    : small
+    ? "Terlalu banyak kiriman menunggu, jadi fotonya tidak disimpan. Buka Catatku supaya kiriman lama masuk."
+    : "Foto terlalu besar, jadi hanya hasil bacaannya yang disimpan.";
   if (fromCaption) {
     return say(`\u{1F9FE} Struk dicatat:
 ${quickLine(fromCaption)}
@@ -577,13 +855,21 @@ ${quickLine(fromCaption)}
   if (guess?.total) {
     const who = guess.merchant ? ` \xB7 ${esc(guess.merchant)}` : "";
     const when = guess.date ? ` (${guess.date})` : "";
-    return say(`\u{1F9FE} Struk terbaca: \u2796 Keluar ${money(guess.total)}${who}${when}
+    return say(
+      `\u{1F9FE} Struk terbaca: \u2796 Keluar ${money(guess.total)}${who}${when}
 
-<i>${tail} Periksa lagi di aplikasi. Salah? /batal</i>`);
+<i>${tail} Periksa lagi di aplikasi. Salah? /batal</i>`,
+    );
   }
-  return say(`\u{1F9FE} Foto struk diterima.${keepPhoto ? " Aplikasi akan membacanya saat dibuka (otomatis di HP), atau kamu isi nominalnya di Pengaturan \u203A Bot Telegram \u203A Kotak masuk." : ""}
+  return say(
+    `\u{1F9FE} Foto struk diterima.${
+      keepPhoto
+        ? " Aplikasi akan membacanya saat dibuka (otomatis di HP), atau kamu isi nominalnya di Pengaturan \u203A Bot Telegram \u203A Kotak masuk."
+        : ` ${tail}`
+    }
 
-<i>Tips: tambahkan keterangan seperti "belanja 125rb" supaya langsung tercatat.</i>`);
+<i>Tips: tambahkan keterangan seperti "belanja 125rb" supaya langsung tercatat.</i>`,
+  );
 }
 async function runCommand(name, link, d, say) {
   const now = d.now?.() ?? /* @__PURE__ */ new Date();
@@ -595,25 +881,46 @@ async function runCommand(name, link, d, say) {
 
 ${HELP}`);
     case "batal": {
-      const ok = await d.store.dropLastInbox(link.user_id, new Date(now.getTime() - 864e5));
-      return say(ok ? "\u21A9\uFE0F Kiriman terakhir dibatalkan." : "Tidak ada kiriman yang bisa dibatalkan (sudah masuk ke aplikasi atau lebih dari 24 jam). Hapus langsung di Catatku.");
+      const ok = await d.store.dropLastInbox(
+        link.user_id,
+        new Date(now.getTime() - 864e5),
+      );
+      return say(
+        ok
+          ? "\u21A9\uFE0F Kiriman terakhir dibatalkan."
+          : "Tidak ada kiriman yang bisa dibatalkan (sudah masuk ke aplikasi atau lebih dari 24 jam). Hapus langsung di Catatku.",
+      );
     }
     case "putus":
       await d.store.unlink(link.user_id);
-      return say("Akun Catatku sudah diputuskan. Kiriman yang belum diambil tetap menunggu di aplikasi. Hubungkan lagi kapan saja dengan kode baru.");
+      return say(
+        "Akun Catatku sudah diputuskan. Kiriman yang belum diambil tetap menunggu di aplikasi. Hubungkan lagi kapan saja dengan kode baru.",
+      );
     case "saldo":
     case "hariini":
     case "bulanini":
     case "budget":
     case "anggaran":
     case "tagihan": {
-      const s = link.summary_enabled ? await d.store.summary(link.user_id) : null;
+      const s = link.summary_enabled
+        ? await d.store.summary(link.user_id)
+        : null;
       if (!s) return say(NEED_SUMMARY);
       const today = localNow(now, link.tz_offset_min).ymd;
-      const body = name === "saldo" ? saldoText(s) : name === "hariini" ? dayText(s, today, "Hari ini") : name === "bulanini" ? monthText(s) : name === "tagihan" ? billsText(s, today) : budgetText(s);
+      const body = name === "saldo"
+        ? saldoText(s)
+        : name === "hariini"
+        ? dayText(s, today, "Hari ini")
+        : name === "bulanini"
+        ? monthText(s)
+        : name === "tagihan"
+        ? billsText(s, today)
+        : budgetText(s);
       const pending = await d.store.inboxCount(link.user_id);
-      const note = pending > 0 ? `
-${pending} kiriman dari Telegram belum masuk hitungan.` : "";
+      const note = pending > 0
+        ? `
+${pending} kiriman dari Telegram belum masuk hitungan.`
+        : "";
       return say(`${body}
 
 <i>${freshness(s, now, link.tz_offset_min)}.${note}</i>`);
@@ -647,19 +954,27 @@ async function cronFor(link, now, d) {
   const once = (key) => d.store.markSent(link.user_id, key);
   const s = link.summary_enabled ? await d.store.summary(link.user_id) : null;
   if (s && link.bill_alert && hour === 8) {
-    const due = s.bills.filter((b) => b.d === today || b.d === addDays(today, 1));
+    const due = s.bills.filter((b) =>
+      b.d === today || b.d === addDays(today, 1)
+    ).slice(0, MAX_CRON_ITEMS);
     const fresh = [];
     for (const b of due) {
       if (await once(`bill:${b.id}:${b.d}`)) fresh.push(b);
     }
     if (fresh.length) {
       out.push(`\u{1F9FE} <b>Pengingat tagihan</b>
-${fresh.map((b) => `\u2022 ${b.d === today ? "Hari ini" : "Besok"}: ${esc(b.n)} ${money(b.amt, s.cur)}`).join("\n")}`);
+${
+        fresh.map((b) =>
+          `\u2022 ${b.d === today ? "Hari ini" : "Besok"}: ${esc(b.n)} ${
+            money(b.amt, s.cur)
+          }`
+        ).join("\n")
+      }`);
     }
   }
   if (s && link.budget_alert && hour >= 7 && hour <= 21) {
     const warn = [];
-    for (const b of s.budgets) {
+    for (const b of s.budgets.slice(0, MAX_CRON_ITEMS)) {
       if (b.cap <= 0 || b.to < today) continue;
       const r = b.spent / b.cap;
       const base = `budget:${b.id}:${b.from}`;
@@ -667,10 +982,18 @@ ${fresh.map((b) => `\u2022 ${b.d === today ? "Hari ini" : "Besok"}: ${esc(b.n)} 
         const first = await once(`${base}:100`);
         await once(`${base}:80`);
         if (first) {
-          warn.push(`\u{1F534} Anggaran <b>${esc(b.n)}</b> terlampaui: ${money(b.spent, s.cur)} dari ${money(b.cap, s.cur)}.`);
+          warn.push(
+            `\u{1F534} Anggaran <b>${esc(b.n)}</b> terlampaui: ${
+              money(b.spent, s.cur)
+            } dari ${money(b.cap, s.cur)}.`,
+          );
         }
       } else if (r >= 0.8 && await once(`${base}:80`)) {
-        warn.push(`\u{1F7E0} Anggaran <b>${esc(b.n)}</b> sudah ${Math.round(r * 100)}% terpakai. Sisa ${money(b.cap - b.spent, s.cur)}.`);
+        warn.push(
+          `\u{1F7E0} Anggaran <b>${esc(b.n)}</b> sudah ${
+            Math.round(r * 100)
+          }% terpakai. Sisa ${money(b.cap - b.spent, s.cur)}.`,
+        );
       }
     }
     if (warn.length) out.push(warn.join("\n"));
@@ -684,7 +1007,9 @@ ${fresh.map((b) => `\u2022 ${b.d === today ? "Hari ini" : "Besok"}: ${esc(b.n)} 
       if (s) {
         out.push(dailyReport(s, today, await d.store.inboxCount(link.user_id)));
       } else {
-        out.push("\u{1F319} Sudah catat pengeluaran hari ini? Balas saja pesan ini, mis. <code>makan malam 30rb</code>.");
+        out.push(
+          "\u{1F319} Sudah catat pengeluaran hari ini? Balas saja pesan ini, mis. <code>makan malam 30rb</code>.",
+        );
       }
     }
   }
@@ -693,37 +1018,41 @@ ${fresh.map((b) => `\u2022 ${b.d === today ? "Hari ini" : "Besok"}: ${esc(b.n)} 
 }
 
 // lib/receipt.ts
-var PROMPT = 'Ini foto struk belanja dari Indonesia. Balas JSON saja: {"total": angka total yang dibayar dalam rupiah tanpa titik/koma (null bila tidak terbaca), "merchant": nama toko (string, boleh kosong), "date": tanggal transaksi format YYYY-MM-DD (null bila tidak ada)}. Bila foto bukan struk/nota, balas {"total": null, "merchant": "", "date": null}.';
+var PROMPT =
+  'Ini foto struk belanja dari Indonesia. Balas JSON saja: {"total": angka total yang dibayar dalam rupiah tanpa titik/koma (null bila tidak terbaca), "merchant": nama toko (string, boleh kosong), "date": tanggal transaksi format YYYY-MM-DD (null bila tidak ada)}. Bila foto bukan struk/nota, balas {"total": null, "merchant": "", "date": null}.';
 function geminiReader(apiKey, model = "gemini-flash-latest") {
   return async (photo, mime) => {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                {
+                  inline_data: {
+                    mime_type: mime,
+                    data: b64encode(photo),
+                  },
+                },
+                {
+                  text: PROMPT,
+                },
+              ],
+            },
+          ],
+          generationConfig: {
+            responseMimeType: "application/json",
+            temperature: 0,
+          },
+        }),
       },
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [
-              {
-                inline_data: {
-                  mime_type: mime,
-                  data: b64encode(photo)
-                }
-              },
-              {
-                text: PROMPT
-              }
-            ]
-          }
-        ],
-        generationConfig: {
-          responseMimeType: "application/json",
-          temperature: 0
-        }
-      })
-    });
+    );
     if (!res.ok) {
       console.error("Gemini", res.status, await res.text());
       return null;
@@ -736,12 +1065,19 @@ function geminiReader(apiKey, model = "gemini-flash-latest") {
 function parseGuess(text) {
   try {
     const o = JSON.parse(text.replace(/^```(?:json)?|```$/g, "").trim());
-    const t = typeof o.total === "number" ? Math.round(o.total) : typeof o.total === "string" ? Number.parseInt(o.total.replace(/\D/g, ""), 10) : NaN;
-    const date = typeof o.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(o.date) ? o.date : null;
+    const t = typeof o.total === "number"
+      ? Math.round(o.total)
+      : typeof o.total === "string"
+      ? Number.parseInt(o.total.replace(/\D/g, ""), 10)
+      : NaN;
+    const date =
+      typeof o.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(o.date)
+        ? o.date
+        : null;
     return {
       total: Number.isFinite(t) && t > 0 && t < 1e12 ? t : null,
       merchant: typeof o.merchant === "string" ? o.merchant.slice(0, 80) : "",
-      date
+      date,
     };
   } catch {
     return null;
@@ -761,13 +1097,14 @@ var RestStore = class {
   async req(path, init = {}) {
     const h = new Headers(init.headers);
     h.set("apikey", this.key);
-    const bearer = this.bearer ?? (this.key.startsWith("sb_") ? null : this.key);
+    const bearer = this.bearer ??
+      (this.key.startsWith("sb_") ? null : this.key);
     if (bearer) h.set("Authorization", `Bearer ${bearer}`);
     h.set("Content-Type", "application/json");
     if (init.prefer) h.set("Prefer", init.prefer);
     const res = await fetch(`${this.rest}/${path}`, {
       ...init,
-      headers: h
+      headers: h,
     });
     if (!res.ok) {
       throw new Error(`DB ${res.status} ${path}: ${await res.text()}`);
@@ -790,14 +1127,14 @@ var RestStore = class {
       body: JSON.stringify({
         p_code: code,
         p_chat_id: chatId,
-        p_name: name
-      })
+        p_name: name,
+      }),
     });
     return await res.json();
   }
   async unlink(userId) {
     await this.req(`telegram_links?user_id=eq.${userId}`, {
-      method: "DELETE"
+      method: "DELETE",
     });
   }
   async addInbox(userId, kind, blob) {
@@ -806,30 +1143,37 @@ var RestStore = class {
       body: JSON.stringify({
         user_id: userId,
         kind,
-        blob
+        blob,
       }),
-      prefer: "return=minimal"
+      prefer: "return=minimal",
     });
   }
   async inboxCount(userId) {
-    const res = await this.req(`telegram_inbox?user_id=eq.${userId}&select=id`, {
-      method: "HEAD",
-      prefer: "count=exact"
-    });
+    const res = await this.req(
+      `telegram_inbox?user_id=eq.${userId}&select=id`,
+      {
+        method: "HEAD",
+        prefer: "count=exact",
+      },
+    );
     const range = res.headers.get("Content-Range") ?? "*/0";
     return Number(range.split("/")[1]) || 0;
   }
   async dropLastInbox(userId, since) {
-    const r = await this.rows(`telegram_inbox?user_id=eq.${userId}&created_at=gte.${since.toISOString()}&select=id&order=created_at.desc&limit=1`);
+    const r = await this.rows(
+      `telegram_inbox?user_id=eq.${userId}&created_at=gte.${since.toISOString()}&select=id&order=created_at.desc&limit=1`,
+    );
     if (!r.length) return false;
     const del = await this.req(`telegram_inbox?id=eq.${r[0].id}`, {
       method: "DELETE",
-      prefer: "return=representation"
+      prefer: "return=representation",
     });
     return (await del.json()).length > 0;
   }
   async summary(userId) {
-    const r = await this.rows(`telegram_summary?user_id=eq.${userId}&select=data`);
+    const r = await this.rows(
+      `telegram_summary?user_id=eq.${userId}&select=data`,
+    );
     return r[0]?.data ?? null;
   }
   async markSent(userId, key) {
@@ -837,9 +1181,9 @@ var RestStore = class {
       method: "POST",
       body: JSON.stringify({
         user_id: userId,
-        key
+        key,
       }),
-      prefer: "resolution=ignore-duplicates,return=representation"
+      prefer: "resolution=ignore-duplicates,return=representation",
     });
     return (await res.json()).length > 0;
   }
@@ -848,39 +1192,51 @@ var RestStore = class {
       method: "POST",
       body: JSON.stringify({
         id: true,
-        username
+        username,
       }),
-      prefer: "resolution=merge-duplicates,return=minimal"
+      prefer: "resolution=merge-duplicates,return=minimal",
     });
   }
   async cleanup(now) {
     const ago = (d) => new Date(now.getTime() - d * 864e5).toISOString();
     await this.req(`telegram_link_codes?expires_at=lt.${now.toISOString()}`, {
-      method: "DELETE"
+      method: "DELETE",
     });
     await this.req(`telegram_inbox?created_at=lt.${ago(60)}`, {
-      method: "DELETE"
+      method: "DELETE",
     });
     await this.req(`telegram_sent?sent_at=lt.${ago(90)}`, {
-      method: "DELETE"
+      method: "DELETE",
     });
   }
 };
 
 // lib/telegram.ts
+async function safeFetch(token, url, init) {
+  try {
+    return await fetch(url, init);
+  } catch (e) {
+    const m = e instanceof Error ? e.message : String(e);
+    throw new Error(`Jaringan Telegram: ${m.replaceAll(token, "***")}`);
+  }
+}
 var BotApi = class {
   token;
   constructor(token) {
     this.token = token;
   }
   async call(method, body) {
-    const res = await fetch(`https://api.telegram.org/bot${this.token}/${method}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
+    const res = await safeFetch(
+      this.token,
+      `https://api.telegram.org/bot${this.token}/${method}`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
       },
-      body: JSON.stringify(body)
-    });
+    );
     const j = await res.json();
     if (!j.ok) throw new Error(`Telegram ${method}: ${j.description}`);
     return j.result;
@@ -891,15 +1247,18 @@ var BotApi = class {
       text: html,
       parse_mode: "HTML",
       link_preview_options: {
-        is_disabled: true
-      }
+        is_disabled: true,
+      },
     });
   }
   async download(fileId) {
     const f = await this.call("getFile", {
-      file_id: fileId
+      file_id: fileId,
     });
-    const res = await fetch(`https://api.telegram.org/file/bot${this.token}/${f.file_path}`);
+    const res = await safeFetch(
+      this.token,
+      `https://api.telegram.org/file/bot${this.token}/${f.file_path}`,
+    );
     if (!res.ok) throw new Error(`Unduh foto gagal: ${res.status}`);
     return new Uint8Array(await res.arrayBuffer());
   }
@@ -907,36 +1266,36 @@ var BotApi = class {
 var COMMANDS = [
   {
     command: "saldo",
-    description: "Total saldo semua dompet"
+    description: "Total saldo semua dompet",
   },
   {
     command: "hariini",
-    description: "Ringkasan hari ini"
+    description: "Ringkasan hari ini",
   },
   {
     command: "bulanini",
-    description: "Ringkasan bulan ini"
+    description: "Ringkasan bulan ini",
   },
   {
     command: "budget",
-    description: "Sisa anggaran"
+    description: "Sisa anggaran",
   },
   {
     command: "tagihan",
-    description: "Tagihan 14 hari ke depan"
+    description: "Tagihan 14 hari ke depan",
   },
   {
     command: "batal",
-    description: "Batalkan kiriman terakhir"
+    description: "Batalkan kiriman terakhir",
   },
   {
     command: "bantuan",
-    description: "Cara memakai bot"
+    description: "Cara memakai bot",
   },
   {
     command: "putus",
-    description: "Putuskan dari akun Catatku"
-  }
+    description: "Putuskan dari akun Catatku",
+  },
 ];
 
 // index.ts
@@ -962,9 +1321,15 @@ function same(a, b) {
 function deps() {
   const gemini = env("GEMINI_API_KEY");
   return {
-    store: new RestStore(env("REST_URL") || `${env("SUPABASE_URL")}/rest/v1`, serviceKey(), env("REST_BEARER") || void 0),
+    store: new RestStore(
+      env("REST_URL") || `${env("SUPABASE_URL")}/rest/v1`,
+      serviceKey(),
+      env("REST_BEARER") || void 0,
+    ),
     tg: new BotApi(env("TELEGRAM_BOT_TOKEN")),
-    readReceipt: gemini ? geminiReader(gemini, env("GEMINI_MODEL") || void 0) : void 0
+    readReceipt: gemini
+      ? geminiReader(gemini, env("GEMINI_MODEL") || void 0)
+      : void 0,
   };
 }
 Deno.serve(async (req) => {
@@ -974,7 +1339,7 @@ Deno.serve(async (req) => {
   if (path.endsWith("/setup")) {
     if (!same(url.searchParams.get("key") ?? "", cron)) {
       return new Response("Kunci salah", {
-        status: 403
+        status: 403,
       });
     }
     const d = deps();
@@ -984,45 +1349,46 @@ Deno.serve(async (req) => {
       url: hook,
       secret_token: env("TELEGRAM_WEBHOOK_SECRET"),
       allowed_updates: [
-        "message"
+        "message",
       ],
-      drop_pending_updates: true
+      drop_pending_updates: true,
     });
     await api.call("setMyCommands", {
-      commands: COMMANDS
+      commands: COMMANDS,
     });
     await api.call("setMyDescription", {
-      description: 'Catat keuangan ke aplikasi Catatku langsung dari chat: ketik "makan 25rb" atau kirim foto struk.'
+      description:
+        'Catat keuangan ke aplikasi Catatku langsung dari chat: ketik "makan 25rb" atau kirim foto struk.',
     });
     const me = await api.call("getMe", {});
     await d.store.setBotUsername(me.username);
     return Response.json({
       ok: true,
       bot: `@${me.username}`,
-      webhook: hook
+      webhook: hook,
     });
   }
   if (req.method !== "POST") {
     return new Response("Catatku bot", {
-      status: 200
+      status: 200,
     });
   }
   if (path.endsWith("/cron")) {
     if (!same(req.headers.get("x-cron-secret") ?? "", cron)) {
       return new Response("Kunci salah", {
-        status: 403
+        status: 403,
       });
     }
     const sent = await runCron(deps());
     return Response.json({
       ok: true,
-      sent
+      sent,
     });
   }
   const secret = req.headers.get("x-telegram-bot-api-secret-token") ?? "";
   if (!same(secret, env("TELEGRAM_WEBHOOK_SECRET"))) {
     return new Response("Kunci salah", {
-      status: 403
+      status: 403,
     });
   }
   try {
@@ -1031,6 +1397,6 @@ Deno.serve(async (req) => {
     console.error("update", e);
   }
   return Response.json({
-    ok: true
+    ok: true,
   });
 });

@@ -141,6 +141,10 @@ void main() {
   test('csvEscape', () {
     expect(csvEscape('biasa'), 'biasa');
     expect(csvEscape('a,b'), '"a,b"');
+    // Rumus dari catatan tidak boleh dijalankan Excel; angka tetap angka.
+    expect(csvEscape('=1+1'), "'=1+1");
+    expect(csvEscape('@SUM(A1)'), "'@SUM(A1)");
+    expect(csvEscape('-5000'), '-5000');
     expect(csvEscape('kata "kutip"'), '"kata ""kutip"""');
   });
 

@@ -86,6 +86,10 @@ class _DriveSheetState extends State<DriveSheet> {
   Future<void> _loadList() => _run(() async => files = await client.list());
 
   Future<void> _connect() async {
+    // Menghubungkan Drive berarti menyalin seluruh catatan ke akun itu.
+    if (!await confirmIdentity(context, 'Hubungkan Google Drive') || !mounted) {
+      return;
+    }
     final s = context.repo.settings;
     s.extra['gd_client_id'] = clientId.text.trim();
     s.extra['gd_client_secret'] = clientSecret.text.trim();

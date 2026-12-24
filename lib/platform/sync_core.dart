@@ -178,6 +178,8 @@ class SyncCore {
           final j = Map<String, dynamic>.from(
             jsonDecode(await v.decrypt(r['blob'] as String)),
           );
+          // Isi harus milik baris itu sendiri; server tidak boleh menukarnya.
+          if (j['id'] != r['id']) throw const FormatException('Id tidak cocok');
           entityFromJson(
             t,
             j,

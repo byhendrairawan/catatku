@@ -14,6 +14,12 @@ const releasesApi =
     'https://api.github.com/repos/byhendrairawan/catatku/releases/latest';
 const releasesPage = 'https://github.com/byhendrairawan/catatku/releases';
 
+/// Alamat unduhan yang boleh dibuka: hanya halaman rilis Catatku.
+String safeDownloadUrl(String url) =>
+    url == releasesPage || url.startsWith('$releasesPage/')
+    ? url
+    : releasesPage;
+
 /// Cek pembaruan dari GitHub Releases, paling sering sehari sekali bila
 /// otomatis. Hanya mengambil data rilis; tidak mengirim data apa pun dan
 /// tidak memasang sendiri (pengguna yang mengunduh dan memasang).

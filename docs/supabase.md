@@ -137,7 +137,8 @@ Karena alamat server dan kunci publishable terlihat di repo, bagian akhir
 `supabase/sync.sql` menambah pembatas:
 
 - **Ukuran data:** `blob` maks. 64 KB per baris, nama tabel dan id dibatasi.
-- **Kuota:** maks. 200.000 baris per akun (penghitung di `vault_usage`).
+- **Kuota:** maks. 200.000 baris dan 100 MB per akun (penghitung di
+  `vault_usage`).
 - **Batas pendaftaran:** fungsi `public.hook_batas_pendaftaran` untuk hook
   *Before User Created*. Bawaan: maks. 50 akun, 5 pendaftaran per jam, 20 per
   hari, dan akun yang tidak dikonfirmasi lebih dari 3 hari dihapus. Atur di

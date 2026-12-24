@@ -346,9 +346,15 @@ List<Txn> dueRecurring(RecurringRule r, DateTime today) {
   return out;
 }
 
+/// Satu sel CSV. Teks yang diawali tanda rumus (mis. `=HYPERLINK(...)` dari
+/// catatan hasil impor) diberi tanda petik, supaya Excel dan sejenisnya tidak
+/// menjalankannya. Angka biasa seperti -5000 dibiarkan.
 String csvEscape(Object? v) {
-  final s = '${v ?? ''}';
-  return RegExp(r'[",\n\r;]').hasMatch(s) ? '"${s.replaceAll('"', '""')}"' : s;
+  var s = '${v ?? ''}';
+  if (RegExp(r'^[=+\-@\t\r]').hasMatch(s) && num.tryParse(s) == null) {
+    s = "'$s";
+  }
+  return RegExp(r'[",\r\n;]').hasMatch(s) ? '"${s.replaceAll('"', '""')}"' : s;
 }
 
 // ---------- insight bulanan

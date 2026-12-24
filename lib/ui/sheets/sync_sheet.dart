@@ -172,6 +172,7 @@ class _SyncSheetState extends State<SyncSheet> {
           ? null
           : () => run(() async {
               info = null;
+              if (!await confirmIdentity(context, 'Masuk akun sinkron')) return;
               if (register) {
                 if (accPass.text.length < 8) {
                   throw 'Kata sandi akun minimal 8 karakter';

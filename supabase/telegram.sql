@@ -122,14 +122,23 @@ language plpgsql security definer set search_path = '' as $$
 declare
   r public.telegram_link_codes;
 begin
+  select * into r from public.telegram_link_codes
+    where code = upper(trim(p_code)) and expires_at > now();
+  -- Chat yang sudah terhubung ke akun lain tidak boleh dialihkan diam-diam
+  -- (mis. lewat tautan t.me kiriman orang lain). Harus /putus dulu.
+  if r.user_id is null or exists (
+    select 1 from public.telegram_links
+      where chat_id = p_chat_id and user_id <> r.user_id
+  ) then
+    return null;
+  end if;
   delete from public.telegram_link_codes
-    where code = upper(trim(p_code)) and expires_at > now()
+    where code = r.code
     returning * into r;
   if r.user_id is null then
     return null;
   end if;
   -- Satu chat hanya untuk satu akun, satu akun hanya untuk satu chat.
-  delete from public.telegram_links where chat_id = p_chat_id and user_id <> r.user_id;
   insert into public.telegram_links (user_id, chat_id, tg_name, inbox_pubkey, tz_offset_min)
     values (r.user_id, p_chat_id, left(coalesce(p_name, ''), 200), r.inbox_pubkey, r.tz_offset_min)
     on conflict (user_id) do update set
