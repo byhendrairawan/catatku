@@ -118,7 +118,9 @@ var INCOME_CATS = /* @__PURE__ */ new Set([
   "Bonus penjualan",
   "Lembur",
   "Sampingan",
-  "Investasi"
+  "Investasi",
+  "Dapat arisan",
+  "Bantuan & subsidi"
 ]);
 function toAmount(num, unit) {
   const n = num.replace(/[.,](?=\d{3}\b)/g, "").replace(",", ".");

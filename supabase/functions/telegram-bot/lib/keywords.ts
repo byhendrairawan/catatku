@@ -82,7 +82,7 @@ export const KEYWORDS: Record<string, string[]> = {
   "Investasi": ["dividen", "bunga", "investasi"],
 };
 
-export const INCOME_HINTS: string[
+export const INCOME_HINTS: string[] = [
   "gaji",
   "bonus",
   "thr",
@@ -100,7 +100,7 @@ export const INCOME_HINTS: string[
   "salary",
 ];
 
-export const EXPENSE_HINTS: string[
+export const EXPENSE_HINTS: string[] = [
   "fee transfer",
   "fee bank",
   "fee top up",

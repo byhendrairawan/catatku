@@ -24,6 +24,8 @@ const INCOME_CATS = new Set([
   "Lembur",
   "Sampingan",
   "Investasi",
+  "Dapat arisan",
+  "Bantuan & subsidi",
 ]);
 
 export function toAmount(num: string, unit?: string): number {
