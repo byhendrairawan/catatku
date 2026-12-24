@@ -177,7 +177,11 @@ class _CompareSheetState extends State<CompareSheet> {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
-                subtitle: Text('${m(e.now)}, sebelumnya ${m(e.before)}'),
+                subtitle: Text(
+                  // Spasi tak terputus: "Rp" tidak terpisah dari angkanya.
+                  '${m(e.now).replaceAll(' ', '\u00A0')}, sebelumnya '
+                  '${m(e.before).replaceAll(' ', '\u00A0')}',
+                ),
                 trailing: ConstrainedBox(
                   constraints: BoxConstraints(
                     maxWidth: MediaQuery.sizeOf(context).width * .3,
