@@ -141,7 +141,7 @@ class GoalGrid extends StatelessWidget {
     }
     return LayoutBuilder(
       builder: (context, box) {
-        final cols = box.maxWidth > 640 ? 3 : (box.maxWidth > 380 ? 2 : 1);
+        final cols = box.maxWidth > 900 ? 3 : (box.maxWidth > 560 ? 2 : 1);
         final w = (box.maxWidth - (cols - 1) * 12) / cols;
         return Wrap(
           spacing: 12,
@@ -176,86 +176,93 @@ class GoalCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           onTap: () => showPanel(context, (_) => GoalDetail(g.id)),
           child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            padding: const EdgeInsets.all(12),
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    IconTile(icon: g.icon, color: g.color, size: 38),
-                    const Spacer(),
-                    Ring(
-                      value: p,
-                      color: tone,
-                      size: 40,
-                      stroke: 4.5,
-                      child: Padding(
-                        padding: const EdgeInsets.all(6),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
+                Ring(
+                  value: p,
+                  color: tone,
+                  size: 60,
+                  stroke: 5,
+                  child: g.done
+                      ? Icon(PhB.check, size: 24, color: tone)
+                      : Glyph(g.icon, size: 26, color: tone),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              g.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 15,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
                             // Dibulatkan ke bawah: 100% hanya bila tercapai.
                             '${(p * 100).clamp(0, 999).floor()}%',
-                            style: const TextStyle(
-                              fontSize: 10.5,
+                            style: TextStyle(
                               fontWeight: FontWeight.w700,
+                              color: readableOn(
+                                tone,
+                                context.c.surface,
+                                dark: context.c.dark,
+                              ),
+                              fontFeatures: moneyFeatures,
                             ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: m(g.saved),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 16,
+                                  fontFeatures: moneyFeatures,
+                                ),
+                              ),
+                              TextSpan(
+                                text: ' / ${m.short(g.target)}',
+                                style: TextStyle(
+                                  color: context.c.mute,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  g.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 15,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: m(g.saved),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 16,
-                            fontFeatures: moneyFeatures,
-                          ),
+                      const SizedBox(height: 2),
+                      Text(
+                        g.done
+                            ? 'Tercapai'
+                            : (need != null
+                                  ? '${m.short(need)}/bln · ${fshort(g.deadline!)}'
+                                  : 'Tanpa tenggat'),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: g.done ? context.c.income : context.c.mute,
+                          fontWeight: FontWeight.w500,
                         ),
-                        TextSpan(
-                          text: ' / ${m.short(g.target)}',
-                          style: TextStyle(
-                            color: context.c.mute,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                ProgressBar(value: p, color: tone, height: 6),
-                const SizedBox(height: 8),
-                Text(
-                  g.done
-                      ? 'Tercapai'
-                      : (need != null
-                            ? '${m.short(need)}/bln · ${fshort(g.deadline!)}'
-                            : 'Tanpa tenggat'),
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: g.done ? context.c.income : context.c.mute,
-                    fontWeight: FontWeight.w600,
+                      ),
+                    ],
                   ),
                 ),
               ],

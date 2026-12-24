@@ -338,7 +338,7 @@ class _StatsScreenState extends State<StatsScreen> {
     }
     final lead = (days.first.weekday - s.weekStart + 7) % 7;
     final today = ymd(DateTime.now());
-    final col = kindColor(context, calK);
+    final col = chartColor(context, calK);
     // Kalender harian: makin besar jumlahnya, makin pekat warnanya.
     final peak = sums.values.fold<int>(0, (a, b) => b > a ? b : a);
     double heat(DateTime d) {
@@ -390,7 +390,7 @@ class _StatsScreenState extends State<StatsScreen> {
                   decoration: BoxDecoration(
                     color: h == 0
                         ? context.c.soft
-                        : Color.lerp(context.c.soft, col, h),
+                        : Color.lerp(context.c.surface, col, h),
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -454,16 +454,24 @@ class _StatsScreenState extends State<StatsScreen> {
             child: Builder(
               builder: (context) {
                 final h = heat(d);
-                final strong = h > .55;
-                final fg = strong
-                    ? (context.c.dark ? const Color(0xFF0B1220) : Colors.white)
-                    : null;
+                // Teks memilih gelap atau terang dari warna kotaknya sendiri,
+                // jadi tetap terbaca di semua tingkat kepekatan.
+                final fg = h == 0
+                    ? null
+                    : Color.lerp(
+                            context.c.surface,
+                            col,
+                            h,
+                          )!.computeLuminance() >
+                          .3
+                    ? const Color(0xFF0B1220)
+                    : Colors.white;
                 return AnimatedContainer(
                   duration: const Duration(milliseconds: 300),
                   decoration: BoxDecoration(
                     color: h == 0
                         ? context.c.soft
-                        : Color.lerp(context.c.soft, col, h),
+                        : Color.lerp(context.c.surface, col, h),
                     borderRadius: BorderRadius.circular(10),
                     border: ymd(d) == today
                         ? Border.all(color: context.c.ink, width: 1.6)
@@ -489,7 +497,7 @@ class _StatsScreenState extends State<StatsScreen> {
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w700,
-                            color: fg ?? col,
+                            color: fg ?? context.c.ink,
                           ),
                         ),
                       ],
@@ -519,7 +527,7 @@ class _StatsScreenState extends State<StatsScreen> {
     final now = DateTime.now();
     final cur = r.contains(now) ? week(now) : -1;
     final mx = v.fold<int>(1, (a, b) => b > a ? b : a);
-    final col = kindColor(context, weekK);
+    final col = chartColor(context, weekK);
     final avg = v.fold<int>(0, (a, b) => a + b) ~/ (cur >= 0 ? cur + 1 : n);
     return SectionCard(
       title: 'Per minggu',
@@ -686,14 +694,14 @@ class _StatsScreenState extends State<StatsScreen> {
               LineChart(
                 values: cur.values,
                 labels: cur.labels,
-                color: kindColor(context, curK),
+                color: chartColor(context, curK),
                 format: m.short,
               )
             else
               Histogram(
                 values: cur.values,
                 labels: cur.labels,
-                color: kindColor(context, curK),
+                color: chartColor(context, curK),
               ),
             const SizedBox(height: 4),
             Align(

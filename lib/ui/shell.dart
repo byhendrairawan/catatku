@@ -678,8 +678,10 @@ class _BottomBarState extends State<_BottomBar>
                     child: Center(child: fab),
                   ),
                   // Pengguna baru: tunjukkan tempat mencatat sampai menu
-                  // pertama kali dibuka.
-                  if (_opens == 0 &&
+                  // pertama kali dibuka. Cukup di Beranda, supaya isi tab lain
+                  // tidak tertutup.
+                  if (widget.tab == 0 &&
+                      _opens == 0 &&
                       (AppScope.maybeRepo(context)?.settings.onboarded ??
                           false))
                     Positioned(
