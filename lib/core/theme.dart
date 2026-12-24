@@ -20,11 +20,15 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.brandSoft,
     required this.onBrand,
     required this.expense,
+    required this.spend,
     required this.income,
     required this.gold,
     required this.hero,
     required this.dark,
   });
+
+  /// [spend]: cokelat soga batik untuk grafik pengeluaran. Merah ([expense])
+  /// tetap untuk angka minus dan peringatan.
   final Color bg,
       surface,
       soft,
@@ -36,16 +40,17 @@ class AppColors extends ThemeExtension<AppColors> {
       brandSoft,
       onBrand,
       expense,
+      spend,
       income,
       gold;
   final List<Color> hero;
   final bool dark;
 
   static const light = AppColors(
-    bg: Color(0xFFF4F5F7),
+    bg: Color(0xFFF3F6F5),
     surface: Color(0xFFFFFFFF),
-    soft: Color(0xFFF0F2F5),
-    line: Color(0xFFE4E7EC),
+    soft: Color(0xFFEDF2F0),
+    line: Color(0xFFE1E8E5),
     ink: Color(0xFF0B1220),
     mute: Color(0xFF5B6475),
     faint: Color(0xFF646C7D),
@@ -53,16 +58,17 @@ class AppColors extends ThemeExtension<AppColors> {
     brandSoft: Color(0xFFE3F1EC),
     onBrand: Color(0xFFFFFFFF),
     expense: Color(0xFFC8281C),
+    spend: Color(0xFFB4532A),
     income: Color(0xFF067647),
     gold: Color(0xFF8A6516),
     hero: [Color(0xFF0A2F29), Color(0xFF0F5C4D), Color(0xFF17806A)],
     dark: false,
   );
   static const darkColors = AppColors(
-    bg: Color(0xFF090C10),
-    surface: Color(0xFF12161D),
-    soft: Color(0xFF1A2029),
-    line: Color(0xFF252C37),
+    bg: Color(0xFF080D0C),
+    surface: Color(0xFF111816),
+    soft: Color(0xFF192220),
+    line: Color(0xFF24302D),
     ink: Color(0xFFF2F4F7),
     mute: Color(0xFFA0A9B8),
     faint: Color(0xFF8A93A2),
@@ -70,6 +76,7 @@ class AppColors extends ThemeExtension<AppColors> {
     brandSoft: Color(0xFF12302A),
     onBrand: Color(0xFF04211B),
     expense: Color(0xFFFF7A6E),
+    spend: Color(0xFFEE9A6C),
     income: Color(0xFF4ADE9B),
     gold: Color(0xFFE5C07B),
     hero: [Color(0xFF0B2722), Color(0xFF0E3F35), Color(0xFF13584A)],
@@ -117,6 +124,7 @@ class AppColors extends ThemeExtension<AppColors> {
     brandSoft: brandSoft ?? this.brandSoft,
     onBrand: onBrand ?? this.onBrand,
     expense: expense,
+    spend: spend,
     income: income,
     gold: gold,
     hero: hero ?? this.hero,
@@ -210,11 +218,18 @@ final palettes = <Palette>[
     'ocean',
     'Biru laut',
     AppColors.light.copyWith(
+      bg: const Color(0xFFF3F6FA),
+      soft: const Color(0xFFEDF2F8),
+      line: const Color(0xFFE1E8F0),
       brand: const Color(0xFF0B5CAD),
       brandSoft: const Color(0xFFE3EEFA),
       hero: const [Color(0xFF06264A), Color(0xFF0B4F94), Color(0xFF1675CC)],
     ),
     AppColors.darkColors.copyWith(
+      bg: const Color(0xFF080C12),
+      surface: const Color(0xFF11161E),
+      soft: const Color(0xFF19202B),
+      line: const Color(0xFF242D3A),
       brand: const Color(0xFF6CB4FF),
       brandSoft: const Color(0xFF10263F),
       onBrand: const Color(0xFF021A33),
@@ -225,11 +240,18 @@ final palettes = <Palette>[
     'grape',
     'Ungu',
     AppColors.light.copyWith(
+      bg: const Color(0xFFF6F4FA),
+      soft: const Color(0xFFF0EDF7),
+      line: const Color(0xFFE7E2F0),
       brand: const Color(0xFF6A3FC1),
       brandSoft: const Color(0xFFEEE7FB),
       hero: const [Color(0xFF24124D), Color(0xFF4E2C9A), Color(0xFF7A51DB)],
     ),
     AppColors.darkColors.copyWith(
+      bg: const Color(0xFF0C0A12),
+      surface: const Color(0xFF16131E),
+      soft: const Color(0xFF201C2B),
+      line: const Color(0xFF2D283B),
       brand: const Color(0xFFB79CFF),
       brandSoft: const Color(0xFF251A40),
       onBrand: const Color(0xFF160A33),

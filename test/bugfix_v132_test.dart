@@ -1,6 +1,5 @@
 // Regresi perburuan bug dan percepatan v1.32.
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:catatku/core/format.dart';
 import 'package:catatku/core/theme.dart';

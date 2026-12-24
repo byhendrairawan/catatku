@@ -9,6 +9,7 @@ import '../../data/models.dart';
 import '../../data/txn_links.dart';
 import '../../platform/attach.dart';
 import '../widgets/common.dart';
+import '../widgets/paper.dart';
 import 'extras.dart' show showReceipt;
 import 'txn_editor.dart';
 
@@ -121,132 +122,141 @@ class TxnDetail extends StatelessWidget {
         const PanelHeader('Detail transaksi'),
         Flexible(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+            child: CustomPaint(
+              painter: PaperPainter(
+                color: context.c.surface,
+                shadow: const Color(0x1F101828),
+                line: context.c.dark ? context.c.line : null,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    IconTile(
-                      icon: isTr
-                          ? (t.investId == null ? 'swap' : 'invest')
-                          : (cat?.icon ?? 'dots'),
-                      color: isTr
-                          ? (t.investId == null ? 0xFF6366F1 : 0xFF0CA678)
-                          : (cat?.color ?? 0xFF94A3B8),
-                      size: 56,
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  isTr
-                                      ? transferName(t)
-                                      : (cat?.name ?? 'Tanpa kategori'),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 17,
-                                  ),
-                                ),
-                              ),
-                              if (t.bookmarked)
-                                Padding(
-                                  padding: const EdgeInsets.only(left: 6),
-                                  child: Icon(
-                                    PhF.star,
-                                    size: 16,
-                                    color: context.c.gold,
-                                  ),
-                                ),
-                            ],
-                          ),
-                          if (t.archived)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 4),
-                              child: Pill('Arsip', color: context.c.mute),
-                            ),
-                        ],
+                    Center(
+                      child: IconTile(
+                        icon: isTr
+                            ? (t.investId == null ? 'swap' : 'invest')
+                            : (cat?.icon ?? 'dots'),
+                        color: isTr
+                            ? (t.investId == null ? 0xFF6366F1 : 0xFF0CA678)
+                            : (cat?.color ?? 0xFF94A3B8),
+                        size: 56,
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                // Nominal di baris sendiri: nama kategori dan angka panjang
-                // tidak berebut tempat.
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    isTr
-                        ? m(t.amount)
-                        : m(
-                            t.amount,
-                            sign: t.kind == TxKind.expense ? '-' : '+',
-                          ),
-                    style: TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w700,
-                      color: t.kind == TxKind.income
-                          ? context.c.income
-                          : (t.kind == TxKind.expense
-                                ? context.c.expense
-                                : context.c.ink),
-                      fontFeatures: moneyFeatures,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                for (final (k, v) in rows)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    const SizedBox(height: 12),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        SizedBox(
-                          width: 130,
+                        Flexible(
                           child: Text(
-                            k,
+                            isTr
+                                ? transferName(t)
+                                : (cat?.name ?? 'Tanpa kategori'),
+                            maxLines: 2,
+                            textAlign: TextAlign.center,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: context.c.mute,
                               fontWeight: FontWeight.w600,
+                              fontSize: 15,
+                              color: context.c.mute,
                             ),
                           ),
                         ),
-                        Expanded(
-                          child: Text(
-                            v,
-                            textAlign: TextAlign.right,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
+                        if (t.bookmarked)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 6),
+                            child: Icon(
+                              PhF.star,
+                              size: 16,
+                              color: context.c.gold,
+                            ),
                           ),
-                        ),
                       ],
                     ),
-                  ),
-                if (t.attachment != null) ...[
-                  const SizedBox(height: 6),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: GestureDetector(
-                      onTap: () => showReceipt(context, t.attachment!),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: SizedBox(
-                          width: 72,
-                          height: 72,
-                          child: receiptImage(t.attachment!),
+                    const SizedBox(height: 4),
+                    // Nominal di baris sendiri: nama kategori dan angka
+                    // panjang tidak berebut tempat.
+                    Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          isTr
+                              ? m(t.amount)
+                              : m(
+                                  t.amount,
+                                  sign: t.kind == TxKind.expense ? '-' : '+',
+                                ),
+                          style: TextStyle(
+                            fontSize: 32,
+                            letterSpacing: -.6,
+                            fontWeight: FontWeight.w700,
+                            color: t.kind == TxKind.income
+                                ? context.c.income
+                                : context.c.ink,
+                            fontFeatures: moneyFeatures,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
-              ],
+                    if (t.archived)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Center(
+                          child: Pill('Arsip', color: context.c.mute),
+                        ),
+                      ),
+                    const DashedRule(gap: 16),
+                    for (final (k, v) in rows)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SizedBox(
+                              width: 96,
+                              child: Text(
+                                k,
+                                style: TextStyle(color: context.c.mute),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                v,
+                                textAlign: TextAlign.right,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    if (t.attachment != null) ...[
+                      const DashedRule(),
+                      Center(
+                        child: Semantics(
+                          button: true,
+                          label: 'Lihat foto struk',
+                          child: GestureDetector(
+                            onTap: () => showReceipt(context, t.attachment!),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: SizedBox(
+                                width: 96,
+                                height: 96,
+                                child: receiptImage(t.attachment!),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ),
           ),
         ),
