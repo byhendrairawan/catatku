@@ -962,12 +962,14 @@ class _RecapSheetState extends State<RecapSheet> {
               HeroStat(
                 label: 'Laba kotor',
                 value: m(x.profit),
-                icon: PhB.trendUp,
+                icon: 'trend',
+                color: 0xFF0CA678,
               ),
               HeroStat(
                 label: 'Belum dibayar',
                 value: m(x.unpaid),
-                icon: PhB.handCoins,
+                icon: 'handcoins',
+                color: 0xFFF0693A,
               ),
             ],
           ),

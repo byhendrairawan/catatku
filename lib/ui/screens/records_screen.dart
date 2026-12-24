@@ -115,12 +115,14 @@ class RecordsScreen extends StatelessWidget {
         HeroStat(
           label: 'Pemasukan',
           value: m(ins.income),
-          icon: PhB.arrowDownLeft,
+          icon: 'coins',
+          color: 0xFF0CA678,
         ),
         HeroStat(
           label: 'Pengeluaran',
           value: m(ins.spent),
-          icon: PhB.arrowUpRight,
+          icon: 'bag',
+          color: 0xFFE5484D,
         ),
       ],
     );
@@ -403,7 +405,7 @@ class _SampleBanner extends StatelessWidget {
     ),
     child: Row(
       children: [
-        DuoIcon(PhD.sparkle, size: 18, color: context.c.brand),
+        ArtIcon('sparkle', size: 22, color: context.c.brand),
         const SizedBox(width: 10),
         Expanded(
           child: Text(

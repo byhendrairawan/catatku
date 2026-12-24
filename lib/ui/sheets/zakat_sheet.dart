@@ -193,8 +193,8 @@ class _ZakatSheetState extends State<ZakatSheet> {
               ),
               child: Row(
                 children: [
-                  DuoIcon(
-                    iconOf('mosque'),
+                  ArtIcon(
+                    'mosque',
                     size: 30,
                     color: z.obligatory ? Colors.white : context.c.brand,
                   ),

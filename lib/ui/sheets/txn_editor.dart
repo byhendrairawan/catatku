@@ -1362,8 +1362,21 @@ class _CategoryCard extends StatelessWidget {
                   height: 40,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: selected ? onTone.withValues(alpha: .22) : tone,
-                    borderRadius: BorderRadius.circular(12),
+                    color: icon == null ? tone : null,
+                    gradient: icon == null
+                        ? null
+                        : LinearGradient(
+                            colors: illusOf(color),
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                    border: selected
+                        ? Border.all(
+                            color: onTone.withValues(alpha: .7),
+                            width: 1.5,
+                          )
+                        : null,
+                    borderRadius: BorderRadius.circular(13),
                   ),
                   child: icon == null
                       ? Icon(PhB.plus, size: 20, color: onTone)
@@ -1374,14 +1387,9 @@ class _CategoryCard extends StatelessWidget {
                           height: 28,
                           filterQuality: FilterQuality.medium,
                           errorBuilder: (_, _, _) =>
-                              DuoIcon(iconOf(icon!), size: 22, color: onTone),
+                              ArtIcon(icon!, size: 26, color: onTone),
                         )
-                      : DuoIcon(
-                          iconOf(icon!),
-                          size: 22,
-                          color: onTone,
-                          secondaryOpacity: .35,
-                        ),
+                      : ArtIcon.onTile(icon!, size: 29, tile: jewelOf(color)),
                 ),
                 const SizedBox(height: 6),
                 Expanded(

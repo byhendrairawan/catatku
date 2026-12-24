@@ -61,7 +61,7 @@ class AppColors extends ThemeExtension<AppColors> {
     spend: Color(0xFFB4532A),
     income: Color(0xFF067647),
     gold: Color(0xFF8A6516),
-    hero: [Color(0xFF0A2F29), Color(0xFF0F5C4D), Color(0xFF17806A)],
+    hero: [Color(0xFF063B3C), Color(0xFF0B6656), Color(0xFF218253)],
     dark: false,
   );
   static const darkColors = AppColors(
@@ -79,7 +79,7 @@ class AppColors extends ThemeExtension<AppColors> {
     spend: Color(0xFFEE9A6C),
     income: Color(0xFF4ADE9B),
     gold: Color(0xFFE5C07B),
-    hero: [Color(0xFF0B2722), Color(0xFF0E3F35), Color(0xFF13584A)],
+    hero: [Color(0xFF062B2E), Color(0xFF0B4A3F), Color(0xFF1B6140)],
     dark: true,
   );
 
@@ -144,13 +144,48 @@ extension ColorsX on BuildContext {
 bool isBigText(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(10) > 13;
 
-/// Warna kategori yang tersimpan (bisa pastel dari versi lama) diubah menjadi
-/// nada yang tegas untuk ikon, plus latar tipis berwarna sama.
-Color toneOf(int stored, {required bool dark}) {
+/// Roda warna permata Catatku. Warna kategori bisa apa saja (pilihan pengguna,
+/// pastel lama, atau hasil hitungan yang terlalu menyala), jadi untuk ditampilkan
+/// ronanya dipetakan ke sini: tetap mudah dibedakan, tetapi serasi bersama.
+const _jewels = <(double, Color)>[
+  (0, Color(0xFFE5484D)),
+  (20, Color(0xFFF0693A)),
+  (36, Color(0xFFF08C1E)),
+  (50, Color(0xFFE3A008)),
+  (75, Color(0xFF8DB52C)),
+  (120, Color(0xFF45B058)),
+  (155, Color(0xFF1BA57D)),
+  (175, Color(0xFF12A39B)),
+  (195, Color(0xFF1797C2)),
+  (215, Color(0xFF2B7CE3)),
+  (235, Color(0xFF4A5FE4)),
+  (258, Color(0xFF7752E2)),
+  (285, Color(0xFFA04ED6)),
+  (315, Color(0xFFCB45AF)),
+  (338, Color(0xFFDF4482)),
+  (360, Color(0xFFE5484D)),
+];
+const _slate = Color(0xFF64748B);
+
+/// Nada permata untuk warna tersimpan; abu-abu menjadi batu tulis.
+Color jewelOf(int stored) {
   final h = HSLColor.fromColor(Color(stored));
-  final s = h.saturation < .5 ? .62 : h.saturation.clamp(.5, .85);
+  if (h.saturation < .15) return _slate;
+  for (var i = 1; i < _jewels.length; i++) {
+    final (to, b) = _jewels[i];
+    if (h.hue > to) continue;
+    final (from, a) = _jewels[i - 1];
+    return Color.lerp(a, b, (h.hue - from) / (to - from))!;
+  }
+  return _jewels.last.$2;
+}
+
+/// Warna kategori untuk ikon garis, grafik, dan batang: nada permatanya,
+/// digelapkan di mode terang dan dicerahkan di mode gelap.
+Color toneOf(int stored, {required bool dark}) {
+  final h = HSLColor.fromColor(jewelOf(stored));
   return h
-      .withSaturation(s.toDouble())
+      .withSaturation(h.saturation.clamp(.0, .78).toDouble())
       .withLightness(dark ? .68 : .44)
       .toColor();
 }
@@ -198,7 +233,7 @@ final palettes = <Palette>[
       faint: const Color(0xFF746454),
       brand: const Color(0xFFA8461F),
       brandSoft: const Color(0xFFFBE8DD),
-      hero: const [Color(0xFF6B3420), Color(0xFFA64B2A), Color(0xFFCF7A4E)],
+      hero: const [Color(0xFF6B2A24), Color(0xFFA2472A), Color(0xFFA85D18)],
     ),
     AppColors.darkColors.copyWith(
       bg: const Color(0xFF13100D),
@@ -211,7 +246,7 @@ final palettes = <Palette>[
       brand: const Color(0xFFF2A27E),
       brandSoft: const Color(0xFF3A2419),
       onBrand: const Color(0xFF2A1208),
-      hero: const [Color(0xFF3A1E12), Color(0xFF5A2E1B), Color(0xFF7A4027)],
+      hero: const [Color(0xFF3C1A16), Color(0xFF66301C), Color(0xFF774516)],
     ),
   ),
   Palette(
@@ -223,7 +258,7 @@ final palettes = <Palette>[
       line: const Color(0xFFE1E8F0),
       brand: const Color(0xFF0B5CAD),
       brandSoft: const Color(0xFFE3EEFA),
-      hero: const [Color(0xFF06264A), Color(0xFF0B4F94), Color(0xFF1675CC)],
+      hero: const [Color(0xFF14266B), Color(0xFF1656AE), Color(0xFF0E7F9F)],
     ),
     AppColors.darkColors.copyWith(
       bg: const Color(0xFF080C12),
@@ -233,7 +268,7 @@ final palettes = <Palette>[
       brand: const Color(0xFF6CB4FF),
       brandSoft: const Color(0xFF10263F),
       onBrand: const Color(0xFF021A33),
-      hero: const [Color(0xFF071C33), Color(0xFF0B3157), Color(0xFF11477D)],
+      hero: const [Color(0xFF0E1A48), Color(0xFF103E7C), Color(0xFF0C5D74)],
     ),
   ),
   Palette(
@@ -245,7 +280,7 @@ final palettes = <Palette>[
       line: const Color(0xFFE7E2F0),
       brand: const Color(0xFF6A3FC1),
       brandSoft: const Color(0xFFEEE7FB),
-      hero: const [Color(0xFF24124D), Color(0xFF4E2C9A), Color(0xFF7A51DB)],
+      hero: const [Color(0xFF2B1B70), Color(0xFF5B36B8), Color(0xFF9C41B4)],
     ),
     AppColors.darkColors.copyWith(
       bg: const Color(0xFF0C0A12),
@@ -255,10 +290,103 @@ final palettes = <Palette>[
       brand: const Color(0xFFB79CFF),
       brandSoft: const Color(0xFF251A40),
       onBrand: const Color(0xFF160A33),
-      hero: const [Color(0xFF1B1033), Color(0xFF2C1A55), Color(0xFF3F2775)],
+      hero: const [Color(0xFF1D124A), Color(0xFF3E2580), Color(0xFF6D2D7E)],
+    ),
+  ),
+  Palette(
+    'senja',
+    'Senja',
+    AppColors.light.copyWith(
+      bg: const Color(0xFFFBF5F3),
+      soft: const Color(0xFFF7ECE9),
+      line: const Color(0xFFF0E0DB),
+      ink: const Color(0xFF24121A),
+      mute: const Color(0xFF6F5A61),
+      faint: const Color(0xFF755F66),
+      brand: const Color(0xFFA12C5F),
+      brandSoft: const Color(0xFFFCE5EA),
+      hero: const [Color(0xFF641A52), Color(0xFFB2334F), Color(0xFFBF4F22)],
+    ),
+    AppColors.darkColors.copyWith(
+      bg: const Color(0xFF120B0D),
+      surface: const Color(0xFF1C1316),
+      soft: const Color(0xFF271B1F),
+      line: const Color(0xFF36262B),
+      mute: const Color(0xFFB9A5AB),
+      faint: const Color(0xFFA08D93),
+      brand: const Color(0xFFFF9C8F),
+      brandSoft: const Color(0xFF3D1C22),
+      onBrand: const Color(0xFF330A0D),
+      hero: const [Color(0xFF3E1236), Color(0xFF751F38), Color(0xFF83381B)],
+    ),
+  ),
+  Palette(
+    'anggrek',
+    'Anggrek',
+    AppColors.light.copyWith(
+      bg: const Color(0xFFFAF4F9),
+      soft: const Color(0xFFF5EAF3),
+      line: const Color(0xFFEDDDEA),
+      ink: const Color(0xFF1F1220),
+      mute: const Color(0xFF69586A),
+      faint: const Color(0xFF705E71),
+      brand: const Color(0xFFA32A86),
+      brandSoft: const Color(0xFFFAE3F3),
+      hero: const [Color(0xFF4A1D78), Color(0xFF9A2C8C), Color(0xFFC2366B)],
+    ),
+    AppColors.darkColors.copyWith(
+      bg: const Color(0xFF110A11),
+      surface: const Color(0xFF1B131B),
+      soft: const Color(0xFF261B26),
+      line: const Color(0xFF352635),
+      mute: const Color(0xFFB6A5B6),
+      faint: const Color(0xFF9D8C9D),
+      brand: const Color(0xFFF59ADB),
+      brandSoft: const Color(0xFF381831),
+      onBrand: const Color(0xFF2E0726),
+      hero: const [Color(0xFF2E1450), Color(0xFF661E60), Color(0xFF80264A)],
+    ),
+  ),
+  Palette(
+    'toska',
+    'Toska',
+    AppColors.light.copyWith(
+      bg: const Color(0xFFF1F8F8),
+      soft: const Color(0xFFE7F2F2),
+      line: const Color(0xFFD8E9E9),
+      brand: const Color(0xFF0B6A78),
+      brandSoft: const Color(0xFFDDF3F4),
+      hero: const [Color(0xFF0B3F66), Color(0xFF0B7285), Color(0xFF17826B)],
+    ),
+    AppColors.darkColors.copyWith(
+      bg: const Color(0xFF070D0E),
+      surface: const Color(0xFF101819),
+      soft: const Color(0xFF172324),
+      line: const Color(0xFF223234),
+      brand: const Color(0xFF5CD6DE),
+      brandSoft: const Color(0xFF0E3136),
+      onBrand: const Color(0xFF02262A),
+      hero: const [Color(0xFF08293F), Color(0xFF0A4C59), Color(0xFF115848)],
     ),
   ),
 ];
+
+/// Kunci tema untuk tiap tab: Beranda memakai tema pilihan, tab lain punya
+/// warnanya sendiri supaya langsung dikenali. Tab yang warnanya kebetulan sama
+/// dengan tema pilihan memakai zamrud.
+String tabPalette(String base, int tab) {
+  final own = switch (tab) {
+    1 => 'grape',
+    2 => 'senja',
+    3 => 'ocean',
+    _ => base,
+  };
+  final clash =
+      own == base ||
+      (tab == 1 && base == 'anggrek') ||
+      (tab == 2 && base == 'pastel');
+  return tab >= 1 && tab <= 3 && clash ? 'emerald' : own;
+}
 
 Palette paletteOf(String key) =>
     palettes.firstWhere((p) => p.key == key, orElse: () => palettes.first);
