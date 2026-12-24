@@ -276,6 +276,9 @@ Deno.test("catat cepat sama dengan aplikasi", () => {
   const b = parseQuick("gaji 8jt")!;
   assertEquals([b.kind, b.amount, b.category], ["income", 8000000, "Gaji"]);
   assertEquals(parseQuick("makan 25rb 2 orang")!.amount, 25000);
+  assertEquals(parseQuick("servis motor 1jt 500rb")!.amount, 1500000);
+  assertEquals(parseQuick("servis motor 1jt 500rb")!.memo, "servis motor");
+  assertEquals(parseQuick("kopi 18rb 5rb")!.amount, 18000);
   assertEquals(parseQuick("+150000 jual buku")!.kind, "income");
   assertEquals(parseQuick("halo"), null);
   const many = parseQuickMany("kopi 18rb, parkir 2rb dan roti 1,5rb");

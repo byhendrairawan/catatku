@@ -145,10 +145,17 @@ class _PinCheckSheetState extends State<PinCheckSheet> {
   }
 
   Future<void> _bio() async {
-    if (await Biometric.authenticate('Konfirmasi: ${widget.action}') &&
-        mounted) {
-      Navigator.pop(context, true);
-    }
+    if (await Biometric.authenticate('Konfirmasi: ${widget.action}')) _ok();
+  }
+
+  /// PIN dan sidik jari bisa selesai hampir bersamaan. Tanpa penanda ini lembar
+  /// di bawahnya ikut tertutup.
+  bool _done = false;
+
+  void _ok() {
+    if (_done || !mounted) return;
+    _done = true;
+    Navigator.pop(context, true);
   }
 
   @override
@@ -191,7 +198,7 @@ class _PinCheckSheetState extends State<PinCheckSheet> {
                 setState(() => a = v);
                 if (v.length < 4) return;
                 if (g.check(v)) {
-                  Navigator.pop(context, true);
+                  _ok();
                 } else {
                   setState(() => a = '');
                   toast(context, 'PIN salah');

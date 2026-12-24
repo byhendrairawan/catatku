@@ -310,11 +310,21 @@ function parseQuick(text) {
     if (au !== bu) return bu ? b : a;
     return score(b) >= score(a) ? b : a;
   });
-  const amount = score(m);
+  let first = ms.indexOf(m), last = first;
+  const joined = (a, b) =>
+    toAmount("1", a[2]) > toAmount("1", b[2]) && toAmount("1", b[2]) > 1 &&
+    score(b) < toAmount("1", a[2]) &&
+    raw.substring((a.index ?? 0) + a[0].length, b.index).trim() === "";
+  while (first > 0 && joined(ms[first - 1], ms[first])) first--;
+  while (last < ms.length - 1 && joined(ms[last], ms[last + 1])) last++;
+  const amount = ms.slice(first, last + 1).reduce((n, x) => n + score(x), 0);
   if (amount <= 0) return null;
-  const start = m.index ?? 0;
-  const words = (raw.substring(0, start) + raw.substring(start + m[0].length))
-    .replace(/\s+/g, " ").trim();
+  const start = ms[first].index ?? 0;
+  const end = (ms[last].index ?? 0) + ms[last][0].length;
+  const words = (raw.substring(0, start) + raw.substring(end)).replace(
+    /\s+/g,
+    " ",
+  ).trim();
   const lower = raw.toLowerCase();
   let kind = raw.startsWith("+") ||
       INCOME_HINTS.some((h) => lower.includes(h)) &&
