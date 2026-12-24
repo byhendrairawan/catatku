@@ -25,7 +25,11 @@ import '../../platform/services.dart';
 import '../sheets/error_sheet.dart';
 import '../sheets/extras.dart';
 import '../sheets/home_layout.dart';
+import '../sheets/feature_hub.dart';
+import '../sheets/forecast_sheet.dart';
 import '../sheets/managers.dart';
+import '../sheets/plans.dart';
+import 'invest_screen.dart';
 import '../sheets/profile.dart';
 import 'business_screen.dart';
 import '../sheets/privacy_sheet.dart';
@@ -512,6 +516,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: Column(
         children: [
           item(
+            'grid',
+            0xFF64748B,
+            'Semua fitur',
+            'Patungan, cicilan, arisan, laporan, dan alat lain',
+            onTap: () => openFeatures(context),
+          ),
+          item(
             'tag',
             0xFFE8590C,
             'Kategori',
@@ -555,13 +566,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 set(() {});
               },
             ),
-            item(
-              'shop',
-              0xFF0F5C4D,
-              'Mode usaha',
-              'Nota, stok, piutang, laba rugi, pajak UMKM',
-              onTap: () => openBusiness(context),
-            ),
           ],
           item(
             'book',
@@ -576,140 +580,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'Transaksi berulang',
             'Gaji, sewa, dan langganan otomatis',
             onTap: () => openRecurring(context),
-          ),
-          item(
-            'brief',
-            0xFF7048E8,
-            'Reimburse',
-            'Biaya kantor yang menunggu diganti',
-            onTap: () => openReimburse(context),
-          ),
-          item(
-            'people',
-            0xFFE64980,
-            'Patungan',
-            'Bagi tagihan bersama dan catat yang ditalangi',
-            onTap: () => openPatungan(context),
-          ),
-          item(
-            'bag',
-            0xFFE64980,
-            'Daftar keinginan',
-            'Tahan dulu beberapa hari sebelum membeli',
-            onTap: () => openWishes(context),
-          ),
-          item(
-            'health',
-            0xFFE64980,
-            'Cek kesehatan keuangan',
-            'Skor dari tabungan, dana darurat, cicilan, dan utang',
-            onTap: () => openHealth(context),
-          ),
-          item(
-            'brief',
-            0xFF7048E8,
-            'Bagi gaji',
-            '50/30/20 dan pola lain, langsung jadi anggaran',
-            onTap: () => openSalarySplit(context),
-          ),
-          item(
-            'arisan',
-            0xFFAE3EC9,
-            'Arisan',
-            'Kocok, catat iuran, dan lihat giliran',
-            onTap: () => openArisans(context),
-          ),
-          item(
-            'cart',
-            0xFFD6336C,
-            'Daftar belanja',
-            'Centang di toko, harga terakhir diingat',
-            onTap: () => openShopping(context),
-          ),
-          item(
-            'party',
-            0xFFAE3EC9,
-            'Rencana acara',
-            'Nikah, mudik, syukuran, dengan biaya per pos',
-            onTap: () => openEvents(context),
-          ),
-          item(
-            'people',
-            0xFF1C7ED6,
-            'Kas bersama',
-            'Iuran RT, kelas, atau komunitas dan laporannya',
-            onTap: () => openKas(context),
-          ),
-          item(
-            'repeat',
-            0xFF7822CE,
-            'Pantau langganan',
-            'Biaya rutin setahun dan yang belum tercatat',
-            onTap: () => openSubscriptions(context),
-          ),
-          item(
-            'scales',
-            0xFF1C7ED6,
-            'Bandingkan bulan',
-            'Kategori yang naik dan turun',
-            onTap: () => openCompare(context),
-          ),
-          item(
-            'hourglass',
-            0xFFF59F00,
-            'Simulasi masa depan',
-            'Dana sekolah, pensiun, dan nabung rutin',
-            onTap: () => openFuture(context),
-          ),
-          item(
-            'percent',
-            0xFFE8590C,
-            'Simulasi cicilan',
-            'KPR, motor, paylater, dan cek bunga aslinya',
-            onTap: () => openLoan(context),
-          ),
-          item(
-            'target',
-            0xFF7048E8,
-            'Rencana lunas utang',
-            'Urutan melunasi dan kapan bebas utang',
-            onTap: () => openPayoff(context),
-          ),
-          item(
-            'hash',
-            0xFF7048E8,
-            'Tag',
-            'Ringkasan per #tag dari catatan',
-            onTap: () => openTags(context),
-          ),
-          if (!s.simple)
-            item(
-              'mosque',
-              0xFF0CA678,
-              'Kalkulator zakat',
-              'Zakat harta, penghasilan, dan fitrah',
-              onTap: () => openZakat(context),
-            ),
-          item(
-            'list',
-            0xFF1C7ED6,
-            'Riwayat',
-            'Cari, saring, dan ubah banyak catatan sekaligus',
-            onTap: () => openHistory(context),
-          ),
-          item(
-            'receipt',
-            0xFF0F5C4D,
-            'Struk bulanan',
-            'Belanja sebulan dalam satu struk, bisa dibagikan',
-            onTap: () => openStruk(context),
-          ),
-          item(
-            'sparkle',
-            0xFFE64980,
-            'Kilas balik',
-            'Cerita keuanganmu dalam setahun',
-            onTap: () => openRecap(context),
           ),
           item(
             'bookmark',
@@ -745,6 +615,221 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     if (!s.simple) later('Bot Telegram', '');
     final manageAny = take();
+    // Alat dibuka dari "Semua fitur". Di sini hanya muncul saat dicari, supaya
+    // Pengaturan tidak panjang tetapi tetap bisa menemukannya.
+    final tools = words.isEmpty
+        ? const SizedBox.shrink()
+        : SectionCard(
+            title: 'Alat',
+            child: Column(
+              children: [
+                item(
+                  'piggy',
+                  0xFF0CA678,
+                  'Target',
+                  'Tabungan untuk tujuan tertentu',
+                  onTap: () => openGoals(context),
+                ),
+                item(
+                  'pie',
+                  0xFF0F5C4D,
+                  'Anggaran',
+                  'Batas belanja harian, mingguan, atau bulanan',
+                  onTap: () => openBudgets(context),
+                ),
+                item(
+                  'cal',
+                  0xFF1C7ED6,
+                  'Tagihan',
+                  'Yang jatuh tempo dan yang sudah dibayar',
+                  onTap: () => openBills(context),
+                ),
+                item(
+                  'handcoins',
+                  0xFFE8590C,
+                  'Utang & piutang',
+                  'Pinjaman, cicilan, dan yang meminjam darimu',
+                  onTap: () => openDebts(context),
+                ),
+                item(
+                  'invest',
+                  0xFF0CA678,
+                  'Investasi',
+                  'Emas, reksa dana, saham, dan deposito',
+                  onTap: () => openInvestments(context),
+                ),
+                item(
+                  'trend',
+                  0xFF0CA678,
+                  'Perkiraan saldo',
+                  'Saldo beberapa minggu ke depan',
+                  onTap: () => openForecast(context),
+                ),
+                item(
+                  'brief',
+                  0xFF7048E8,
+                  'Reimburse',
+                  'Biaya kantor yang menunggu diganti',
+                  onTap: () => openReimburse(context),
+                ),
+                item(
+                  'people',
+                  0xFFE64980,
+                  'Patungan',
+                  'Bagi tagihan bersama dan catat yang ditalangi',
+                  onTap: () => openPatungan(context),
+                ),
+                item(
+                  'bag',
+                  0xFFE64980,
+                  'Daftar keinginan',
+                  'Tahan dulu beberapa hari sebelum membeli',
+                  onTap: () => openWishes(context),
+                ),
+                item(
+                  'health',
+                  0xFFE64980,
+                  'Cek kesehatan keuangan',
+                  'Skor dari tabungan, dana darurat, cicilan, dan utang',
+                  onTap: () => openHealth(context),
+                ),
+                item(
+                  'brief',
+                  0xFF7048E8,
+                  'Bagi gaji',
+                  '50/30/20 dan pola lain, langsung jadi anggaran',
+                  onTap: () => openSalarySplit(context),
+                ),
+                item(
+                  'arisan',
+                  0xFFAE3EC9,
+                  'Arisan',
+                  'Kocok, catat iuran, dan lihat giliran',
+                  onTap: () => openArisans(context),
+                ),
+                item(
+                  'cart',
+                  0xFFD6336C,
+                  'Daftar belanja',
+                  'Centang di toko, harga terakhir diingat',
+                  onTap: () => openShopping(context),
+                ),
+                item(
+                  'party',
+                  0xFFAE3EC9,
+                  'Rencana acara',
+                  'Nikah, mudik, syukuran, dengan biaya per pos',
+                  onTap: () => openEvents(context),
+                ),
+                item(
+                  'people',
+                  0xFF1C7ED6,
+                  'Kas bersama',
+                  'Iuran RT, kelas, atau komunitas dan laporannya',
+                  onTap: () => openKas(context),
+                ),
+                item(
+                  'repeat',
+                  0xFF7822CE,
+                  'Pantau langganan',
+                  'Biaya rutin setahun dan yang belum tercatat',
+                  onTap: () => openSubscriptions(context),
+                ),
+                item(
+                  'scales',
+                  0xFF1C7ED6,
+                  'Bandingkan bulan',
+                  'Kategori yang naik dan turun',
+                  onTap: () => openCompare(context),
+                ),
+                item(
+                  'hourglass',
+                  0xFFF59F00,
+                  'Simulasi masa depan',
+                  'Dana sekolah, pensiun, dan nabung rutin',
+                  onTap: () => openFuture(context),
+                ),
+                item(
+                  'percent',
+                  0xFFE8590C,
+                  'Simulasi cicilan',
+                  'KPR, motor, paylater, dan cek bunga aslinya',
+                  onTap: () => openLoan(context),
+                ),
+                item(
+                  'target',
+                  0xFF7048E8,
+                  'Rencana lunas utang',
+                  'Urutan melunasi dan kapan bebas utang',
+                  onTap: () => openPayoff(context),
+                ),
+                item(
+                  'hash',
+                  0xFF7048E8,
+                  'Tag',
+                  'Ringkasan per #tag dari catatan',
+                  onTap: () => openTags(context),
+                ),
+                item(
+                  'list',
+                  0xFF1C7ED6,
+                  'Riwayat',
+                  'Cari, saring, dan ubah banyak catatan sekaligus',
+                  onTap: () => openHistory(context),
+                ),
+                item(
+                  'receipt',
+                  0xFF0F5C4D,
+                  'Struk bulanan',
+                  'Belanja sebulan dalam satu struk, bisa dibagikan',
+                  onTap: () => openStruk(context),
+                ),
+                item(
+                  'sparkle',
+                  0xFFE64980,
+                  'Kilas balik',
+                  'Cerita keuanganmu dalam setahun',
+                  onTap: () => openRecap(context),
+                ),
+                item(
+                  'pdf',
+                  0xFFD92D20,
+                  'Laporan PDF',
+                  'Ringkasan bulanan atau tahunan, siap dicetak',
+                  onTap: () async {
+                    if (await confirmIdentity(context, 'Buat laporan PDF') &&
+                        context.mounted) {
+                      unawaited(openReport(context));
+                    }
+                  },
+                ),
+                item(
+                  'scales',
+                  0xFFF59F00,
+                  'Rekap SPT Tahunan',
+                  'Penghasilan, harta, dan utang untuk Coretax pajak',
+                  onTap: () => openTaxRecap(context),
+                ),
+                if (!s.simple)
+                  item(
+                    'mosque',
+                    0xFF0CA678,
+                    'Kalkulator zakat',
+                    'Zakat harta, penghasilan, dan fitrah',
+                    onTap: () => openZakat(context),
+                  ),
+                if (!s.simple)
+                  item(
+                    'shop',
+                    0xFF0F5C4D,
+                    'Mode usaha',
+                    'Nota, stok, piutang, laba rugi, pajak UMKM',
+                    onTap: () => openBusiness(context),
+                  ),
+              ],
+            ),
+          );
+    final toolsAny = take();
     final data = SectionCard(
       title: 'Data',
       subtitle: SyncService.instance?.user == null
@@ -752,25 +837,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           : 'Tersimpan di perangkat ini dan disinkronkan terenkripsi',
       child: Column(
         children: [
-          item(
-            'pdf',
-            0xFFD92D20,
-            'Laporan PDF',
-            'Ringkasan bulanan atau tahunan, siap dicetak',
-            onTap: () async {
-              if (await confirmIdentity(context, 'Buat laporan PDF') &&
-                  context.mounted) {
-                unawaited(openReport(context));
-              }
-            },
-          ),
-          item(
-            'scales',
-            0xFFF59F00,
-            'Rekap SPT Tahunan',
-            'Penghasilan, harta, dan utang untuk Coretax pajak',
-            onTap: () => openTaxRecap(context),
-          ),
           item(
             'bank',
             0xFF1C7ED6,
@@ -1046,7 +1112,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 TextField(
                   decoration: const InputDecoration(
                     prefixIcon: Icon(PhR.magnifyingGlass),
-                    hintText: 'Cari pengaturan',
+                    hintText: 'Cari pengaturan atau alat',
                   ),
                   onChanged: (v) => setState(() => q = v),
                 ),
@@ -1056,6 +1122,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   periodAny,
                   remindAny,
                   manageAny,
+                  toolsAny,
                   dataAny,
                   aboutAny,
                 ].contains(true))
@@ -1080,6 +1147,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       Expanded(
                         child: column([
                           (manageAny, manage),
+                          (toolsAny, tools),
                           (dataAny, data),
                           (aboutAny, about),
                         ]),
@@ -1092,6 +1160,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     (periodAny, period),
                     (remindAny, remind),
                     (manageAny, manage),
+                    (toolsAny, tools),
                     (dataAny, data),
                     (aboutAny, about),
                   ]),

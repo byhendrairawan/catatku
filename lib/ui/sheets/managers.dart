@@ -1010,7 +1010,9 @@ class BudgetList extends StatelessWidget {
               final p = u.ratio(b.limit);
               final col = p >= 1
                   ? context.c.expense
-                  : (p >= .8 ? context.c.gold : context.c.brand);
+                  // Hijau tetap, bukan warna tab: di Rencana warna tab merah
+                  // dan terbaca seperti lewat batas.
+                  : (p >= .8 ? context.c.gold : context.c.income);
               final left = u.cap(b.limit) - u.spent;
               return InkWell(
                 borderRadius: BorderRadius.circular(14),

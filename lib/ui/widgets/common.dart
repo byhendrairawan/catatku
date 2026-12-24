@@ -725,9 +725,13 @@ class HeroCard extends StatelessWidget {
     this.progress,
     this.progressLabel = '',
     this.motif = Motif.kawung,
+    this.compact = false,
   });
   final String label;
   final int amount;
+
+  /// Lebih pendek: [top] sebaris dengan label, rincian tanpa kotak.
+  final bool compact;
 
   /// Motif batik sampul; tiap tab punya motifnya sendiri.
   final Motif motif;
@@ -743,17 +747,44 @@ class HeroCard extends StatelessWidget {
   final List<HeroStat> stats;
   final Widget? top;
   final Color? amountColor;
+
+  Widget get _label => Text(
+    label,
+    style: const TextStyle(
+      color: Color(0xCCFFFFFF),
+      fontWeight: FontWeight.w500,
+      fontSize: 14,
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final m = moneyOf(context);
     final big = context.wide ? 40.0 : 32.0;
     return NotebookCover(
       motif: motif,
-      padding: EdgeInsets.all(context.wide ? 24 : 20),
+      padding: compact
+          ? const EdgeInsets.fromLTRB(20, 14, 20, 14)
+          : EdgeInsets.all(context.wide ? 24 : 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (top != null) ...[top!, const SizedBox(height: 16)],
+          if (compact)
+            Row(
+              children: [
+                Expanded(child: _label),
+                if (top != null) ...[
+                  const SizedBox(width: 12),
+                  Flexible(flex: 2, child: top!),
+                ],
+              ],
+            ),
+          if (compact)
+            const SizedBox(height: 4)
+          else if (top != null) ...[
+            top!,
+            const SizedBox(height: 16),
+          ],
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -761,15 +792,7 @@ class HeroCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      label,
-                      style: const TextStyle(
-                        color: Color(0xCCFFFFFF),
-                        fontWeight: FontWeight.w500,
-                        fontSize: 14,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
+                    if (!compact) ...[_label, const SizedBox(height: 6)],
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
@@ -799,7 +822,7 @@ class HeroCard extends StatelessWidget {
                     Sparkline(
                       values: trend!,
                       width: context.wide ? 132 : 104,
-                      height: 42,
+                      height: compact ? 30 : 42,
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -827,11 +850,11 @@ class HeroCard extends StatelessWidget {
             ),
           ],
           if (progress != null) ...[
-            const SizedBox(height: 16),
+            SizedBox(height: compact ? 8 : 16),
             _HeroProgress(value: progress!, label: progressLabel),
           ],
           if (stats.isNotEmpty) ...[
-            const SizedBox(height: 16),
+            SizedBox(height: compact ? 10 : 16),
             // Huruf besar: angka bertumpuk, tidak dikecilkan.
             Flex(
               direction: isBigText(context) ? Axis.vertical : Axis.horizontal,
@@ -1014,20 +1037,28 @@ class HeroStat extends StatelessWidget {
     required this.value,
     this.icon,
     this.color = 0xFF0CA678,
+    this.plain = false,
   });
   final String label, value;
+
+  /// Tanpa kotak, untuk sampul ringkas.
+  final bool plain;
 
   /// Kunci ikon dan warna kotaknya.
   final String? icon;
   final int color;
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-    decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: .10),
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: Colors.white.withValues(alpha: .10)),
-    ),
+    padding: plain
+        ? EdgeInsets.zero
+        : const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    decoration: plain
+        ? null
+        : BoxDecoration(
+            color: Colors.white.withValues(alpha: .10),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: Colors.white.withValues(alpha: .10)),
+          ),
     child: Row(
       children: [
         if (icon != null) ...[

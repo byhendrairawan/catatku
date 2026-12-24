@@ -253,6 +253,8 @@ void main() {
         await t.pump();
 
         // Cari kategori lalu pilih hasilnya.
+        await t.tap(find.byTooltip('Cari kategori'));
+        await t.pump();
         final box = find.widgetWithText(
           TextField,
           'Cari kategori… (mis. galon, odol, wifi)',
