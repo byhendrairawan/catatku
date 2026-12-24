@@ -179,7 +179,7 @@ class _LoanSheetState extends State<LoanSheet> {
                   ),
                   const SizedBox(height: 16),
                   FilledButton.icon(
-                    onPressed: short ? null : () => save(x),
+                    onPressed: short ? null : () => once(this, () => save(x)),
                     icon: const Icon(PhB.check, size: 18),
                     label: const Text('Catat sebagai cicilan'),
                   ),

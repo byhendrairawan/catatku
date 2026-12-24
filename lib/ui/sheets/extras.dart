@@ -9,6 +9,7 @@ import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../domain/calc.dart';
 import '../../domain/extras.dart';
+import '../../domain/invest.dart';
 import '../../domain/secrets.dart';
 import '../../platform/attach.dart';
 import '../../platform/files.dart';
@@ -185,7 +186,9 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
 
   QuickParse? get parsed => parseQuick(text.text, context.repo.categories);
 
-  Future<void> save() async {
+  Future<void> save() => once(this, _save);
+
+  Future<void> _save() async {
     final r = context.repo;
     final p = parsed;
     if (p == null) {
@@ -201,13 +204,12 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
       occurredAt: DateTime.now(),
       memo: p.memo,
     );
+    // Dikosongkan sebelum menunggu, supaya ketikan berikutnya tidak terhapus.
+    setState(text.clear);
     await r.upsert(t);
     if (!mounted) return;
     haptic(context);
-    setState(() {
-      saved.insert(0, t);
-      text.clear();
-    });
+    setState(() => saved.insert(0, t));
   }
 
   @override
@@ -522,8 +524,9 @@ class CreditCards extends StatelessWidget {
               builder: (context) {
                 final ci = creditInfo(
                   a,
-                  r.allTxns.where((t) => !t.deleted),
+                  const [],
                   now,
+                  balance: r.balanceOf(a),
                 );
                 final col = ci.ratio > .8
                     ? context.c.expense
@@ -768,6 +771,24 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
     setState(() {});
   }
 
+  Object? _builtFrom;
+  List<Txn> _built = const [];
+
+  /// Hasil baca CSV, dihitung ulang hanya bila isi atau pilihan kolom berubah.
+  List<Txn> _preview() {
+    final from = (
+      rows,
+      context.repo.categories,
+      (header, accountId),
+      (colDate, colAmount, colMemo, colCredit),
+    );
+    if (from != _builtFrom) {
+      _built = _build();
+      _builtFrom = from;
+    }
+    return _built;
+  }
+
   List<Txn> _build() {
     final r = context.repo;
     final out = <Txn>[];
@@ -862,7 +883,7 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
     final cols = rows.isEmpty
         ? 0
         : rows.map((e) => e.length).reduce((a, b) => a > b ? a : b);
-    final preview = rows.isEmpty ? <Txn>[] : _build();
+    final preview = rows.isEmpty ? <Txn>[] : _preview();
     Widget pick(
       String label,
       int? v,
@@ -972,13 +993,13 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
           FilledButton.icon(
             onPressed: preview.isEmpty
                 ? null
-                : () async {
+                : () => once(context, () async {
                     await r.upsertAll(preview);
                     if (context.mounted) {
                       Navigator.pop(context);
                       toast(context, '${preview.length} transaksi diimpor');
                     }
-                  },
+                  }),
             icon: const Icon(PhB.check),
             label: Text(
               preview.isEmpty ? 'Impor' : 'Impor ${preview.length} transaksi',
@@ -1006,8 +1027,9 @@ Future<(String, double, double)?> askForeign(
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, set) {
-        final a = double.tryParse(amt.text.replaceAll(',', '.')) ?? 0;
-        final k = double.tryParse(rt.text.replaceAll(',', '.')) ?? 0;
+        // "16.250" adalah enam belas ribu, bukan enam belas koma dua.
+        final a = parseUnits(amt.text) ?? 0;
+        final k = parseUnits(rt.text) ?? 0;
         final m = moneyOf(ctx);
         return AlertDialog(
           title: const Text('Mata uang asing'),
@@ -1079,8 +1101,9 @@ Future<(String, double, double)?> askForeign(
   );
 }
 
-String _num(double v) =>
-    v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+String _num(double v) => v == v.roundToDouble()
+    ? v.toInt().toString()
+    : v.toString().replaceAll('.', ',');
 
 // ================================================================ split
 

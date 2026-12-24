@@ -69,13 +69,13 @@ class _BusinessSetupState extends State<BusinessSetup> {
           ),
           const SizedBox(height: 16),
           FilledButton.icon(
-            onPressed: () async {
+            onPressed: () => once(context, () async {
               final nav = Navigator.of(context);
               final b = await enableBusiness(r, book: r.book(bookId));
               b.setShop(shopName: name.text);
               await r.upsert(b);
               nav.pop(true);
-            },
+            }),
             icon: const Icon(PhB.check),
             label: const Text('Aktifkan'),
           ),
@@ -224,7 +224,7 @@ Future<void> openEquity(
             ),
             const SizedBox(height: 14),
             FilledButton(
-              onPressed: () async {
+              onPressed: () => once(ctx, () async {
                 final v = parseAmount(amount.text);
                 if (v <= 0) return toast(ctx, 'Isi jumlah');
                 final nav = Navigator.of(ctx);
@@ -237,7 +237,7 @@ Future<void> openEquity(
                   memo: memo.text.trim(),
                 );
                 nav.pop();
-              },
+              }),
               child: const Text('Simpan'),
             ),
           ]),
@@ -313,10 +313,10 @@ class InvoiceList extends StatelessWidget {
                         Pill('Lunas', color: context.c.income)
                       else
                         Pill(
-                          i.due != null && i.due!.isBefore(now)
+                          i.due != null && i.due!.isBefore(dayOf(now))
                               ? 'Lewat tempo · sisa ${m.short(i.remaining)}'
                               : 'Sisa ${m.short(i.remaining)}',
-                          color: i.due != null && i.due!.isBefore(now)
+                          color: i.due != null && i.due!.isBefore(dayOf(now))
                               ? context.c.expense
                               : context.c.gold,
                         ),
@@ -592,11 +592,13 @@ class InvoiceDetail extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             FilledButton(
-              onPressed: () async {
+              onPressed: () => once(ctx, () async {
+                final v = parseAmount(amount.text);
+                if (v <= 0) return toast(ctx, 'Isi jumlah');
                 final nav = Navigator.of(ctx);
-                await payInvoice(r, inv, parseAmount(amount.text), acc);
+                await payInvoice(r, inv, v, acc);
                 nav.pop();
-              },
+              }),
               child: const Text('Simpan'),
             ),
           ]),
@@ -661,7 +663,7 @@ class _InvoiceEditorState extends State<InvoiceEditor> {
     for (final r in rows) {
       r.line
         ..name = r.name.text.trim()
-        ..qty = num.tryParse(r.qty.text.replaceAll(',', '.')) ?? 0
+        ..qty = parseQty(r.qty.text)
         ..price = parseAmount(r.price.text);
     }
     inv
@@ -677,7 +679,7 @@ class _InvoiceEditorState extends State<InvoiceEditor> {
   void addProduct(Product p) => setState(() {
     final existing = rows.where((r) => r.line.productId == p.id).firstOrNull;
     if (existing != null) {
-      final q = (num.tryParse(existing.qty.text) ?? 0) + 1;
+      final q = parseQty(existing.qty.text) + 1;
       existing.qty.text = fmtQty(q);
       return;
     }
@@ -693,7 +695,9 @@ class _InvoiceEditorState extends State<InvoiceEditor> {
     );
   });
 
-  Future<void> save() async {
+  Future<void> save() => once(this, _save);
+
+  Future<void> _save() async {
     sync();
     if (inv.lines.isEmpty) {
       return toast(context, 'Tambahkan minimal satu barang');
@@ -1137,9 +1141,10 @@ class _ProductEditorState extends State<ProductEditor> {
                 ..group = group.text
                 ..price = parseAmount(price.text)
                 ..cost = parseAmount(cost.text)
-                ..stock = num.tryParse(stock.text.replaceAll(',', '.')) ?? 0
-                ..minStock =
-                    num.tryParse(minStock.text.replaceAll(',', '.')) ?? 0;
+                ..minStock = parseQty(minStock.text);
+              // Tampilannya dibulatkan dua angka: stok 0,125 yang tidak
+              // disentuh jangan berubah jadi 0,13.
+              if (stock.text != fmtQty(p.stock)) p.stock = parseQty(stock.text);
               if (p.name.isEmpty) return toast(context, 'Isi nama produk');
               final same = productByCode(r.productsOf(widget.book.id), p.sku);
               if (same != null && same.id != p.id) {

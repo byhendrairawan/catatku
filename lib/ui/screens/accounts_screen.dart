@@ -42,38 +42,34 @@ class _AccountsScreenState extends State<AccountsScreen> {
       for (var k = 29; k >= 0; k--) DateTime(now.year, now.month, now.day - k),
     ];
     List<int> values;
+    // Cukup melihat 30 hari ini, bukan seluruh catatan.
+    final sum = <DateTime, int>{};
+    void add(Txn t, int v) =>
+        sum.update(dayOf(t.occurredAt), (x) => x + v, ifAbsent: () => v);
+    final recent = r.allBetween(days.first, now);
     if (mode == 'total') {
-      final delta = <String, int>{};
-      for (final t in r.allTxns) {
-        final d = cashDelta(t);
-        if (d == 0) continue;
-        delta.update(ymd(t.occurredAt), (x) => x + d, ifAbsent: () => d);
+      for (final t in recent) {
+        add(t, cashDelta(t));
       }
       var cur = bal.values.fold<int>(0, (a, b) => a + b);
-      // abaikan transaksi bertanggal masa depan
-      for (final t in r.allTxns.where(
-        (t) => t.occurredAt.isAfter(
-          DateTime(now.year, now.month, now.day, 23, 59, 59),
-        ),
+      // Abaikan transaksi bertanggal masa depan (allTxns urut terbaru dulu).
+      final tomorrow = DateTime(now.year, now.month, now.day + 1);
+      for (final t in r.allTxns.takeWhile(
+        (t) => !t.occurredAt.isBefore(tomorrow),
       )) {
         cur -= cashDelta(t);
       }
       values = List.filled(days.length, 0);
       for (var k = days.length - 1; k >= 0; k--) {
         values[k] = cur;
-        cur -= delta[ymd(days[k])] ?? 0;
+        cur -= sum[days[k]] ?? 0;
       }
     } else {
       final kind = mode == 'exp' ? TxKind.expense : TxKind.income;
-      final sm = <String, int>{};
-      for (final t in r.allTxns.where((t) => t.kind == kind)) {
-        sm.update(
-          ymd(t.occurredAt),
-          (x) => x + t.amount,
-          ifAbsent: () => t.amount,
-        );
+      for (final t in recent) {
+        if (t.kind == kind) add(t, t.amount);
       }
-      values = [for (final d in days) sm[ymd(d)] ?? 0];
+      values = [for (final d in days) sum[d] ?? 0];
     }
 
     final parts = [

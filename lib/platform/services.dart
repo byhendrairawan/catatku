@@ -7,6 +7,7 @@ import '../core/format.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import '../ui/screens/settings_screen.dart' show exportJson;
+import '../domain/calc.dart';
 import '../domain/month.dart';
 import 'files.dart';
 import 'gdrive.dart';
@@ -34,7 +35,8 @@ Future<void> startServices(Repository r) async {
     final d = ymd(DateTime.now());
     if (d == day) return;
     day = d;
-    r.runRecurring();
+    // Tanpa tagihan baru pun layar harus pindah ke tanggal hari ini.
+    if (r.runRecurring() == 0) r.notifyRemote();
     unawaited(refreshHomeWidget(r));
     unawaited(runAutoBackup(r));
   }
@@ -49,15 +51,7 @@ Future<void> refreshHomeWidget(Repository r) async {
   final s = r.settings;
   final now = DateTime.now();
   final ins = currentMonthInsight(r, now);
-  final today = ymd(now);
-  final spent = r.txns
-      .where(
-        (t) =>
-            t.kind == TxKind.expense &&
-            t.personal &&
-            ymd(t.occurredAt) == today,
-      )
-      .fold<int>(0, (a, t) => a + t.amount);
+  final spent = sumKind(r.txnsBetween(now, now), TxKind.expense);
   final m = Money(s);
   final hide = s.hideAmounts || s.pin.isNotEmpty;
   await updateHomeWidget(

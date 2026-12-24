@@ -311,7 +311,8 @@ class GoalDetail extends StatelessWidget {
                   Glyph(g.icon, size: 26, color: tone),
                   const SizedBox(height: 4),
                   Text(
-                    '${(p * 100).round()}%',
+                    // Dibulatkan ke bawah: 100% hanya bila sudah tercapai.
+                    '${(p * 100).floor()}%',
                     style: const TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.w700,
@@ -820,8 +821,10 @@ class DebtList extends StatelessWidget {
                         // Status di baris sendiri supaya nama tidak terjepit.
                         if (d.settled)
                           Pill('Lunas', color: context.c.income)
-                        else if (d.due != null &&
-                            d.due!.isBefore(DateTime.now()))
+                        else if ((nextInstallmentDue(d) ?? d.due)?.isBefore(
+                              dayOf(DateTime.now()),
+                            ) ??
+                            false)
                           Pill('Lewat tempo', color: context.c.expense),
                         Text(
                           [

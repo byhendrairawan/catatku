@@ -32,7 +32,8 @@ int reservedUntil(Repository r, DateRange range, DateTime now) {
   for (final d in r.debts) {
     if (d.kind != DebtKind.owe || d.settled) continue;
     final due = d.isInstallment ? nextInstallmentDue(d) : d.due;
-    if (due == null || !range.contains(due)) continue;
+    // Yang sudah lewat tempo juga masih harus dibayar.
+    if (due == null || dayOf(due).isAfter(range.end)) continue;
     sum += d.isInstallment
         ? (d.installment < d.remaining ? d.installment : d.remaining)
         : d.remaining;

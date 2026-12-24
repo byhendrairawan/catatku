@@ -272,7 +272,9 @@ class _WishEditorState extends State<WishEditor> {
     super.dispose();
   }
 
-  Future<void> save() async {
+  Future<void> save() => once(this, _save);
+
+  Future<void> _save() async {
     final r = context.repo;
     w
       ..name = name.text.trim()

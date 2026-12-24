@@ -242,13 +242,13 @@ class _ZakatSheetState extends State<ZakatSheet> {
               children: [
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: () async {
+                    onPressed: () => once(context, () async {
                       r.settings.goldPrice = parseAmount(gold.text);
                       await r.saveSettings();
                       if (context.mounted) {
                         toast(context, 'Harga emas disimpan');
                       }
-                    },
+                    }),
                     child: const Text('Simpan harga emas'),
                   ),
                 ),
@@ -257,9 +257,12 @@ class _ZakatSheetState extends State<ZakatSheet> {
                   child: FilledButton(
                     onPressed: z.due <= 0
                         ? null
-                        : () => pay(z.due, 'Zakat maal', const [
-                            'Zakat & sedekah/Zakat',
-                          ]),
+                        : () => once(
+                            this,
+                            () => pay(z.due, 'Zakat maal', const [
+                              'Zakat & sedekah/Zakat',
+                            ]),
+                          ),
                     child: const Text('Catat pembayaran'),
                   ),
                 ),
@@ -304,9 +307,12 @@ class _ZakatSheetState extends State<ZakatSheet> {
             FilledButton(
               onPressed: due <= 0
                   ? null
-                  : () => pay(due, 'Zakat penghasilan', const [
-                      'Zakat & sedekah/Zakat',
-                    ]),
+                  : () => once(
+                      this,
+                      () => pay(due, 'Zakat penghasilan', const [
+                        'Zakat & sedekah/Zakat',
+                      ]),
+                    ),
               child: const Text('Catat pembayaran'),
             ),
           ],
@@ -349,9 +355,12 @@ class _ZakatSheetState extends State<ZakatSheet> {
             FilledButton(
               onPressed: due <= 0
                   ? null
-                  : () => pay(due, 'Zakat fitrah $n jiwa', const [
-                      'Zakat & sedekah/Zakat fitrah',
-                    ]),
+                  : () => once(
+                      this,
+                      () => pay(due, 'Zakat fitrah $n jiwa', const [
+                        'Zakat & sedekah/Zakat fitrah',
+                      ]),
+                    ),
               child: const Text('Catat pembayaran'),
             ),
           ],

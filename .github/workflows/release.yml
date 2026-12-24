@@ -54,14 +54,14 @@ jobs:
         run: echo "BUILD_NO=${{ github.run_number }}" >> $GITHUB_ENV
 
       - name: Build APK universal
-        run: flutter build apk --release --dart-define=GDRIVE_CLIENT_ID=${{ secrets.GDRIVE_CLIENT_ID }} --dart-define=GDRIVE_CLIENT_SECRET=${{ secrets.GDRIVE_CLIENT_SECRET }} --build-number=$BUILD_NO
+        run: flutter build apk --release --split-debug-info=build/symbols --dart-define=GDRIVE_CLIENT_ID=${{ secrets.GDRIVE_CLIENT_ID }} --dart-define=GDRIVE_CLIENT_SECRET=${{ secrets.GDRIVE_CLIENT_SECRET }} --build-number=$BUILD_NO
       - run: cp build/app/outputs/flutter-apk/app-release.apk Catatku-${TAG}.apk
       - name: Build APK per arsitektur (lebih kecil)
         # versionCode sama dengan APK universal, jadi keduanya bisa saling
         # menimpa saat pembaruan.
         run: |
           echo "force-version-code-ignoring-abi=true" >> android/gradle.properties
-          flutter build apk --release --split-per-abi --dart-define=GDRIVE_CLIENT_ID=${{ secrets.GDRIVE_CLIENT_ID }} --dart-define=GDRIVE_CLIENT_SECRET=${{ secrets.GDRIVE_CLIENT_SECRET }} --build-number=$BUILD_NO
+          flutter build apk --release --split-debug-info=build/symbols --split-per-abi --dart-define=GDRIVE_CLIENT_ID=${{ secrets.GDRIVE_CLIENT_ID }} --dart-define=GDRIVE_CLIENT_SECRET=${{ secrets.GDRIVE_CLIENT_SECRET }} --build-number=$BUILD_NO
           for a in arm64-v8a armeabi-v7a x86_64; do
             cp build/app/outputs/flutter-apk/app-$a-release.apk Catatku-${TAG}-$a.apk
           done
@@ -97,7 +97,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build linux --release --dart-define=GDRIVE_CLIENT_ID=${{ secrets.GDRIVE_CLIENT_ID }} --dart-define=GDRIVE_CLIENT_SECRET=${{ secrets.GDRIVE_CLIENT_SECRET }}
+      - run: flutter build linux --release --split-debug-info=build/symbols --dart-define=GDRIVE_CLIENT_ID=${{ secrets.GDRIVE_CLIENT_ID }} --dart-define=GDRIVE_CLIENT_SECRET=${{ secrets.GDRIVE_CLIENT_SECRET }}
       - run: tool/package_linux.sh "$TAG"
       - name: Tambahkan ke rilis
         env:
@@ -116,7 +116,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build windows --release --dart-define=GDRIVE_CLIENT_ID=${{ secrets.GDRIVE_CLIENT_ID }} --dart-define=GDRIVE_CLIENT_SECRET=${{ secrets.GDRIVE_CLIENT_SECRET }}
+      - run: flutter build windows --release --split-debug-info=build/symbols --dart-define=GDRIVE_CLIENT_ID=${{ secrets.GDRIVE_CLIENT_ID }} --dart-define=GDRIVE_CLIENT_SECRET=${{ secrets.GDRIVE_CLIENT_SECRET }}
       - name: Pasang Inno Setup
         run: choco install innosetup -y --no-progress
       - name: Bungkus pemasang dan zip

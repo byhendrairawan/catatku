@@ -141,14 +141,14 @@ class ArisanDetail extends StatelessWidget {
         panelBody([
           if (!a.done)
             FilledButton.icon(
-              onPressed: () => _draw(context, a),
+              onPressed: () => once(context, () => _draw(context, a)),
               icon: const Icon(PhB.arrowsClockwise, size: 18),
               label: Text('Kocok putaran ${a.winners.length + 1}'),
             ),
           if (won && !cashed) ...[
             const SizedBox(height: 8),
             OutlinedButton.icon(
-              onPressed: () async {
+              onPressed: () => once(context, () async {
                 final acc = await chooseAccount(
                   context,
                   'Uang arisan masuk ke',
@@ -159,7 +159,7 @@ class ArisanDetail extends StatelessWidget {
                 if (context.mounted) {
                   toast(context, '${m(a.pot)} masuk ke ${acc.name}');
                 }
-              },
+              }),
               icon: const Icon(PhB.arrowDownLeft, size: 18),
               label: const Text('Catat uang yang kudapat'),
             ),
@@ -167,7 +167,7 @@ class ArisanDetail extends StatelessWidget {
           if (next != null) ...[
             const SizedBox(height: 8),
             OutlinedButton.icon(
-              onPressed: () async {
+              onPressed: () => once(context, () async {
                 final acc = await chooseAccount(
                   context,
                   'Bayar iuran dari',
@@ -178,7 +178,7 @@ class ArisanDetail extends StatelessWidget {
                 if (context.mounted) {
                   toast(context, 'Iuran putaran ${next + 1} dicatat');
                 }
-              },
+              }),
               icon: const Icon(PhB.arrowUpRight, size: 18),
               label: Text('Bayar iuran putaran ${next + 1}'),
             ),

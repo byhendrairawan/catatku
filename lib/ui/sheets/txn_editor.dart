@@ -276,7 +276,10 @@ class _TxnEditorState extends State<TxnEditor> {
     }
   }
 
-  Future<void> save({bool again = false}) async {
+  Future<void> save({bool again = false}) =>
+      once(this, () => _save(again: again));
+
+  Future<void> _save({bool again = false}) async {
     final r = context.repo;
     final v = evalExpression(expr);
     if (v <= 0) {
@@ -412,14 +415,7 @@ class _TxnEditorState extends State<TxnEditor> {
           !cats.any((c) => ids.contains(c) || ids.contains(r.parentMap[c]))) {
         continue;
       }
-      final u = budgetUsage(
-        b,
-        r.allTxns,
-        DateTime.now(),
-        monthStart: r.settings.monthStart,
-        weekStart: r.settings.weekStart,
-        parents: r.parentMap,
-      );
+      final u = r.usageOf(b, DateTime.now());
       if (!u.range.contains(t.occurredAt)) continue;
       final p = (u.ratio(b.limit) * 100).round();
       if (p >= 100) return 'Anggaran "${b.name}" terlampaui ($p%)';
