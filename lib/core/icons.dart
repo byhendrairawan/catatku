@@ -534,4 +534,8 @@ const goalIconKeys = [
   'medal',
   'crown',
   'piggy',
+  'mosque',
+  'cow',
+  'ketupat',
+  'heart',
 ];

@@ -28,7 +28,9 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 - **Usaha (opsional)**: nota, stok, piutang, laba rugi, dan PPh UMKM.
   - **Kasir**: ketuk barang atau pindai barcode (alat pindai USB/Bluetooth), diskon, tahan pesanan, hitung kembalian, bayar nanti.
   - **Struk** PDF 58/80 mm atau lewat WhatsApp, dan **rekap harian** untuk mencocokkan uang di laci.
-- **Alat**: kalkulator **zakat maal**, ringkasan tag, bookmark.
+- **Rencana keuangan**: **bagi gaji** (50/30/20 dan pola lain, langsung jadi anggaran), **cek kesehatan keuangan** (tabungan, dana darurat, cicilan, utang), **simulasi cicilan** beserta bunga aslinya, dan **rencana lunas utang**.
+- **Arisan**: kocok pemenang, catat iuran dan uang yang didapat, salin giliran untuk grup.
+- **Alat**: kalkulator **zakat** (harta, penghasilan, fitrah), ringkasan tag, bookmark.
 - **Sinkronisasi (opsional)**: satu akun untuk HP, laptop, dan browser, terenkripsi ujung-ke-ujung, dengan kode pemulihan, ganti kata sandi sinkron, dan hapus akun dari aplikasi.
 - **Bot Telegram (opsional)**: catat lewat chat ("makan 25rb") atau foto struk, cek `/saldo` dan `/budget`, serta ringkasan harian, peringatan anggaran, dan pengingat tagihan. Lihat [docs/telegram.md](docs/telegram.md).
 - **Data**:

@@ -120,7 +120,10 @@ void main() {
     final hadiahIn = r
         .rootsOf(TxKind.income)
         .firstWhere((c) => c.name == 'Hadiah');
-    expect(r.childrenOf(hadiahIn.id), isEmpty);
+    expect(
+      r.childrenOf(hadiahIn.id).map((c) => c.name),
+      isNot(contains('Kado')),
+    );
   });
 
   test('pencarian kategori memakai nama, induk, dan kata kunci', () {

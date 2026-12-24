@@ -41,6 +41,11 @@ import '../sheets/patungan_sheet.dart';
 import '../sheets/struk_sheet.dart';
 import '../sheets/tax_sheet.dart';
 import '../sheets/wish_sheet.dart';
+import '../sheets/arisan_sheet.dart';
+import '../sheets/health_sheet.dart';
+import '../sheets/loan_sheet.dart';
+import '../sheets/salary_sheet.dart';
+import '../sheets/zakat_sheet.dart';
 import '../widgets/common.dart';
 import '../widgets/guard.dart';
 import '../sheets/trash_sheet.dart';
@@ -577,6 +582,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onTap: () => openWishes(context),
           ),
           item(
+            'health',
+            0xFFE64980,
+            'Cek kesehatan keuangan',
+            'Skor dari tabungan, dana darurat, cicilan, dan utang',
+            onTap: () => openHealth(context),
+          ),
+          item(
+            'brief',
+            0xFF7048E8,
+            'Bagi gaji',
+            '50/30/20 dan pola lain, langsung jadi anggaran',
+            onTap: () => openSalarySplit(context),
+          ),
+          item(
+            'arisan',
+            0xFFAE3EC9,
+            'Arisan',
+            'Kocok, catat iuran, dan lihat giliran',
+            onTap: () => openArisans(context),
+          ),
+          item(
+            'percent',
+            0xFFE8590C,
+            'Simulasi cicilan',
+            'KPR, motor, paylater, dan cek bunga aslinya',
+            onTap: () => openLoan(context),
+          ),
+          item(
+            'target',
+            0xFF7048E8,
+            'Rencana lunas utang',
+            'Urutan melunasi dan kapan bebas utang',
+            onTap: () => openPayoff(context),
+          ),
+          item(
             'hash',
             0xFF7048E8,
             'Tag',
@@ -588,7 +628,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'mosque',
               0xFF0CA678,
               'Kalkulator zakat',
-              'Zakat maal 2,5% dari harta yang mencapai nisab',
+              'Zakat harta, penghasilan, dan fitrah',
               onTap: () => openZakat(context),
             ),
           item(

@@ -22,7 +22,8 @@ const tBooks = 'books',
     tInvoices = 'invoices',
     tChallenges = 'challenges',
     tInvestments = 'investments',
-    tWishes = 'wishes';
+    tWishes = 'wishes',
+    tArisans = 'arisans';
 
 /// Semua tabel lokal (dipakai saat memuat, mencadangkan, dan memulihkan).
 const dataTables = [
@@ -41,6 +42,7 @@ const dataTables = [
   tChallenges,
   tInvestments,
   tWishes,
+  tArisans,
 ];
 
 Entity entityFromJson(String table, Json j) => switch (table) {
@@ -59,6 +61,7 @@ Entity entityFromJson(String table, Json j) => switch (table) {
   tChallenges => Challenge.fromJson(j),
   tInvestments => Investment.fromJson(j),
   tWishes => Wish.fromJson(j),
+  tArisans => Arisan.fromJson(j),
   _ => throw ArgumentError(table),
 };
 
@@ -78,6 +81,7 @@ String tableOf(Entity e) => switch (e) {
   Challenge() => tChallenges,
   Investment() => tInvestments,
   Wish() => tWishes,
+  Arisan() => tArisans,
   _ => throw ArgumentError(e.runtimeType.toString()),
 };
 
@@ -117,11 +121,15 @@ class Repository extends ChangeNotifier {
     );
     if (_data[tBooks]!.isEmpty) {
       await seedDefaults(this, withSamples: true);
-    } else if (settings.extra['catV4'] != true) {
-      await migrateCategories(this);
+    } else if (settings.extra['catV5'] != true) {
+      await migrateCategories(
+        this,
+        since: settings.extra['catV4'] == true ? 4 : 0,
+      );
     }
-    if (settings.extra['catV4'] != true) {
+    if (settings.extra['catV5'] != true) {
       settings.extra['catV4'] = true;
+      settings.extra['catV5'] = true;
       await saveSettings();
     }
     await mergeDuplicateCategories(this);
@@ -245,6 +253,25 @@ class Repository extends ChangeNotifier {
   List<Category> categoriesOf(TxKind k) =>
       _m('cat:${k.name}', () => categories.where((c) => c.kind == k).toList());
 
+  /// Kategori yang paling sering dicatat dalam 60 hari terakhir (paling
+  /// banyak 6), untuk pintasan di layar catat.
+  List<Category> frequentCategories(TxKind k, {DateTime? now}) {
+    final t = now ?? DateTime.now();
+    final from = DateTime(t.year, t.month, t.day - 60);
+    return _m('freq:${k.name}:$from', () {
+      final n = <String, int>{};
+      for (final x in allTxns) {
+        if (x.occurredAt.isBefore(from)) break; // urut turun
+        final c = category(x.categoryId);
+        if (x.kind != k || c == null || c.deleted) continue;
+        n[c.id] = (n[c.id] ?? 0) + 1;
+      }
+      final top = n.entries.toList()
+        ..sort((a, b) => b.value.compareTo(a.value));
+      return [for (final e in top.take(6)) category(e.key)!];
+    });
+  }
+
   /// Kategori cadangan bila tebakan tidak ada: "Lainnya" (induk) bila ada,
   /// selain itu kategori induk terakhir. Bukan sekadar urutan terakhir, yang
   /// bisa jatuh ke subkategori atau kategori usaha hasil migrasi.
@@ -327,6 +354,12 @@ class Repository extends ChangeNotifier {
     () =>
         _live<Wish>(tWishes).toList()
           ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
+  );
+  List<Arisan> get arisans => _m(
+    'arisans',
+    () =>
+        _live<Arisan>(tArisans).toList()
+          ..sort((a, b) => b.startDate.compareTo(a.startDate)),
   );
   Investment? investment(String? id) => _data[tInvestments]![id] as Investment?;
   Vehicle? vehicle(String? id) => _data[tVehicles]![id] as Vehicle?;
@@ -564,7 +597,9 @@ class Repository extends ChangeNotifier {
       vehicles.every((v) => v.extra['sample'] == true) &&
       _data[tInvoices]!.isEmpty &&
       _data[tProducts]!.isEmpty &&
-      _data[tInvestments]!.isEmpty;
+      _data[tInvestments]!.isEmpty &&
+      _data[tWishes]!.isEmpty &&
+      _data[tArisans]!.isEmpty;
 
   /// Menghapus semua data lokal (dipakai sebelum menarik data akun ke perangkat baru).
   Future<void> clearAll() async {

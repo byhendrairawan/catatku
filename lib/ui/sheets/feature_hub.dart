@@ -11,17 +11,22 @@ import '../screens/invest_screen.dart';
 import '../screens/recap_screen.dart';
 import '../widgets/common.dart';
 import '../widgets/guard.dart';
+import 'arisan_sheet.dart';
 import 'assistant_sheet.dart';
 import 'extras.dart';
 import 'forecast_sheet.dart';
+import 'health_sheet.dart';
+import 'loan_sheet.dart';
 import 'managers.dart';
 import 'patungan_sheet.dart';
 import 'plans.dart';
+import 'salary_sheet.dart';
 import 'statement_sheet.dart';
 import 'struk_sheet.dart';
 import 'tax_sheet.dart';
 import 'txn_editor.dart';
 import 'wish_sheet.dart';
+import 'zakat_sheet.dart';
 
 /// Satu pintu ke semua alat, supaya tidak perlu dicari di Pengaturan.
 Future<void> openFeatures(BuildContext c) =>
@@ -50,15 +55,19 @@ class FeatureHub extends StatelessWidget {
     (
       'Rencanakan',
       [
+        ('Bagi gaji', 'brief', 0xFF7048E8, openSalarySplit),
         ('Target', 'piggy', 0xFF0CA678, openGoals),
         ('Anggaran', 'pie', 0xFF0F5C4D, openBudgets),
         ('Keinginan', 'bag', 0xFFE64980, openWishes),
         ('Tagihan', 'cal', 0xFF1C7ED6, openBills),
+        ('Arisan', 'arisan', 0xFFAE3EC9, openArisans),
+        ('Simulasi cicilan', 'percent', 0xFFE8590C, openLoan),
       ],
     ),
     (
       'Lihat hasilnya',
       [
+        ('Cek kesehatan', 'health', 0xFFE64980, openHealth),
         ('Struk bulanan', 'receipt', 0xFF0F5C4D, openStruk),
         ('Kilas balik', 'sparkle', 0xFF9C2A6E, openRecap),
         ('Perkiraan', 'trend', 0xFF0CA678, openForecast),
@@ -82,6 +91,7 @@ class FeatureHub extends StatelessWidget {
       [
         ('Investasi', 'invest', 0xFF0CA678, openInvestments),
         ('Utang', 'handcoins', 0xFFE8590C, openDebts),
+        ('Rencana lunas', 'target', 0xFF7048E8, openPayoff),
         ('Reimburse', 'receipt', 0xFF1C7ED6, openReimburse),
         ('Rekap SPT', 'scales', 0xFFF59F00, openTaxRecap),
         if (!simple) ('Zakat', 'mosque', 0xFF0CA678, openZakat),

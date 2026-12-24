@@ -281,6 +281,9 @@ Deno.test("jenis dan catatan sama dengan aplikasi (v1.20)", () => {
   // Tanda + yang tertinggal tidak masuk catatan.
   assertEquals(parseQuick("jual buku +150000")!.memo, "jual buku");
   assertEquals(parseQuick("+150000 jual buku")!.memo, "jual buku");
+  // Kategori pemasukan v1.33 tidak boleh jatuh ke pengeluaran.
+  const c = parseQuick("dapat arisan 1jt")!;
+  assertEquals([c.kind, c.category], ["income", "Dapat arisan"]);
 });
 
 Deno.test("ringkasan harian tidak menyebut angka bulan lalu", () => {
