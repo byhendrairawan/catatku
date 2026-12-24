@@ -12,6 +12,7 @@ import '../../data/seed.dart';
 import '../../domain/calc.dart';
 import '../../domain/category_search.dart';
 import '../widgets/common.dart';
+import '../widgets/money_card.dart' show moneyCardColors;
 import '../widgets/txn_list.dart';
 import 'extras.dart' show markReimbursed;
 import 'plans.dart' show moneyField, fmtInput;
@@ -197,56 +198,28 @@ class _BooksSheetState extends State<BooksSheet> {
           const SizedBox(height: 12),
           if (list.isEmpty)
             Text('Kosong', style: TextStyle(color: context.c.mute)),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              for (final b in list)
-                SizedBox(
-                  width: 150,
-                  child: Card(
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: () =>
-                          showPanel(context, (_) => BookEditor(existing: b)),
-                      child: Column(
-                        children: [
-                          Container(
-                            height: 90,
-                            color: tintOf(b.color, dark: context.c.dark),
-                            alignment: Alignment.center,
-                            child: Glyph(
-                              b.icon,
-                              size: 40,
-                              color: toneOf(b.color, dark: context.c.dark),
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.all(10),
-                            child: Column(
-                              children: [
-                                Text(
-                                  b.name,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                Text(
-                                  '${r.allTxns.where((t) => t.bookId == b.id).length} catatan',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: context.c.mute,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+          LayoutBuilder(
+            builder: (context, box) {
+              final cols = isBigText(context) || box.maxWidth < 280
+                  ? 1
+                  : (box.maxWidth / 170).round().clamp(2, 4);
+              final w = ((box.maxWidth - (cols - 1) * 16) / cols)
+                  .floorToDouble();
+              return Wrap(
+                spacing: 16,
+                runSpacing: 16,
+                children: [
+                  for (final b in list)
+                    SizedBox(
+                      width: w,
+                      child: _BookCover(
+                        b,
+                        count: r.allTxns.where((t) => t.bookId == b.id).length,
                       ),
                     ),
-                  ),
-                ),
-            ],
+                ],
+              );
+            },
           ),
           const SizedBox(height: 16),
           Align(
@@ -261,6 +234,47 @@ class _BooksSheetState extends State<BooksSheet> {
       ],
     );
   }
+}
+
+/// Buku digambar sebagai buku sungguhan, dengan warna yang dipilih pemiliknya.
+class _BookCover extends StatelessWidget {
+  const _BookCover(this.b, {required this.count});
+  final Book b;
+  final int count;
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onTap: () => showPanel(context, (_) => BookEditor(existing: b)),
+    child: Semantics(
+      button: true,
+      child: NotebookCover(
+        colors: moneyCardColors(b.color, dark: context.c.dark),
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Selebar rak, supaya sampulnya tidak menciut mengikuti judul.
+            const SizedBox(width: double.infinity, height: 4),
+            Glyph(b.icon, size: 32, color: Colors.white),
+            const SizedBox(height: 24),
+            Text(
+              b.name,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                fontSize: 16,
+              ),
+            ),
+            Text(
+              '$count catatan',
+              style: const TextStyle(color: Color(0xE6FFFFFF), fontSize: 13),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class BookEditor extends StatefulWidget {

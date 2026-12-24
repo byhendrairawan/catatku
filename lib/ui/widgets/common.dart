@@ -76,13 +76,33 @@ Future<T?> showPanel<T>(
     isScrollControlled: true,
     useSafeArea: true,
     clipBehavior: Clip.antiAlias,
+    // Pegangan digambar sendiri: bawaan Material menyisakan 48 px kosong di
+    // atas judul setiap laci.
+    showDragHandle: false,
     builder: (ctx) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxHeight: MediaQuery.sizeOf(ctx).height * .92,
         ),
-        child: builder(ctx),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                margin: const EdgeInsets.only(top: 10, bottom: 10),
+                decoration: BoxDecoration(
+                  color: Color.lerp(ctx.c.line, ctx.c.faint, .35),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            Flexible(child: builder(ctx)),
+          ],
+        ),
       ),
     ),
   );
@@ -247,12 +267,47 @@ class IconTile extends StatelessWidget {
 /// putih (mirip ikon aplikasi); yang belum punya logo memakai kotak berwarna
 /// khas dengan singkatan namanya; akun lain memakai ikonnya.
 class AccountBadge extends StatelessWidget {
-  const AccountBadge(this.account, {super.key, this.size = 40});
+  const AccountBadge(
+    this.account, {
+    super.key,
+    this.size = 40,
+    this.onColor = false,
+  });
   final Account account;
   final double size;
+
+  /// Di atas kartu berwarna: tanpa logo bank, ikonnya jadi kaca bening supaya
+  /// tidak menumpuk dua warna yang sama.
+  final bool onColor;
   @override
   Widget build(BuildContext context) {
     final mark = bankMarkOf(account.name);
+    if (onColor && mark?.asset == null) {
+      return Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: const Color(0x2EFFFFFF),
+          borderRadius: BorderRadius.circular(size * .32),
+        ),
+        child: mark == null
+            ? Glyph(account.icon, size: size * .56, color: Colors.white)
+            : Padding(
+                padding: EdgeInsets.all(size * .12),
+                child: FittedBox(
+                  child: Text(
+                    mark.text,
+                    maxLines: 1,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+      );
+    }
     if (mark == null) {
       return IconTile(icon: account.icon, color: account.color, size: size);
     }
@@ -2074,3 +2129,7 @@ Color kindColor(BuildContext c, TxKind k) => switch (k) {
   TxKind.income => c.c.income,
   TxKind.transfer => c.c.ink,
 };
+
+/// Warna grafik: pengeluaran memakai cokelat soga, bukan merah peringatan.
+Color chartColor(BuildContext c, TxKind k) =>
+    k == TxKind.expense ? c.c.spend : kindColor(c, k);

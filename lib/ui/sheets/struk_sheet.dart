@@ -12,6 +12,7 @@ import '../../domain/calc.dart';
 import '../../domain/month_receipt.dart';
 import '../../platform/invoice_pdf.dart' show canShareFiles, sharePng;
 import '../widgets/common.dart';
+import '../widgets/paper.dart';
 import 'managers.dart' show panelBody;
 
 /// Struk bulanan: belanja sebulan dicetak seperti struk kasir, bisa dibagikan.
@@ -194,10 +195,7 @@ class StrukPoster extends StatelessWidget {
         ),
       ],
     );
-    const rule = Padding(
-      padding: EdgeInsets.symmetric(vertical: 8),
-      child: CustomPaint(size: Size(double.infinity, 1), painter: _Dashes()),
-    );
+    const rule = DashedRule(color: _soft, gap: 8);
     final range =
         '${fshort(x.range.start)} - ${fshort(x.range.end)} ${x.range.end.year}';
 
@@ -219,7 +217,7 @@ class StrukPoster extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 340),
                 child: CustomPaint(
-                  painter: const _Paper(),
+                  painter: const PaperPainter(),
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(20, 28, 20, 28),
                     child: DefaultTextStyle(
@@ -297,57 +295,6 @@ class StrukPoster extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Kertas struk dengan tepi atas dan bawah bekas sobekan mesin.
-class _Paper extends CustomPainter {
-  const _Paper();
-  @override
-  void paint(Canvas canvas, Size size) {
-    final n = (size.width / 12).round();
-    final w = size.width / n;
-    const h = 6.0;
-    final p = Path()..moveTo(0, h);
-    for (var i = 0; i < n; i++) {
-      p
-        ..lineTo(w * (i + .5), 0)
-        ..lineTo(w * (i + 1), h);
-    }
-    p.lineTo(size.width, size.height - h);
-    for (var i = n; i > 0; i--) {
-      p
-        ..lineTo(w * (i - .5), size.height)
-        ..lineTo(w * (i - 1), size.height - h);
-    }
-    p.close();
-    canvas
-      ..drawPath(
-        p.shift(const Offset(0, 8)),
-        Paint()
-          ..color = const Color(0x59000000)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14),
-      )
-      ..drawPath(p, Paint()..color = const Color(0xFFFDFBF5));
-  }
-
-  @override
-  bool shouldRepaint(covariant _Paper o) => false;
-}
-
-class _Dashes extends CustomPainter {
-  const _Dashes();
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()
-      ..color = _soft
-      ..strokeWidth = 1;
-    for (var x = 0.0; x < size.width; x += 8) {
-      canvas.drawLine(Offset(x, 0), Offset(math.min(x + 4, size.width), 0), p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _Dashes o) => false;
 }
 
 class _Barcode extends CustomPainter {
