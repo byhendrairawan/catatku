@@ -93,7 +93,8 @@ class FinanceHealth {
 
 FinanceHealth financeHealth(Repository r, DateTime now) {
   final avg = monthlyAverage(r, now);
-  var liquid = 0, assets = 0, debts = 0;
+  final (:owe, :lent) = openDebtTotals(r.debts);
+  var liquid = 0, assets = lent, debts = owe;
   for (final a in r.accounts) {
     final v = r.balanceOf(a);
     if (v < 0) {
@@ -106,12 +107,7 @@ FinanceHealth financeHealth(Repository r, DateTime now) {
   assets += portfolio(r.investments, now).value;
   var due = 0;
   for (final d in r.debts) {
-    if (d.settled) continue;
-    if (d.kind == DebtKind.lend) {
-      assets += d.remaining;
-      continue;
-    }
-    debts += d.remaining;
+    if (d.settled || d.kind == DebtKind.lend) continue;
     if (d.isInstallment) {
       due += d.installment < d.remaining ? d.installment : d.remaining;
     }

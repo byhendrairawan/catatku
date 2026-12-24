@@ -57,15 +57,6 @@ class TaxRecap {
       assets.every((s) => s.rows.isEmpty);
 }
 
-/// Sisa utang/piutang [d] pada akhir hari [at].
-int debtLeftAt(Debt d, DateTime at) {
-  if (dayOf(d.startDate).isAfter(at)) return 0;
-  final later = d.payments
-      .where((p) => dayOf(p.at).isAfter(at))
-      .fold<int>(0, (a, p) => a + p.amount);
-  return (d.amount - d.paid + later).clamp(0, d.amount);
-}
-
 TaxRecap taxRecap(Repository r, int year, DateTime now) {
   final last = DateTime(year, 12, 31);
   final today = DateTime(now.year, now.month, now.day);

@@ -10,6 +10,8 @@ import 'package:catatku/ui/screens/recap_screen.dart';
 import 'package:catatku/ui/sheets/business_sheets.dart';
 import 'package:catatku/ui/sheets/pos_sheets.dart';
 import 'package:catatku/ui/widgets/common.dart';
+import 'package:catatku/platform/error_log.dart';
+import 'package:catatku/ui/sheets/error_sheet.dart';
 import 'package:catatku/ui/sheets/extras.dart';
 import 'package:catatku/ui/sheets/feature_hub.dart';
 import 'package:catatku/ui/sheets/forecast_sheet.dart';
@@ -116,6 +118,10 @@ final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
     );
   },
   'fitur': (c, _) => openFeatures(c),
+  'galat': (c, r) {
+    ErrorLog(r).add(StateError('x' * 200), StackTrace.current);
+    return openErrorLog(c);
+  },
   'patungan': (c, _) => openPatungan(c),
   'keinginan': (c, _) => openWishes(c),
   'keinginanbaru': (c, _) => showPanel(c, (_) => const WishEditor()),

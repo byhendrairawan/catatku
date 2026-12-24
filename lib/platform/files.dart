@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
 
+import 'backup.dart';
 import 'files_io.dart' if (dart.library.js_interop) 'files_web.dart' as impl;
 
 /// Pilih berkas teks (CSV/JSON) dan kembalikan isinya.
@@ -30,20 +30,14 @@ Future<bool> saveFile(
     ) !=
     null;
 
-/// Pilih berkas cadangan: `.json`, atau `.json.gz` yang diunduh dari Google
-/// Drive. Mengembalikan nama dan isinya.
-Future<(String, String)?> pickBackup() async {
+/// Pilih berkas cadangan: `.json`, `.zip` dengan foto struk, atau `.json.gz`
+/// dari Google Drive. Mengembalikan nama dan isinya.
+Future<(String, BackupData)?> pickBackup() async {
   // Android tidak mengenali akhiran .gz ganda, jadi saringannya longgar dan
   // isinya yang diperiksa saat dipulihkan.
   final f = await FilePicker.pickFile();
   if (f == null) return null;
-  return (f.name, decodeBackup(await f.xFile.readAsBytes()));
-}
-
-/// Teks JSON dari isi berkas cadangan, dikompres gzip atau tidak.
-String decodeBackup(List<int> bytes) {
-  final gz = bytes.length > 2 && bytes[0] == 0x1f && bytes[1] == 0x8b;
-  return utf8.decode(gz ? const GZipDecoder().decodeBytes(bytes) : bytes);
+  return (f.name, readBackup(await f.xFile.readAsBytes()));
 }
 
 /// Berkas cadangan otomatis yang tersimpan di perangkat ini.

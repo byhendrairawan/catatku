@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert' show jsonEncode;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -16,11 +17,13 @@ import '../../domain/calc.dart';
 import '../../domain/category_search.dart';
 import '../../domain/extras.dart';
 import '../../domain/receipt.dart';
+import '../../domain/txn_draft.dart';
 import '../../platform/attach.dart';
 import '../../platform/ocr.dart';
 import '../widgets/common.dart';
 import '../../domain/secrets.dart';
 import '../widgets/fx.dart';
+import 'update_sheet.dart' show appMessenger;
 import 'vehicles.dart';
 import '../../domain/vehicle.dart';
 import 'extras.dart';
@@ -84,8 +87,85 @@ class _TxnEditorState extends State<TxnEditor> {
   String catQuery = '';
   bool get isNew => widget.existing == null;
 
+  late final Repository _repo;
+  late final AppLifecycleListener _life;
+
+  /// Catatan sudah disimpan atau dihapus: tidak ada lagi yang perlu diingat.
+  bool _done = false;
+
+  /// Draf di Settings berasal dari lembar ini.
+  bool _ownDraft = false;
+
+  /// Isian saat lembar dibuka, pembanding untuk tahu ada perubahan atau tidak.
+  late final String _start;
+
+  /// Isian yang belum disimpan saat lembar terakhir ditutup.
+  TxnDraft? offer;
+
+  Txn _current() => Txn.fromJson(d.toJson())
+    ..amount = evalExpression(expr)
+    ..memo = memo.text;
+
+  /// Mengingat isian yang belum disimpan. Dipanggil saat lembar ditutup dengan
+  /// cara apa pun, dan saat aplikasi ditinggal (mis. melihat aplikasi bank).
+  bool _keepDraft() {
+    final s = _repo.settings;
+    final now = _current();
+    final draft = _done || jsonEncode(now.toJson()) == _start
+        ? null
+        : TxnDraft.of(now, expr, widget.existing);
+    if (draft == null) {
+      if (!_ownDraft) return false;
+      _ownDraft = false;
+      s.txnDraft = null;
+    } else {
+      _ownDraft = true;
+      s.txnDraft = draft;
+    }
+    // Bukan sekarang juga: dispose berjalan saat layar sedang ditata.
+    unawaited(Future.microtask(_repo.saveSettings));
+    return draft != null;
+  }
+
+  void _useDraft(TxnDraft x) {
+    final r = _repo;
+    haptic(context);
+    setState(() {
+      d = Txn.fromJson(x.txn.toJson());
+      expr = x.expr;
+      // Dompet atau buku yang sudah dihapus sejak draf disimpan diganti.
+      if (r.account(d.accountId)?.deleted != false) {
+        d.accountId = r.accounts.firstOrNull?.id;
+      }
+      if (r.account(d.toAccountId)?.deleted != false) d.toAccountId = null;
+      if (r.book(d.bookId)?.deleted != false) d.bookId = r.defaultBookId;
+      offer = null;
+      _ownDraft = true;
+    });
+    memo.text = x.txn.memo;
+    _fixCategory();
+  }
+
+  void _dropDraft() {
+    setState(() => offer = null);
+    _repo.settings.txnDraft = null;
+    unawaited(_repo.saveSettings());
+  }
+
   @override
   void dispose() {
+    _life.dispose();
+    if (_keepDraft()) {
+      Future.microtask(
+        () => appMessenger.currentState?.showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Isian disimpan sebagai draf. Buka lagi untuk lanjut.',
+            ),
+          ),
+        ),
+      );
+    }
     memo.dispose();
     focus.dispose();
     catSearch.dispose();
@@ -106,7 +186,8 @@ class _TxnEditorState extends State<TxnEditor> {
   @override
   void initState() {
     super.initState();
-    final r = AppScope.read(context);
+    final r = _repo = AppScope.read(context);
+    _life = AppLifecycleListener(onHide: _keepDraft);
     final e = widget.existing;
     if (e != null) {
       d = Txn.fromJson(e.toJson());
@@ -131,10 +212,13 @@ class _TxnEditorState extends State<TxnEditor> {
             : DateTime(pd.year, pd.month, pd.day, now.hour, now.minute),
       );
     }
+    final draft = r.settings.txnDraft;
+    if (draft != null && draft.fits(e)) offer = draft;
     memo.text = d.memo;
     memo.addListener(_checkSecret);
     secret = r.settings.secretWarn ? secretKind(memo.text) : null;
     _fixCategory();
+    _start = jsonEncode(_current().toJson());
   }
 
   /// Jenis data rahasia di catatan (PIN, kata sandi, ...), null bila aman.
@@ -204,7 +288,8 @@ class _TxnEditorState extends State<TxnEditor> {
     try {
       final ref = await pickReceipt(d.id, camera: src);
       if (ref == null) return;
-      final text = await recognizeText(ref);
+      final path = await receiptPath(ref);
+      final text = path == null ? null : await recognizeText(path);
       if (!mounted) return;
       final g = parseReceipt(text ?? '');
       final r = context.repo;
@@ -358,6 +443,8 @@ class _TxnEditorState extends State<TxnEditor> {
     final nav = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     await r.upsert(d);
+    _done = true;
+    _keepDraft();
     if (mounted) {
       sfx(context, Sfx.coin);
       showSavedCheck(context);
@@ -398,6 +485,7 @@ class _TxnEditorState extends State<TxnEditor> {
         expr = '';
         memo.clear();
         savedCount++;
+        _done = false;
       });
       messenger.hideCurrentSnackBar();
       messenger.showSnackBar(
@@ -441,7 +529,9 @@ class _TxnEditorState extends State<TxnEditor> {
   Future<void> delete() async {
     final nav = Navigator.of(context);
     final ok = await confirmDeleteTxn(context, widget.existing!);
-    if (ok) nav.pop();
+    if (!ok) return;
+    _done = true;
+    nav.pop();
   }
 
   KeyEventResult onKey(FocusNode n, KeyEvent e) {
@@ -1040,6 +1130,14 @@ class _TxnEditorState extends State<TxnEditor> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (offer != null) ...[
+                    _DraftOffer(
+                      draft: offer!,
+                      onUse: () => _useDraft(offer!),
+                      onDrop: _dropDraft,
+                    ),
+                    const SizedBox(height: 10),
+                  ],
                   top,
                   if (active.isNotEmpty || d.attachment != null) ...[
                     const SizedBox(height: 10),
@@ -1510,4 +1608,50 @@ class _OptButton extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Tawaran melanjutkan isian yang belum sempat disimpan.
+class _DraftOffer extends StatelessWidget {
+  const _DraftOffer({
+    required this.draft,
+    required this.onUse,
+    required this.onDrop,
+  });
+  final TxnDraft draft;
+  final VoidCallback onUse, onDrop;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = draft.txn;
+    final what = [
+      if (t.amount > 0) moneyOf(context)(t.amount),
+      if (t.memo.trim().isNotEmpty) t.memo.trim(),
+      if (t.attachment != null) 'foto struk',
+    ].join(' · ');
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 10, 6, 4),
+      decoration: BoxDecoration(
+        color: context.c.brandSoft,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Belum disimpan: $what',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(onPressed: onDrop, child: const Text('Buang')),
+              TextButton(onPressed: onUse, child: const Text('Lanjutkan')),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }

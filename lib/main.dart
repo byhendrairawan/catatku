@@ -8,6 +8,8 @@ import 'core/scope.dart';
 import 'core/theme.dart';
 import 'data/db_factory.dart';
 import 'data/repository.dart';
+import 'platform/attach.dart';
+import 'platform/error_log.dart';
 import 'platform/services.dart';
 import 'platform/sync.dart';
 import 'platform/telegram.dart';
@@ -36,6 +38,12 @@ Future<void> boot() async {
   } on DbInUse {
     runApp(const AlreadyOpenApp(onRetry: boot));
     return;
+  }
+  ErrorLog.install(repo);
+  try {
+    await initReceipts();
+  } catch (e) {
+    debugPrint('Folder foto struk: $e');
   }
   runApp(CatatkuApp(repo: repo));
   unawaited(startServices(repo));

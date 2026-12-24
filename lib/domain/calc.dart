@@ -502,6 +502,25 @@ int? goalMonthlyNeed(Goal g, DateTime now) {
   return ((g.target - g.saved) / months.clamp(1, 1200)).ceil();
 }
 
+/// Sisa utang/piutang [d] pada akhir hari [at].
+int debtLeftAt(Debt d, DateTime at) {
+  if (dayOf(d.startDate).isAfter(at)) return 0;
+  final later = d.payments
+      .where((p) => dayOf(p.at).isAfter(at))
+      .fold<int>(0, (a, p) => a + p.amount);
+  return (d.amount - d.paid + later).clamp(0, d.amount);
+}
+
+/// Sisa utang dan sisa piutang yang belum lunas.
+({int owe, int lent}) openDebtTotals(Iterable<Debt> debts) {
+  var owe = 0, lent = 0;
+  for (final d in debts) {
+    if (d.settled) continue;
+    d.kind == DebtKind.lend ? lent += d.remaining : owe += d.remaining;
+  }
+  return (owe: owe, lent: lent);
+}
+
 /// Total uang yang dimiliki dan total utang dari daftar saldo akun. Yang
 /// dilihat tandanya, bukan jenis akunnya: dompet minus adalah utang, kartu
 /// kredit lebih bayar adalah uang.

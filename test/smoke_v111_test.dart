@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:catatku/data/models.dart';
 import 'package:catatku/data/repository.dart';
 import 'package:catatku/domain/game.dart';
+import 'package:catatku/domain/txn_draft.dart';
 import 'package:catatku/main.dart';
 import 'package:catatku/ui/screens/security.dart';
 import 'package:catatku/ui/sheets/game.dart';
@@ -118,6 +119,14 @@ void main() {
       );
       await t.pump(const Duration(milliseconds: 300));
       expect(find.textContaining('sepertinya berisi PIN'), findsOneWidget);
+
+      // Ditutup sebelum tes selesai: isian yang belum disimpan jadi draf.
+      Navigator.of(ctx, rootNavigator: true).pop();
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+      await t.pump();
+      expect(r.settings.txnDraft?.txn.memo, 'pin atm 123456');
+      await t.pump(const Duration(seconds: 6));
     });
   }
 

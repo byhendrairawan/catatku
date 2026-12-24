@@ -6,9 +6,10 @@ import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import '../core/format.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
-import '../ui/screens/settings_screen.dart' show exportJson;
 import '../domain/calc.dart';
 import '../domain/month.dart';
+import 'attach.dart';
+import 'backup.dart';
 import 'files.dart';
 import 'gdrive.dart';
 import 'home_widget.dart';
@@ -153,9 +154,21 @@ Future<DriveFile?> runDriveBackup(
   }
   _driveBusy = true;
   try {
-    final f = await (client ?? DriveClient(s)).upload(exportJson(r));
+    final drive = client ?? DriveClient(s);
+    final f = await drive.upload(exportJson(r));
     s.extra['gd_last'] = ymd(DateTime.now());
     s.extra.remove('gd_error');
+    if (s.backupPhotos) {
+      try {
+        await uploadPhotos(r, drive);
+      } catch (e) {
+        // Catatannya sudah aman; fotonya dilanjutkan pada cadangan berikutnya.
+        final why = e is DriveException ? e.message : friendlyError(e);
+        s.extra['gd_error'] =
+            'Catatan tersimpan, tetapi foto struk belum. $why';
+        debugPrint('Foto ke Drive gagal: $e');
+      }
+    }
     await r.saveSettings();
     return f;
   } catch (e) {
@@ -169,3 +182,30 @@ Future<DriveFile?> runDriveBackup(
 }
 
 bool _driveBusy = false;
+
+/// Mengunggah foto struk yang belum ada di Drive. Nama berkas foto unik dan
+/// isinya tidak pernah berubah, jadi yang sudah ada tidak dikirim ulang.
+Future<int> uploadPhotos(Repository r, DriveClient drive) async {
+  final mine = photoNames(r);
+  if (mine.isEmpty) return 0;
+  final there = await drive.photos();
+  var n = 0;
+  for (final name in mine) {
+    if (there.containsKey(name)) continue;
+    final b = await readReceipt(name);
+    if (b == null) continue;
+    await drive.uploadPhoto(name, b);
+    n++;
+  }
+  return n;
+}
+
+/// Pengunduh foto struk dari Drive untuk pemulihan. Daftarnya dibaca sekali,
+/// saat foto pertama diminta.
+Future<List<int>?> Function(String) photoFetcher(DriveClient drive) {
+  Future<Map<String, String>>? list;
+  return (name) async {
+    final id = (await (list ??= drive.photos()))[name];
+    return id == null ? null : drive.downloadPhoto(id);
+  };
+}

@@ -42,7 +42,7 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
   - **Laporan PDF** bulanan/tahunan.
   - **Impor mutasi bank** dari e-statement PDF (termasuk yang berkata sandi), Excel, CSV, atau teks tempel. Dibaca di perangkat, catatan ganda dikenali, transfer antar dompet digabung, dan semua baris ditinjau sebelum disimpan.
   - **Impor CSV** dari aplikasi lain, ekspor **Excel (.xlsx)** dan CSV.
-  - Cadangan ke berkas JSON, plus **cadangan otomatis harian** (5 salinan terakhir).
+  - Cadangan ke berkas (`.zip` bila ada foto struk, `.json` bila tidak) atau Google Drive, **termasuk foto struk**, plus **cadangan otomatis harian** (5 salinan terakhir, tanpa foto).
 - **Keamanan & pengingat**:
   - PIN plus **sidik jari/wajah**, **kunci otomatis** yang bisa diatur, dan batas tebakan PIN.
   - **Database terenkripsi AES-256** di HP dan desktop (kunci di Keystore/Keychain/keyring/Windows); data lama dipindahkan otomatis.
@@ -59,7 +59,7 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 | Lokasi data | Hanya di perangkat | Di perangkat + salinan terenkripsi di Supabase (Singapura) |
 | Butuh akun / internet | Tidak | Email + kata sandi akun; internet saat sinkron |
 | Yang bisa dibaca server | Tidak ada | Email, jumlah dan waktu ubah baris; **isi catatan tidak** |
-| Foto struk | Di perangkat | Tetap di perangkat (tidak disinkron) |
+| Foto struk | Di perangkat | Tetap di perangkat (tidak disinkron); ikut cadangan bila dinyalakan |
 | Scan struk, biometrik, notifikasi | Di perangkat | Di perangkat |
 
 - Tanpa iklan, pelacak, analitik, atau pelaporan crash pihak ketiga.

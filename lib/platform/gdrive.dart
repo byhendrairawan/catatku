@@ -1,12 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data' show BytesBuilder;
 
 import 'package:archive/archive.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:http/http.dart' as http;
 
 import '../data/models.dart';
-import 'files.dart' show decodeBackup;
+import 'backup.dart' show decodeBackup;
 
 /// Klien OAuth Google bawaan (jenis "TV dan perangkat input terbatas").
 /// Untuk aplikasi terpasang, "client secret" Google memang bukan rahasia
@@ -19,6 +20,10 @@ const builtInDriveClientSecret = String.fromEnvironment('GDRIVE_CLIENT_SECRET');
 /// Cakupan paling sempit: aplikasi hanya melihat berkas yang dibuatnya sendiri.
 const driveScope = 'https://www.googleapis.com/auth/drive.file';
 const driveFolderName = 'Catatku Cadangan';
+
+/// Foto struk ditaruh di folder terpisah: versi lama merapikan isi folder
+/// cadangan dan akan ikut menghapus apa pun yang ada di dalamnya.
+const drivePhotoFolderName = 'Catatku Foto Struk';
 
 /// Jumlah cadangan yang disimpan di Drive (yang lebih lama dihapus).
 const driveKeep = 14;
@@ -85,7 +90,7 @@ class DriveClient {
   final Settings settings;
   final http.Client _http;
   String? _access;
-  bool _folderOk = false;
+  final _folderOk = <String>{};
   DateTime _accessExp = DateTime(2000);
 
   static const _oauth = 'https://oauth2.googleapis.com';
@@ -156,6 +161,7 @@ class DriveClient {
         settings.extra['gd_refresh'] = j['refresh_token'];
         settings.extra.remove('gd_error');
         settings.extra.remove('gd_folder');
+        settings.extra.remove('gd_photos');
         _setAccess(j);
         settings.extra['gd_email'] = _emailFromIdToken(j['id_token']);
         return true;
@@ -239,11 +245,17 @@ class DriveClient {
         // Tetap putuskan di perangkat walau server tidak terjangkau.
       }
     }
-    for (final k in ['gd_refresh', 'gd_email', 'gd_folder', 'gd_error']) {
+    for (final k in [
+      'gd_refresh',
+      'gd_email',
+      'gd_folder',
+      'gd_photos',
+      'gd_error',
+    ]) {
       settings.extra.remove(k);
     }
     _access = null;
-    _folderOk = false;
+    _folderOk.clear();
   }
 
   // ------------------------------------------------------------ berkas
@@ -264,9 +276,13 @@ class DriveClient {
     throw DriveException('$what gagal: $msg');
   }
 
-  Future<String> _folder() async {
-    final cached = settings.extra['gd_folder'] as String?;
-    if (cached != null && _folderOk) return cached;
+  Future<String> _folder() => _folderNamed(driveFolderName, 'gd_folder');
+  Future<String> _photoFolder() =>
+      _folderNamed(drivePhotoFolderName, 'gd_photos');
+
+  Future<String> _folderNamed(String title, String key) async {
+    final cached = settings.extra[key] as String?;
+    if (cached != null && _folderOk.contains(key)) return cached;
     if (cached != null) {
       // Foldernya bisa sudah dihapus dari Drive. Mengunggah ke folder di tempat
       // sampah tetap "berhasil", padahal isinya ikut terhapus 30 hari lagi.
@@ -276,13 +292,13 @@ class DriveClient {
       );
       if (r.statusCode != 404) _check(r, 'Memeriksa folder');
       if (r.statusCode != 404 && _json(r)['trashed'] != true) {
-        _folderOk = true;
+        _folderOk.add(key);
         return cached;
       }
-      settings.extra.remove('gd_folder');
+      settings.extra.remove(key);
     }
-    const q =
-        "name = '$driveFolderName' and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
+    final q =
+        "name = '$title' and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
     final r = await _http.get(
       Uri.parse('$_api/files')
           .replace(queryParameters: {'q': q, 'fields': 'files(id)'}),
@@ -298,15 +314,15 @@ class DriveClient {
         Uri.parse('$_api/files?fields=id'),
         headers: await _auth({'Content-Type': 'application/json'}),
         body: jsonEncode({
-          'name': driveFolderName,
+          'name': title,
           'mimeType': 'application/vnd.google-apps.folder',
         }),
       );
       _check(c, 'Membuat folder');
       id = _json(c)['id'] as String;
     }
-    settings.extra['gd_folder'] = id;
-    _folderOk = true;
+    settings.extra[key] = id;
+    _folderOk.add(key);
     return id;
   }
 
@@ -344,20 +360,45 @@ class DriveClient {
     final name =
         'catatku-${t.year}${two(t.month)}${two(t.day)}-${two(t.hour)}${two(t.minute)}.json.gz';
     final data = const GZipEncoder().encodeBytes(utf8.encode(json));
+    final id = await _send(
+      folder,
+      name,
+      'application/gzip',
+      data,
+      'Mengunggah cadangan',
+    );
+    try {
+      await _prune();
+    } catch (e) {
+      // Cadangannya sudah tersimpan; yang lama dirapikan lain kali.
+      debugPrint('Merapikan cadangan Drive gagal: $e');
+    }
+    return DriveFile(id, name, t, data.length);
+  }
+
+  /// Mengunggah satu berkas ke [folder] dan mengembalikan id-nya.
+  Future<String> _send(
+    String folder,
+    String name,
+    String mime,
+    List<int> data,
+    String what,
+  ) async {
     const boundary = 'catatku-batas-unggah';
     final meta = jsonEncode({
       'name': name,
       'parents': [folder],
-      'mimeType': 'application/gzip',
+      'mimeType': mime,
     });
-    final body = <int>[
-      ...utf8.encode(
-        '--$boundary\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n$meta\r\n'
-        '--$boundary\r\nContent-Type: application/gzip\r\n\r\n',
-      ),
-      ...data,
-      ...utf8.encode('\r\n--$boundary--'),
-    ];
+    final body = BytesBuilder(copy: false)
+      ..add(
+        utf8.encode(
+          '--$boundary\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n$meta\r\n'
+          '--$boundary\r\nContent-Type: $mime\r\n\r\n',
+        ),
+      )
+      ..add(data)
+      ..add(utf8.encode('\r\n--$boundary--'));
     final r = await _http.post(
       Uri.parse(
         '$_upload/files?uploadType=multipart&fields=id,name,createdTime,size',
@@ -365,17 +406,66 @@ class DriveClient {
       headers: await _auth({
         'Content-Type': 'multipart/related; boundary=$boundary',
       }),
-      body: body,
+      body: body.takeBytes(),
     );
-    _check(r, 'Mengunggah cadangan');
-    final j = _json(r);
-    try {
-      await _prune();
-    } catch (e) {
-      // Cadangannya sudah tersimpan; yang lama dirapikan lain kali.
-      debugPrint('Merapikan cadangan Drive gagal: $e');
+    _check(r, what);
+    return _json(r)['id'] as String;
+  }
+
+  // ------------------------------------------------------------ foto struk
+
+  /// Foto struk di Drive: nama berkas ke id.
+  Future<Map<String, String>> photos() async {
+    final folder = await _photoFolder();
+    final out = <String, String>{};
+    String? page;
+    do {
+      final r = await _http.get(
+        Uri.parse('$_api/files').replace(
+          queryParameters: {
+            'q': "'$folder' in parents and trashed = false",
+            'pageSize': '1000',
+            'fields': 'nextPageToken,files(id,name)',
+            'pageToken': ?page,
+          },
+        ),
+        headers: await _auth(),
+      );
+      _check(r, 'Membaca daftar foto');
+      final j = _json(r);
+      for (final f in (j['files'] as List? ?? []).cast<Map>()) {
+        out[f['name'] as String] = f['id'] as String;
+      }
+      page = j['nextPageToken'] as String?;
+    } while (page != null);
+    return out;
+  }
+
+  Future<void> uploadPhoto(String name, List<int> bytes) async {
+    final mime = switch (name.split('.').last.toLowerCase()) {
+      'png' => 'image/png',
+      'webp' => 'image/webp',
+      _ => 'image/jpeg',
+    };
+    await _send(await _photoFolder(), name, mime, bytes, 'Mengunggah foto');
+  }
+
+  Future<List<int>> downloadPhoto(String id) async {
+    final r = await _http.get(
+      Uri.parse('$_api/files/$id?alt=media'),
+      headers: await _auth(),
+    );
+    _check(r, 'Mengunduh foto');
+    return r.bodyBytes;
+  }
+
+  /// Menghapus semua foto struk dari Drive (permanen).
+  Future<int> deletePhotos() async {
+    final all = await photos();
+    for (final id in all.values) {
+      await delete(id);
     }
-    return DriveFile(j['id'] as String, name, t, data.length);
+    return all.length;
   }
 
   Future<void> _prune() async {
