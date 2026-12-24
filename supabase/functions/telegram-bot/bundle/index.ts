@@ -4,6 +4,14 @@
 //   cd supabase/functions/telegram-bot && deno bundle -o bundle/index.ts index.ts (lalu tambah @ts-nocheck)
 // lib/keywords.ts
 var KEYWORDS = {
+  "Orang tua & keluarga": ["orang tua", "ortu", "nafkah"],
+  "Hari raya": ["lebaran", "natal", "imlek", "nyepi", "waisak"],
+  "Hajatan": ["hajatan"],
+  "Ibadah": ["ibadah"],
+  "Pekerjaan": ["coworking"],
+  "Dokumen & surat": ["paspor", "skck", "notaris", "legalisir"],
+  "Dapat arisan": ["dapat arisan", "menang arisan"],
+  "Bantuan & subsidi": ["bantuan pemerintah"],
   "Makanan": [
     "makan",
     "nasi",
@@ -19,53 +27,14 @@ var KEYWORDS = {
     "snack",
     "jajan"
   ],
-  "Kopi": [
-    "kopi",
-    "coffee",
-    "starbucks",
-    "latte",
-    "teh",
-    "boba"
-  ],
-  "Rokok": [
-    "rokok",
-    "sigaret",
-    "kretek",
-    "surya",
-    "sampoerna",
-    "djarum"
-  ],
-  "Perawatan diri": [
-    "sabun",
-    "sampo",
-    "odol",
-    "parfum",
-    "cukur"
-  ],
-  "Kebersihan & laundry": [
-    "laundry",
-    "deterjen",
-    "cuci"
-  ],
-  "Langganan": [
-    "langganan",
-    "subscription",
-    "premium"
-  ],
-  "Biaya bank & admin": [
-    "biaya admin",
-    "fee",
-    "admin"
-  ],
-  "Sepeda": [
-    "sepeda",
-    "gowes"
-  ],
-  "Olahraga": [
-    "gym",
-    "olahraga",
-    "futsal"
-  ],
+  "Kopi": ["kopi", "coffee", "starbucks", "latte", "teh", "boba"],
+  "Rokok": ["rokok", "sigaret", "kretek", "surya", "sampoerna", "djarum"],
+  "Perawatan diri": ["sabun", "sampo", "odol", "parfum", "cukur"],
+  "Kebersihan & laundry": ["laundry", "deterjen", "cuci"],
+  "Langganan": ["langganan", "subscription", "premium"],
+  "Biaya bank & admin": ["biaya admin", "fee", "admin"],
+  "Sepeda": ["sepeda", "gowes"],
+  "Olahraga": ["gym", "olahraga", "futsal"],
   "Belanja": [
     "belanja",
     "indomaret",
@@ -91,11 +60,7 @@ var KEYWORDS = {
     "bus",
     "angkot"
   ],
-  "Listrik": [
-    "listrik",
-    "pln",
-    "token"
-  ],
+  "Listrik": ["listrik", "pln", "token"],
   "Internet & Pulsa": [
     "pulsa",
     "kuota",
@@ -104,88 +69,19 @@ var KEYWORDS = {
     "indihome",
     "paket data"
   ],
-  "Tagihan": [
-    "tagihan",
-    "bpjs",
-    "pdam",
-    "air",
-    "cicilan",
-    "iuran"
-  ],
-  "Rumah": [
-    "kos",
-    "kost",
-    "sewa",
-    "kontrakan",
-    "rumah"
-  ],
-  "Hiburan": [
-    "nonton",
-    "bioskop",
-    "netflix",
-    "spotify",
-    "konser",
-    "game"
-  ],
-  "Kesehatan": [
-    "obat",
-    "apotek",
-    "dokter",
-    "klinik",
-    "vitamin",
-    "rumah sakit"
-  ],
-  "Pakaian": [
-    "baju",
-    "celana",
-    "sepatu",
-    "kaos",
-    "jaket"
-  ],
-  "Pendidikan": [
-    "buku",
-    "kursus",
-    "sekolah",
-    "kuliah",
-    "spp"
-  ],
-  "Hadiah": [
-    "kado",
-    "hadiah",
-    "sumbangan",
-    "sedekah",
-    "infak",
-    "zakat"
-  ],
-  "Gaji": [
-    "gaji",
-    "salary",
-    "payroll"
-  ],
-  "Bonus": [
-    "bonus",
-    "thr",
-    "insentif"
-  ],
-  "Bonus penjualan": [
-    "penjualan",
-    "komisi",
-    "fee"
-  ],
-  "Lembur": [
-    "lembur"
-  ],
-  "Sampingan": [
-    "freelance",
-    "proyek",
-    "sampingan",
-    "jualan"
-  ],
-  "Investasi": [
-    "dividen",
-    "bunga",
-    "investasi"
-  ]
+  "Tagihan": ["tagihan", "bpjs", "pdam", "air", "cicilan", "iuran"],
+  "Rumah": ["kos", "kost", "sewa", "kontrakan", "rumah"],
+  "Hiburan": ["nonton", "bioskop", "netflix", "spotify", "konser", "game"],
+  "Kesehatan": ["obat", "apotek", "dokter", "klinik", "vitamin", "rumah sakit"],
+  "Pakaian": ["baju", "celana", "sepatu", "kaos", "jaket"],
+  "Pendidikan": ["buku", "kursus", "sekolah", "kuliah", "spp"],
+  "Hadiah": ["kado", "hadiah", "sumbangan", "sedekah", "infak", "zakat"],
+  "Gaji": ["gaji", "salary", "payroll"],
+  "Bonus": ["bonus", "thr", "insentif"],
+  "Bonus penjualan": ["penjualan", "komisi", "fee"],
+  "Lembur": ["lembur"],
+  "Sampingan": ["freelance", "proyek", "sampingan", "jualan"],
+  "Investasi": ["dividen", "bunga", "investasi"]
 };
 var INCOME_HINTS = [
   "gaji",

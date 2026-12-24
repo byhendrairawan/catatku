@@ -162,6 +162,88 @@ const starterProfiles = [
     ],
   ),
   StarterProfile(
+    'driver',
+    'Ojol & kurir',
+    'ojek',
+    'Bensin, servis, paket data, setoran cicilan motor',
+    [
+      StarterItem(
+        StarterKind.budget,
+        'Bensin',
+        category: 'Transportasi/Bensin',
+        amount: 900000,
+      ),
+      StarterItem(
+        StarterKind.budget,
+        'Makan di jalan',
+        category: 'Makanan|Kopi',
+        amount: 900000,
+      ),
+      StarterItem(
+        StarterKind.bill,
+        'Paket data',
+        category: 'Internet & Pulsa/Paket data',
+        amount: 100000,
+      ),
+      StarterItem(
+        StarterKind.bill,
+        'Cicilan motor',
+        category: 'Cicilan/Cicilan kendaraan',
+        amount: 900000,
+      ),
+      StarterItem(
+        StarterKind.bill,
+        'Ganti oli',
+        category: 'Kendaraan/Ganti oli',
+        amount: 60000,
+      ),
+      StarterItem(
+        StarterKind.bill,
+        'BPJS Kesehatan',
+        category: 'Tagihan/BPJS',
+        amount: 35000,
+      ),
+    ],
+  ),
+  StarterProfile(
+    'freelance',
+    'Freelancer',
+    'laptop',
+    'Penghasilan tidak tetap, langganan aplikasi, BPJS mandiri',
+    [
+      StarterItem(
+        StarterKind.bill,
+        'BPJS Kesehatan',
+        category: 'Tagihan/BPJS',
+        amount: 150000,
+      ),
+      StarterItem(
+        StarterKind.bill,
+        'BPJS Ketenagakerjaan',
+        category: 'Tagihan/BPJS Ketenagakerjaan',
+        amount: 36800,
+      ),
+      StarterItem(
+        StarterKind.bill,
+        'Internet rumah',
+        category: 'Internet & Pulsa/WiFi rumah',
+        amount: 330000,
+      ),
+      StarterItem(
+        StarterKind.bill,
+        'Langganan aplikasi kerja',
+        category: 'Langganan/Langganan aplikasi',
+        amount: 150000,
+      ),
+      StarterItem(
+        StarterKind.budget,
+        'Hidup sehari-hari',
+        category: 'Makanan|Kopi|Transportasi|Belanja',
+        amount: 2500000,
+      ),
+    ],
+  ),
+  StarterProfile(
     'business',
     'Usaha',
     'shop',

@@ -28,6 +28,14 @@ final _amountRe = RegExp(
 
 /// Kata kunci → nama kategori bawaan. Dicocokkan juga ke nama kategori pengguna.
 const _keywords = <String, List<String>>{
+  'Orang tua & keluarga': ['orang tua', 'ortu', 'nafkah'],
+  'Hari raya': ['lebaran', 'natal', 'imlek', 'nyepi', 'waisak'],
+  'Hajatan': ['hajatan'],
+  'Ibadah': ['ibadah'],
+  'Pekerjaan': ['coworking'],
+  'Dokumen & surat': ['paspor', 'skck', 'notaris', 'legalisir'],
+  'Dapat arisan': ['dapat arisan', 'menang arisan'],
+  'Bantuan & subsidi': ['bantuan pemerintah'],
   'Makanan': [
     'makan',
     'nasi',
@@ -103,6 +111,293 @@ const _keywords = <String, List<String>>{
 /// Kata kunci untuk subkategori bawaan (dicek sebelum kata kunci kategori utama).
 /// Urutan penting: yang lebih spesifik ditaruh lebih dulu.
 const _subKeywords = <String, List<String>>{
+  // v5: kategori khas Indonesia yang lebih lengkap
+  'Minyak & bumbu': ['minyak goreng', 'bumbu', 'garam', 'kecap'],
+  'Mi instan & frozen food': [
+    'mi instan',
+    'mie instan',
+    'indomie',
+    'frozen food',
+    'nugget',
+    'sosis',
+  ],
+  'Katering & bekal': ['katering', 'catering', 'bekal'],
+  'Buka puasa & sahur': ['buka puasa', 'bukber', 'takjil', 'sahur'],
+  'Warkop & kopi keliling': ['warkop', 'kopi keliling', 'starling'],
+  'Belanja pasar': ['belanja pasar', 'pasar pagi', 'tukang sayur'],
+  'Perlengkapan dapur': ['wajan', 'rice cooker', 'blender', 'panci'],
+  'Ongkir & kirim paket': [
+    'ongkir',
+    'kirim paket',
+    'jne',
+    'jnt',
+    'sicepat',
+    'anteraja',
+    'pos indonesia',
+  ],
+  'Isi saldo e-toll': [
+    'top up etoll',
+    'topup etoll',
+    'isi e-toll',
+    'saldo e-toll',
+    'isi emoney',
+    'top up emoney',
+  ],
+  'Travel & shuttle': ['travel bandung', 'shuttle', 'travel jakarta'],
+  'Kapal & feri': ['kapal laut', 'feri', 'ferry', 'pelni', 'speedboat'],
+  'Sewa kendaraan': [
+    'sewa motor',
+    'sewa mobil',
+    'rental mobil',
+    'rental motor',
+  ],
+  'Cas kendaraan listrik': [
+    'spklu',
+    'cas mobil listrik',
+    'cas motor listrik',
+    'tukar baterai',
+  ],
+  'Salon & spa': ['creambath', 'smoothing', 'spa', 'facial', 'catok'],
+  'Pijat & urut': ['pijat', 'urut', 'refleksi', 'kerokan'],
+  'Pembalut': ['pembalut', 'softex', 'laurier', 'charm'],
+  'Obat nyamuk & serangga': [
+    'obat nyamuk',
+    'baygon',
+    'kapur barus',
+    'anti nyamuk',
+  ],
+  'Kartu SIM & roaming': ['kartu perdana', 'roaming', 'esim'],
+  'Langganan belajar': ['ruangguru', 'zenius', 'duolingo', 'skill academy'],
+  'Keanggotaan belanja': ['member belanja', 'plus tokopedia', 'shopee vip'],
+  'BPJS Ketenagakerjaan': ['bpjs tk', 'bpjs ketenagakerjaan', 'jamsostek'],
+  'IPL & apartemen': ['ipl', 'service charge', 'iuran apartemen'],
+  'Gas pipa PGN': ['pgn', 'gas pipa', 'gas pertagas'],
+  'TV kabel & parabola': ['tv kabel', 'parabola', 'transvision', 'k-vision'],
+  'Tambah daya & instalasi': ['tambah daya', 'instalasi listrik'],
+  'Gaji ART & sopir': [
+    'gaji art',
+    'gaji pembantu',
+    'gaji sopir',
+    'asisten rumah tangga',
+  ],
+  'Renovasi': ['renovasi', 'semen', 'batu bata', 'keramik'],
+  'Elektronik rumah': [
+    'kulkas',
+    'mesin cuci',
+    'kipas angin',
+    'servis ac',
+    'cuci ac',
+  ],
+  'Tanaman & kebun': ['pupuk', 'bibit', 'pot bunga', 'tanaman'],
+  'Pompa & air sumur': ['pompa air', 'sedot wc', 'tangki air', 'toren'],
+  'Pindahan': ['pindahan'],
+  'Biaya kartu kredit': [
+    'iuran tahunan kartu',
+    'annual fee',
+    'biaya kartu kredit',
+  ],
+  'Biaya QRIS & layanan': ['biaya qris', 'biaya layanan', 'biaya aplikasi'],
+  'Selisih kurs': ['selisih kurs'],
+  'Cek lab & medical check-up': [
+    'cek lab',
+    'medical check up',
+    'mcu',
+    'cek darah',
+    'rontgen',
+    'usg',
+  ],
+  'Vaksin': ['vaksin'],
+  'Jamu & herbal': ['jamu', 'herbal', 'tolak angin', 'madu'],
+  'Alat kesehatan': [
+    'masker medis',
+    'tensimeter',
+    'termometer',
+    'plester',
+    'kursi roda',
+  ],
+  'Terapi & fisioterapi': ['fisioterapi', 'terapi', 'akupunktur', 'bekam'],
+  'Psikolog & konseling': ['psikolog', 'psikiater', 'konseling'],
+  'Nongkrong': ['nongkrong', 'nongki'],
+  'Buku & komik': ['novel', 'komik', 'manga'],
+  'Memancing': ['mancing', 'memancing', 'umpan pancing'],
+  'Tiket pertandingan': ['tiket bola', 'tiket pertandingan', 'nonton bola'],
+  'Hijab & busana muslim': [
+    'hijab',
+    'kerudung',
+    'jilbab',
+    'mukena',
+    'gamis',
+    'koko',
+    'sarung',
+  ],
+  'Batik & kebaya': ['batik', 'kebaya'],
+  'Pakaian dalam': ['pakaian dalam', 'celana dalam', 'kaos kaki'],
+  'Perhiasan': ['perhiasan', 'cincin', 'kalung', 'gelang'],
+  'Tambal ban': ['tambal ban', 'ban bocor'],
+  'Aksesoris & modifikasi': [
+    'aksesoris motor',
+    'aksesoris mobil',
+    'modifikasi',
+    'helm motor',
+  ],
+  'Tilang': ['tilang', 'etle'],
+  'Derek & darurat': ['derek', 'towing'],
+  'Lari & event': ['fun run', 'marathon', 'race pack', 'jersey lari'],
+  'Yoga & pilates': ['yoga', 'pilates', 'zumba'],
+  'Uang pangkal': ['uang pangkal', 'uang gedung', 'daftar ulang'],
+  'Seragam sekolah': ['seragam sekolah', 'sepatu sekolah'],
+  'Study tour & kegiatan': [
+    'study tour',
+    'kegiatan sekolah',
+    'uang kas kelas',
+    'karyawisata',
+  ],
+  'Ujian & sertifikasi': [
+    'toefl',
+    'ielts',
+    'biaya ujian',
+    'sertifikasi',
+    'utbk',
+  ],
+  'Pesantren & TPA': ['pesantren', 'pondok', 'tpa', 'ngaji'],
+  'Wisuda': ['wisuda', 'toga'],
+  'MPASI & makan anak': ['mpasi', 'bubur bayi'],
+  'Baju anak': ['baju anak', 'baju bayi'],
+  'Imunisasi': ['imunisasi', 'vaksin anak', 'posyandu'],
+  'Pengasuh & daycare': ['daycare', 'pengasuh', 'babysitter', 'paud'],
+  'Kehamilan & persalinan': [
+    'persalinan',
+    'lahiran',
+    'kontrol hamil',
+    'bidan',
+    'susu hamil',
+  ],
+  'Grooming': ['grooming'],
+  'Ikan & akuarium': ['akuarium', 'ikan hias', 'pakan ikan'],
+  'Tur & sewa mobil': ['open trip', 'paket wisata', 'tour guide'],
+  'Kemping & naik gunung': ['kemping', 'camping', 'simaksi', 'naik gunung'],
+  'Skin & battle pass': ['battle pass', 'skin ml', 'gacha'],
+  'Warnet & rental PS': ['warnet', 'rental ps'],
+  'Bunga & karangan bunga': ['karangan bunga', 'buket'],
+  'Takziah & layat': ['takziah', 'layat', 'melayat', 'duka cita'],
+  'Jenguk orang sakit': ['jenguk', 'besuk'],
+  'Kas RT & komunitas': ['kas rt', 'uang kas', 'iuran komunitas'],
+  'Patungan acara': ['patungan'],
+  'Tip & uang rokok': ['uang rokok', 'tip kurir', 'tips'],
+  'Zakat fitrah': ['zakat fitrah'],
+  'Fidyah': ['fidyah'],
+  'Wakaf': ['wakaf'],
+  'Pinjaman online': ['pinjol', 'pinjaman online'],
+  'Pinjaman bank & KUR': ['kur', 'kta', 'pinjaman bank'],
+  'Pinjaman koperasi': ['koperasi', 'simpan pinjam'],
+  'Tagihan kartu kredit': ['bayar kartu kredit', 'cicilan kartu kredit'],
+  'Gadai': ['gadai', 'pegadaian'],
+  'Asuransi pendidikan': ['asuransi pendidikan'],
+  'Asuransi rumah': ['asuransi rumah'],
+  'Asuransi perjalanan': ['asuransi perjalanan'],
+  'BPHTB & balik nama': ['bphtb', 'balik nama'],
+  'Retribusi': ['retribusi'],
+  'Denda pajak': ['denda pajak'],
+  'Gaji pokok': ['gaji pokok'],
+  'Tunjangan': ['tunjangan', 'tukin'],
+  'Uang makan & transport': ['uang makan', 'uang transport'],
+  'Gaji ke-13': ['gaji 13', 'gaji ke 13'],
+  'Honor': ['honor', 'honorarium'],
+  'Pensiun': ['pensiun', 'taspen'],
+  'Bonus tahunan': ['bonus tahunan'],
+  'Insentif': ['insentif'],
+  'Jualan online': ['jualan online', 'cair shopee', 'cair tokopedia'],
+  'Jual barang bekas': ['jual hp', 'barang bekas', 'preloved'],
+  'Hasil warung & toko': ['hasil warung', 'hasil toko', 'omzet'],
+  'Hasil panen & ternak': ['panen', 'jual gabah', 'jual ternak'],
+  'Dividen': ['dividen'],
+  'Kupon SBN & obligasi': ['kupon sbn', 'kupon ori', 'kupon obligasi', 'sukuk'],
+  'Bunga deposito': ['bunga deposito'],
+  'Untung jual aset': ['untung saham', 'jual emas', 'jual saham'],
+  'Freelance': ['freelance', 'proyek'],
+  'Ojol & kurir': ['narik', 'hasil ojol', 'hasil ngojek'],
+  'Konten & afiliasi': ['adsense', 'afiliasi', 'affiliate', 'endorse'],
+  'Mengajar & les': ['ngajar', 'mengajar'],
+  'Jasa & servis': ['hasil jasa'],
+  'Terima angpao & amplop': ['dapat angpao', 'terima angpao', 'dapat amplop'],
+  'Undian & kuis': ['menang undian', 'menang kuis', 'menang lomba'],
+  'Dari orang tua': ['dari ortu', 'dari orang tua', 'dari ibu', 'dari bapak'],
+  'Dari pasangan': ['dari suami', 'dari istri'],
+  'Dari anak': ['dari anak'],
+  'Bunga tabungan': ['bunga tabungan', 'bunga bank'],
+  'Cashback & poin': ['cashback', 'tukar poin'],
+  'Kirim orang tua': [
+    'kirim ortu',
+    'kirim orang tua',
+    'kirim ibu',
+    'kirim bapak',
+    'uang ibu',
+    'uang ortu',
+  ],
+  'Nafkah & uang belanja': [
+    'nafkah',
+    'uang belanja istri',
+    'uang belanja bulanan',
+  ],
+  'Bantu saudara': ['bantu saudara', 'bantu adik', 'bantu kakak'],
+  'Perawatan lansia': ['perawat lansia', 'popok dewasa'],
+  'Mudik': ['mudik', 'pulang kampung'],
+  'THR & angpao': [
+    'bagi thr',
+    'kasih thr',
+    'thr keponakan',
+    'angpao',
+    'salam tempel',
+  ],
+  'Kue & hidangan hari raya': [
+    'kue lebaran',
+    'nastar',
+    'kue kering',
+    'ketupat',
+    'opor',
+  ],
+  'Baju hari raya': ['baju lebaran', 'baju natal'],
+  'Hampers & parsel': ['hampers', 'parsel'],
+  'Dekorasi hari raya': ['pohon natal', 'lampion', 'dekorasi natal'],
+  'Biaya pernikahan': [
+    'sewa gedung',
+    'wedding organizer',
+    'biaya nikah',
+    'kua',
+  ],
+  'Lamaran & seserahan': ['lamaran', 'seserahan', 'mahar'],
+  'Syukuran & selamatan': ['syukuran', 'selamatan', 'tumpeng'],
+  'Aqiqah & khitanan': ['aqiqah', 'akikah', 'khitan', 'khitanan', 'sunatan'],
+  'Pesta ulang tahun': ['pesta ulang tahun', 'kue ultah'],
+  'Tahlilan & pemakaman': ['tahlilan', 'pemakaman', 'yasinan'],
+  'Haji & umrah': [
+    'umrah',
+    'umroh',
+    'setoran haji',
+    'manasik',
+    'pelunasan haji',
+  ],
+  'Persembahan & perpuluhan': ['persembahan', 'perpuluhan', 'kolekte'],
+  'Upakara & sesajen': ['upakara', 'sesajen', 'canang', 'punia'],
+  'Perlengkapan ibadah': ['sajadah', 'tasbih', 'alkitab', 'al quran', 'dupa'],
+  'Perlengkapan kerja': ['perlengkapan kerja', 'seragam kerja'],
+  'Perjalanan dinas': ['perjalanan dinas', 'dinas luar'],
+  'Coworking & rapat': ['coworking', 'sewa ruang rapat'],
+  'Iuran profesi': ['iuran profesi', 'iuran idi', 'iuran serikat'],
+  'Cari kerja': ['lamaran kerja', 'tes kerja'],
+  'Bikin & perpanjang SIM': ['perpanjang sim', 'bikin sim', 'buat sim'],
+  'Paspor & visa': ['paspor', 'visa'],
+  'KTP, KK & akta': ['ktp', 'akta kelahiran', 'kartu keluarga'],
+  'SKCK & surat keterangan': ['skck', 'surat keterangan', 'surat sehat'],
+  'Notaris & legalisir': ['notaris', 'legalisir', 'ppat'],
+  'Sewa rumah & kamar': ['terima sewa', 'uang sewa kos', 'sewa masuk'],
+  'Sewa barang & kendaraan': ['sewa barang'],
+  'Bansos & BLT': ['bansos', 'blt', 'pkh'],
+  'Subsidi upah': ['bsu', 'subsidi upah'],
+  'Klaim asuransi': ['klaim asuransi', 'cair asuransi'],
+  'Pencairan JHT': ['cair jht', 'pencairan jht', 'cair bpjs'],
+  'Refund belanja': ['refund', 'uang kembali'],
+  'Restitusi pajak': ['restitusi'],
   // v1.18: kategori kebutuhan harian yang lebih rinci
   'Biaya transfer': [
     'fee transfer',
@@ -228,7 +523,7 @@ const _subKeywords = <String, List<String>>{
   'Token listrik': ['token', 'token listrik'],
   'Listrik pascabayar': ['tagihan listrik', 'pln pascabayar'],
   'Iuran sampah & keamanan': ['sampah', 'satpam', 'keamanan', 'ronda'],
-  'Perbaikan rumah': ['tukang', 'renovasi', 'cat tembok', 'bocor'],
+  'Perbaikan rumah': ['tukang', 'cat tembok', 'bocor'],
   'Lampu & listrik': ['lampu', 'kabel', 'stop kontak'],
   'Ganti oli': ['oli', 'ganti oli'],
   'Peralatan rumah tangga': ['panci', 'piring', 'gelas', 'ember'],
@@ -280,7 +575,7 @@ const _subKeywords = <String, List<String>>{
     'martabak',
     'seblak',
   ],
-  'Bahan masak': ['minyak goreng', 'bumbu', 'pasar', 'gula', 'tepung'],
+  'Bahan masak': ['pasar', 'gula', 'tepung'],
   'Bensin': ['bensin', 'pertalite', 'pertamax', 'solar', 'spbu'],
   'Parkir': ['parkir', 'karcis parkir', 'karcis'],
   'Tol': ['tol', 'e-toll', 'etoll'],
@@ -321,7 +616,7 @@ const _subKeywords = <String, List<String>>{
   'Kebutuhan harian': ['indomaret', 'alfamart', 'sabun', 'minimarket'],
   'Kondangan': ['kondangan', 'nikahan', 'resepsi'],
   'Arisan': ['arisan'],
-  'Sumbangan': ['sumbangan', 'donasi', 'takziah', 'layat'],
+  'Sumbangan': ['sumbangan', 'donasi'],
 };
 
 /// Kata yang pasti pengeluaran walau memuat kata pendapatan (mis. "fee transfer").
@@ -441,7 +736,7 @@ QuickParse? parseQuick(String text, List<Category> categories) {
         .firstOrNull;
     // 2) kata kunci subkategori
     Category? subHit;
-    var specific = false;
+    var words = 0;
     for (final e in _subKeywords.entries) {
       // Kata kunci terpanjang yang cocok (paling spesifik), mis. "langganan wifi".
       final w = e.value
@@ -458,14 +753,16 @@ QuickParse? parseQuick(String text, List<Category> categories) {
                 c.name.toLowerCase() == e.key.toLowerCase(),
           )
           .firstOrNull;
-      if (c != null) {
+      // Kata kunci berkata lebih banyak menang ("vaksin kucing" atas "vaksin");
+      // bila sama, yang lebih dulu di tabel.
+      final n = w.split(' ').length;
+      if (c != null && n > words) {
         subHit = c;
-        specific = w.contains(' ');
-        break;
+        words = n;
       }
     }
     if (subHit != null &&
-        (nameHit == null || subHit.parentId == nameHit.id || specific)) {
+        (nameHit == null || subHit.parentId == nameHit.id || words > 1)) {
       return subHit.id;
     }
     if (nameHit != null) return nameHit.id;
@@ -622,6 +919,15 @@ Zakat zakatMaal({
   final due = nisab > 0 && wealth >= nisab ? (wealth * 0.025).round() : 0;
   return Zakat(wealth, nisab, due);
 }
+
+/// Ketetapan BAZNAS untuk 2026: nisab zakat penghasilan per bulan dan zakat
+/// fitrah per jiwa. Hanya isian awal, pengguna bisa menggantinya.
+const nisabPenghasilan2026 = 7640144;
+const zakatFitrah2026 = 50000;
+
+/// Zakat penghasilan 2,5% bila penghasilan sebulan mencapai nisab.
+int zakatIncome(int income, int nisab) =>
+    nisab > 0 && income >= nisab ? (income * 0.025).round() : 0;
 
 // ---------------------------------------------------------------- kartu kredit & paylater
 

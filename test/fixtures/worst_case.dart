@@ -31,6 +31,7 @@ Future<void> applyFixture(Repository r, FixtureState s) async {
     tChallenges,
     tInvestments,
     tWishes,
+    tArisans,
   ]) {
     for (final e in r.all(t).toList()) {
       e.deleted = true;
@@ -267,6 +268,14 @@ Future<void> _worst(Repository r) async {
       days: 7,
       amount: 1000000,
       categoryId: cat.id,
+    ),
+    Arisan(
+      id: 'a-w1',
+      name: 'Arisan ibu-ibu RT 05 RW 12 Perumahan Griya Asri Sejahtera',
+      amount: 123456789012,
+      members: ['Aku', for (var i = 1; i < 12; i++) 'Bu Sri Wahyuningsih $i'],
+      winners: [0, 3, 5],
+      startDate: _ago(90),
     ),
     Wish(
       id: 'w-w1',

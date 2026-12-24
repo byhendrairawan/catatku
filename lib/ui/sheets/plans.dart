@@ -491,12 +491,32 @@ Future<int?> askAmount(BuildContext context, String title) {
   );
 }
 
+/// Tujuan menabung yang umum, supaya target baru tinggal ketuk.
+const goalIdeas = [
+  ('Dana darurat', 'shield', 0xFF0CA678),
+  ('Haji', 'mosque', 0xFF5C940D),
+  ('Umrah', 'mosque', 0xFF0B7285),
+  ('Kurban', 'cow', 0xFFCE4422),
+  ('Mudik Lebaran', 'ketupat', 0xFF0CA678),
+  ('Nikah', 'heart', 0xFFD6336C),
+  ('DP rumah', 'home', 0xFF1C7ED6),
+  ('Sekolah anak', 'edu', 0xFF7048E8),
+  ('Persalinan', 'baby', 0xFFF59F00),
+  ('Motor', 'motor', 0xFFE8590C),
+];
+
 class GoalEditor extends StatefulWidget {
-  const GoalEditor({super.key, this.existing, this.name = '', this.target = 0});
+  const GoalEditor({
+    super.key,
+    this.existing,
+    this.name = '',
+    this.target = 0,
+    this.icon = 'target',
+  });
   final Goal? existing;
 
   /// Isian awal target baru (mis. dari daftar keinginan).
-  final String name;
+  final String name, icon;
   final int target;
   @override
   State<GoalEditor> createState() => _GoalEditorState();
@@ -509,6 +529,7 @@ class _GoalEditorState extends State<GoalEditor> {
           id: newId(),
           name: widget.name,
           target: widget.target,
+          icon: widget.icon,
           color: 0xFF0CA678,
           sort: context.repo.goals.length,
         );
@@ -522,6 +543,25 @@ class _GoalEditorState extends State<GoalEditor> {
     children: [
       PanelHeader(widget.existing == null ? 'Target baru' : 'Ubah target'),
       panelBody([
+        if (widget.existing == null && widget.name.isEmpty) ...[
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final (n, icon, color) in goalIdeas)
+                ActionChip(
+                  avatar: Glyph(icon, size: 18),
+                  label: Text(n),
+                  onPressed: () => setState(() {
+                    name.text = n;
+                    g
+                      ..icon = icon
+                      ..color = color;
+                  }),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+        ],
         TextField(
           controller: name,
           decoration: const InputDecoration(

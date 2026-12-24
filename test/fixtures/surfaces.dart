@@ -17,6 +17,11 @@ import 'package:catatku/ui/sheets/patungan_sheet.dart';
 import 'package:catatku/ui/sheets/struk_sheet.dart';
 import 'package:catatku/ui/sheets/tax_sheet.dart';
 import 'package:catatku/ui/sheets/wish_sheet.dart';
+import 'package:catatku/ui/sheets/arisan_sheet.dart';
+import 'package:catatku/ui/sheets/health_sheet.dart';
+import 'package:catatku/ui/sheets/loan_sheet.dart';
+import 'package:catatku/ui/sheets/salary_sheet.dart';
+import 'package:catatku/ui/sheets/zakat_sheet.dart';
 import 'package:catatku/ui/sheets/managers.dart';
 import 'package:catatku/ui/sheets/plans.dart';
 import 'package:catatku/ui/sheets/trash_sheet.dart';
@@ -110,6 +115,16 @@ final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
   'keinginanbaru': (c, _) => showPanel(c, (_) => const WishEditor()),
   'struk': (c, _) => openStruk(c),
   'spt': (c, _) => openTaxRecap(c),
+  'sehat': (c, _) => openHealth(c),
+  'gaji': (c, _) => openSalarySplit(c),
+  'simulasi': (c, _) => openLoan(c),
+  'lunas': (c, _) => openPayoff(c),
+  'arisan': (c, _) => openArisans(c),
+  'arisanrinci': (c, r) =>
+      showPanel(c, (_) => ArisanDetail(r.arisans.first.id)),
+  'arisanubah': (c, r) =>
+      showPanel(c, (_) => ArisanEditor(existing: r.arisans.first)),
+  'targetbaru': (c, _) => showPanel(c, (_) => const GoalEditor()),
   'riwayat': (c, _) => openHistory(c),
   'sampah': (c, _) => openTrash(c),
   'perkiraan': (c, _) => openForecast(c),
@@ -121,6 +136,7 @@ bool surfaceReady(String k, Repository r) => switch (k) {
   'detail' || 'kilas' => r.allTxns.isNotEmpty,
   'kendaraan' => r.vehicles.isNotEmpty,
   'baris' => r.accounts.isNotEmpty,
+  'arisanrinci' || 'arisanubah' => r.arisans.isNotEmpty,
   'aset' || 'jual' => r.investments.isNotEmpty,
   'usaha' ||
   'kasir' ||

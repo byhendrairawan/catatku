@@ -789,6 +789,7 @@ class _TxnEditorState extends State<TxnEditor> {
     final r = context.repo;
     final m = moneyOf(context);
     final cats = r.rootsOf(d.kind);
+    final often = r.frequentCategories(d.kind);
     final selRoot = r.rootId(d.categoryId);
     final root = r.category(selRoot);
     final subs = r.childrenOf(selRoot);
@@ -855,7 +856,32 @@ class _TxnEditorState extends State<TxnEditor> {
               const SizedBox(height: 10),
               if (catQuery.trim().isNotEmpty)
                 _searchResults(r)
-              else
+              else ...[
+                if (often.length >= 3) ...[
+                  SizedBox(
+                    height: 48,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: often.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 8),
+                      itemBuilder: (_, i) => Center(
+                        child: ActionChip(
+                          tooltip: 'Sering dipakai: ${often[i].name}',
+                          avatar: Glyph(often[i].icon, size: 18),
+                          label: Text(often[i].name),
+                          backgroundColor: often[i].id == d.categoryId
+                              ? context.c.brandSoft
+                              : null,
+                          onPressed: () {
+                            haptic(context);
+                            setState(() => d.categoryId = often[i].id);
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 GridView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
@@ -891,6 +917,7 @@ class _TxnEditorState extends State<TxnEditor> {
                     );
                   },
                 ),
+              ],
             ],
           );
 

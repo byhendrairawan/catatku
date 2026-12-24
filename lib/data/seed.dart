@@ -31,6 +31,7 @@ const palette = [
   0xFFCE228F,
 ];
 
+/// Isi tiap baris: nama, ikon, dan (bila ada) versi migrasi yang menambahkannya.
 /// Kategori utama pengeluaran, urut dari yang paling sering dipakai.
 /// Nama lama jangan diganti: dipakai untuk mencocokkan data pengguna lama.
 const _expense = [
@@ -54,16 +55,22 @@ const _expense = [
   ['Sepeda', 'bicycle'],
   ['Olahraga', 'gym'],
   ['Pendidikan', 'edu'],
+  ['Pekerjaan', 'brief', '5'],
   ['Anak', 'baby'],
+  ['Orang tua & keluarga', 'heart', '5'],
   ['Hewan', 'paw'],
   ['Liburan', 'plane'],
   ['Game', 'game'],
   ['Hadiah', 'gift'],
   ['Sosial', 'people'],
+  ['Hari raya', 'ketupat', '5'],
+  ['Hajatan', 'party', '5'],
   ['Zakat & sedekah', 'mosque'],
+  ['Ibadah', 'pray', '5'],
   ['Cicilan', 'credit'],
   ['Asuransi', 'shield'],
   ['Pajak', 'scales'],
+  ['Dokumen & surat', 'idcard', '5'],
   ['Lainnya', 'dots'],
 ];
 
@@ -100,6 +107,12 @@ const rootColors = <String, int>{
   'Asuransi': 0xFF0B7285,
   'Pajak': 0xFF495057,
   'Lainnya': 0xFF495057,
+  'Orang tua & keluarga': 0xFFD6336C,
+  'Hari raya': 0xFF0CA678,
+  'Hajatan': 0xFFAE3EC9,
+  'Ibadah': 0xFF5C940D,
+  'Pekerjaan': 0xFF0B7285,
+  'Dokumen & surat': 0xFF3B5BDB,
   // pendapatan
   'Gaji': 0xFF0CA678,
   'Bonus': 0xFFF59F00,
@@ -114,6 +127,10 @@ const rootColors = <String, int>{
   'Kiriman/uang saku': 0xFFCEB122,
   'Beasiswa': 0xFF7822CE,
   'Bunga & cashback': 0xFF22CEC0,
+  'Klaim & pengembalian': 0xFF0B7285,
+  'Bantuan & subsidi': 0xFF5C940D,
+  'Dapat arisan': 0xFFAE3EC9,
+  'Sewa & kos': 0xFF7048E8,
 };
 
 int colorFor(String name, int i) =>
@@ -133,11 +150,16 @@ const subcategories = <String, List<List<String>>>{
     ['Roti & kue', 'bread'],
     ['Pesan antar', 'scooter'],
     ['Makan di restoran', 'bowl'],
+    ['Minyak & bumbu', 'cook', '5'],
+    ['Mi instan & frozen food', 'noodle', '5'],
+    ['Katering & bekal', 'bowl', '5'],
+    ['Buka puasa & sahur', 'bowl', '5'],
   ],
   'Kopi': [
     ['Kopi kafe', 'coffee'],
     ['Kopi sachet & bubuk', 'coffeebean'],
     ['Teh & susu', 'drink'],
+    ['Warkop & kopi keliling', 'coffee', '5'],
   ],
   'Belanja': [
     ['Kebutuhan harian', 'cart'],
@@ -145,6 +167,9 @@ const subcategories = <String, List<List<String>>>{
     ['Elektronik', 'phone'],
     ['Peralatan rumah tangga', 'basket'],
     ['Gadget & aksesoris', 'headphones'],
+    ['Belanja pasar', 'basket', '5'],
+    ['Perlengkapan dapur', 'cook', '5'],
+    ['Ongkir & kirim paket', 'truck', '5'],
   ],
   'Transportasi': [
     ['Bensin', 'fuel'],
@@ -154,6 +179,11 @@ const subcategories = <String, List<List<String>>>{
     ['Angkutan umum', 'train'],
     ['Taksi', 'taxi'],
     ['Tiket bus & kereta', 'ticket'],
+    ['Isi saldo e-toll', 'card', '5'],
+    ['Travel & shuttle', 'bus', '5'],
+    ['Kapal & feri', 'boat', '5'],
+    ['Sewa kendaraan', 'key', '5'],
+    ['Cas kendaraan listrik', 'plug', '5'],
   ],
   'Perawatan diri': [
     ['Potong rambut', 'cut'],
@@ -167,6 +197,9 @@ const subcategories = <String, List<List<String>>>{
     ['Skincare', 'lotus'],
     ['Kosmetik', 'cosmetic'],
     ['Alat cukur', 'cut'],
+    ['Salon & spa', 'hairdryer', '5'],
+    ['Pijat & urut', 'lotus', '5'],
+    ['Pembalut', 'heart', '5'],
   ],
   'Kebersihan & laundry': [
     ['Laundry', 'laundry'],
@@ -175,11 +208,13 @@ const subcategories = <String, List<List<String>>>{
     ['Pewangi & pembersih', 'spray'],
     ['Tisu', 'tissue'],
     ['Alat kebersihan', 'broom'],
+    ['Obat nyamuk & serangga', 'spray', '5'],
   ],
   'Internet & Pulsa': [
     ['Pulsa', 'phone'],
     ['Paket data', 'signal'],
     ['WiFi rumah', 'wifi'],
+    ['Kartu SIM & roaming', 'sim', '5'],
   ],
   'Langganan': [
     ['Langganan aplikasi', 'app'],
@@ -188,16 +223,23 @@ const subcategories = <String, List<List<String>>>{
     ['Streaming musik', 'headphones'],
     ['Penyimpanan cloud', 'cloud'],
     ['Langganan berita', 'newspaper'],
+    ['Langganan belajar', 'bookopen', '5'],
+    ['Keanggotaan belanja', 'card', '5'],
   ],
   'Tagihan': [
     ['PDAM', 'water'],
     ['BPJS', 'shield'],
     ['Iuran RT', 'people'],
     ['Iuran sampah & keamanan', 'broom'],
+    ['BPJS Ketenagakerjaan', 'brief', '5'],
+    ['IPL & apartemen', 'building', '5'],
+    ['Gas pipa PGN', 'fire', '5'],
+    ['TV kabel & parabola', 'tv', '5'],
   ],
   'Listrik': [
     ['Token listrik', 'token'],
     ['Listrik pascabayar', 'receipt'],
+    ['Tambah daya & instalasi', 'plug', '5'],
   ],
   'Rumah': [
     ['Sewa kos/kontrakan', 'home'],
@@ -205,6 +247,12 @@ const subcategories = <String, List<List<String>>>{
     ['Perabot', 'sofa'],
     ['Perbaikan rumah', 'hammer'],
     ['Lampu & listrik', 'lamp'],
+    ['Gaji ART & sopir', 'broom', '5'],
+    ['Renovasi', 'paint', '5'],
+    ['Elektronik rumah', 'tv', '5'],
+    ['Tanaman & kebun', 'plant', '5'],
+    ['Pompa & air sumur', 'water', '5'],
+    ['Pindahan', 'truck', '5'],
   ],
   'Rokok': [
     ['Vape & liquid', 'cloud'],
@@ -217,6 +265,9 @@ const subcategories = <String, List<List<String>>>{
     ['Biaya top up', 'ewallet'],
     ['Bunga & denda', 'percent'],
     ['Meterai', 'stamp'],
+    ['Biaya kartu kredit', 'credit', '5'],
+    ['Biaya QRIS & layanan', 'scan', '5'],
+    ['Selisih kurs', 'swap', '5'],
   ],
   'Kesehatan': [
     ['Obat', 'pill'],
@@ -225,6 +276,12 @@ const subcategories = <String, List<List<String>>>{
     ['Rumah sakit', 'hospital'],
     ['Dokter gigi', 'tooth'],
     ['Kacamata', 'glasses'],
+    ['Cek lab & medical check-up', 'syringe', '5'],
+    ['Vaksin', 'syringe', '5'],
+    ['Jamu & herbal', 'leaf', '5'],
+    ['Alat kesehatan', 'bandaid', '5'],
+    ['Terapi & fisioterapi', 'heart', '5'],
+    ['Psikolog & konseling', 'brain', '5'],
   ],
   'Hiburan': [
     ['Tiket masuk & wisata', 'ticket'],
@@ -232,12 +289,20 @@ const subcategories = <String, List<List<String>>>{
     ['Konser & acara', 'mic'],
     ['Hobi', 'palette'],
     ['Karaoke', 'mic'],
+    ['Nongkrong', 'people', '5'],
+    ['Buku & komik', 'bookopen', '5'],
+    ['Memancing', 'fish', '5'],
+    ['Tiket pertandingan', 'soccer', '5'],
   ],
   'Pakaian': [
     ['Baju & celana', 'shirt'],
     ['Sepatu & sandal', 'sneaker'],
     ['Tas & aksesoris', 'handbag'],
     ['Jahit & permak', 'hanger'],
+    ['Hijab & busana muslim', 'dress', '5'],
+    ['Batik & kebaya', 'hanger', '5'],
+    ['Pakaian dalam', 'shirt', '5'],
+    ['Perhiasan', 'diamond', '5'],
   ],
   'Kendaraan': [
     ['Servis', 'tools'],
@@ -245,6 +310,10 @@ const subcategories = <String, List<List<String>>>{
     ['Ganti oli', 'oil'],
     ['Pajak kendaraan', 'scales'],
     ['Cuci', 'water'],
+    ['Tambal ban', 'tire', '5'],
+    ['Aksesoris & modifikasi', 'engine', '5'],
+    ['Tilang', 'scales', '5'],
+    ['Derek & darurat', 'truck', '5'],
   ],
   'Sepeda': [
     ['Beli sepeda', 'bicycle'],
@@ -256,6 +325,8 @@ const subcategories = <String, List<List<String>>>{
     ['Sewa lapangan', 'soccer'],
     ['Perlengkapan olahraga', 'sneaker'],
     ['Renang', 'swim'],
+    ['Lari & event', 'run', '5'],
+    ['Yoga & pilates', 'lotus', '5'],
   ],
   'Pendidikan': [
     ['SPP/UKT', 'student'],
@@ -263,57 +334,199 @@ const subcategories = <String, List<List<String>>>{
     ['Buku & ATK', 'bookopen'],
     ['Kursus', 'teach'],
     ['Fotokopi & print', 'print'],
+    ['Uang pangkal', 'building', '5'],
+    ['Seragam sekolah', 'shirt', '5'],
+    ['Study tour & kegiatan', 'bus', '5'],
+    ['Ujian & sertifikasi', 'pencil', '5'],
+    ['Pesantren & TPA', 'mosque', '5'],
+    ['Wisuda', 'edu', '5'],
   ],
   'Anak': [
     ['Popok', 'baby'],
     ['Susu anak', 'drink'],
     ['Mainan', 'toy'],
     ['Uang jajan anak', 'coins'],
+    ['MPASI & makan anak', 'bowl', '5'],
+    ['Baju anak', 'shirt', '5'],
+    ['Imunisasi', 'syringe', '5'],
+    ['Pengasuh & daycare', 'stroller', '5'],
+    ['Kehamilan & persalinan', 'hospital', '5'],
   ],
   'Hewan': [
     ['Makanan hewan', 'bone'],
     ['Dokter hewan', 'doctor'],
     ['Pasir & perlengkapan', 'cat'],
+    ['Grooming', 'cut', '5'],
+    ['Ikan & akuarium', 'fish', '5'],
   ],
   'Liburan': [
     ['Hotel & penginapan', 'bed'],
     ['Tiket perjalanan', 'plane'],
     ['Oleh-oleh', 'gift'],
+    ['Tur & sewa mobil', 'suitcase', '5'],
+    ['Kemping & naik gunung', 'tent', '5'],
   ],
   'Game': [
     ['Top up game', 'coins'],
     ['Beli game', 'game'],
+    ['Skin & battle pass', 'diamond', '5'],
+    ['Warnet & rental PS', 'game', '5'],
   ],
   'Hadiah': [
     ['Kado', 'gift'],
     ['Traktir', 'food'],
+    ['Bunga & karangan bunga', 'lotus', '5'],
   ],
   'Sosial': [
     ['Kondangan', 'amplop'],
     ['Arisan', 'arisan'],
     ['Sumbangan', 'charity'],
+    ['Takziah & layat', 'pray', '5'],
+    ['Jenguk orang sakit', 'hospital', '5'],
+    ['Kas RT & komunitas', 'coins', '5'],
+    ['Patungan acara', 'party', '5'],
+    ['Tip & uang rokok', 'handcoins', '5'],
   ],
   'Zakat & sedekah': [
     ['Zakat', 'mosque'],
     ['Infak & sedekah', 'charity'],
     ['Kurban', 'cow'],
+    ['Zakat fitrah', 'rice', '5'],
+    ['Fidyah', 'bowl', '5'],
+    ['Wakaf', 'mosque', '5'],
   ],
   'Cicilan': [
     ['Paylater', 'paylater'],
     ['Cicilan HP & elektronik', 'phone'],
     ['Cicilan kendaraan', 'motor'],
     ['KPR', 'home'],
+    ['Pinjaman online', 'phone', '5'],
+    ['Pinjaman bank & KUR', 'bank', '5'],
+    ['Pinjaman koperasi', 'handshake', '5'],
+    ['Tagihan kartu kredit', 'credit', '5'],
+    ['Gadai', 'diamond', '5'],
   ],
   'Asuransi': [
     ['Asuransi kesehatan', 'health'],
     ['Asuransi jiwa', 'heart'],
     ['Asuransi kendaraan', 'car'],
+    ['Asuransi pendidikan', 'edu', '5'],
+    ['Asuransi rumah', 'home', '5'],
+    ['Asuransi perjalanan', 'plane', '5'],
   ],
   'Pajak': [
     ['PBB', 'home'],
     ['Pajak penghasilan', 'invoice'],
+    ['BPHTB & balik nama', 'home', '5'],
+    ['Retribusi', 'receipt', '5'],
+    ['Denda pajak', 'percent', '5'],
+  ],
+  'Orang tua & keluarga': [
+    ['Kirim orang tua', 'handcoins', '5'],
+    ['Nafkah & uang belanja', 'wallet', '5'],
+    ['Bantu saudara', 'handshake', '5'],
+    ['Perawatan lansia', 'doctor', '5'],
+  ],
+  'Hari raya': [
+    ['Mudik', 'bus', '5'],
+    ['THR & angpao', 'amplop', '5'],
+    ['Kue & hidangan hari raya', 'cake', '5'],
+    ['Baju hari raya', 'shirt', '5'],
+    ['Hampers & parsel', 'gift', '5'],
+    ['Dekorasi hari raya', 'sparkle', '5'],
+  ],
+  'Hajatan': [
+    ['Biaya pernikahan', 'diamond', '5'],
+    ['Lamaran & seserahan', 'gift', '5'],
+    ['Syukuran & selamatan', 'rice', '5'],
+    ['Aqiqah & khitanan', 'cow', '5'],
+    ['Pesta ulang tahun', 'cake', '5'],
+    ['Tahlilan & pemakaman', 'pray', '5'],
+  ],
+  'Ibadah': [
+    ['Haji & umrah', 'mosque', '5'],
+    ['Persembahan & perpuluhan', 'charity', '5'],
+    ['Upakara & sesajen', 'lotus', '5'],
+    ['Perlengkapan ibadah', 'bookopen', '5'],
+  ],
+  'Pekerjaan': [
+    ['Perlengkapan kerja', 'laptop', '5'],
+    ['Perjalanan dinas', 'suitcase', '5'],
+    ['Coworking & rapat', 'building', '5'],
+    ['Iuran profesi', 'people', '5'],
+    ['Cari kerja', 'newspaper', '5'],
+  ],
+  'Dokumen & surat': [
+    ['Bikin & perpanjang SIM', 'idcard', '5'],
+    ['Paspor & visa', 'plane', '5'],
+    ['KTP, KK & akta', 'idcard', '5'],
+    ['SKCK & surat keterangan', 'stamp', '5'],
+    ['Notaris & legalisir', 'scales', '5'],
   ],
 };
+
+/// Subkategori pendapatan bawaan.
+const incomeSubcategories = <String, List<List<String>>>{
+  'Gaji': [
+    ['Gaji pokok', 'brief', '5'],
+    ['Tunjangan', 'coins', '5'],
+    ['Uang makan & transport', 'food', '5'],
+    ['Gaji ke-13', 'cal', '5'],
+    ['Honor', 'pencil', '5'],
+    ['Pensiun', 'umbrella', '5'],
+  ],
+  'Bonus': [
+    ['Bonus tahunan', 'trophy', '5'],
+    ['Insentif', 'rocket', '5'],
+  ],
+  'Penjualan': [
+    ['Jualan online', 'bag', '5'],
+    ['Jual barang bekas', 'package', '5'],
+    ['Hasil warung & toko', 'store', '5'],
+    ['Hasil panen & ternak', 'plant', '5'],
+  ],
+  'Investasi': [
+    ['Dividen', 'trend', '5'],
+    ['Kupon SBN & obligasi', 'bank', '5'],
+    ['Bunga deposito', 'percent', '5'],
+    ['Untung jual aset', 'coins', '5'],
+  ],
+  'Sampingan': [
+    ['Freelance', 'laptop', '5'],
+    ['Ojol & kurir', 'ojek', '5'],
+    ['Konten & afiliasi', 'camera2', '5'],
+    ['Mengajar & les', 'teach', '5'],
+    ['Jasa & servis', 'tools', '5'],
+  ],
+  'Hadiah': [
+    ['Terima angpao & amplop', 'amplop', '5'],
+    ['Undian & kuis', 'gift', '5'],
+  ],
+  'Kiriman/uang saku': [
+    ['Dari orang tua', 'handcoins', '5'],
+    ['Dari pasangan', 'heart', '5'],
+    ['Dari anak', 'people', '5'],
+  ],
+  'Bunga & cashback': [
+    ['Bunga tabungan', 'percent', '5'],
+    ['Cashback & poin', 'coins', '5'],
+  ],
+  'Sewa & kos': [
+    ['Sewa rumah & kamar', 'home', '5'],
+    ['Sewa barang & kendaraan', 'car', '5'],
+  ],
+  'Bantuan & subsidi': [
+    ['Bansos & BLT', 'handcoins', '5'],
+    ['Subsidi upah', 'brief', '5'],
+  ],
+  'Klaim & pengembalian': [
+    ['Klaim asuransi', 'umbrella', '5'],
+    ['Pencairan JHT', 'brief', '5'],
+    ['Refund belanja', 'package', '5'],
+    ['Restitusi pajak', 'scales', '5'],
+  ],
+};
+
 const _income = [
   ['Gaji', 'brief'],
   ['Bonus', 'coins'],
@@ -323,11 +536,15 @@ const _income = [
   ['Lembur', 'clock'],
   ['Penjualan', 'store'],
   ['Investasi', 'trend'],
+  ['Sewa & kos', 'key', '5'],
   ['Sampingan', 'wallet'],
   ['Hadiah', 'gift'],
+  ['Dapat arisan', 'arisan', '5'],
   ['Reimburse', 'receipt'],
+  ['Klaim & pengembalian', 'shield', '5'],
   ['Kiriman/uang saku', 'handcoins'],
   ['Beasiswa', 'edu'],
+  ['Bantuan & subsidi', 'charity', '5'],
   ['Bunga & cashback', 'percent'],
   ['Lainnya', 'dots'],
 ];
@@ -335,7 +552,12 @@ const _income = [
 /// Menambahkan kategori & subkategori bawaan yang baru bagi pengguna lama, tanpa duplikat.
 /// Nama yang sudah dipakai di tempat lain (mis. pengguna sudah membuat "Rokok"
 /// sebagai subkategori) tidak dibuat lagi, dan kategori yang dihapus tidak dihidupkan.
-Future<void> migrateCategories(Repository repo) async {
+/// [since] = versi daftar kategori yang sudah pernah dipasang: hanya kategori
+/// yang lebih baru yang ditambahkan, jadi kategori lama yang diganti namanya
+/// oleh pengguna tidak muncul lagi.
+Future<void> migrateCategories(Repository repo, {int since = 0}) async {
+  bool isNew(List<String> c) =>
+      since == 0 || (c.length > 2 && int.parse(c[2]) > since);
   final all = repo.allCategories;
   String norm(String s) =>
       s.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
@@ -355,6 +577,7 @@ Future<void> migrateCategories(Repository repo) async {
     final k = key(kind, parent?.id, c[0]);
     final found = have[k];
     if (found != null) return found;
+    if (!isNew(c)) return null;
     final same = names['${kind.name}:${norm(c[0])}'] ?? const <Category>[];
     if (same.any((x) => x.id != parent?.id)) return null;
     final cat = Category(
@@ -378,14 +601,26 @@ Future<void> migrateCategories(Repository repo) async {
     for (final c in list) {
       final root = ensure(kind, c);
       if (root == null || root.deleted) continue;
-      if (kind != TxKind.expense) continue;
-      for (final sub in subcategories[c[0]] ?? const <List<String>>[]) {
+      for (final sub in _subsOf(kind, c[0])) {
         ensure(kind, sub, parent: root);
       }
     }
   }
-  if (add.isNotEmpty) await repo.upsertAll(add);
+  // "Lainnya" tetap di ujung daftar setelah kategori utama bertambah.
+  final moved = <Category>[];
+  for (final kind in [TxKind.expense, TxKind.income]) {
+    if (!add.any((c) => c.kind == kind && c.parentId == null)) continue;
+    final last = repo.rootsOf(kind).lastOrNull;
+    if (last != null && norm(last.name) == 'lainnya') {
+      moved.add(last..sort = i++);
+    }
+  }
+  if (add.isNotEmpty) await repo.upsertAll([...add, ...moved]);
 }
+
+List<List<String>> _subsOf(TxKind kind, String root) =>
+    (kind == TxKind.income ? incomeSubcategories : subcategories)[root] ??
+    const [];
 
 /// Isi data bawaan untuk pengguna baru. [withSamples] menambahkan catatan contoh yang bisa dihapus.
 Future<void> seedDefaults(Repository repo, {bool withSamples = false}) async {
@@ -436,6 +671,18 @@ Future<void> seedDefaults(Repository repo, {bool withSamples = false}) async {
     cats['i:${c[0]}'] = cat;
     list.add(cat);
     i++;
+    for (final sub in _subsOf(TxKind.income, c[0])) {
+      list.add(
+        Category(
+          id: newId(),
+          name: sub[0],
+          icon: sub[1],
+          color: cat.color,
+          kind: TxKind.income,
+          sort: i++,
+        )..parentId = cat.id,
+      );
+    }
   }
   final cash = Account(
     id: newId(),

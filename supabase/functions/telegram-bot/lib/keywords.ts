@@ -2,6 +2,14 @@
 // Jalankan ulang tool/gen_bot_keywords.py bila tabel di Dart berubah.
 
 export const KEYWORDS: Record<string, string[]> = {
+  "Orang tua & keluarga": ["orang tua", "ortu", "nafkah"],
+  "Hari raya": ["lebaran", "natal", "imlek", "nyepi", "waisak"],
+  "Hajatan": ["hajatan"],
+  "Ibadah": ["ibadah"],
+  "Pekerjaan": ["coworking"],
+  "Dokumen & surat": ["paspor", "skck", "notaris", "legalisir"],
+  "Dapat arisan": ["dapat arisan", "menang arisan"],
+  "Bantuan & subsidi": ["bantuan pemerintah"],
   "Makanan": [
     "makan",
     "nasi",
@@ -74,7 +82,7 @@ export const KEYWORDS: Record<string, string[]> = {
   "Investasi": ["dividen", "bunga", "investasi"],
 };
 
-export const INCOME_HINTS: string[] = [
+export const INCOME_HINTS: string[
   "gaji",
   "bonus",
   "thr",
@@ -92,7 +100,7 @@ export const INCOME_HINTS: string[] = [
   "salary",
 ];
 
-export const EXPENSE_HINTS: string[] = [
+export const EXPENSE_HINTS: string[
   "fee transfer",
   "fee bank",
   "fee top up",
