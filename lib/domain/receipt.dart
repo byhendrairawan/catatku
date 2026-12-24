@@ -30,9 +30,17 @@ const _totalKeys = [
   'jumlah',
   'tagihan',
   'netto',
+  // "Total (termasuk PPN)", "Total debit": dipakai bila tidak ada yang lebih
+  // jelas di atas.
+  _looseTotal,
   'subtotal',
   'sub total',
 ];
+
+const _looseTotal = 'total ';
+
+/// Baris "total ..." yang jelas bukan jumlah belanja.
+const _neverTotal = ['diskon', 'disc', 'hemat', 'poin', 'point', 'kembali'];
 
 const _notTotal = [
   'kembali',
@@ -103,20 +111,28 @@ ReceiptGuess parseReceipt(String text) {
   for (final key in _totalKeys) {
     for (var i = 0; i < lines.length; i++) {
       final l = lower[i];
-      if (!l.contains(key)) continue;
-      if (_notTotal.any((n) => l.contains(n)) && !l.contains('total')) continue;
-      if (key == 'total' &&
+      final loose = key == _looseTotal;
+      if (!l.contains(loose ? 'total' : key)) continue;
+      if (_neverTotal.any(l.contains)) continue;
+      if (_notTotal.any(l.contains) &&
+          (key == 'total' || !l.contains('total'))) {
+        continue;
+      }
+      if ((key == 'total' || loose) &&
           (l.contains('sub') || l.contains('item') || l.contains('qty'))) {
         continue;
       }
       final v =
           _amountIn(lines[i]) ??
           (i + 1 < lines.length ? _amountIn(lines[i + 1]) : null);
-      if (v != null) {
+      if (v == null) continue;
+      if (!loose) {
         total = v;
         break outer;
       }
+      if (total == null || v > total) total = v;
     }
+    if (total != null) break;
   }
   // Cadangan: angka terbesar, kecuali baris uang tunai/kembalian.
   if (total == null) {

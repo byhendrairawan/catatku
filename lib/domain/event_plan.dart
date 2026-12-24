@@ -132,7 +132,8 @@ Future<void> payEvent(
       kind: TxKind.expense,
       amount: amount,
       categoryId:
-          (r.category(e.categoryId) ?? r.fallbackCategory(TxKind.expense))?.id,
+          (r.liveCategory(e.categoryId) ?? r.fallbackCategory(TxKind.expense))
+              ?.id,
       accountId: accountId,
       occurredAt: at ?? DateTime.now(),
       memo: '${item.name} · ${e.name}',

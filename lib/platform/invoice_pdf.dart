@@ -55,140 +55,136 @@ Future<Uint8List> buildInvoicePdf(Repository r, Invoice inv) async {
     theme: pw.ThemeData.withFont(base: regular, bold: bold),
   );
   doc.addPage(
-    pw.Page(
+    // Nota panjang berlanjut ke halaman berikutnya.
+    pw.MultiPage(
       pageFormat: PdfPageFormat.a5,
       margin: const pw.EdgeInsets.all(28),
-      build: (_) => pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-        children: [
-          pw.Row(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              pw.Expanded(
-                child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
-                  children: [
-                    pw.Text(
-                      book?.shopName ?? 'Usaha',
-                      style: pw.TextStyle(
-                        font: bold,
-                        fontSize: 16,
-                        color: brand,
-                      ),
-                    ),
-                    if ((book?.shopAddress ?? '').isNotEmpty)
-                      pw.Text(
-                        book!.shopAddress,
-                        style: const pw.TextStyle(color: mute, fontSize: 9),
-                      ),
-                    if ((book?.shopPhone ?? '').isNotEmpty)
-                      pw.Text(
-                        book!.shopPhone,
-                        style: const pw.TextStyle(color: mute, fontSize: 9),
-                      ),
-                  ],
-                ),
-              ),
-              pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.end,
-                children: [
-                  pw.Text(
-                    sale ? 'NOTA' : 'NOTA PEMBELIAN',
-                    style: pw.TextStyle(font: bold, fontSize: 13),
-                  ),
-                  pw.Text(inv.number, style: const pw.TextStyle(fontSize: 9)),
-                  pw.Text(
-                    fdate(inv.date),
-                    style: const pw.TextStyle(color: mute, fontSize: 9),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          pw.SizedBox(height: 14),
-          if (c != null) ...[
-            pw.Text(
-              sale ? 'Kepada' : 'Dari',
-              style: const pw.TextStyle(color: mute, fontSize: 9),
-            ),
-            pw.Text(c.name, style: pw.TextStyle(font: bold)),
-            if (c.phone.isNotEmpty)
-              pw.Text(c.phone, style: const pw.TextStyle(fontSize: 9)),
-            if (c.address.isNotEmpty)
-              pw.Text(
-                c.address,
-                style: const pw.TextStyle(fontSize: 9, color: mute),
-              ),
-            pw.SizedBox(height: 12),
-          ],
-          pw.TableHelper.fromTextArray(
-            headers: ['Barang', 'Qty', 'Harga', 'Jumlah'],
-            data: [
-              for (final l in inv.lines)
-                [l.name, qty(l.qty), m.plain(l.price), m.plain(l.total)],
-            ],
-            headerStyle: pw.TextStyle(
-              font: bold,
-              fontSize: 9,
-              color: PdfColors.white,
-            ),
-            headerDecoration: const pw.BoxDecoration(color: brand),
-            cellStyle: const pw.TextStyle(fontSize: 9),
-            cellAlignments: {
-              1: pw.Alignment.center,
-              2: pw.Alignment.centerRight,
-              3: pw.Alignment.centerRight,
-            },
-            columnWidths: {
-              0: const pw.FlexColumnWidth(4),
-              1: const pw.FlexColumnWidth(1),
-              2: const pw.FlexColumnWidth(2),
-              3: const pw.FlexColumnWidth(2),
-            },
-            border: const pw.TableBorder(
-              horizontalInside: pw.BorderSide(color: line, width: .5),
-            ),
-          ),
-          pw.SizedBox(height: 10),
-          pw.Align(
-            alignment: pw.Alignment.centerRight,
-            child: pw.SizedBox(
-              width: 200,
+      maxPages: 1000,
+      crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+      build: (_) => [
+        pw.Row(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.Expanded(
               child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
-                  row('Subtotal', m.plain(inv.subtotal)),
-                  if (inv.discount > 0)
-                    row('Diskon', '-${m.plain(inv.discount)}'),
-                  if (inv.shipping > 0) row('Ongkir', m.plain(inv.shipping)),
-                  pw.Divider(color: line),
-                  row('Total', m.plain(inv.total), strong: true),
-                  row('Dibayar', m.plain(inv.paid)),
-                  row(
-                    inv.settled ? 'Status' : 'Sisa',
-                    inv.settled ? 'LUNAS' : m.plain(inv.remaining),
-                    strong: !inv.settled,
+                  pw.Text(
+                    book?.shopName ?? 'Usaha',
+                    style: pw.TextStyle(font: bold, fontSize: 16, color: brand),
                   ),
-                  if (!inv.settled && inv.due != null)
-                    row('Jatuh tempo', fdate(inv.due!)),
+                  if ((book?.shopAddress ?? '').isNotEmpty)
+                    pw.Text(
+                      book!.shopAddress,
+                      style: const pw.TextStyle(color: mute, fontSize: 9),
+                    ),
+                  if ((book?.shopPhone ?? '').isNotEmpty)
+                    pw.Text(
+                      book!.shopPhone,
+                      style: const pw.TextStyle(color: mute, fontSize: 9),
+                    ),
                 ],
               ),
             ),
+            pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.end,
+              children: [
+                pw.Text(
+                  sale ? 'NOTA' : 'NOTA PEMBELIAN',
+                  style: pw.TextStyle(font: bold, fontSize: 13),
+                ),
+                pw.Text(inv.number, style: const pw.TextStyle(fontSize: 9)),
+                pw.Text(
+                  fdate(inv.date),
+                  style: const pw.TextStyle(color: mute, fontSize: 9),
+                ),
+              ],
+            ),
+          ],
+        ),
+        pw.SizedBox(height: 14),
+        if (c != null) ...[
+          pw.Text(
+            sale ? 'Kepada' : 'Dari',
+            style: const pw.TextStyle(color: mute, fontSize: 9),
           ),
-          pw.Spacer(),
-          if ((book?.invoiceNote ?? '').isNotEmpty)
-            pw.Text(book!.invoiceNote, style: const pw.TextStyle(fontSize: 9)),
-          if (inv.memo.isNotEmpty)
+          pw.Text(c.name, style: pw.TextStyle(font: bold)),
+          if (c.phone.isNotEmpty)
+            pw.Text(c.phone, style: const pw.TextStyle(fontSize: 9)),
+          if (c.address.isNotEmpty)
             pw.Text(
-              inv.memo,
+              c.address,
               style: const pw.TextStyle(fontSize: 9, color: mute),
             ),
-          pw.SizedBox(height: 6),
-          pw.Text(
-            'Terima kasih.',
-            style: pw.TextStyle(font: bold, color: brand, fontSize: 10),
-          ),
+          pw.SizedBox(height: 12),
         ],
-      ),
+        pw.TableHelper.fromTextArray(
+          headers: ['Barang', 'Qty', 'Harga', 'Jumlah'],
+          data: [
+            for (final l in inv.lines)
+              [l.name, qty(l.qty), m.plain(l.price), m.plain(l.total)],
+          ],
+          headerStyle: pw.TextStyle(
+            font: bold,
+            fontSize: 9,
+            color: PdfColors.white,
+          ),
+          headerDecoration: const pw.BoxDecoration(color: brand),
+          cellStyle: const pw.TextStyle(fontSize: 9),
+          cellAlignments: {
+            1: pw.Alignment.center,
+            2: pw.Alignment.centerRight,
+            3: pw.Alignment.centerRight,
+          },
+          columnWidths: {
+            0: const pw.FlexColumnWidth(4),
+            1: const pw.FlexColumnWidth(1),
+            2: const pw.FlexColumnWidth(2),
+            3: const pw.FlexColumnWidth(2),
+          },
+          border: const pw.TableBorder(
+            horizontalInside: pw.BorderSide(color: line, width: .5),
+          ),
+        ),
+        pw.SizedBox(height: 10),
+        pw.Align(
+          alignment: pw.Alignment.centerRight,
+          child: pw.SizedBox(
+            width: 200,
+            child: pw.Column(
+              children: [
+                row('Subtotal', m.plain(inv.subtotal)),
+                if (inv.discount > 0)
+                  row('Diskon', '-${m.plain(inv.discount)}'),
+                if (inv.shipping > 0) row('Ongkir', m.plain(inv.shipping)),
+                pw.Divider(color: line),
+                row('Total', m.plain(inv.total), strong: true),
+                row('Dibayar', m.plain(inv.paid)),
+                row(
+                  inv.settled ? 'Status' : 'Sisa',
+                  inv.settled ? 'LUNAS' : m.plain(inv.remaining),
+                  strong: !inv.settled,
+                ),
+                if (!inv.settled && inv.due != null)
+                  row('Jatuh tempo', fdate(inv.due!)),
+              ],
+            ),
+          ),
+        ),
+        pw.SizedBox(height: 24),
+        if ((book?.invoiceNote ?? '').isNotEmpty)
+          pw.Text(book!.invoiceNote, style: const pw.TextStyle(fontSize: 9)),
+        if (inv.memo.isNotEmpty)
+          pw.Text(
+            inv.memo,
+            style: const pw.TextStyle(fontSize: 9, color: mute),
+          ),
+        pw.SizedBox(height: 6),
+        pw.Text(
+          'Terima kasih.',
+          style: pw.TextStyle(font: bold, color: brand, fontSize: 10),
+        ),
+      ],
     ),
   );
   return doc.save();
@@ -332,7 +328,10 @@ Future<bool> sharePng(Uint8List bytes, String fileName, String text) async {
 String waNumber(String phone) {
   var p = phone.replaceAll(RegExp(r'[^0-9+]'), '');
   if (p.startsWith('+')) p = p.substring(1);
+  if (p.startsWith('00')) p = p.substring(2);
+  if (p.startsWith('620')) p = '62${p.substring(3)}'; // +62 0812…
   if (p.startsWith('0')) p = '62${p.substring(1)}';
+  if (p.startsWith('8') && !phone.trim().startsWith('+')) p = '62$p';
   return p;
 }
 

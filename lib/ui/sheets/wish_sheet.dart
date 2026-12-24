@@ -146,7 +146,9 @@ class _WishCard extends StatelessWidget {
         bookId: r.defaultBookId,
         kind: TxKind.expense,
         amount: w.price,
-        categoryId: w.categoryId ?? r.fallbackCategory(TxKind.expense)?.id,
+        categoryId:
+            (r.liveCategory(w.categoryId) ?? r.fallbackCategory(TxKind.expense))
+                ?.id,
         accountId: acc.id,
         occurredAt: DateTime.now(),
         memo: w.name,
@@ -224,16 +226,16 @@ class _WishCard extends StatelessWidget {
             children: [
               if (left == 0)
                 FilledButton(
-                  onPressed: () => _buy(context),
+                  onPressed: () => once(w.id, () => _buy(context)),
                   child: const Text('Beli'),
                 ),
               OutlinedButton(
-                onPressed: () async {
+                onPressed: () => once(w.id, () async {
                   await _decide(context, WishStatus.skipped);
                   if (context.mounted) {
                     toast(context, 'Hemat ${m(w.price)}');
                   }
-                },
+                }),
                 child: const Text('Tidak jadi'),
               ),
               TextButton(

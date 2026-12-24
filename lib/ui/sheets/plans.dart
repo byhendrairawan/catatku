@@ -1,3 +1,5 @@
+import 'dart:math' show min;
+
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -547,6 +549,7 @@ class _GoalEditorState extends State<GoalEditor> {
   late final name = TextEditingController(text: g.name);
   late final target = TextEditingController(text: fmtInput(g.target));
   late final saved = TextEditingController(text: fmtInput(g.saved));
+  late final int savedBefore = g.saved;
   @override
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
@@ -604,14 +607,21 @@ class _GoalEditorState extends State<GoalEditor> {
             g
               ..name = name.text.trim()
               ..target = parseAmount(target.text);
-            final s = parseAmount(saved.text);
-            if (s != g.saved) {
-              g.deposits.add(GoalDeposit(DateTime.now(), s - g.saved));
-              g.saved = s;
-            }
             if (g.name.isEmpty || g.target <= 0) {
               return toast(context, 'Isi nama dan jumlah target');
             }
+            // Setoran yang masuk dari perangkat lain selama lembar ini terbuka
+            // tidak boleh hilang.
+            final now = widget.existing == null
+                ? null
+                : context.repo.live(widget.existing!);
+            final diff = parseAmount(saved.text) - savedBefore;
+            g
+              ..saved = (now?.saved ?? savedBefore) + diff
+              ..deposits = [
+                ...?now?.deposits,
+                if (diff != 0) GoalDeposit(DateTime.now(), diff),
+              ];
             await context.repo.upsert(g);
             if (context.mounted) Navigator.pop(context);
           },
@@ -895,8 +905,15 @@ class _DebtEditorState extends State<DebtEditor> {
 
   /// Pembayaran baru di sesi ini, dicatat juga sebagai pengeluaran saat disimpan.
   final pending = <int>[];
+  late final int paidBefore;
   bool recordTxn = true;
   late String? payAccount = context.repo.accounts.firstOrNull?.id;
+
+  @override
+  void initState() {
+    super.initState();
+    paidBefore = d.paid;
+  }
 
   /// Mencatat pembayaran [v]; null = seluruh sisanya.
   void pay([int? v]) => setState(() {
@@ -1101,7 +1118,7 @@ class _DebtEditorState extends State<DebtEditor> {
                       FilledButton.tonal(
                         onPressed: () => pay(d.installment),
                         child: Text(
-                          'Bayar cicilan ke-${d.paidCount + 1} (${m(d.installment)})',
+                          'Bayar cicilan ke-${d.paidCount + 1} (${m(min(d.installment, d.remaining))})',
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -1175,7 +1192,18 @@ class _DebtEditorState extends State<DebtEditor> {
               if (d.person.isEmpty || d.amount <= 0) {
                 return toast(context, 'Isi nama dan jumlah');
               }
-              if (d.paid > d.amount) d.paid = d.amount;
+              if (!isNew) {
+                // Pembayaran yang masuk dari perangkat lain selama lembar ini
+                // terbuka tidak boleh hilang.
+                final now = r.live(widget.existing!);
+                d
+                  ..paid += now.paid - paidBefore
+                  ..payments = [
+                    ...now.payments,
+                    for (final p in pending) GoalDeposit(DateTime.now(), p),
+                  ];
+              }
+              d.paid = d.paid.clamp(0, d.amount);
               final out = <Entity>[d];
               if (recordTxn && pending.isNotEmpty) {
                 final owe = d.kind == DebtKind.owe;

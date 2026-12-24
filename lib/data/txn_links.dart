@@ -276,11 +276,22 @@ Future<void> syncReimburseAfterEdit(Repository r, Txn t, {Txn? before}) async {
   final debt = r.debt(debtIdOf(t));
   if (debt != null && !debt.deleted && before != null) {
     final delta = t.amount - before.amount;
-    if (delta != 0) {
+    final day = dayOf(before.occurredAt);
+    final moved = dayOf(t.occurredAt) != day;
+    if (delta != 0 || moved) {
       debt.paid = (debt.paid + delta).clamp(0, 1 << 52);
-      final i = debt.payments.lastIndexWhere((p) => p.amount == before.amount);
+      // Pembayaran di hari yang sama dulu; bila tidak ada, yang jumlahnya sama.
+      var i = debt.payments.lastIndexWhere(
+        (p) => p.amount == before.amount && dayOf(p.at) == day,
+      );
+      if (i < 0) {
+        i = debt.payments.lastIndexWhere((p) => p.amount == before.amount);
+      }
       if (i >= 0) {
-        debt.payments[i] = GoalDeposit(debt.payments[i].at, t.amount);
+        debt.payments[i] = GoalDeposit(
+          moved ? t.occurredAt : debt.payments[i].at,
+          t.amount,
+        );
       }
       await r.upsert(debt);
     }

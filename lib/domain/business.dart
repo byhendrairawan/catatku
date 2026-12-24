@@ -108,7 +108,12 @@ class ProfitLoss {
 }
 
 bool _op(Txn t) =>
-    !t.deleted && t.equity == null && t.invoiceId == null && t.reimburse == 0;
+    !t.deleted &&
+    t.equity == null &&
+    t.invoiceId == null &&
+    t.reimburse == 0 &&
+    // Uang pengganti bukan omzet: pengeluarannya juga tidak dihitung biaya.
+    t.reimburseOf == null;
 
 ProfitLoss profitLoss(
   List<Invoice> invoices,

@@ -21,12 +21,17 @@ List<ShopItem> parseShopping(String text, [Map<String, int> known = const {}]) {
     var name = raw, price = 0;
     final m = _price.firstMatch(raw);
     if (m != null) {
-      final v = double.tryParse(m[2]!.replaceAll('.', '').replaceAll(',', '.'));
       final k = switch (m[3]?.toLowerCase()) {
         'rb' || 'ribu' || 'k' => 1000,
         'jt' || 'juta' => 1000000,
         _ => 1,
       };
+      // Titik = pemisah ribuan ("28.000"), kecuali "17.5rb" (desimal).
+      final decimal =
+          k > 1 && RegExp(r'^\d+\.\d{1,2}$|^\d+\.\d{4,}$').hasMatch(m[2]!);
+      final v = double.tryParse(
+        decimal ? m[2]! : m[2]!.replaceAll('.', '').replaceAll(',', '.'),
+      );
       if (v != null && (k > 1 || v >= 500) && v * k <= 1e13) {
         name = m[1]!;
         price = (v * k).round();

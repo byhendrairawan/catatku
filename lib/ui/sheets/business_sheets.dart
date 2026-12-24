@@ -148,21 +148,21 @@ class _ShopEditorState extends State<ShopEditor> {
           onSave: () async {
             final r = context.repo;
             final nav = Navigator.of(context);
-            widget.book.setShop(
+            final book = r.live(widget.book);
+            book.setShop(
               shopName: name.text,
               phone: phone.text,
               address: address.text,
               note: note.text,
             );
-            widget.book.receiptWidth = paper;
-            await r.upsert(widget.book);
+            book.receiptWidth = paper;
+            await r.upsert(book);
             nav.pop();
           },
           onDelete: () async {
             final r = context.repo;
             final nav = Navigator.of(context);
-            widget.book.business = false;
-            await r.upsert(widget.book);
+            await r.upsert(r.live<Book>(widget.book)..business = false);
             nav.pop();
             if (nav.canPop()) nav.pop();
           },
@@ -1067,8 +1067,11 @@ class _ProductEditorState extends State<ProductEditor> {
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
-                'Untung ${moneyOf(context)(pr - co)} per ${unit.text.isEmpty ? 'unit' : unit.text} (${((pr - co) / pr * 100).round()}%)',
-                style: TextStyle(color: context.c.income, fontSize: 13),
+                '${pr < co ? 'Rugi' : 'Untung'} ${moneyOf(context)((pr - co).abs())} per ${unit.text.isEmpty ? 'unit' : unit.text} (${((pr - co).abs() / pr * 100).round()}%)',
+                style: TextStyle(
+                  color: pr < co ? context.c.expense : context.c.income,
+                  fontSize: 13,
+                ),
               ),
             ),
           const SizedBox(height: 10),

@@ -348,7 +348,7 @@ List<Txn> dueRecurring(RecurringRule r, DateTime today) {
 
 String csvEscape(Object? v) {
   final s = '${v ?? ''}';
-  return RegExp(r'[",\n;]').hasMatch(s) ? '"${s.replaceAll('"', '""')}"' : s;
+  return RegExp(r'[",\n\r;]').hasMatch(s) ? '"${s.replaceAll('"', '""')}"' : s;
 }
 
 // ---------- insight bulanan

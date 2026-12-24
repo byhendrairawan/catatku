@@ -97,7 +97,9 @@ List<PlannedReminder> planReminders({
     once(
       'inst:${d.id}',
       due.subtract(const Duration(days: 1)),
-      'Besok bayar cicilan ${d.person}',
+      d.kind == DebtKind.owe
+          ? 'Besok bayar cicilan ${d.person}'
+          : 'Besok ${d.person} bayar cicilan',
       'Cicilan ke-${d.paidCount + 1} dari ${d.tenor}: '
           '${money(d.installment < d.remaining ? d.installment : d.remaining)}.',
     );

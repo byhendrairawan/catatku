@@ -10,6 +10,7 @@ import '../../core/theme.dart';
 import '../../data/invest_ops.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart';
+import '../../domain/invest.dart' show fmtUnits;
 import '../sheets/txn_detail.dart';
 import '../sheets/txn_editor.dart';
 import 'common.dart';
@@ -55,7 +56,7 @@ class TxnTile extends StatelessWidget {
         'Split ${t.splits.length} kategori'
       else if (t.memo.isNotEmpty)
         isTr ? transferName(t) : (cat?.name ?? 'Tanpa kategori'),
-      if (t.fxCurrency != null) '${t.fxCurrency} ${t.fxAmount}',
+      if (t.fxCurrency != null) '${t.fxCurrency} ${fmtUnits(t.fxAmount ?? 0)}',
       isTr ? transferRoute(r, t) : (r.account(t.accountId)?.name ?? '—'),
       if (showDate) fshort(t.occurredAt) else if (showTime) ftime(t.occurredAt),
     ].join(' · ');
