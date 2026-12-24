@@ -1499,8 +1499,15 @@ class _LockScreenState extends State<LockScreen> {
     }
   }
 
+  bool _asking = false;
+
   Future<void> _bio() async {
-    if (await Biometric.authenticate()) widget.onUnlock();
+    if (_asking) return;
+    _asking = true;
+    final ok = await Biometric.authenticate();
+    _asking = false;
+    // PIN bisa sudah dimasukkan selagi dialog sidik jari terbuka.
+    if (ok && mounted) widget.onUnlock();
   }
 
   @override

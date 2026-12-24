@@ -31,8 +31,16 @@ export interface Deps {
 /** Batas supaya kotak masuk tidak bisa dibanjiri. */
 export const MAX_INBOX = 300;
 export const MAX_TEXT = 2000;
-/** Foto lebih besar dari ini tidak ikut disimpan (hanya hasil bacaannya). */
-export const MAX_PHOTO = 1_200_000;
+/** Foto lebih besar dari ini tidak ikut disimpan (hanya hasil bacaannya).
+ * Dua kali base64 menambah 78%, dan kolom blob dibatasi 2.000.000 karakter. */
+export const MAX_PHOTO = 1_100_000;
+/** Berkas lebih besar dari ini tidak diunduh. */
+export const MAX_DOWNLOAD = 8_000_000;
+/** Foto tidak ikut disimpan bila sudah sebanyak ini kiriman yang menunggu. */
+export const MAX_PENDING_PHOTO = 30;
+/** Paling banyak anggaran/tagihan yang diperiksa per akun tiap jadwal, supaya
+ * satu akun tidak menghabiskan waktu pengingat akun lain. */
+export const MAX_CRON_ITEMS = 100;
 
 const HELP = [
   "📝 <b>Mencatat</b>: kirim pesan seperti",
@@ -48,6 +56,9 @@ const HELP = [
   "",
   "/batal membatalkan kiriman terakhir · /putus memutuskan akun",
 ].join("\n");
+
+const NOT_YOU =
+  "⚠️ Catatan yang kamu kirim ke sini masuk ke akun Catatku pembuat kode ini. Bukan kamu yang membuat kodenya? Kirim /putus sekarang.";
 
 const NOT_LINKED = [
   "Halo! Aku bot Catatku. Hubungkan dulu dengan akunmu:",
@@ -89,13 +100,18 @@ export async function handleUpdate(u: TgUpdate, d: Deps): Promise<void> {
     const name = msg.from?.username
       ? `@${msg.from.username}`
       : msg.from?.first_name ?? "";
+    if (await d.store.linkByChat(chat)) {
+      return say(
+        "Chat ini sudah terhubung dengan akun Catatku. Kirim /putus dulu bila ingin menghubungkan akun lain.",
+      );
+    }
     const uid = await d.store.redeem(cmd[1], chat, name);
     if (!uid) {
       return say(
         "Kode salah atau sudah kedaluwarsa (berlaku 15 menit). Buat kode baru di Catatku › Pengaturan › Bot Telegram.",
       );
     }
-    return say(`✅ Terhubung dengan Catatku!\n\n${HELP}`);
+    return say(`✅ Terhubung dengan Catatku!\n\n${NOT_YOU}\n\n${HELP}`);
   }
 
   const link = await d.store.linkByChat(chat);
@@ -170,6 +186,11 @@ async function receipt(
     sizes.at(-1);
   const fileId = pick?.file_id ?? msg.document?.file_id;
   if (!fileId) return;
+  if ((pick?.file_size ?? msg.document?.file_size ?? 0) > MAX_DOWNLOAD) {
+    return say(
+      "Fotonya terlalu besar (maksimal 8 MB). Kirim sebagai foto biasa, bukan berkas.",
+    );
+  }
   const mime = msg.document?.mime_type ?? "image/jpeg";
   let photo: Uint8Array | null = null;
   try {
@@ -188,7 +209,9 @@ async function receipt(
       console.error("struk", e);
     }
   }
-  const keepPhoto = photo.length <= MAX_PHOTO;
+  const small = photo.length <= MAX_PHOTO;
+  const keepPhoto = small &&
+    await d.store.inboxCount(link.user_id) < MAX_PENDING_PHOTO;
   const payload = {
     t: "receipt",
     at: new Date(msg.date * 1000).toISOString(),
@@ -204,6 +227,8 @@ async function receipt(
 
   const tail = keepPhoto
     ? "Foto struk ikut dilampirkan ke catatannya."
+    : small
+    ? "Terlalu banyak kiriman menunggu, jadi fotonya tidak disimpan. Buka Catatku supaya kiriman lama masuk."
     : "Foto terlalu besar, jadi hanya hasil bacaannya yang disimpan.";
   if (fromCaption) {
     return say(
@@ -225,7 +250,7 @@ async function receipt(
     `🧾 Foto struk diterima.${
       keepPhoto
         ? " Aplikasi akan membacanya saat dibuka (otomatis di HP), atau kamu isi nominalnya di Pengaturan › Bot Telegram › Kotak masuk."
-        : ""
+        : ` ${tail}`
     }\n\n<i>Tips: tambahkan keterangan seperti "belanja 125rb" supaya langsung tercatat.</i>`,
   );
 }
@@ -324,7 +349,7 @@ export async function cronFor(link: Link, now: Date, d: Deps): Promise<number> {
   if (s && link.bill_alert && hour === 8) {
     const due = s.bills.filter((b) =>
       b.d === today || b.d === addDays(today, 1)
-    );
+    ).slice(0, MAX_CRON_ITEMS);
     const fresh = [];
     for (const b of due) {
       if (await once(`bill:${b.id}:${b.d}`)) fresh.push(b);
@@ -345,7 +370,7 @@ export async function cronFor(link: Link, now: Date, d: Deps): Promise<number> {
   // Peringatan anggaran (jam 7-21 supaya tidak mengganggu tidur).
   if (s && link.budget_alert && hour >= 7 && hour <= 21) {
     const warn: string[] = [];
-    for (const b of s.budgets) {
+    for (const b of s.budgets.slice(0, MAX_CRON_ITEMS)) {
       if (b.cap <= 0 || b.to < today) continue;
       const r = b.spent / b.cap;
       const base = `budget:${b.id}:${b.from}`;

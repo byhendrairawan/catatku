@@ -797,6 +797,14 @@ class Repository extends ChangeNotifier {
     'notif_shown',
     'subs_ignored',
     'bankAccounts',
+    // Sambungan ke layanan luar: pemakai berikutnya tidak boleh mewarisinya.
+    'gd_refresh',
+    'gd_email',
+    'gd_folder',
+    'gd_error',
+    'gd_last',
+    'ai_provider',
+    'ai_key',
   ];
 
   Future<void> saveSettings() async {

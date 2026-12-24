@@ -42,6 +42,9 @@ drop policy if exists "pemilik" on public.vault_items;
 create policy "pemilik" on public.vault_items for all to authenticated
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
+-- Supabase memberi semua hak (termasuk TRUNCATE, yang tidak tunduk pada RLS)
+-- ke anon dan authenticated untuk tabel baru. Sisakan yang dipakai saja.
+revoke all on public.vault_meta, public.vault_items from anon, authenticated;
 grant select, insert, update, delete on public.vault_meta, public.vault_items to authenticated;
 
 -- Menghapus akun sendiri beserta seluruh datanya (dipanggil dari aplikasi:
@@ -67,7 +70,7 @@ grant execute on function public.delete_my_account() to authenticated;
 -- Repo aplikasi publik, jadi alamat server dan kunci publishable bisa dilihat
 -- siapa pun. Bagian ini membatasi penyalahgunaan server sinkron:
 --   1) ukuran dan format data yang boleh disimpan,
---   2) kuota baris per akun,
+--   2) kuota baris dan ukuran per akun,
 --   3) batas pendaftaran akun baru (hook "Before User Created").
 -- Aman dijalankan berulang.
 
@@ -87,11 +90,15 @@ alter table public.vault_meta add constraint vault_meta_batas check (
 ) not valid;
 alter table public.vault_meta validate constraint vault_meta_batas;
 
--- 2) Kuota baris per akun (penghitung, supaya tidak perlu count(*) tiap tulis).
+-- 2) Kuota per akun: 200.000 baris dan 100 MB (penghitung, supaya tidak perlu
+-- menghitung ulang tiap tulis). Tanpa batas ukuran, satu akun bisa memenuhi
+-- seluruh database.
 create table if not exists public.vault_usage (
   user_id uuid primary key references auth.users on delete cascade,
   item_count integer not null default 0
 );
+alter table public.vault_usage
+  add column if not exists total_bytes bigint not null default 0;
 alter table public.vault_usage enable row level security;
 revoke all on public.vault_usage from anon, authenticated;
 drop policy if exists "pemilik baca" on public.vault_usage;
@@ -99,33 +106,55 @@ create policy "pemilik baca" on public.vault_usage for select to authenticated
   using (user_id = (select auth.uid()));
 grant select on public.vault_usage to authenticated;
 
-insert into public.vault_usage (user_id, item_count)
-  select user_id, count(*) from public.vault_items group by user_id
-  on conflict (user_id) do update set item_count = excluded.item_count;
+insert into public.vault_usage (user_id, item_count, total_bytes)
+  select user_id, count(*), sum(length(blob)) from public.vault_items group by user_id
+  on conflict (user_id) do update set
+    item_count = excluded.item_count, total_bytes = excluded.total_bytes;
 
 create or replace function public.vault_quota() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
   n integer;
+  b bigint;
+  grow bigint;
 begin
+  if tg_op = 'DELETE' then
+    update public.vault_usage set
+        item_count = greatest(item_count - 1, 0),
+        total_bytes = greatest(total_bytes - length(old.blob), 0)
+      where user_id = old.user_id;
+    return old;
+  end if;
   if tg_op = 'INSERT' then
-    insert into public.vault_usage as u (user_id, item_count)
-      values (new.user_id, 1)
-      on conflict (user_id) do update set item_count = u.item_count + 1
-      returning item_count into n;
+    grow := length(new.blob);
+    insert into public.vault_usage as u (user_id, item_count, total_bytes)
+      values (new.user_id, 1, grow)
+      on conflict (user_id) do update set
+        item_count = u.item_count + 1, total_bytes = u.total_bytes + grow
+      returning item_count, total_bytes into n, b;
     if n > 200000 then
       raise exception 'Kuota sinkron penuh (maks. 200.000 data per akun)'
         using errcode = '54000';
     end if;
-    return new;
+  else
+    grow := length(new.blob) - length(old.blob);
+    if grow = 0 then
+      return new;
+    end if;
+    update public.vault_usage set total_bytes = greatest(total_bytes + grow, 0)
+      where user_id = new.user_id
+      returning total_bytes into b;
   end if;
-  update public.vault_usage set item_count = greatest(item_count - 1, 0)
-    where user_id = old.user_id;
-  return old;
+  -- Data yang mengecil selalu boleh, supaya akun yang penuh bisa dirapikan.
+  if grow > 0 and b > 104857600 then
+    raise exception 'Kuota sinkron penuh (maks. 100 MB per akun)'
+      using errcode = '54000';
+  end if;
+  return new;
 end $$;
 revoke all on function public.vault_quota() from public, anon, authenticated;
 drop trigger if exists vault_items_quota on public.vault_items;
-create trigger vault_items_quota after insert or delete on public.vault_items
+create trigger vault_items_quota after insert or update or delete on public.vault_items
   for each row execute function public.vault_quota();
 
 -- 3) Batas pendaftaran. Ubah angkanya di tabel ini kapan saja, mis.

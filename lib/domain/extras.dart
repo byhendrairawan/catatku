@@ -1030,6 +1030,10 @@ List<List<String>> parseCsv(String text) {
       [for (final l in lines) ...?_csvRows(l, sep, strict: false)];
 }
 
+/// Membuang tanda petik pengaman rumus yang ditambahkan `csvEscape`.
+String _unguard(String s) =>
+    RegExp(r"^'[=+\-@]").hasMatch(s) ? s.substring(1) : s;
+
 /// Null bila [strict] dan ada tanda kutip yang tidak ditutup.
 List<List<String>>? _csvRows(String text, String sep, {bool strict = true}) {
   final rows = <List<String>>[];
@@ -1037,7 +1041,7 @@ List<List<String>>? _csvRows(String text, String sep, {bool strict = true}) {
   final buf = StringBuffer();
   var q = false, blank = true;
   void endRow() {
-    cells.add(buf.toString().trim());
+    cells.add(_unguard(buf.toString().trim()));
     buf.clear();
     if (!blank) rows.add(cells);
     cells = [];
@@ -1059,7 +1063,7 @@ List<List<String>>? _csvRows(String text, String sep, {bool strict = true}) {
         q = !q;
       }
     } else if (ch == sep && !q) {
-      cells.add(buf.toString().trim());
+      cells.add(_unguard(buf.toString().trim()));
       buf.clear();
     } else {
       buf.write(ch);

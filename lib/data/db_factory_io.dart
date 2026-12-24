@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sembast/sembast_io.dart';
 import 'package:sembast/utils/sembast_import_export.dart';
 
+import '../platform/files_io.dart' show ownerOnly;
 import 'db_crypto.dart';
 import 'db_status.dart';
 
@@ -20,6 +21,8 @@ const secureDbName = 'catatku-aman.db';
 Future<Database> openAppDatabase(String name) async {
   final dir = await getApplicationSupportDirectory();
   await dir.create(recursive: true);
+  // Folder ini juga memuat sesi akun sinkron dan foto struk.
+  await ownerOnly(dir.path);
   if (Platform.isLinux || Platform.isWindows || Platform.isMacOS) {
     await holdDbLock(dir.path);
   }

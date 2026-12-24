@@ -26,7 +26,8 @@ Catatku (setelah sinkron) ◄── buka dengan kunci dari brankas sinkron ─�
 ```
 
 - Akun Telegram dihubungkan ke **akun Sinkronisasi** dengan kode sekali pakai
-  (8 huruf, berlaku 15 menit) dari Pengaturan › Bot Telegram.
+  (8 huruf, berlaku 15 menit) dari Pengaturan › Bot Telegram. Chat yang sudah
+  terhubung ke akun lain harus `/putus` dulu sebelum bisa dihubungkan ulang.
 - Kunci kotak masuk diturunkan dari kunci brankas sinkron, jadi semua
   perangkat yang sudah membuka sinkron bisa membaca kotak masuk. Server hanya
   memegang kunci publiknya. Pesan dienkripsi bot saat itu juga, sehingga yang
@@ -42,7 +43,7 @@ Catatku (setelah sinkron) ◄── buka dengan kunci dari brankas sinkron ─�
   berubah) dan dihapus saat dimatikan atau Telegram diputuskan.
 - Tanpa ringkasan, bot tetap bisa mencatat dan mengirim ajakan mencatat harian.
 - Batas: 300 kiriman menunggu per akun, teks 2.000 karakter, foto disimpan
-  bila ≤ 1,2 MB. Kiriman yang tidak pernah diambil dihapus setelah 60 hari.
+  bila ≤ 1,1 MB. Kiriman yang tidak pernah diambil dihapus setelah 60 hari.
 - Kode: `supabase/telegram.sql`, `supabase/functions/telegram-bot/`,
   `lib/platform/telegram*.dart`, `lib/data/inbox_crypto.dart`,
   `lib/domain/telegram_inbox.dart`, `lib/domain/bot_summary.dart`.

@@ -30,8 +30,10 @@ Future<void> autoCheckUpdate(Repository r) async {
   );
 }
 
-Future<void> _open(String url) =>
-    launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+Future<void> _open(String url) => launchUrl(
+  Uri.parse(safeDownloadUrl(url)),
+  mode: LaunchMode.externalApplication,
+);
 
 String updateLabel() {
   final u = Updater.instance;

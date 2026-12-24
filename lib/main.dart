@@ -15,7 +15,7 @@ import 'ui/screens/locked_db.dart';
 import 'ui/sheets/privacy_sheet.dart';
 import 'ui/sheets/update_sheet.dart';
 import 'ui/shell.dart';
-import 'ui/widgets/guard.dart';
+import 'ui/widgets/lock_gate.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -64,6 +64,7 @@ class CatatkuApp extends StatelessWidget {
       builder: (context, _) => MaterialApp(
         title: 'Catatku',
         debugShowCheckedModeBanner: false,
+        navigatorKey: appNavigator,
         scaffoldMessengerKey: appMessenger,
         theme: buildTheme(Brightness.light, palette: repo.settings.palette),
         darkTheme: buildTheme(
@@ -97,14 +98,7 @@ class CatatkuApp extends StatelessWidget {
                         systemNavigationBarColor: Theme.of(context)
                             .scaffoldBackgroundColor,
                       ),
-              child: IdleWatcher(
-                after: idleLockAfter(
-                  repo.settings.lockAfter,
-                  repo.settings.pin.isNotEmpty,
-                ),
-                onIdle: () => lockNow?.call(),
-                child: child!,
-              ),
+              child: LockGate(child: child!),
             ),
           );
         },

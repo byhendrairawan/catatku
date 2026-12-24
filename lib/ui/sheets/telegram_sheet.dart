@@ -13,6 +13,7 @@ import '../../domain/extras.dart';
 import '../../platform/sync.dart';
 import '../../platform/telegram.dart';
 import '../widgets/common.dart';
+import '../widgets/guard.dart';
 import 'account_sheets.dart' show friendlyError;
 import 'managers.dart';
 import 'sync_sheet.dart';
@@ -86,7 +87,14 @@ class _TelegramSheetState extends State<TelegramSheet> {
     return friendlyError(e);
   }
 
-  Future<void> _createCode() => _run(() async {
+  Future<void> _createCode() async {
+    if (!await confirmIdentity(context, 'Hubungkan bot Telegram') || !mounted) {
+      return;
+    }
+    await _run(_newCode);
+  }
+
+  Future<void> _newCode() async {
     code = await t!.createCode();
     _poll?.cancel();
     var n = 0;
@@ -102,7 +110,7 @@ class _TelegramSheetState extends State<TelegramSheet> {
         }
       }
     });
-  });
+  }
 
   Future<void> _set(Map<String, dynamic> p) => _run(() => t!.setPrefs(p));
 

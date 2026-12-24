@@ -11,6 +11,7 @@ import 'package:catatku/ui/sheets/txn_editor.dart';
 import 'package:catatku/ui/shell.dart';
 import 'package:catatku/ui/widgets/common.dart';
 import 'package:catatku/ui/widgets/guard.dart';
+import 'package:catatku/ui/widgets/lock_gate.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';

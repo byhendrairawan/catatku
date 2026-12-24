@@ -259,7 +259,7 @@ class _WipeLocalSheetState extends State<WipeLocalSheet> {
             'aplikasi kembali ke data bawaan. Pengaturan tampilan dan PIN '
             'tetap.'
             '${signedIn ? '\n\nPerangkat ini juga akan keluar dari akun sinkron. Catatan di server dan di perangkat lain TIDAK ikut terhapus; untuk itu pakai Hapus akun & data server di menu Sinkronisasi.' : ''}'
-            '${drive ? '\n\nCadangan di Google Drive tidak ikut terhapus. Hapus satu per satu di Cadangan Google Drive.' : ''}'
+            '${drive ? '\n\nSambungan Google Drive di perangkat ini diputus, tetapi cadangan di Drive tidak ikut terhapus. Hapus dari Cadangan Google Drive dulu, atau dari Drive langsung.' : ''}'
             '\n\nBuat cadangan dulu bila masih perlu.',
             style: TextStyle(color: context.c.ink, height: 1.45),
           ),

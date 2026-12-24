@@ -28,12 +28,30 @@ class PinGuard {
     return v == null ? null : DateTime.tryParse(v);
   }
 
-  /// Sisa waktu tunggu, atau null bila boleh mencoba.
+  static const maxWait = Duration(minutes: 15);
+
+  /// Jam yang tidak ikut berubah saat jam perangkat diatur ulang.
+  static final _clock = Stopwatch()..start();
+  @visibleForTesting
+  static Duration Function() elapsed = () => _clock.elapsed;
+
+  /// Batas tunggu menurut [elapsed]. Sejak aplikasi dibuka pun sudah 30 detik,
+  /// supaya memajukan jam lalu membuka ulang aplikasi tidak menghapus jeda.
+  static Duration _until = const Duration(seconds: 30);
+
+  /// Sisa waktu tunggu, atau null bila boleh mencoba. [now] hanya untuk
+  /// pengujian: jam dinding saja yang dihitung.
   Duration? remaining([DateTime? now]) {
     final w = waitUntil;
     if (w == null) return null;
-    final d = w.difference(now ?? DateTime.now());
-    return d.isNegative ? null : d;
+    var d = w.difference(now ?? DateTime.now());
+    if (now == null && fails >= freeTries) {
+      final m = _until - elapsed();
+      if (m > d) d = m;
+    }
+    if (d <= Duration.zero) return null;
+    // Jam perangkat yang dimundurkan tidak boleh mengunci pemiliknya lama.
+    return d > maxWait ? maxWait : d;
   }
 
   /// Memeriksa PIN. Mengembalikan true bila benar.
@@ -56,6 +74,7 @@ class PinGuard {
       repo.settings.extra['pinWait'] = (now ?? DateTime.now())
           .add(Duration(seconds: secs))
           .toIso8601String();
+      _until = elapsed() + Duration(seconds: secs);
     }
     repo.saveSettings();
     return false;
@@ -69,7 +88,8 @@ String waitText(Duration d) {
       : 'Coba lagi dalam $s detik';
 }
 
-DateTime? _lastConfirm;
+/// Berjalan sejak konfirmasi terakhir (tidak terpengaruh jam perangkat).
+Stopwatch? _confirmed;
 
 /// Minta PIN atau sidik jari/wajah sebelum tindakan sensitif (ekspor, hapus
 /// semua data, ganti kata sandi sinkron). Tanpa PIN, langsung diizinkan.
@@ -84,19 +104,16 @@ Future<bool> confirmIdentity(
   final r = context.repo;
   final s = r.settings;
   if (s.pin.isEmpty || (!s.confirmSensitive && !always)) return true;
-  final last = _lastConfirm;
-  if (last != null && DateTime.now().difference(last).inSeconds < 30) {
-    return true;
-  }
+  if ((_confirmed?.elapsed.inSeconds ?? 30) < 30) return true;
   final ok =
       await showPanel<bool>(context, (_) => PinCheckSheet(action: action)) ??
       false;
-  if (ok) _lastConfirm = DateTime.now();
+  if (ok) _confirmed = Stopwatch()..start();
   return ok;
 }
 
 /// Lupakan konfirmasi terakhir (mis. saat aplikasi terkunci lagi).
-void resetConfirmGrace() => _lastConfirm = null;
+void resetConfirmGrace() => _confirmed = null;
 
 class PinCheckSheet extends StatefulWidget {
   const PinCheckSheet({super.key, required this.action});

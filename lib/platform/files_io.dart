@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -20,7 +21,21 @@ Future<String?> backupDir() async {
   }
   final d = Directory(p.join(base.path, sub));
   await d.create(recursive: true);
+  await ownerOnly(d.path);
   return d.path;
+}
+
+final _private = <String>{};
+
+/// Linux dan macOS: folder hanya bisa dibuka pemiliknya, bukan pengguna lain
+/// di komputer yang sama. Sekali per folder selama aplikasi berjalan.
+Future<void> ownerOnly(String dir) async {
+  if (!(Platform.isLinux || Platform.isMacOS) || !_private.add(dir)) return;
+  try {
+    await Process.run('chmod', ['700', dir]);
+  } catch (e) {
+    debugPrint('Izin folder $dir: $e');
+  }
 }
 
 /// Nama berkas cadangan otomatis. Berkas lain di folder yang sama (mis.

@@ -35,11 +35,27 @@ export interface Telegram {
   download(fileId: string): Promise<Uint8Array>;
 }
 
+/** fetch yang tidak membocorkan token bot: pesan galat jaringan memuat alamat
+ * lengkap, dan galat itu ditulis ke log. */
+async function safeFetch(
+  token: string,
+  url: string,
+  init?: RequestInit,
+): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (e) {
+    const m = e instanceof Error ? e.message : String(e);
+    throw new Error(`Jaringan Telegram: ${m.replaceAll(token, "***")}`);
+  }
+}
+
 export class BotApi implements Telegram {
   constructor(private readonly token: string) {}
 
   async call(method: string, body: unknown): Promise<any> {
-    const res = await fetch(
+    const res = await safeFetch(
+      this.token,
       `https://api.telegram.org/bot${this.token}/${method}`,
       {
         method: "POST",
@@ -63,7 +79,8 @@ export class BotApi implements Telegram {
 
   async download(fileId: string) {
     const f = await this.call("getFile", { file_id: fileId });
-    const res = await fetch(
+    const res = await safeFetch(
+      this.token,
       `https://api.telegram.org/file/bot${this.token}/${f.file_path}`,
     );
     if (!res.ok) throw new Error(`Unduh foto gagal: ${res.status}`);

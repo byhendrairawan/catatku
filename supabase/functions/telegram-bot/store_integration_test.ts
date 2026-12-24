@@ -9,6 +9,7 @@ const URL_ = Deno.env.get("SYNC_TEST_URL");
 const SECRET = Deno.env.get("SYNC_TEST_JWT_SECRET") ??
   "catatku-uji-rahasia-minimal-32-karakter!!";
 const A = "00000000-0000-4000-8000-00000000000a";
+const B = "00000000-0000-4000-8000-00000000000b";
 
 function b64url(b: Uint8Array | string): string {
   const bytes = typeof b === "string" ? new TextEncoder().encode(b) : b;
@@ -40,12 +41,12 @@ async function jwt(claims: Record<string, unknown>): Promise<string> {
   return `${h}.${p}.${b64url(sig)}`;
 }
 
-async function rpcAsUser(fn: string, body: unknown) {
+async function rpcAsUser(fn: string, body: unknown, sub = A) {
   const res = await fetch(`${URL_}/rpc/${fn}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${await jwt({ sub: A, role: "authenticated" })}`,
+      Authorization: `Bearer ${await jwt({ sub, role: "authenticated" })}`,
     },
     body: JSON.stringify(body),
   });
@@ -81,6 +82,12 @@ Deno.test({
       480,
     ]);
     assert((await s.links()).some((x) => x.chat_id === 42));
+
+    // Kode milik akun lain tidak boleh merebut chat yang sudah terhubung.
+    await rpcAsUser("test_ensure_user", { uid: B });
+    const lain = await rpcAsUser("telegram_link_code", { pubkey: pub }, B);
+    assertEquals(await s.redeem(lain, 42, "@uji"), null);
+    assertEquals((await s.linkByChat(42))!.user_id, A);
 
     const n0 = await s.inboxCount(A);
     await s.addInbox(A, "text", "AQID");

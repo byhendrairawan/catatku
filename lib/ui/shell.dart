@@ -25,7 +25,7 @@ import 'sheets/extras.dart';
 import 'sheets/game.dart';
 import 'sheets/txn_editor.dart';
 import 'widgets/common.dart';
-import 'widgets/guard.dart';
+import 'widgets/lock_gate.dart';
 
 class _Tab {
   const _Tab(this.label, this.icon, this.art, this.color);
@@ -57,28 +57,12 @@ class Shell extends StatefulWidget {
       context.findAncestorStateOfType<ShellState>()?.go(tab);
 }
 
-/// Kunci aplikasi sekarang (dipakai oleh pelacak waktu diam di main.dart).
-VoidCallback? lockNow;
-
-/// Lama diam sebelum terkunci otomatis saat aplikasi tetap terbuka (minimal
-/// 1 menit supaya tidak mengunci saat sedang membaca statistik).
-Duration? idleLockAfter(int lockAfter, bool hasPin) => !hasPin || lockAfter < 0
-    ? null
-    : Duration(seconds: lockAfter < 60 ? 60 : lockAfter);
-
-class ShellState extends State<Shell> with WidgetsBindingObserver {
+class ShellState extends State<Shell> {
   int tab = 0;
-  late bool locked = AppScope.read(context).settings.pin.isNotEmpty;
-
-  /// Kapan aplikasi ditinggal ke latar belakang (untuk mengunci ulang dengan PIN).
-  DateTime? _away;
-  bool _relocked = false;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    lockNow = _idleLock;
     _repo = AppScope.read(context)..addListener(_onRepo);
     WidgetsBinding.instance.addPostFrameCallback((_) => _onRepo());
     listenHomeWidget(_fromWidget);
@@ -114,20 +98,14 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
       if (!mounted) return;
       go(0);
       if (uri.host != 'catat') return;
-      if (locked) {
-        _pendingEntry = true;
-      } else {
-        openTxnEditor(context);
-      }
+      LockGate.whenUnlocked(() {
+        if (mounted) openTxnEditor(context);
+      });
     });
   }
 
-  bool _pendingEntry = false;
-
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    if (lockNow == _idleLock) lockNow = null;
     _achTimer?.cancel();
     _repo.removeListener(_onRepo);
     super.dispose();
@@ -140,55 +118,10 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
   void _onRepo() {
     _achTimer?.cancel();
     _achTimer = Timer(const Duration(milliseconds: 900), () {
-      if (mounted && !locked && !onboarding) checkAchievements(context);
-    });
-  }
-
-  /// Dipanggil bila aplikasi dibiarkan tanpa sentuhan/ketikan terlalu lama.
-  void _idleLock() {
-    if (!mounted) return;
-    final s = context.repo.settings;
-    if (s.pin.isNotEmpty && s.lockAfter >= 0 && !locked && !_relocked) {
-      _relock();
-    }
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.hidden) {
-      _away ??= DateTime.now();
-    } else if (state == AppLifecycleState.resumed) {
-      final away = _away;
-      _away = null;
-      final after = context.repo.settings.lockAfter;
-      if (away != null &&
-          after >= 0 &&
-          DateTime.now().difference(away).inSeconds >= after &&
-          context.repo.settings.pin.isNotEmpty &&
-          !locked &&
-          !_relocked) {
-        _relock();
+      if (mounted && !LockGate.isLocked && !onboarding) {
+        checkAchievements(context);
       }
-    }
-  }
-
-  /// Kunci lagi di atas semua lembar yang terbuka, tanpa membuang isiannya.
-  void _relock() {
-    _relocked = true;
-    resetConfirmGrace();
-    Navigator.of(context, rootNavigator: true)
-        .push(
-          PageRouteBuilder<void>(
-            opaque: true,
-            transitionDuration: Duration.zero,
-            pageBuilder: (ctx, _, _) => PopScope(
-              canPop: false,
-              child: LockScreen(onUnlock: () => Navigator.of(ctx).pop()),
-            ),
-          ),
-        )
-        .whenComplete(() => _relocked = false);
+    });
   }
 
   Widget _page() => switch (tab) {
@@ -237,21 +170,8 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    if (onboarding && !locked) {
+    if (onboarding) {
       return OnboardingScreen(onDone: _finishOnboarding);
-    }
-    if (locked) {
-      return LockScreen(
-        onUnlock: () {
-          setState(() => locked = false);
-          if (_pendingEntry) {
-            _pendingEntry = false;
-            WidgetsBinding.instance.addPostFrameCallback(
-              (_) => mounted ? openTxnEditor(context) : null,
-            );
-          }
-        },
-      );
     }
     final wide = context.wide;
     // Fade-through ala Material: halaman lama memudar, yang baru muncul

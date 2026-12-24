@@ -21,6 +21,8 @@ Future<String> storeReceiptBytes(List<int> bytes, String mime, String id) =>
 
 bool get canUseCamera => impl.canUseCamera;
 
+/// Rujukan foto dari luar (cadangan yang dipulihkan) hanya boleh menunjuk ke
+/// folder foto struk Catatku.
 Widget receiptImage(String ref, {BoxFit fit = BoxFit.cover}) =>
     impl.receiptImage(ref, fit: fit);
 

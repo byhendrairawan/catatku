@@ -180,7 +180,9 @@ Sesuai UU PDP, Anda berhak untuk:
 - Row Level Security di server: setiap akun hanya bisa membaca dan menulis
   barisnya sendiri.
 - Koneksi selalu lewat HTTPS.
-- Kunci aplikasi dengan PIN dan biometrik.
+- Kunci aplikasi dengan PIN dan biometrik. Di Android, isi aplikasi
+  disembunyikan dari daftar aplikasi terakhir selama PIN aktif, dan data
+  Catatku tidak ikut cadangan otomatis Google.
 
 Tidak ada sistem yang kebal. Bila terjadi kebocoran yang menyangkut data
 akun, pengembang akan memberi tahu pengguna terdampak lewat email paling

@@ -5,13 +5,22 @@ import {
   assertMatch,
   assertStringIncludes,
 } from "jsr:@std/assert@1";
-import { command, cronFor, handleUpdate, MAX_INBOX } from "./lib/bot.ts";
+import {
+  command,
+  cronFor,
+  handleUpdate,
+  MAX_CRON_ITEMS,
+  MAX_DOWNLOAD,
+  MAX_INBOX,
+  MAX_PENDING_PHOTO,
+  MAX_PHOTO,
+} from "./lib/bot.ts";
 import { parseQuick, parseQuickMany, toAmount } from "./lib/parse.ts";
 import { parseGuess } from "./lib/receipt.ts";
 import { b64decode, b64encode, openForTest, seal } from "./lib/seal.ts";
 import type { Link, Store } from "./lib/store.ts";
 import { dailyReport, localNow, money, type Summary } from "./lib/summary.ts";
-import type { Telegram, TgUpdate } from "./lib/telegram.ts";
+import { BotApi, type Telegram, type TgUpdate } from "./lib/telegram.ts";
 
 // ------------------------------------------------------------ alat bantu
 
@@ -361,6 +370,96 @@ Deno.test("belum terhubung: minta kode; kode salah ditolak; kode benar menautkan
   assertStringIncludes(tg.last, "Terhubung");
   assertEquals(store.links_[0].tg_name, "@hendra");
   assertEquals(store.inbox.length, 0);
+});
+
+Deno.test("chat yang sudah terhubung tidak bisa dialihkan dengan kode lain", async () => {
+  const { store, tg, d } = await setup();
+  store.links_.push(link({}));
+  store.codes.set("ABCD2345", "u2");
+  await handleUpdate(msg("/start ABCD2345"), d);
+  assertStringIncludes(tg.last, "/putus");
+  assertEquals(store.links_.map((l) => l.user_id), ["u1"]);
+  assert(store.codes.has("ABCD2345"));
+  // Setelah diputus, kode bisa dipakai, dan pemilik chat diberi peringatan.
+  await handleUpdate(msg("/putus"), d);
+  await handleUpdate(msg("/start ABCD2345"), d);
+  assertEquals(store.links_.map((l) => l.user_id), ["u2"]);
+  assertStringIncludes(tg.last, "Bukan kamu yang membuat kodenya?");
+});
+
+Deno.test("foto: batas ukuran unduhan, blob, dan jumlah yang menunggu", async () => {
+  const { store, tg, d } = await setup();
+  store.links_.push(link({}));
+  let downloads = 0;
+  const download = tg.download.bind(tg);
+  tg.download = () => (downloads++, download());
+  const big = {
+    text: undefined,
+    document: {
+      file_id: "f",
+      mime_type: "image/png",
+      file_size: MAX_DOWNLOAD + 1,
+    },
+  };
+  await handleUpdate(msg("", 100, big), d);
+  assertEquals([downloads, store.inbox.length], [0, 0]);
+  assertStringIncludes(tg.last, "terlalu besar");
+
+  // Foto terbesar yang masih disimpan harus muat di kolom blob (2.000.000).
+  tg.photo = new Uint8Array(MAX_PHOTO);
+  const photo = {
+    text: undefined,
+    photo: [{ file_id: "f", width: 1, height: 1, file_size: MAX_PHOTO }],
+  };
+  await handleUpdate(msg("", 100, photo), d);
+  assert(store.inbox[0].blob.length <= 2_000_000);
+
+  tg.photo = new Uint8Array(4);
+  while (store.inbox.length < MAX_PENDING_PHOTO) {
+    await store.addInbox("u1", "text", "x");
+  }
+  await handleUpdate(msg("", 100, photo), d);
+  const p = JSON.parse(
+    await openForTest(store.inbox.at(-1)!.blob, KEY.priv, KEY.pub),
+  );
+  assertEquals(p.photo, null);
+  assertStringIncludes(tg.last, "fotonya tidak disimpan");
+});
+
+Deno.test("jadwal: jumlah tagihan dan anggaran per akun dibatasi", async () => {
+  const { store, d } = await setup();
+  const l = link({ summary_enabled: true });
+  const s = summary();
+  const n = MAX_CRON_ITEMS * 3;
+  s.bills = Array.from(
+    { length: n },
+    (_, i) => ({ ...s.bills[0], id: `r${i}`, d: "2026-12-08" }),
+  );
+  s.budgets = Array.from(
+    { length: n },
+    (_, i) => ({ ...s.budgets[1], id: `b${i}` }),
+  );
+  store.summaries.set("u1", s);
+  await cronFor(l, new Date("2026-12-08T01:00:00Z"), d); // 08.00 WIB
+  const count = (k: string) =>
+    [...store.sent].filter((x) => x.includes(k)).length;
+  assertEquals(count("bill:"), MAX_CRON_ITEMS);
+  assertEquals(count(":100"), MAX_CRON_ITEMS);
+});
+
+Deno.test("galat jaringan tidak memuat token bot", async () => {
+  const token = "123:RAHASIA";
+  const asli = globalThis.fetch;
+  globalThis.fetch = (u) => Promise.reject(new TypeError(`gagal (${u})`));
+  try {
+    await new BotApi(token).send(1, "x");
+    throw new Error("seharusnya gagal");
+  } catch (e) {
+    assertStringIncludes(String(e), "Jaringan Telegram");
+    assert(!String(e).includes("RAHASIA"));
+  } finally {
+    globalThis.fetch = asli;
+  }
 });
 
 Deno.test("grup diabaikan", async () => {
