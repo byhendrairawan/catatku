@@ -205,6 +205,36 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
     setState(() => tab = i);
   }
 
+  /// Pintasan satu tombol (Q, A, N, 1-5). Saat mengetik di kolom teks, huruf
+  /// dan angkanya milik kolom itu, bukan pintasan.
+  KeyEventResult _onKey(FocusNode n, KeyEvent e) {
+    final k = HardwareKeyboard.instance;
+    final focus = FocusManager.instance.primaryFocus?.context;
+    if (e is! KeyDownEvent ||
+        k.isControlPressed ||
+        k.isMetaPressed ||
+        k.isAltPressed ||
+        k.isShiftPressed ||
+        focus == null ||
+        focus.widget is EditableText ||
+        focus.findAncestorStateOfType<EditableTextState>() != null) {
+      return KeyEventResult.ignored;
+    }
+    final digit = e.logicalKey.keyId - LogicalKeyboardKey.digit1.keyId;
+    if (e.logicalKey == LogicalKeyboardKey.keyQ) {
+      openQuickEntry(context);
+    } else if (e.logicalKey == LogicalKeyboardKey.keyA) {
+      openAssistant(context);
+    } else if (e.logicalKey == LogicalKeyboardKey.keyN) {
+      openTxnEditor(context);
+    } else if (digit >= 0 && digit < _tabs.length) {
+      go(digit);
+    } else {
+      return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
   @override
   Widget build(BuildContext context) {
     if (onboarding && !locked) {
@@ -238,37 +268,23 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
       ),
       child: KeyedSubtree(key: ValueKey(tab), child: _page()),
     );
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.keyQ): () =>
-            openQuickEntry(context),
-        const SingleActivator(LogicalKeyboardKey.keyA): () =>
-            openAssistant(context),
-        const SingleActivator(LogicalKeyboardKey.keyN): () =>
-            openTxnEditor(context),
-        for (var i = 0; i < _tabs.length; i++)
-          SingleActivator(
-            LogicalKeyboardKey(LogicalKeyboardKey.digit1.keyId + i),
-          ): () =>
-              go(i),
-      },
-      child: Focus(
-        autofocus: true,
-        child: wide
-            ? Scaffold(
-                body: Row(
-                  children: [
-                    _Sidebar(tab: tab, onTab: go),
-                    Expanded(child: SafeArea(left: false, child: body)),
-                  ],
-                ),
-              )
-            : Scaffold(
-                extendBody: true,
-                body: SafeArea(bottom: false, child: body),
-                bottomNavigationBar: _BottomBar(tab: tab, onTab: go),
+    return Focus(
+      autofocus: true,
+      onKeyEvent: _onKey,
+      child: wide
+          ? Scaffold(
+              body: Row(
+                children: [
+                  _Sidebar(tab: tab, onTab: go),
+                  Expanded(child: SafeArea(left: false, child: body)),
+                ],
               ),
-      ),
+            )
+          : Scaffold(
+              extendBody: true,
+              body: SafeArea(bottom: false, child: body),
+              bottomNavigationBar: _BottomBar(tab: tab, onTab: go),
+            ),
     );
   }
 }

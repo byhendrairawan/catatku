@@ -365,8 +365,32 @@ const _incomeHints = [
   'salary',
 ];
 
+/// Kata pendapatan pendek yang juga ada di dalam kata lain ("coffee", "three").
+const _wholeHints = {'fee', 'thr'};
+
+final _wordRe = <String, RegExp>{};
+
+/// [w] muncul di [text] sebagai awal kata; [whole] = harus kata utuh.
+/// Pola disimpan karena fungsi ini jalan di setiap ketikan dan setiap baris
+/// impor, untuk ratusan kata kunci.
+bool _hasWord(String text, String w, {bool whole = true}) =>
+    text.contains(w) &&
+    (_wordRe[whole ? w : '$w*'] ??= RegExp(
+      '(?<![a-z0-9])${RegExp.escape(w)}${whole ? '(?![a-z0-9])' : ''}',
+    )).hasMatch(text);
+
+/// Nama kategori disebut di [text], boleh berakhiran "nya" ("kopinya").
+/// "Tol" tidak cocok dengan "botol", "Air" tidak cocok dengan "airbnb".
+bool _hasName(String text, String name) =>
+    text.contains(name) &&
+    (_wordRe['$name+'] ??= RegExp(
+      '(?<![a-z0-9])${RegExp.escape(name)}(?:nya)?(?![a-z0-9])',
+    )).hasMatch(text);
+
+final _thousands = RegExp(r'[.,](?=\d{3}\b)');
+
 int _toAmount(String num, String? unit) {
-  final n = num.replaceAll(RegExp(r'[.,](?=\d{3}\b)'), '').replaceAll(',', '.');
+  final n = num.replaceAll(_thousands, '').replaceAll(',', '.');
   final v = double.tryParse(n) ?? 0;
   final mult = switch (unit?.toLowerCase()) {
     'rb' || 'ribu' || 'k' => 1000,
@@ -420,7 +444,11 @@ QuickParse? parseQuick(String text, List<Category> categories) {
   final lower = raw.toLowerCase();
   var kind =
       raw.startsWith('+') ||
-          (_incomeHints.any(lower.contains) &&
+          (_incomeHints.any(
+                (w) => _wholeHints.contains(w)
+                    ? _hasWord(lower, w)
+                    : lower.contains(w),
+              ) &&
               !_expenseHints.any('$lower '.contains))
       ? TxKind.income
       : TxKind.expense;
@@ -437,7 +465,9 @@ QuickParse? parseQuick(String text, List<Category> categories) {
       ..sort((a, b) => b.name.length.compareTo(a.name.length));
     // 1) nama kategori muncul di teks
     final nameHit = cs
-        .where((c) => c.name.length > 2 && lower.contains(c.name.toLowerCase()))
+        .where(
+          (c) => c.name.length > 2 && _hasName(lower, c.name.toLowerCase()),
+        )
         .firstOrNull;
     // 2) kata kunci subkategori
     Category? subHit;
@@ -445,7 +475,7 @@ QuickParse? parseQuick(String text, List<Category> categories) {
     for (final e in _subKeywords.entries) {
       // Kata kunci terpanjang yang cocok (paling spesifik), mis. "langganan wifi".
       final w = e.value
-          .where((w) => RegExp('\\b$w\\b').hasMatch(lower))
+          .where((w) => _hasWord(lower, w))
           .fold<String?>(
             null,
             (a, b) => a == null || b.length > a.length ? b : a,
@@ -471,7 +501,7 @@ QuickParse? parseQuick(String text, List<Category> categories) {
     if (nameHit != null) return nameHit.id;
     // 3) kata kunci kategori utama
     for (final e in _keywords.entries) {
-      if (e.value.any((w) => RegExp('\\b$w').hasMatch(lower))) {
+      if (e.value.any((w) => _hasWord(lower, w, whole: false))) {
         final c = cs
             .where((c) => c.name.toLowerCase() == e.key.toLowerCase())
             .firstOrNull;
@@ -567,16 +597,14 @@ class NoSpend {
 }
 
 NoSpend noSpend(Iterable<Txn> txns, DateTime now) {
-  final spent = <String>{
-    for (final t in txns)
-      if (!t.deleted && t.kind == TxKind.expense && t.personal)
-        ymd(t.occurredAt),
-  };
+  final spent = <DateTime>{};
+  DateTime? first;
+  for (final t in txns) {
+    if (t.deleted) continue;
+    if (first == null || t.occurredAt.isBefore(first)) first = t.occurredAt;
+    if (t.kind == TxKind.expense && t.personal) spent.add(dayOf(t.occurredAt));
+  }
   final today = DateTime(now.year, now.month, now.day);
-  final first = txns
-      .where((t) => !t.deleted)
-      .map((t) => t.occurredAt)
-      .fold<DateTime?>(null, (a, b) => a == null || b.isBefore(a) ? b : a);
   var streak = 0;
   // Hari ini dihitung bila belum ada belanja; kalau ada, streak = 0.
   // DateTime(y, m, d - 1), bukan subtract(24 jam): tetap tengah malam saat DST.
@@ -585,7 +613,7 @@ NoSpend noSpend(Iterable<Txn> txns, DateTime now) {
         d.isBefore(DateTime(first.year, first.month, first.day))) {
       break;
     }
-    if (spent.contains(ymd(d))) break;
+    if (spent.contains(d)) break;
     streak++;
     if (streak > 3650) break;
   }
@@ -596,7 +624,7 @@ NoSpend noSpend(Iterable<Txn> txns, DateTime now) {
         d.isBefore(DateTime(first.year, first.month, first.day))) {
       continue;
     }
-    if (!spent.contains(ymd(d))) days.add(day);
+    if (!spent.contains(d)) days.add(day);
   }
   return NoSpend(streak, days.length, days);
 }
@@ -652,8 +680,14 @@ DateTime _nextDay(DateTime today, int day) {
       : thisMonth;
 }
 
-CreditInfo creditInfo(Account a, Iterable<Txn> txns, DateTime now) {
-  final bal = accountBalance(a, txns);
+/// [balance] = saldo yang sudah dihitung; tanpa itu dijumlah dari [txns].
+CreditInfo creditInfo(
+  Account a,
+  Iterable<Txn> txns,
+  DateTime now, {
+  int? balance,
+}) {
+  final bal = balance ?? accountBalance(a, txns);
   final today = DateTime(now.year, now.month, now.day);
   return CreditInfo(
     used: bal < 0 ? -bal : 0,
@@ -667,7 +701,8 @@ CreditInfo creditInfo(Account a, Iterable<Txn> txns, DateTime now) {
 
 final _quoted = RegExp('"[^"]*"');
 
-/// Memecah CSV sederhana (koma, titik koma, atau tab; mendukung tanda kutip).
+/// Memecah CSV (koma, titik koma, atau tab). Sel berkutip boleh memuat pemisah
+/// dan baris baru, seperti hasil ekspor aplikasi ini sendiri.
 List<List<String>> parseCsv(String text) {
   final lines = text
       .replaceAll('\r\n', '\n')
@@ -684,32 +719,55 @@ List<List<String>> parseCsv(String text) {
   }
 
   final sep = [';', '\t', ','].reduce((a, b) => score(b) > score(a) ? b : a);
+  // Kutip yang tidak ditutup jangan sampai menelan sisa berkas: baca per baris.
+  return _csvRows(lines.join('\n'), sep) ??
+      [for (final l in lines) ...?_csvRows(l, sep, strict: false)];
+}
+
+/// Null bila [strict] dan ada tanda kutip yang tidak ditutup.
+List<List<String>>? _csvRows(String text, String sep, {bool strict = true}) {
   final rows = <List<String>>[];
-  for (final line in lines) {
-    if (line.trim().isEmpty) continue;
-    final cells = <String>[];
-    final buf = StringBuffer();
-    var q = false;
-    for (var i = 0; i < line.length; i++) {
-      final ch = line[i];
-      if (ch == '"') {
-        if (q && i + 1 < line.length && line[i + 1] == '"') {
-          buf.write('"');
-          i++;
-        } else {
-          q = !q;
-        }
-      } else if (ch == sep && !q) {
-        cells.add(buf.toString().trim());
-        buf.clear();
-      } else {
-        buf.write(ch);
-      }
-    }
+  var cells = <String>[];
+  final buf = StringBuffer();
+  var q = false, blank = true;
+  void endRow() {
     cells.add(buf.toString().trim());
-    rows.add(cells);
+    buf.clear();
+    if (!blank) rows.add(cells);
+    cells = [];
+    blank = true;
   }
+
+  for (var i = 0; i < text.length; i++) {
+    final ch = text[i];
+    if (ch == '\n' && !q) {
+      endRow();
+      continue;
+    }
+    if (blank && ch.trim().isNotEmpty) blank = false;
+    if (ch == '"') {
+      if (q && i + 1 < text.length && text[i + 1] == '"') {
+        buf.write('"');
+        i++;
+      } else {
+        q = !q;
+      }
+    } else if (ch == sep && !q) {
+      cells.add(buf.toString().trim());
+      buf.clear();
+    } else {
+      buf.write(ch);
+    }
+  }
+  if (q && strict) return null;
+  endRow();
   return rows;
+}
+
+/// Tanggal yang benar-benar ada, atau null (31/02 jangan bergeser ke Maret).
+DateTime? _realDate(int y, int m, int d) {
+  final t = DateTime(y, m, d);
+  return t.month == m && t.day == d ? t : null;
 }
 
 /// Tanggal dari format umum mutasi bank: 2026-12-05, 05/12/2026, 05-12-26, 05 Des 2026.
@@ -717,14 +775,20 @@ DateTime? parseLooseDate(String s) {
   s = s.trim();
   final iso = RegExp(r'^(\d{4})-(\d{1,2})-(\d{1,2})').firstMatch(s);
   if (iso != null) {
-    return DateTime(int.parse(iso[1]!), int.parse(iso[2]!), int.parse(iso[3]!));
+    return _realDate(
+      int.parse(iso[1]!),
+      int.parse(iso[2]!),
+      int.parse(iso[3]!),
+    );
   }
   final dmy = RegExp(r'^(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2,4}))?')
       .firstMatch(s);
   if (dmy != null) {
     var y = dmy[3] == null ? DateTime.now().year : int.parse(dmy[3]!);
     if (y < 100) y += 2000;
-    return DateTime(y, int.parse(dmy[2]!), int.parse(dmy[1]!));
+    final d = int.parse(dmy[1]!), m = int.parse(dmy[2]!);
+    // "12/25/2026" hanya masuk akal sebagai bulan/tanggal (gaya Amerika).
+    return m > 12 && d <= 12 ? _realDate(y, d, m) : _realDate(y, m, d);
   }
   const bulan = [
     'jan',
@@ -761,7 +825,7 @@ DateTime? parseLooseDate(String s) {
     var mi = bulan.indexOf(k);
     if (mi < 0) mi = month.indexOf(k);
     if (mi >= 0) {
-      return DateTime(int.parse(txt[3]!), mi + 1, int.parse(txt[1]!));
+      return _realDate(int.parse(txt[3]!), mi + 1, int.parse(txt[1]!));
     }
   }
   return null;
@@ -777,8 +841,8 @@ int? parseLooseAmount(String s) {
       RegExp(r'\b(DB|D|DR)\b', caseSensitive: false).hasMatch(t);
   t = t.replaceAll(RegExp(r'[^0-9.,]'), '');
   if (t.isEmpty) return null;
-  // Desimal 2 digit di akhir (",00" atau ".00") dibuang.
-  t = t.replaceFirst(RegExp(r'[.,]\d{2}$'), '');
+  // Desimal 1-2 digit di akhir (",00", ".00", atau ".5") dibuang.
+  t = t.replaceFirst(RegExp(r'[.,]\d{1,2}$'), '');
   t = t.replaceAll(RegExp(r'[.,]'), '');
   final v = int.tryParse(t);
   if (v == null) return null;

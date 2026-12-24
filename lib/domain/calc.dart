@@ -76,7 +76,7 @@ DateRange cycleRange(
   int weekStart = DateTime.monday,
 }) {
   if (b.cycle == Cycle.custom) {
-    return DateRange(b.startDate ?? now, b.endDate ?? now);
+    return DateRange(dayOf(b.startDate ?? now), dayOf(b.endDate ?? now));
   }
   final type = {
     Cycle.day: PeriodType.day,
@@ -154,6 +154,25 @@ int accountBalance(Account a, Iterable<Txn> txns) {
   return b;
 }
 
+/// Saldo semua [accounts] sekaligus (id akun -> saldo), sekali lewat [txns].
+Map<String, int> accountBalances(
+  Iterable<Account> accounts,
+  Iterable<Txn> txns,
+) {
+  final out = {for (final a in accounts) a.id: a.initialBalance};
+  void add(String? id, int v) {
+    final cur = out[id];
+    if (cur != null) out[id!] = cur + v;
+  }
+
+  for (final t in txns) {
+    if (t.deleted) continue;
+    add(t.accountId, t.kind == TxKind.income ? t.amount : -t.amount);
+    if (t.kind == TxKind.transfer) add(t.toAccountId, t.amount);
+  }
+  return out;
+}
+
 /// Jumlah pemasukan/pengeluaran pribadi (reimburse kantor tidak dihitung).
 int sumKind(Iterable<Txn> txns, TxKind kind) => txns
     .where((t) => !t.deleted && t.kind == kind && t.personal)
@@ -193,6 +212,8 @@ class BudgetUsage {
   double ratio(int limit) => cap(limit) <= 0 ? 0 : spent / cap(limit);
 }
 
+/// Pemakaian anggaran [b] pada periode yang memuat [now]. [since] = waktu
+/// catatan pertama di aplikasi; tanpa itu dicari dari [txns].
 BudgetUsage budgetUsage(
   Budget b,
   Iterable<Txn> txns,
@@ -200,6 +221,7 @@ BudgetUsage budgetUsage(
   int monthStart = 1,
   int weekStart = DateTime.monday,
   Map<String, String> parents = const {},
+  DateTime? since,
 }) {
   final r = cycleRange(b, now, monthStart: monthStart, weekStart: weekStart);
   final ids = b.items.map((e) => e.categoryId).toSet();
@@ -231,8 +253,13 @@ BudgetUsage budgetUsage(
       monthStart: monthStart,
       weekStart: weekStart,
     );
-    final created = b.startDate;
-    if (created == null || !prev.end.isBefore(created)) {
+    // Sebelum mulai mencatat tidak ada sisa yang bisa dibawa: pengguna baru
+    // jangan sampai mendapat batas dua kali lipat.
+    since ??= txns
+        .where((t) => !t.deleted)
+        .map((t) => t.occurredAt)
+        .fold<DateTime?>(null, (a, d) => a == null || d.isBefore(a) ? d : a);
+    if (since != null && !dayOf(since).isAfter(prev.end)) {
       final (ps, _) = tally(prev);
       carry = (b.limit - ps).clamp(0, b.limit);
     }
@@ -375,7 +402,10 @@ MonthInsight monthInsight(
   final elapsed = today.difference(cur.start).inDays + 1;
   final total = cur.end.difference(cur.start).inDays + 1;
   final daysLeft = (total - elapsed + 1).clamp(1, total);
-  final inCur = txns.where((t) => cur.contains(t.occurredAt));
+  final inCur = [
+    for (final t in txns)
+      if (cur.contains(t.occurredAt)) t,
+  ];
   final spent = sumKind(inCur, TxKind.expense);
   final income = sumKind(inCur, TxKind.income);
   final prevCut = DateTime(

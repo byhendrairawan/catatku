@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/ph.dart';
@@ -9,7 +11,6 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../data/seed.dart';
-import '../../domain/calc.dart';
 import '../../domain/category_search.dart';
 import '../widgets/common.dart';
 import '../widgets/txn_list.dart';
@@ -134,15 +135,15 @@ Widget panelBody(List<Widget> children) => Flexible(
 
 Widget saveRow(
   BuildContext c, {
-  required VoidCallback onSave,
-  VoidCallback? onDelete,
+  required FutureOr<void> Function() onSave,
+  FutureOr<void> Function()? onDelete,
 }) => Padding(
   padding: const EdgeInsets.only(top: 16),
   child: Row(
     children: [
       if (onDelete != null) ...[
         OutlinedButton.icon(
-          onPressed: onDelete,
+          onPressed: () => once(c, onDelete),
           icon: Icon(PhR.trash, color: c.c.expense),
           label: const Text('Hapus'),
         ),
@@ -150,7 +151,7 @@ Widget saveRow(
       ],
       Expanded(
         child: FilledButton.icon(
-          onPressed: onSave,
+          onPressed: () => once(c, onSave),
           icon: const Icon(PhB.check),
           label: const Text('Simpan'),
         ),
@@ -177,6 +178,10 @@ class _BooksSheetState extends State<BooksSheet> {
   Widget build(BuildContext context) {
     final r = context.repo;
     final list = r.books.where((b) => b.archived == archived).toList();
+    final count = <String, int>{};
+    for (final t in r.allTxns) {
+      count[t.bookId] = (count[t.bookId] ?? 0) + 1;
+    }
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -232,7 +237,7 @@ class _BooksSheetState extends State<BooksSheet> {
                                   ),
                                 ),
                                 Text(
-                                  '${r.allTxns.where((t) => t.bookId == b.id).length} catatan',
+                                  '${count[b.id] ?? 0} catatan',
                                   style: TextStyle(
                                     fontSize: 13,
                                     color: context.c.mute,
@@ -675,6 +680,15 @@ class _CategoryEditorState extends State<CategoryEditor> {
                         'Dipakai tagihan berulang. Ubah atau hapus tagihannya dulu.',
                       );
                     }
+                    final budget = r.budgets
+                        .where((b) => b.items.any((i) => i.categoryId == c.id))
+                        .firstOrNull;
+                    if (budget != null) {
+                      return toast(
+                        context,
+                        'Dipakai anggaran "${budget.name}". Ubah anggarannya dulu.',
+                      );
+                    }
                     if (r.childrenOf(c.id).isNotEmpty) {
                       return toast(
                         context,
@@ -871,7 +885,17 @@ class _AccountEditorState extends State<AccountEditor> {
                 return toast(context, 'Isi nama akun');
               }
               final v = parseAmount(init.text);
-              final bal = a.type == AccountType.liability ? -v : v;
+              final old = widget.existing;
+              // Kolomnya tanpa tanda. Bila angkanya tidak diubah, tandanya
+              // tetap (dompet minus, kartu kredit lebih bayar).
+              final bal =
+                  old != null &&
+                      old.type == a.type &&
+                      old.initialBalance.abs() == v
+                  ? old.initialBalance
+                  : a.type == AccountType.liability
+                  ? -v
+                  : v;
               if (widget.existing == null ||
                   bal != widget.existing!.initialBalance) {
                 // Saldo diisi sendiri: jangan ikut dinolkan saat hapus contoh.
@@ -958,14 +982,7 @@ class BudgetList extends StatelessWidget {
         for (final (i, b) in r.budgets.indexed)
           Builder(
             builder: (context) {
-              final u = budgetUsage(
-                b,
-                r.allTxns,
-                DateTime.now(),
-                monthStart: r.settings.monthStart,
-                weekStart: r.settings.weekStart,
-                parents: r.parentMap,
-              );
+              final u = r.usageOf(b, DateTime.now());
               final p = u.ratio(b.limit);
               final col = p >= 1
                   ? context.c.expense

@@ -240,14 +240,7 @@ class Assistant {
     }
     final lines = <String>[];
     for (final b in r.budgets) {
-      final u = budgetUsage(
-        b,
-        r.allTxns,
-        now,
-        monthStart: s.monthStart,
-        weekStart: s.weekStart,
-        parents: r.parentMap,
-      );
+      final u = r.usageOf(b, now);
       final cap = u.cap(b.limit);
       final left = cap - u.spent;
       lines.add(

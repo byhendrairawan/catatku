@@ -131,7 +131,9 @@ class _InvestmentEditorState extends State<InvestmentEditor> {
     super.dispose();
   }
 
-  Future<void> save() async {
+  Future<void> save() => once(this, _save);
+
+  Future<void> _save() async {
     final n = name.text.trim();
     if (n.isEmpty) return toast(context, 'Isi nama aset');
     final r = context.repo;
@@ -352,7 +354,9 @@ class _TradeSheetState extends State<TradeSheet> {
     }
   });
 
-  Future<void> save() async {
+  Future<void> save() => once(this, _save);
+
+  Future<void> _save() async {
     final r = context.repo;
     final amount = parseAmount(total.text);
     if (amount <= 0) {
@@ -625,7 +629,9 @@ class _PricesSheetState extends State<PricesSheet> {
     super.dispose();
   }
 
-  Future<void> save(List<Investment> list) async {
+  Future<void> save(List<Investment> list) => once(this, () => _save(list));
+
+  Future<void> _save(List<Investment> list) async {
     if (at.isAfter(DateTime.now())) {
       return toast(context, 'Tanggal belum terjadi');
     }

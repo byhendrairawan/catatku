@@ -612,7 +612,7 @@ class _ChallengeSetupState extends State<ChallengeSetup> {
           ],
           const SizedBox(height: 18),
           FilledButton.icon(
-            onPressed: () async {
+            onPressed: () => once(context, () async {
               final a = parseAmount(amount.text);
               if (kind != ChallengeKind.nospend && a <= 0) {
                 return toast(context, 'Isi jumlahnya dulu');
@@ -637,7 +637,7 @@ class _ChallengeSetupState extends State<ChallengeSetup> {
                 Navigator.pop(context);
                 toast(context, 'Tantangan dimulai. Semangat!');
               }
-            },
+            }),
             icon: const Icon(PhB.flag),
             label: const Text('Mulai tantangan'),
           ),

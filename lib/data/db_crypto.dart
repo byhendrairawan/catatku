@@ -3,8 +3,9 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
-import 'package:cryptography/dart.dart';
 import 'package:sembast/sembast.dart';
+
+import 'fast_gcm.dart';
 
 /// Tanda format berkas database terenkripsi Catatku.
 const dbCodecSignature = 'catatku-aes256gcm-v1';
@@ -20,44 +21,40 @@ String newDbKey() {
 /// diubah atau kunci yang salah langsung ketahuan (bukan data rusak diam-diam).
 SembastCodec dbCodec(String keyB64) => SembastCodec(
   signature: dbCodecSignature,
-  codec: _AesCodec(SecretKeyData(base64Decode(keyB64))),
+  codec: _AesCodec(FastGcm(base64Decode(keyB64))),
 );
 
 class _AesCodec extends Codec<Object?, String> {
-  _AesCodec(SecretKeyData key) : encoder = _Enc(key), decoder = _Dec(key);
+  _AesCodec(FastGcm aes) : encoder = _Enc(aes), decoder = _Dec(aes);
   @override
   final Converter<Object?, String> encoder;
   @override
   final Converter<String, Object?> decoder;
 }
 
-final _aes = DartAesGcm.with256bits();
+final _json = json.fuse(utf8);
 
 class _Enc extends Converter<Object?, String> {
-  _Enc(this.key);
-  final SecretKeyData key;
+  _Enc(this.aes);
+  final FastGcm aes;
+  static final _random = Random.secure();
   @override
   String convert(Object? input) {
-    final box = _aes.encryptSync(
-      utf8.encode(jsonEncode(input)),
-      secretKeyData: key,
-    );
-    return base64Encode(box.concatenation());
+    final nonce = Uint8List(FastGcm.nonceLength);
+    for (var i = 0; i < nonce.length; i++) {
+      nonce[i] = _random.nextInt(256);
+    }
+    return base64Encode(aes.encrypt(_json.encode(input), nonce));
   }
 }
 
 class _Dec extends Converter<String, Object?> {
-  _Dec(this.key);
-  final SecretKeyData key;
+  _Dec(this.aes);
+  final FastGcm aes;
   @override
   Object? convert(String input) {
-    final box = SecretBox.fromConcatenation(
-      base64Decode(input),
-      nonceLength: _aes.nonceLength,
-      macLength: _aes.macAlgorithm.macLength,
-      copy: false,
-    );
-    final plain = _aes.decryptSync(box, secretKeyData: key);
-    return jsonDecode(utf8.decode(Uint8List.fromList(plain)));
+    final plain = aes.decrypt(base64Decode(input));
+    if (plain == null) throw SecretBoxAuthenticationError();
+    return _json.decode(plain);
   }
 }
