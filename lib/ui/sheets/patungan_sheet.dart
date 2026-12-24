@@ -86,7 +86,9 @@ class _PatunganSheetState extends State<PatunganSheet> {
     if (mounted) toast(context, 'Rincian disalin, tinggal tempel di grup');
   }
 
-  Future<void> save(Patungan p) async {
+  Future<void> save(Patungan p) => once(this, () => _save(p));
+
+  Future<void> _save(Patungan p) async {
     final r = context.repo;
     final acc = await chooseAccount(context, 'Ditalangi dari', r.accounts);
     if (acc == null || !mounted) return;

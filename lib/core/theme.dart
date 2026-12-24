@@ -277,11 +277,18 @@ AppColors colorsFor(String palette, Brightness b, {bool amoled = false}) {
   );
 }
 
+final _themes = <(Brightness, String, bool), ThemeData>{};
+
+/// Tema aplikasi. Disimpan per pilihan: menyusunnya mahal, dan objek yang sama
+/// membuat Flutter tidak menggambar ulang seluruh layar (selama animasi ganti
+/// tema 300 ms) setiap ada catatan yang berubah.
 ThemeData buildTheme(
   Brightness b, {
   String palette = 'emerald',
   bool amoled = false,
-}) {
+}) => _themes[(b, palette, amoled)] ??= _buildTheme(b, palette, amoled);
+
+ThemeData _buildTheme(Brightness b, String palette, bool amoled) {
   final ac = colorsFor(palette, b, amoled: amoled);
   final scheme =
       ColorScheme.fromSeed(

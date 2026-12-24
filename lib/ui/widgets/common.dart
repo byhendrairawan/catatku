@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../core/ph.dart';
 
 import 'dart:math' as math;
@@ -33,6 +35,20 @@ void toast(BuildContext c, String msg) {
   ScaffoldMessenger.of(c)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(msg)));
+}
+
+final _running = <Object>{};
+
+/// Menjalankan [fn] satu kali pada satu waktu untuk [key] (State atau context
+/// tombolnya). Ketukan kedua saat data masih disimpan diabaikan, supaya tidak
+/// tercatat dua kali atau menutup layar di bawahnya.
+Future<void> once(Object key, FutureOr<void> Function() fn) async {
+  if (!_running.add(key)) return;
+  try {
+    await fn();
+  } finally {
+    _running.remove(key);
+  }
 }
 
 void haptic(BuildContext c) {

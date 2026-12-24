@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../data/models.dart';
+import '../domain/invest.dart' show parseUnits;
 
 const bulanPanjang = [
   'Januari',
@@ -143,3 +144,11 @@ String fmtPercent(double ratio) =>
 String fmtQty(num q) => q == q.roundToDouble()
     ? '${q.round()}'
     : q.toStringAsFixed(2).replaceAll(RegExp(r'0+$'), '').replaceAll('.', ',');
+
+/// Kebalikan [fmtQty]: "1,5", "0.5", dan "1.000" (seribu). Nol bila kosong.
+num parseQty(String s) {
+  final t = s.trim();
+  final v = parseUnits(t) ?? 0;
+  final q = v == v.roundToDouble() ? v.round() : v;
+  return t.startsWith('-') ? -q : q;
+}

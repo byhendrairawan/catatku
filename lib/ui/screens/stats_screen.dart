@@ -435,7 +435,7 @@ class _StatsScreenState extends State<StatsScreen> {
             onTap: () => openTxnSheet(
               context,
               fdate(d),
-              (r) => r.txns.where((t) => ymd(t.occurredAt) == ymd(d)).toList(),
+              (r) => r.txnsBetween(d, d),
               header: Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Align(

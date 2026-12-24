@@ -408,7 +408,9 @@ class _VehicleCostSheetState extends State<VehicleCostSheet> {
   DateTime at = DateTime.now();
   late String? accountId = context.repo.accounts.firstOrNull?.id;
 
-  Future<void> save() async {
+  Future<void> save() => once(this, _save);
+
+  Future<void> _save() async {
     final r = context.repo;
     final v = Vehicle.fromJson(widget.vehicle.toJson());
     final a = parseAmount(amount.text);

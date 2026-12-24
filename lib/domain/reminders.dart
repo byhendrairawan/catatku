@@ -46,6 +46,7 @@ List<PlannedReminder> planReminders({
   bool includePastToday = false,
 }) {
   final out = <PlannedReminder>[];
+  final daily = <PlannedReminder>[];
   final today = DateTime(now.year, now.month, now.day);
 
   void once(String key, DateTime day, String title, String body) {
@@ -54,7 +55,7 @@ List<PlannedReminder> planReminders({
         at.isAfter(now) ||
         (includePastToday &&
             !DateTime(day.year, day.month, day.day).isBefore(today));
-    if (!ok || out.length >= maxReminders) return;
+    if (!ok) return;
     out.add(
       PlannedReminder(
         key: '$key:${_ymd(day)}',
@@ -68,7 +69,7 @@ List<PlannedReminder> planReminders({
   if (settings.remindDaily) {
     var at = DateTime(now.year, now.month, now.day, settings.remindHour);
     if (!at.isAfter(now)) at = at.add(const Duration(days: 1));
-    out.add(
+    daily.add(
       PlannedReminder(
         key: 'daily:${_ymd(at)}',
         at: at,
@@ -79,7 +80,7 @@ List<PlannedReminder> planReminders({
     );
   }
 
-  if (!settings.remindBills) return out;
+  if (!settings.remindBills) return daily;
 
   for (final u in upcomingBills(rules, now, days: 40)) {
     once(
@@ -97,7 +98,8 @@ List<PlannedReminder> planReminders({
       'inst:${d.id}',
       due.subtract(const Duration(days: 1)),
       'Besok bayar cicilan ${d.person}',
-      'Cicilan ke-${d.paidCount + 1} dari ${d.tenor}: ${money(d.installment)}.',
+      'Cicilan ke-${d.paidCount + 1} dari ${d.tenor}: '
+          '${money(d.installment < d.remaining ? d.installment : d.remaining)}.',
     );
   }
   // Kendaraan: pajak & STNK seminggu sebelumnya, servis pada harinya.
@@ -147,5 +149,8 @@ List<PlannedReminder> planReminders({
       'Sisa ${money(d.remaining)}.',
     );
   }
-  return out;
+  // Yang paling dekat didahulukan, supaya tagihan harian atau mingguan tidak
+  // menggeser cicilan, utang, dan pajak saat jumlahnya melewati batas.
+  out.sort((a, b) => a.at.compareTo(b.at));
+  return [...daily, ...out.take(maxReminders - daily.length)];
 }

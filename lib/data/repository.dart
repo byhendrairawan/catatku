@@ -135,6 +135,10 @@ class Repository extends ChangeNotifier {
       _memo.putIfAbsent(k, f) as T;
   void _invalidate() => _memo.clear();
 
+  /// Pengaturan berubah, catatannya tidak: daftar yang sudah diurutkan dan
+  /// saldo tetap dipakai, hanya hitungan layar yang diulang.
+  void _invalidateUi() => _memo.removeWhere((k, _) => k.startsWith('ui:'));
+
   /// Menyimpan hasil hitungan berat (mis. lencana, rangkaian hari) sampai
   /// data berubah. [key] harus memuat semua masukan lain, misalnya tanggal.
   T memo<T extends Object>(String key, T Function() compute) =>
@@ -342,12 +346,18 @@ class Repository extends ChangeNotifier {
   /// Transaksi buku terpilih dengan tanggal di antara [from] dan [to]
   /// (keduanya tanggal, inklusif). Memakai pencarian biner pada [txns] yang
   /// sudah urut terbaru di atas, jadi tetap ringan walau data puluhan ribu.
-  List<Txn> txnsBetween(DateTime from, DateTime to) {
-    final list = txns;
+  List<Txn> txnsBetween(DateTime from, DateTime to) =>
+      _between(txns, 'between:${settings.selectedBookId}', from, to);
+
+  /// Seperti [txnsBetween] untuk semua buku.
+  List<Txn> allBetween(DateTime from, DateTime to) =>
+      _between(allTxns, 'allBetween', from, to);
+
+  List<Txn> _between(List<Txn> list, String key, DateTime from, DateTime to) {
     final lo = DateTime(from.year, from.month, from.day);
     final hi = DateTime(to.year, to.month, to.day + 1);
     return _m(
-      'between:${settings.selectedBookId}:$lo:$hi',
+      '$key:$lo:$hi',
       () => list.sublist(_firstBefore(list, hi), _firstBefore(list, lo)),
     );
   }
@@ -373,8 +383,35 @@ class Repository extends ChangeNotifier {
   Iterable<Entity> all(String table) =>
       _data[table]!.values.where((e) => !e.deleted);
 
+  /// Saldo satu akun. Semua akun dihitung dalam sekali lewat lalu disimpan,
+  /// jadi menambah dompet tidak membuat aplikasi makin lambat.
   int balanceOf(Account a) =>
+      _m('balances', () => accountBalances(accounts, allTxns))[a.id] ??
       _m('bal:${a.id}', () => accountBalance(a, allTxns));
+
+  /// Pemakaian anggaran [b] pada periode yang memuat [now].
+  BudgetUsage usageOf(Budget b, DateTime now) => memo(
+    'use:${b.id}:${dayOf(now)}',
+    () {
+      final s = settings;
+      DateRange range(DateTime at) =>
+          cycleRange(b, at, monthStart: s.monthStart, weekStart: s.weekStart);
+      final cur = range(now);
+      // Cukup melihat periode ini, dan periode lalu bila sisanya dibawa.
+      final prev = b.rollover && b.cycle != Cycle.custom
+          ? range(DateTime(cur.start.year, cur.start.month, cur.start.day - 1))
+          : cur;
+      return budgetUsage(
+        b,
+        allBetween(prev.start, cur.end),
+        now,
+        monthStart: s.monthStart,
+        weekStart: s.weekStart,
+        parents: parentMap,
+        since: allTxns.lastOrNull?.occurredAt,
+      );
+    },
+  );
 
   // ---------- perubahan lokal
   /// [touch] = false mempertahankan updatedAt (untuk data yang dibuat otomatis).
@@ -557,7 +594,7 @@ class Repository extends ChangeNotifier {
   }
 
   Future<void> saveSettings() async {
-    _invalidate();
+    _invalidateUi();
     final db = _db;
     if (db != null) {
       await _settingsStore.record('settings').put(db, settings.toJson());

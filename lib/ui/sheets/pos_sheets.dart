@@ -13,8 +13,6 @@ import 'business_sheets.dart';
 import 'managers.dart';
 import 'plans.dart';
 
-num _parseQty(String s) => num.tryParse(s.trim().replaceAll(',', '.')) ?? 0;
-
 Widget _amountRow(
   BuildContext context,
   String label,
@@ -273,7 +271,7 @@ class _CartLineSheetState extends State<CartLineSheet> {
         saveRow(
           context,
           onSave: () {
-            final q = _parseQty(qty.text);
+            final q = parseQty(qty.text);
             if (q <= 0) return toast(context, 'Isi jumlah lebih dari 0');
             widget.line.price = parseAmount(price.text);
             widget.cart.setQty(widget.line, q);
