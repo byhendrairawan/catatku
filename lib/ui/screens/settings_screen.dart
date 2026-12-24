@@ -197,6 +197,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onTap: () => showPanel(context, (_) => const PalettePicker()),
           ),
           sw(
+            'palette',
+            0xFFE8590C,
+            'Warna tiap tab',
+            'Statistik, Rencana, dan Dompet punya warna sendiri',
+            s.tabColors,
+            (v) => set(() => s.tabColors = v),
+          ),
+          sw(
             'eye',
             0xFF212529,
             'Latar hitam pekat',

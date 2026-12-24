@@ -134,8 +134,18 @@ class _AccountsScreenState extends State<AccountsScreen> {
       label: 'Aset dikurangi utang',
       amount: assets - debts,
       stats: [
-        HeroStat(label: 'Total aset', value: m(assets), icon: PhB.trendUp),
-        HeroStat(label: 'Total utang', value: m(debts), icon: PhB.creditCard),
+        HeroStat(
+          label: 'Total aset',
+          value: m(assets),
+          icon: 'vault',
+          color: 0xFF0CA678,
+        ),
+        HeroStat(
+          label: 'Total utang',
+          value: m(debts),
+          icon: 'card',
+          color: 0xFFE5484D,
+        ),
       ],
     );
 

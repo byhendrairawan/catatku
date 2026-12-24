@@ -161,7 +161,7 @@ class PanelHeader extends StatelessWidget {
   );
 }
 
-/// Ikon duotone polos.
+/// Ikon satu warna, untuk chip, label, dan teks.
 class Glyph extends StatelessWidget {
   const Glyph(this.icon, {super.key, this.size = 22, this.color});
   final String icon;
@@ -169,11 +169,11 @@ class Glyph extends StatelessWidget {
   final Color? color;
   @override
   Widget build(BuildContext context) =>
-      DuoIcon(iconOf(icon), size: size, color: color ?? context.c.ink);
+      ArtIcon(icon, size: size, color: color ?? context.c.ink);
 }
 
 /// Ikon kategori, akun, dan buku. Gaya "Berwarna" (bawaan): kotak bergradasi
-/// dengan kilau halus dan ikon putih. Gaya "Garis": latar tipis + ikon berwarna.
+/// dengan kilau halus dan ikon penuh warna. Gaya "Garis": latar tipis + ikon berwarna.
 class IconTile extends StatelessWidget {
   const IconTile({
     super.key,
@@ -211,7 +211,7 @@ class IconTile extends StatelessWidget {
           filterQuality: FilterQuality.medium,
           gaplessPlayback: true,
           errorBuilder: (_, _, _) =>
-              DuoIcon(iconOf(icon), size: size * .54, color: tone),
+              ArtIcon(icon, size: size * .62, color: tone),
         ),
       );
     }
@@ -239,12 +239,7 @@ class IconTile extends StatelessWidget {
         child: CustomPaint(
           painter: _GlossPainter(size * .32),
           child: Center(
-            child: DuoIcon(
-              iconOf(icon),
-              size: size * .52,
-              color: Colors.white,
-              secondaryOpacity: .38,
-            ),
+            child: ArtIcon.onTile(icon, size: size * .72, tile: jewelOf(color)),
           ),
         ),
       );
@@ -269,11 +264,10 @@ class IconTile extends StatelessWidget {
         color: filled ? tone : tintOf(color, dark: dark),
         borderRadius: BorderRadius.circular(size * .3),
       ),
-      child: DuoIcon(
-        iconOf(icon),
-        size: size * .54,
+      child: ArtIcon(
+        icon,
+        size: size * .64,
         color: filled ? (dark ? const Color(0xFF0B1220) : Colors.white) : tone,
-        secondaryOpacity: filled ? .4 : .3,
       ),
     );
   }
@@ -436,11 +430,16 @@ class _LogoTile extends StatelessWidget {
 /// Dua nada gradasi untuk ikon bergaya ilustrasi (sama di mode terang/gelap
 /// supaya ikon putih selalu terbaca).
 List<Color> illusOf(int stored) {
-  final h = HSLColor.fromColor(Color(stored));
-  final s = (h.saturation < .45 ? .55 : h.saturation.clamp(.55, .9)).toDouble();
+  final h = HSLColor.fromColor(jewelOf(stored));
   return [
-    h.withSaturation(s).withLightness(.56).withHue((h.hue - 8) % 360).toColor(),
-    h.withSaturation(s).withLightness(.4).withHue((h.hue + 6) % 360).toColor(),
+    h
+        .withHue((h.hue - 12) % 360)
+        .withLightness((h.lightness + .09).clamp(.0, .68).toDouble())
+        .toColor(),
+    h
+        .withHue((h.hue + 8) % 360)
+        .withLightness((h.lightness - .07).clamp(.0, 1.0).toDouble())
+        .toColor(),
   ];
 }
 
@@ -1014,9 +1013,13 @@ class HeroStat extends StatelessWidget {
     required this.label,
     required this.value,
     this.icon,
+    this.color = 0xFF0CA678,
   });
   final String label, value;
-  final IconData? icon;
+
+  /// Kunci ikon dan warna kotaknya.
+  final String? icon;
+  final int color;
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -1028,15 +1031,7 @@ class HeroStat extends StatelessWidget {
     child: Row(
       children: [
         if (icon != null) ...[
-          Container(
-            width: 28,
-            height: 28,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: .14),
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Icon(icon, size: 16, color: Colors.white),
-          ),
+          IconTile(icon: icon!, color: color, size: 29),
           const SizedBox(width: 10),
         ],
         Expanded(

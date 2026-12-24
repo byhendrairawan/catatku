@@ -346,7 +346,7 @@ class GoalDetail extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  DuoIcon(PhD.lightbulb, color: context.c.brand),
+                  ArtIcon('bulb', color: context.c.brand),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(

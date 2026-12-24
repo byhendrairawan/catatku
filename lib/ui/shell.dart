@@ -7,7 +7,6 @@ import 'package:animations/animations.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../core/icons.dart';
 import '../core/ph.dart';
 import '../core/scope.dart';
 import '../core/theme.dart';
@@ -29,20 +28,21 @@ import 'widgets/common.dart';
 import 'widgets/guard.dart';
 
 class _Tab {
-  const _Tab(this.label, this.icon, this.active, this.duo);
+  const _Tab(this.label, this.icon, this.art, this.color);
   final String label;
-  final IconData icon, active;
+  final IconData icon;
 
-  /// Ikon duotone untuk gelembung tab aktif di navigasi bawah.
-  final Duo duo;
+  /// Ikon berwarna untuk tab yang sedang dibuka, dan warna kotaknya.
+  final String art;
+  final int color;
 }
 
 const _tabs = [
-  _Tab('Beranda', PhR.house, PhF.house, PhD.house),
-  _Tab('Statistik', PhR.chartPieSlice, PhF.chartPieSlice, PhD.chartPieSlice),
-  _Tab('Rencana', PhR.target, PhF.target, PhD.target),
-  _Tab('Dompet', PhR.wallet, PhF.wallet, PhD.wallet),
-  _Tab('Pengaturan', PhR.gearSix, PhF.gearSix, PhD.gearSix),
+  _Tab('Beranda', PhR.house, 'home', 0xFF0CA678),
+  _Tab('Statistik', PhR.chartPieSlice, 'pie', 0xFF7048E8),
+  _Tab('Rencana', PhR.target, 'target', 0xFFE5484D),
+  _Tab('Dompet', PhR.wallet, 'wallet', 0xFF1C7ED6),
+  _Tab('Pengaturan', PhR.gearSix, 'gear', 0xFF64748B),
 ];
 
 /// Kerangka responsif: navigasi bawah + tombol tambah di tengah untuk HP,
@@ -266,7 +266,7 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
         fillColor: Colors.transparent,
         child: child,
       ),
-      child: KeyedSubtree(key: ValueKey(tab), child: _page()),
+      child: _TabWorld(key: ValueKey(tab), tab: tab, child: _page()),
     );
     return Focus(
       autofocus: true,
@@ -275,18 +275,63 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
           ? Scaffold(
               body: Row(
                 children: [
-                  _Sidebar(tab: tab, onTab: go),
-                  Expanded(child: SafeArea(left: false, child: body)),
+                  Theme(
+                    data: _tabTheme(context, tab),
+                    child: _Sidebar(tab: tab, onTab: go),
+                  ),
+                  Expanded(child: body),
                 ],
               ),
             )
           : Scaffold(
               extendBody: true,
-              body: SafeArea(bottom: false, child: body),
-              bottomNavigationBar: _BottomBar(tab: tab, onTab: go),
+              body: body,
+              bottomNavigationBar: Theme(
+                data: _tabTheme(context, tab),
+                child: _BottomBar(tab: tab, onTab: go),
+              ),
             ),
     );
   }
+}
+
+/// Tema untuk satu tab: warna pilihan pengguna di Beranda, warna khas tab di
+/// tempat lain (bisa dimatikan di Tema warna).
+ThemeData _tabTheme(BuildContext context, int tab) {
+  final s = context.repo.settings;
+  final base = Theme.of(context);
+  if (!s.tabColors) return base;
+  final key = tabPalette(s.palette, tab);
+  if (key == s.palette) return base;
+  final b = base.brightness;
+  return buildTheme(b, palette: key, amoled: s.amoled && b == Brightness.dark);
+}
+
+/// Latar satu tab: warnanya sendiri, dengan sapuan warna lembut dari atas.
+/// Lembar dan dialog yang dibuka dari sini ikut memakai warnanya.
+class _TabWorld extends StatelessWidget {
+  const _TabWorld({super.key, required this.tab, required this.child});
+  final int tab;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Theme(
+    data: _tabTheme(context, tab),
+    child: Builder(
+      builder: (context) {
+        final c = context.c;
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color.lerp(c.bg, c.brandSoft, c.dark ? .7 : .95)!, c.bg],
+              begin: Alignment.topCenter,
+              end: const Alignment(0, -.1),
+            ),
+          ),
+          child: SafeArea(bottom: context.wide, child: child),
+        );
+      },
+    ),
+  );
 }
 
 class _Sidebar extends StatelessWidget {
@@ -319,7 +364,9 @@ class _Sidebar extends StatelessWidget {
                 child: rail
                     ? Column(
                         children: [
-                          Icon(on ? t.active : t.icon, size: 24, color: fg),
+                          on
+                              ? IconTile(icon: t.art, color: t.color, size: 30)
+                              : Icon(t.icon, size: 24, color: fg),
                           const SizedBox(height: 4),
                           FittedBox(
                             fit: BoxFit.scaleDown,
@@ -339,7 +386,17 @@ class _Sidebar extends StatelessWidget {
                       )
                     : Row(
                         children: [
-                          Icon(on ? t.active : t.icon, size: 22, color: fg),
+                          SizedBox(
+                            width: 28,
+                            height: 28,
+                            child: on
+                                ? IconTile(
+                                    icon: t.art,
+                                    color: t.color,
+                                    size: 28,
+                                  )
+                                : Icon(t.icon, size: 22, color: fg),
+                          ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
@@ -562,7 +619,7 @@ class _BottomBarState extends State<_BottomBar>
             },
             child: Column(
               children: [
-                const SizedBox(height: 12),
+                const SizedBox(height: 9),
                 AnimatedSwitcher(
                   duration: Duration(milliseconds: calm ? 0 : 220),
                   transitionBuilder: (ch, a) => ScaleTransition(
@@ -572,21 +629,19 @@ class _BottomBarState extends State<_BottomBar>
                     child: FadeTransition(opacity: a, child: ch),
                   ),
                   child: on
-                      ? DuoIcon(
-                          t.duo,
+                      ? IconTile(
                           key: const ValueKey(true),
-                          size: 25,
-                          color: c.brand,
-                          secondaryOpacity: .25,
+                          icon: t.art,
+                          color: t.color,
+                          size: 29,
                         )
-                      : Icon(
-                          t.icon,
+                      : SizedBox.square(
                           key: const ValueKey(false),
-                          size: 24,
-                          color: c.mute,
+                          dimension: 29,
+                          child: Icon(t.icon, size: 24, color: c.mute),
                         ),
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 2),
                 AnimatedDefaultTextStyle(
                   duration: Duration(milliseconds: calm ? 0 : 200),
                   style: TextStyle(

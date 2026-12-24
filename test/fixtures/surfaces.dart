@@ -58,7 +58,7 @@ Future<void> loadAppFonts() async {
     for (final w in [400, 500, 600, 700, 800]) 'PlusJakartaSans-$w.ttf',
   ]);
   await load('StrukMono', ['StrukMono-400.ttf', 'StrukMono-600.ttf']);
-  for (final f in ['Regular', 'Bold', 'Fill', 'Duotone']) {
+  for (final f in ['Regular', 'Bold', 'Fill']) {
     await load('Phosphor$f', ['Phosphor$f.ttf']);
   }
 }

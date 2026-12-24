@@ -198,11 +198,17 @@ class _Overview extends StatelessWidget {
             'Omzet ${m(pl.revenue)} · laba kotor ${m(pl.grossProfit)} (${(pl.grossMargin * 100).round()}%)',
           ),
           stats: [
-            HeroStat(label: 'Kas usaha', value: m(bs.cash), icon: PhB.wallet),
+            HeroStat(
+              label: 'Kas usaha',
+              value: m(bs.cash),
+              icon: 'wallet',
+              color: 0xFFF0693A,
+            ),
             HeroStat(
               label: 'Piutang',
               value: m(bs.receivables),
-              icon: PhB.handCoins,
+              icon: 'handcoins',
+              color: 0xFF7048E8,
             ),
           ],
         ),

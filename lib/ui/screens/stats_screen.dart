@@ -773,8 +773,18 @@ class _StatsScreenState extends State<StatsScreen> {
                   : '${change > 0 ? 'Naik' : 'Turun'} ${change.abs()}% dibanding ${running ? 'periode lalu sampai hari yang sama' : 'periode sebelumnya'}',
             ),
       stats: [
-        HeroStat(label: 'Pemasukan', value: m(i), icon: PhB.arrowDownLeft),
-        HeroStat(label: 'Selisih', value: m(i - e), icon: PhB.scales),
+        HeroStat(
+          label: 'Pemasukan',
+          value: m(i),
+          icon: 'coins',
+          color: 0xFF0CA678,
+        ),
+        HeroStat(
+          label: 'Selisih',
+          value: m(i - e),
+          icon: 'scales',
+          color: 0xFFF0693A,
+        ),
       ],
     );
 

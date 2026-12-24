@@ -118,6 +118,3 @@ flutter:
     - family: PhosphorFill
       fonts:
         - asset: assets/fonts/PhosphorFill.ttf
-    - family: PhosphorDuotone
-      fonts:
-        - asset: assets/fonts/PhosphorDuotone.ttf
