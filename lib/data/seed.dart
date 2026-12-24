@@ -1076,6 +1076,17 @@ Future<int> mergeDuplicateCategories(Repository repo) async {
       changed[rr.id] = rr;
     }
   }
+  for (final w in repo.wishes.where((x) => remap.containsKey(x.categoryId))) {
+    changed[w.id] = w..categoryId = to(w.categoryId);
+  }
+  for (final e in repo.events.where((x) => remap.containsKey(x.categoryId))) {
+    changed[e.id] = e..categoryId = to(e.categoryId);
+  }
+  for (final c in repo.challenges) {
+    if (remap.containsKey(c.categoryId)) {
+      changed[c.id] = c..categoryId = to(c.categoryId);
+    }
+  }
   await repo.upsertAll(changed.values);
   return remap.length;
 }

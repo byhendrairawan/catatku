@@ -55,6 +55,8 @@ class _SyncSheetState extends State<SyncSheet> {
     } catch (e) {
       err = friendlyError(e);
     }
+    // Akun berikutnya di lembar yang sama diperiksa ulang.
+    if (s?.state == SyncState.signedOut) checkedVault = false;
     if (mounted) setState(() => busy = false);
   }
 
@@ -248,6 +250,17 @@ class _SyncSheetState extends State<SyncSheet> {
               if (firstDevice && pass.text != pass2.text) {
                 throw 'Kata sandi tidak sama';
               }
+              // Status brankas dibaca lagi: pemeriksaan pertama bisa gagal
+              // (tanpa internet) atau milik akun yang dipakai sebelumnya.
+              final first = !await svc.hasVault();
+              if (first != firstDevice) {
+                setState(() => firstDevice = first);
+                throw first
+                    ? 'Akun ini belum punya kata sandi sinkron. Buat sekarang '
+                          'dan ketik dua kali.'
+                    : 'Akun ini sudah punya kata sandi sinkron. Masukkan kata '
+                          'sandi yang dibuat di perangkat pertama.';
+              }
               final e = await svc.unlock(pass.text);
               if (e != null) throw e;
               if (firstDevice && context.mounted) {
@@ -282,6 +295,11 @@ class _SyncSheetState extends State<SyncSheet> {
       Text(
         svc.lastError!,
         style: TextStyle(color: context.c.expense, fontSize: 12.5),
+      ),
+    if (svc.notice != null)
+      Text(
+        svc.notice!,
+        style: TextStyle(color: context.c.gold, fontSize: 12.5),
       ),
     const SizedBox(height: 10),
     FilledButton.icon(

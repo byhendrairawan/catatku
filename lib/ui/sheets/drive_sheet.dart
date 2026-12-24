@@ -9,7 +9,7 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../platform/gdrive.dart';
 import '../../platform/services.dart';
-import '../screens/settings_screen.dart' show parseBackup;
+import '../screens/settings_screen.dart' show parseBackup, restoredMessage;
 import '../widgets/common.dart';
 import '../widgets/guard.dart';
 import 'managers.dart';
@@ -100,7 +100,14 @@ class _DriveSheetState extends State<DriveSheet> {
       code = null;
       if (!ok || !mounted) return;
       // Langsung buat cadangan pertama supaya pengguna yakin sudah jalan.
-      await runDriveBackup(context.repo, force: true, client: client);
+      // Di HP baru yang masih kosong tidak: orang menghubungkan Drive justru
+      // untuk memulihkan, dan cadangan kosong akan muncul paling atas.
+      final repo = context.repo;
+      if (repo.worthBackup) {
+        await runDriveBackup(repo, force: true, client: client);
+        final e = repo.settings.driveError;
+        if (e != null) throw DriveException(e);
+      }
       files = await client.list();
     });
   }
@@ -134,8 +141,40 @@ class _DriveSheetState extends State<DriveSheet> {
     final repo = context.repo;
     await _run(() async {
       final text = await client.download(f.id);
-      final n = await repo.restoreBackup(parseBackup(text));
-      if (mounted) toast(context, '$n data dipulihkan dari Drive');
+      var bad = 0;
+      final list = parseBackup(text, onSkipped: (n) => bad = n);
+      final n = await repo.restoreBackup(list);
+      if (mounted) toast(context, restoredMessage(n, bad, ' dari Drive'));
+    });
+  }
+
+  Future<void> _delete(DriveFile f) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus cadangan ini?'),
+        content: Text(
+          'Cadangan ${fdate(f.createdAt)} ${ftime(f.createdAt)} dihapus '
+          'permanen dari Google Drive. Catatan di aplikasi tidak berubah.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    if (!await confirmIdentity(context, 'Hapus cadangan') || !mounted) return;
+    await _run(() async {
+      await client.delete(f.id);
+      files = await client.list();
+      if (mounted) toast(context, 'Cadangan dihapus dari Drive');
     });
   }
 
@@ -353,9 +392,19 @@ class _DriveSheetState extends State<DriveSheet> {
               dense: true,
               title: Text('${fdate(f.createdAt)} · ${ftime(f.createdAt)}'),
               subtitle: Text('${(f.size / 1024).toStringAsFixed(1)} KB'),
-              trailing: TextButton(
-                onPressed: busy ? null : () => _restore(f),
-                child: const Text('Pulihkan'),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextButton(
+                    onPressed: busy ? null : () => _restore(f),
+                    child: const Text('Pulihkan'),
+                  ),
+                  IconButton(
+                    tooltip: 'Hapus cadangan',
+                    onPressed: busy ? null : () => _delete(f),
+                    icon: Icon(PhR.trash, size: 20, color: c.mute),
+                  ),
+                ],
               ),
             ),
       ]);

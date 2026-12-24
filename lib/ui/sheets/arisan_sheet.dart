@@ -311,8 +311,11 @@ class _ArisanEditorState extends State<ArisanEditor> {
         .map((s) => s.trim())
         .where((s) => s.isNotEmpty);
     if (names.isEmpty) return;
+    if (a.members.length + names.length > 100) {
+      return toast(context, 'Satu arisan paling banyak 100 anggota');
+    }
     setState(() {
-      a.members = [...a.members, ...names].take(100).toList();
+      a.members = [...a.members, ...names];
       friend.clear();
     });
     focus.requestFocus();
@@ -329,7 +332,16 @@ class _ArisanEditorState extends State<ArisanEditor> {
     if (a.members.length < 2) {
       return toast(context, 'Tambah minimal satu anggota lain');
     }
-    await context.repo.upsert(a);
+    if (friend.text.trim().isNotEmpty) return;
+    final r = context.repo;
+    // Kocokan dari perangkat lain selagi diubah tidak boleh hilang.
+    if (r.byId(tArisans, a.id) case final Arisan now
+        when now.winners.isNotEmpty) {
+      a
+        ..members = now.members
+        ..winners = now.winners;
+    }
+    await r.upsert(a);
     if (mounted) Navigator.pop(context);
   }
 

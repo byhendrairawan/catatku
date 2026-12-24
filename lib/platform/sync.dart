@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../data/repository.dart';
@@ -33,10 +34,20 @@ class SyncService extends ChangeNotifier {
 
   SyncState state = SyncState.off;
   String? lastError;
+
+  /// Pemberitahuan yang bukan kegagalan, mis. ada data yang terlalu besar.
+  String? notice;
   DateTime? lastSynced;
   Vault? _vault;
   Timer? _debounce, _timer;
   bool _running = false, _again = false, _ready = false;
+
+  /// Sinkron yang sedang berjalan (selesai tanpa galat bila tidak ada).
+  Future<void> _inflight = Future.value();
+
+  /// Naik setiap kali sinkron yang sedang berjalan harus dihentikan.
+  int _epoch = 0;
+  AppLifecycleListener? _life;
   // Hidup selama aplikasi berjalan (layanan tunggal), jadi tidak perlu dibatalkan.
   // ignore: cancel_subscriptions
   StreamSubscription<AuthState>? _authSub;
@@ -58,6 +69,9 @@ class SyncService extends ChangeNotifier {
 
   /// Dipanggil setelah setiap sinkron berhasil (mis. kotak masuk Telegram).
   final afterSync = <Future<void> Function()>[];
+
+  /// Dipanggil saat keluar, untuk membuang status milik akun lama.
+  final onSignOut = <void Function()>[];
 
   void _set(SyncState s, [String? err]) {
     state = s;
@@ -81,15 +95,36 @@ class SyncService extends ChangeNotifier {
     repo.onLocalChange = _schedule;
     _authSub ??= _client!.auth.onAuthStateChange.listen((_) => _refresh());
     _timer ??= Timer.periodic(const Duration(minutes: 2), (_) => syncNow());
+    _life ??= AppLifecycleListener(
+      onResume: syncNow,
+      // Jangan menunggu jeda 3 detik kalau aplikasi langsung ditutup.
+      onHide: () {
+        if (_debounce?.isActive ?? false) {
+          _debounce!.cancel();
+          syncNow();
+        }
+      },
+    );
     _refresh();
     if (state == SyncState.idle) unawaited(syncNow());
+  }
+
+  /// Selesai saat sinkron yang sedang berjalan (bila ada) selesai.
+  Future<void> get settled => _inflight;
+
+  /// Menghentikan sinkron yang sedang berjalan. Setelah ini, tidak ada lagi
+  /// data dari server yang ditulis ke perangkat.
+  void _stop() {
+    _epoch++;
+    _again = false;
+    _debounce?.cancel();
   }
 
   void _refresh() {
     if (!configured) return _set(SyncState.off);
     if (user == null) return _set(SyncState.signedOut);
     if (_vault == null) return _set(SyncState.needsPassphrase);
-    if (state != SyncState.syncing) _set(SyncState.idle, lastError);
+    if (!_running) _set(SyncState.idle, lastError);
   }
 
   /// Menyimpan alamat server sendiri (bila tidak memakai bawaan).
@@ -148,7 +183,10 @@ class SyncService extends ChangeNotifier {
 
   SyncCore? get _core {
     final c = _client;
-    return c == null ? null : SyncCore(repo, c.rest);
+    final epoch = _epoch;
+    return c == null
+        ? null
+        : SyncCore(repo, c.rest, alive: () => epoch == _epoch);
   }
 
   /// Apakah akun ini sudah punya brankas (berarti ini perangkat kedua dst.).
@@ -172,7 +210,6 @@ class SyncService extends ChangeNotifier {
     await core.afterOpen(firstDevice: firstDevice);
     _set(SyncState.idle);
     await syncNow();
-    if (await core.seedIfEmpty()) await syncNow();
     return null;
   }
 
@@ -185,23 +222,41 @@ class SyncService extends ChangeNotifier {
 
   /// Mengganti kata sandi sinkron (perangkat lain diminta kata sandi baru).
   Future<void> changePassphrase(String secret) async {
+    // Sinkron yang sedang berjalan masih memakai kunci lama: tunggu selesai.
+    while (_running) {
+      await _inflight;
+    }
     final core = _core!;
-    final old = _vault!;
+    final old = _vault;
+    if (old == null) throw const VaultChanged();
     _running = true;
+    _again = false;
+    final done = Completer<void>();
+    _inflight = done.future;
     _set(SyncState.syncing);
     try {
-      final v = await core.rekey(old, secret);
-      _vault = v;
-      repo.settings.extra['vault_key'] = await v.exportKey();
+      _vault = await core.rekey(old, secret);
       repo.settings.extra['sync_used'] = true;
       await repo.saveSettings();
       lastSynced = DateTime.now();
       _set(SyncState.idle);
+    } on VaultChanged catch (e) {
+      _lock();
+      await repo.saveSettings();
+      _set(SyncState.needsPassphrase, e.message);
+      rethrow;
+    } on SyncStopped {
+      rethrow;
     } catch (e) {
       _set(SyncState.error, friendlyError(e));
       rethrow;
     } finally {
       _running = false;
+      done.complete();
+    }
+    // Ada perubahan selama proses, atau sisa kiriman yang belum selesai.
+    if (_again || repo.settings.extra['sync_clean'] != null) {
+      unawaited(syncNow());
     }
   }
 
@@ -209,12 +264,21 @@ class SyncService extends ChangeNotifier {
   /// ini tetap ada. Mengembalikan false bila akun login belum bisa dihapus
   /// (fungsi server belum dipasang), meski datanya sudah terhapus.
   Future<bool> deleteAccount() async {
-    final full = await _core!.deleteAccount();
+    _stop(); // jangan sampai ada kiriman yang masuk lagi setelah dihapus
+    await _inflight;
+    final bool full;
+    try {
+      full = await _core!.deleteAccount();
+    } catch (_) {
+      _refresh();
+      rethrow;
+    }
     await signOut();
     return full;
   }
 
   Future<void> signOut() async {
+    _stop();
     try {
       await _client?.auth.signOut();
     } catch (e) {
@@ -222,40 +286,62 @@ class SyncService extends ChangeNotifier {
       debugPrint('Keluar: $e');
     }
     _lock();
+    for (final f in onSignOut) {
+      f();
+    }
     await repo.saveSettings();
     _refresh();
   }
 
   void _lock() {
     _vault = null;
+    lastSynced = null;
+    notice = null;
     repo.settings.extra
       ..remove('vault_key')
       ..remove('vault_salt')
-      ..remove('sync_cursor');
+      ..remove('sync_cursor')
+      ..remove('sync_clean')
+      ..remove('sync_fresh');
   }
 
   // ---------------------------------------------------------------- sinkron
   void _schedule() {
+    if (state == SyncState.syncing) {
+      // Tabel yang berubah mungkin sudah lewat: sinkron sekali lagi sesudahnya.
+      _again = true;
+      return;
+    }
     if (state != SyncState.idle && state != SyncState.error) return;
     _debounce?.cancel();
     _debounce = Timer(const Duration(seconds: 3), syncNow);
   }
 
-  Future<void> syncNow() async {
+  Future<void> syncNow() {
     final core = _core;
     final v = _vault;
-    if (core == null || v == null || user == null) return;
+    if (core == null || v == null || user == null) return Future.value();
     if (_running) {
       _again = true;
-      return;
+      return _inflight;
     }
     _running = true;
+    return _inflight = _sync(core, v);
+  }
+
+  Future<void> _sync(SyncCore core, Vault v) async {
+    final epoch = _epoch;
     _set(SyncState.syncing);
     try {
       do {
         _again = false;
         await core.sync(v);
-      } while (_again);
+      } while (_again && epoch == _epoch);
+      if (epoch != _epoch) return;
+      notice = core.tooLarge == 0
+          ? null
+          : '${core.tooLarge} data terlalu besar untuk disinkronkan dan hanya '
+                'ada di perangkat ini.';
       lastSynced = DateTime.now();
       _set(SyncState.idle);
       for (final f in afterSync) {
@@ -263,15 +349,23 @@ class SyncService extends ChangeNotifier {
           f().catchError((Object e) => debugPrint('Setelah sinkron: $e')),
         );
       }
+    } on SyncStopped {
+      // Pengguna keluar atau menghapus data; status sudah diatur di sana.
     } on VaultChanged catch (e) {
+      if (epoch != _epoch) return;
       _lock();
       await repo.saveSettings();
       _set(SyncState.needsPassphrase, e.message);
     } catch (e) {
       debugPrint('Sinkron gagal: $e');
-      _set(SyncState.error, friendlyError(e));
+      if (epoch == _epoch) _set(SyncState.error, friendlyError(e));
     } finally {
       _running = false;
+      // Sudah masuk lagi (akun lain) selagi putaran lama belum berhenti.
+      if (epoch != _epoch) {
+        _refresh();
+        if (_vault != null) scheduleMicrotask(syncNow);
+      }
     }
   }
 }

@@ -102,7 +102,65 @@ class _LockedDbAppState extends State<LockedDbApp> {
     );
     if (ok != true) return;
     setState(() => busy = true);
-    await setAsideLockedDatabase(widget.error.path);
-    await widget.onRetry();
+    try {
+      await setAsideLockedDatabase(widget.error.path);
+      await widget.onRetry();
+    } catch (e) {
+      debugPrint('Mulai baru gagal: $e');
+    }
+    if (mounted) setState(() => busy = false);
   }
+}
+
+/// Ditampilkan bila Catatku sudah terbuka di jendela lain (desktop).
+class AlreadyOpenApp extends StatelessWidget {
+  const AlreadyOpenApp({super.key, required this.onRetry});
+  final Future<void> Function() onRetry;
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'Catatku',
+    debugShowCheckedModeBanner: false,
+    theme: buildTheme(Brightness.light),
+    darkTheme: buildTheme(Brightness.dark),
+    home: Builder(
+      builder: (context) => Scaffold(
+        body: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Center(child: BrandMark(size: 64)),
+                  const SizedBox(height: 18),
+                  Text(
+                    'Catatku sudah terbuka',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Pakai jendela yang sudah ada. Membuka dua sekaligus bisa '
+                    'membuat catatan saling menimpa. Kalau jendela itu sudah '
+                    'ditutup, coba lagi.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: context.c.mute),
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton.icon(
+                    onPressed: onRetry,
+                    icon: const Icon(PhB.arrowsClockwise),
+                    label: const Text('Coba lagi'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }

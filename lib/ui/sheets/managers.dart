@@ -357,6 +357,19 @@ class _BookEditorState extends State<BookEditor> {
                         'Buku dipakai tagihan berulang. Hapus tagihannya dulu.',
                       );
                     }
+                    if (r.budgets.any((x) => x.bookId == b.id)) {
+                      return toast(
+                        context,
+                        'Buku dipakai anggaran. Ubah atau hapus anggarannya dulu.',
+                      );
+                    }
+                    if (r.invoicesOf(b.id).isNotEmpty ||
+                        r.productsOf(b.id).isNotEmpty) {
+                      return toast(
+                        context,
+                        'Buku masih berisi nota atau produk. Arsipkan saja.',
+                      );
+                    }
                     if (r.settings.selectedBookId == b.id) {
                       r.settings.selectedBookId = null;
                       await r.saveSettings();
@@ -1468,7 +1481,10 @@ class _RecurringEditorState extends State<RecurringEditor> {
             isExpanded: true,
             icon: const Icon(PhB.caretDown, size: 16),
             key: ValueKey(x.kind),
-            initialValue: x.categoryId,
+            // Bisa sudah dihapus di perangkat lain.
+            initialValue: r.treeOf(x.kind).any((c) => c.id == x.categoryId)
+                ? x.categoryId
+                : null,
             decoration: const InputDecoration(labelText: 'Kategori'),
             items: [
               for (final c in r.treeOf(x.kind))
@@ -1483,7 +1499,9 @@ class _RecurringEditorState extends State<RecurringEditor> {
           DropdownButtonFormField<String>(
             isExpanded: true,
             icon: const Icon(PhB.caretDown, size: 16),
-            initialValue: x.accountId,
+            initialValue: r.accounts.any((a) => a.id == x.accountId)
+                ? x.accountId
+                : null,
             decoration: const InputDecoration(labelText: 'Akun'),
             items: [
               for (final a in r.accounts)

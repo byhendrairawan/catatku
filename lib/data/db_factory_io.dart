@@ -20,11 +20,42 @@ const secureDbName = 'catatku-aman.db';
 Future<Database> openAppDatabase(String name) async {
   final dir = await getApplicationSupportDirectory();
   await dir.create(recursive: true);
+  if (Platform.isLinux || Platform.isWindows || Platform.isMacOS) {
+    await holdDbLock(dir.path);
+  }
   return openSecureDatabase(
     dir.path,
     name,
     Platform.isLinux ? LinuxKeyVault() : SecureKeyVault(),
   );
+}
+
+RandomAccessFile? _lock;
+
+/// Memegang kunci berkas selama aplikasi berjalan (dilepas sistem saat aplikasi
+/// tertutup, juga bila mati mendadak). Melempar [DbInUse] bila dipegang yang lain.
+Future<void> holdDbLock(String dir) async {
+  if (_lock != null) return;
+  final RandomAccessFile f;
+  try {
+    f = await File(p.join(dir, 'catatku.lock')).open(mode: FileMode.write);
+  } catch (e) {
+    debugPrint('Berkas kunci tidak bisa dibuat: $e');
+    return;
+  }
+  try {
+    await f.lock(FileLock.exclusive);
+    _lock = f;
+  } on FileSystemException catch (e) {
+    await f.close();
+    // Hanya "sedang dipakai" yang menghentikan aplikasi (EACCES/EAGAIN, atau
+    // ERROR_LOCK_VIOLATION di Windows); sistem berkas tanpa dukungan kunci,
+    // mis. folder jaringan, tetap bisa dipakai.
+    if (const {11, 13, 33, 35}.contains(e.osError?.errorCode)) {
+      throw const DbInUse();
+    }
+    debugPrint('Kunci berkas tidak didukung: $e');
+  }
 }
 
 /// Membuka database terenkripsi. Data lama tanpa enkripsi dipindahkan sekali

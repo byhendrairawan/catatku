@@ -12,6 +12,7 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart';
+import '../../domain/errors.dart';
 import '../../domain/calc.dart';
 import '../../platform/biometric.dart';
 import '../../platform/xlsx.dart';
@@ -1115,16 +1116,42 @@ String exportJson(Repository r) => const JsonEncoder.withIndent(' ').convert({
 
 Iterable<Entity> _all(Repository r, String t) => r.all(t);
 
-/// Membaca teks cadangan JSON menjadi daftar entitas.
-List<Entity> parseBackup(String text) {
-  final j = jsonDecode(text) as Map<String, dynamic>;
-  if (j['app'] != 'catatku') throw const FormatException();
-  return [
-    for (final t in dataTables)
-      for (final row in (j[t] as List? ?? []))
-        entityFromJson(t, Map<String, dynamic>.from(row)),
-  ];
+/// Membaca teks cadangan JSON menjadi daftar entitas. Baris yang rusak
+/// dilewati supaya data lain tetap bisa diselamatkan; banyaknya dilaporkan ke
+/// [onSkipped]. Melempar [FormatException] bila bukan cadangan Catatku.
+List<Entity> parseBackup(String text, {void Function(int n)? onSkipped}) {
+  final j = jsonDecode(text);
+  if (j is! Map || j['app'] != 'catatku') {
+    throw const FormatException('Bukan cadangan Catatku');
+  }
+  final out = <Entity>[];
+  var bad = 0;
+  for (final MapEntry(key: t, value: rows) in j.entries) {
+    if (rows is! List) continue;
+    if (!dataTables.contains(t)) {
+      bad += rows.length; // dibuat oleh versi yang lebih baru
+      continue;
+    }
+    for (final row in rows) {
+      try {
+        out.add(entityFromJson('$t', Map<String, dynamic>.from(row as Map)));
+      } catch (e) {
+        bad++;
+        debugPrint('Baris cadangan $t dilewati: $e');
+      }
+    }
+  }
+  if (out.isEmpty && bad > 0) {
+    throw const FormatException('Isi cadangan rusak');
+  }
+  if (bad > 0) onSkipped?.call(bad);
+  return out;
 }
+
+/// Pesan setelah memulihkan [n] data, [bad] di antaranya tidak terbaca.
+String restoredMessage(int n, int bad, [String from = '']) =>
+    '$n data dipulihkan$from'
+    '${bad == 0 ? '' : ', $bad tidak terbaca (perbarui aplikasi lalu coba lagi)'}';
 
 String _stamp() {
   final n = DateTime.now();
@@ -1185,6 +1212,55 @@ class RestoreSheet extends StatefulWidget {
 
 class _RestoreSheetState extends State<RestoreSheet> {
   final ctl = TextEditingController();
+
+  /// Berkas yang dipilih. Isinya bisa beberapa MB, jadi tidak ditaruh di kolom
+  /// teks (menggambar teks sebesar itu membuat aplikasi macet).
+  (String, String)? file;
+  String? err;
+  bool busy = false;
+
+  @override
+  void dispose() {
+    ctl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pick() async {
+    try {
+      final f = await pickBackup();
+      if (f == null || !mounted) return;
+      setState(() {
+        file = f;
+        err = null;
+      });
+    } catch (e) {
+      if (mounted) setState(() => err = friendlyError(e));
+    }
+  }
+
+  Future<void> _restore() async {
+    final r = context.repo;
+    setState(() {
+      busy = true;
+      err = null;
+    });
+    try {
+      var bad = 0;
+      final list = parseBackup(file?.$2 ?? ctl.text, onSkipped: (n) => bad = n);
+      final n = await r.restoreBackup(list);
+      if (!mounted) return;
+      Navigator.pop(context);
+      toast(context, restoredMessage(n, bad));
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          err = friendlyError(e);
+          busy = false;
+        });
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
@@ -1193,41 +1269,49 @@ class _RestoreSheetState extends State<RestoreSheet> {
       const PanelHeader('Pulihkan cadangan'),
       panelBody([
         Text(
-          'Tempel isi cadangan .json. Data dengan id yang sama akan ditimpa.',
+          'Pilih berkas cadangan (.json, atau .json.gz dari Google Drive), '
+          'atau tempel isinya. Data yang sama akan ditimpa isi cadangan; '
+          'catatan yang dibuat setelahnya tetap ada.',
           style: TextStyle(color: context.c.mute),
         ),
-        const SizedBox(height: 8),
-        TextField(
-          controller: ctl,
-          maxLines: 8,
-          style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-        ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
         OutlinedButton.icon(
-          onPressed: () async {
-            final t = await pickTextFile(['json']);
-            if (t != null) setState(() => ctl.text = t);
-          },
+          onPressed: busy ? null : _pick,
           icon: const Icon(PhB.folderOpen),
-          label: const Text('Pilih berkas .json'),
+          label: Text(
+            file?.$1 ?? 'Pilih berkas cadangan',
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
         const SizedBox(height: 12),
+        if (file == null)
+          TextField(
+            controller: ctl,
+            maxLines: 5,
+            onChanged: (_) => setState(() {}),
+            decoration: const InputDecoration(
+              labelText: 'Atau tempel isi cadangan',
+              alignLabelWithHint: true,
+            ),
+            style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+          )
+        else
+          TextButton(
+            onPressed: busy ? null : () => setState(() => file = null),
+            child: const Text('Batal pakai berkas ini'),
+          ),
+        if (err != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(err!, style: TextStyle(color: context.c.expense)),
+          ),
+        const SizedBox(height: 12),
         FilledButton.icon(
-          onPressed: () async {
-            final r = context.repo;
-            try {
-              final list = parseBackup(ctl.text);
-              final n = await r.restoreBackup(list);
-              if (context.mounted) {
-                Navigator.pop(context);
-                toast(context, '$n data dipulihkan');
-              }
-            } catch (_) {
-              if (context.mounted) toast(context, 'Teks cadangan tidak valid');
-            }
-          },
+          onPressed: busy || (file == null && ctl.text.trim().isEmpty)
+              ? null
+              : () => once('pulihkan', _restore),
           icon: const Icon(PhR.clockCounterClockwise),
-          label: const Text('Pulihkan'),
+          label: Text(busy ? 'Memulihkan…' : 'Pulihkan'),
         ),
       ]),
     ],

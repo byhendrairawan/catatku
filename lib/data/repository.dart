@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart' show ChangeNotifier;
+import 'package:flutter/foundation.dart' show ChangeNotifier, debugPrint;
 import 'package:sembast/sembast.dart';
 import 'package:uuid/uuid.dart';
 
@@ -122,10 +122,16 @@ class Repository extends ChangeNotifier {
     for (final t in dataTables) {
       final recs = await stringMapStoreFactory.store(t).find(db);
       for (final r in recs) {
-        _data[t]![r.key] = entityFromJson(
-          t,
-          Map<String, dynamic>.from(r.value),
-        );
+        try {
+          _data[t]![r.key] = entityFromJson(
+            t,
+            Map<String, dynamic>.from(r.value),
+          );
+        } catch (e) {
+          // Satu baris rusak (atau dari versi lebih baru) tidak boleh membuat
+          // seluruh aplikasi gagal dibuka. Barisnya dibiarkan di penyimpanan.
+          debugPrint('Baris $t/${r.key} dilewati: $e');
+        }
       }
     }
     settings = Settings.fromJson(
@@ -145,7 +151,9 @@ class Repository extends ChangeNotifier {
       await saveSettings();
     }
     await mergeDuplicateCategories(this);
-    runRecurring();
+    // Dengan sinkron aktif, tagihan berulang menunggu tarikan pertama: aturannya
+    // mungkin sudah diubah atau dihapus di perangkat lain.
+    if (settings.extra['vault_key'] == null) runRecurring();
     await purgeTombstones();
   }
 
@@ -226,7 +234,11 @@ class Repository extends ChangeNotifier {
   String get defaultBookId {
     final sel = book(settings.selectedBookId);
     if (sel != null && !sel.deleted && !sel.archived) return sel.id;
-    return (activeBooks.isNotEmpty ? activeBooks : books).first.id;
+    return (activeBooks.firstOrNull ??
+                books.firstOrNull ??
+                _data[tBooks]!.values.firstOrNull)
+            ?.id ??
+        '';
   }
 
   /// Nama lengkap kategori, mis. "Makanan › Nasi & lauk".
@@ -479,9 +491,22 @@ class Repository extends ChangeNotifier {
   );
 
   // ---------- perubahan lokal
+  /// Menandai [e] baru saja diubah. Waktunya selalu maju dari versi yang sudah
+  /// ada: bila jam perangkat ini tertinggal dari perangkat lain, ubahan di sini
+  /// tetap dianggap lebih baru daripada versi yang diubahnya.
+  void _stamp(Entity e, DateTime now) {
+    var at = now;
+    for (final prev in [e.updatedAt, _data[tableOf(e)]![e.id]?.updatedAt]) {
+      if (prev != null && !at.isAfter(prev)) {
+        at = prev.add(const Duration(milliseconds: 1));
+      }
+    }
+    e.updatedAt = at;
+  }
+
   /// [touch] = false mempertahankan updatedAt (untuk data yang dibuat otomatis).
   Future<void> upsert(Entity e, {bool notify = true, bool touch = true}) async {
-    if (touch) e.updatedAt = DateTime.now().toUtc();
+    if (touch) _stamp(e, DateTime.now().toUtc());
     e.dirty = true;
     await _put(tableOf(e), e);
     if (notify) _changed();
@@ -491,7 +516,7 @@ class Repository extends ChangeNotifier {
     final all = list.toList();
     final now = DateTime.now().toUtc();
     for (final e in all) {
-      if (touch) e.updatedAt = now;
+      if (touch) _stamp(e, now);
       e.dirty = true;
     }
     await _putAll([for (final e in all) (tableOf(e), e)]);
@@ -566,19 +591,97 @@ class Repository extends ChangeNotifier {
   Future<bool> applyRemote(String table, Json j) =>
       applyRemoteAll([(table, j)]);
 
+  /// Menandai semua data belum terkirim, dan menyimpannya: pengiriman ulang
+  /// yang terputus (aplikasi ditutup) harus dilanjutkan saat dibuka lagi.
+  Future<void> markAllDirty() async {
+    final list = <(String, Entity)>[];
+    for (final t in dataTables) {
+      for (final e in _data[t]!.values) {
+        if (e.dirty) continue;
+        e.dirty = true;
+        list.add((t, e));
+      }
+    }
+    await _putAll(list);
+  }
+
+  /// Foto struk hanya ada di perangkat pembuatnya: rujukan dari perangkat lain
+  /// diabaikan, dan foto yang sudah ada di sini dipertahankan.
+  void _keepAttachment(Entity remote, Entity? local) {
+    if (remote is! Txn) return;
+    remote.attachment = local is Txn ? local.attachment : null;
+  }
+
   /// Menerapkan banyak baris sekaligus. Hasilnya true bila ada yang berubah.
   Future<bool> applyRemoteAll(List<(String, Json)> rows) async {
     final win = <String, (String, Entity)>{};
+    final resend = <(String, Entity)>[];
     for (final (table, j) in rows) {
       final remote = entityFromJson(table, j);
       final key = '$table/${remote.id}';
       final local = win[key]?.$2 ?? _data[table]![remote.id];
-      if (local != null && !remote.updatedAt.isAfter(local.updatedAt)) continue;
+      if (local != null && !remote.updatedAt.isAfter(local.updatedAt)) {
+        // Server memegang versi yang lebih lama (tertimpa perangkat lain yang
+        // mengirim bersamaan): kirim ulang supaya semua perangkat sama.
+        if (local.updatedAt.isAfter(remote.updatedAt) &&
+            !local.dirty &&
+            !win.containsKey(key)) {
+          local.dirty = true;
+          resend.add((table, local));
+        }
+        continue;
+      }
       remote.dirty = false;
+      _keepAttachment(remote, _data[table]![remote.id]);
       win[key] = (table, remote);
     }
-    await _putAll(win.values.toList());
+    await _putAll([...resend, ...win.values]);
     return win.isNotEmpty;
+  }
+
+  /// Mengganti seluruh isi dengan [rows] dalam satu transaksi (perangkat baru
+  /// yang masih berisi data bawaan). Kalau terputus, isi lama tetap utuh.
+  Future<void> replaceAll(List<(String, Json)> rows) async {
+    final next = <String, (String, Entity)>{};
+    for (final (table, j) in rows) {
+      final e = entityFromJson(table, j)..dirty = false;
+      final have = next['$table/${e.id}']?.$2;
+      if (have != null && !e.updatedAt.isAfter(have.updatedAt)) continue;
+      _keepAttachment(e, null);
+      next['$table/${e.id}'] = (table, e);
+    }
+    for (final t in dataTables) {
+      _data[t]!.clear();
+    }
+    for (final (table, e) in next.values) {
+      _data[table]![e.id] = e;
+    }
+    _invalidate();
+    final db = _db;
+    if (db == null) return;
+    final out = [
+      for (final (table, e) in next.values) (table, e.id, e.toJson()),
+    ];
+    await db.transaction((tx) async {
+      for (final t in dataTables) {
+        await stringMapStoreFactory.store(t).delete(tx);
+      }
+      for (final (table, id, json) in out) {
+        await stringMapStoreFactory.store(table).record(id).put(tx, json);
+      }
+    });
+  }
+
+  /// Dua perangkat bisa masing-masing menghapus buku yang berbeda sampai tidak
+  /// ada yang tersisa. Aplikasi butuh minimal satu, jadi yang terakhir dihapus
+  /// dikembalikan (pilihannya sama di semua perangkat).
+  Future<void> ensureBook() async {
+    if (books.isNotEmpty || _data[tBooks]!.isEmpty) return;
+    final last = _data[tBooks]!.values.reduce((a, b) {
+      final c = a.updatedAt.compareTo(b.updatedAt);
+      return c > 0 || (c == 0 && a.id.compareTo(b.id) > 0) ? a : b;
+    });
+    await upsert(last..deleted = false);
   }
 
   /// Menghapus permanen catatan yang sudah lama dihapus (tombstone) supaya
@@ -627,6 +730,8 @@ class Repository extends ChangeNotifier {
       goals.every((g) => g.extra['sample'] == true) &&
       debts.every((d) => d.extra['sample'] == true) &&
       vehicles.every((v) => v.extra['sample'] == true) &&
+      challenges.isEmpty &&
+      _data[tContacts]!.isEmpty &&
       _data[tInvoices]!.isEmpty &&
       _data[tProducts]!.isEmpty &&
       _data[tInvestments]!.isEmpty &&
@@ -636,32 +741,63 @@ class Repository extends ChangeNotifier {
       _data[tEvents]!.isEmpty &&
       _data[tKas]!.isEmpty;
 
-  /// Menghapus semua data lokal (dipakai sebelum menarik data akun ke perangkat baru).
-  Future<void> clearAll() async {
+  /// Ada isian pengguna yang layak dicadangkan. Lebih ketat dari [isPristine]:
+  /// saldo dompet, anggaran, dan tagihan yang diisi sendiri ikut dihitung.
+  bool get worthBackup =>
+      !isPristine ||
+      budgets.any((b) => b.extra['sample'] != true) ||
+      recurring.any((x) => x.extra['sample'] != true) ||
+      accounts.any((a) => a.extra['own_balance'] == true);
+
+  /// Menghapus semua data lokal.
+  Future<void> clearAll({bool notify = true}) async {
     final db = _db;
     for (final t in dataTables) {
       _data[t]!.clear();
       if (db != null) await stringMapStoreFactory.store(t).drop(db);
     }
     _invalidate();
-    notifyListeners();
+    if (notify) notifyListeners();
   }
 
   /// Menghapus semua catatan di perangkat ini lalu mengisi ulang data bawaan.
   /// Pengaturan tampilan dan PIN dipertahankan; data sinkron di server tidak
   /// tersentuh (penghapusan lokal tidak dikirim sebagai perubahan).
   Future<void> wipeLocal() async {
-    await clearAll();
+    // Layar baru digambar ulang setelah data bawaan terisi: di antaranya tidak
+    // ada buku sama sekali.
+    await clearAll(notify: false);
     settings
       ..selectedBookId = null
       ..lastBackup = null;
-    settings.extra
-      ..remove('vault_key')
-      ..remove('vault_salt')
-      ..remove('sync_cursor');
-    await saveSettings();
+    userExtras.forEach(settings.extra.remove);
     await seedDefaults(this);
+    await saveSettings();
   }
+
+  /// Isi [Settings.extra] yang merupakan data pengguna atau status sinkron,
+  /// bukan pengaturan tampilan. Ikut terhapus oleh [wipeLocal].
+  static const userExtras = [
+    'vault_key',
+    'vault_salt',
+    'sync_cursor',
+    'sync_tables',
+    'sync_skipped',
+    'sync_fresh',
+    'sync_clean',
+    'sync_used',
+    'tg_linked',
+    'pos_held',
+    'pos_account',
+    'pos_float',
+    'salary_split',
+    'profile',
+    'badges',
+    'wonChallenges',
+    'notif_shown',
+    'subs_ignored',
+    'bankAccounts',
+  ];
 
   Future<void> saveSettings() async {
     _invalidateUi();
@@ -682,7 +818,9 @@ class Repository extends ChangeNotifier {
         // Id-nya tetap per tanggal: yang sudah ada (mis. sudah dibuat perangkat
         // lain, atau sengaja dihapus/diubah pengguna) tidak dibuat ulang.
         created.addAll(due.where((t) => _data[tTxns]![t.id] == null));
-        upsert(r, notify: false);
+        // Memajukan tanggal bukan ubahan pengguna. Tanpa waktu ubah baru, aturan
+        // yang sementara itu diubah atau dihapus di perangkat lain tetap menang.
+        upsert(r, notify: false, touch: false);
       }
     }
     if (created.isNotEmpty) upsertAll(created, touch: false);
@@ -705,14 +843,17 @@ class Repository extends ChangeNotifier {
   /// Memulihkan cadangan. Bila perangkat masih berisi data bawaan/contoh saja,
   /// data itu dibersihkan dulu supaya tidak tercampur (akun ganda, saldo contoh).
   Future<int> restoreBackup(List<Entity> list) async {
-    if (list.whereType<Book>().any((b) => !b.deleted) && isPristine) {
-      final old = <Entity>[
+    // Disimpan sekaligus, supaya tidak ada keadaan setengah jadi (data bawaan
+    // sudah hilang, cadangan belum masuk) bila aplikasi tertutup di tengah.
+    final ids = {for (final e in list) '${tableOf(e)}/${e.id}'};
+    final old = <Entity>[
+      if (list.whereType<Book>().any((b) => !b.deleted) && isPristine)
         for (final t in dataTables)
-          for (final e in all(t).toList()) e..deleted = true,
-      ];
-      await upsertAll(old);
-    }
-    await upsertAll(list);
+          for (final e in all(t).toList())
+            if (!ids.contains('$t/${e.id}')) e..deleted = true,
+    ];
+    await upsertAll([...old, ...list]);
+    await ensureBook();
     await mergeDuplicateCategories(this);
     final sel = book(settings.selectedBookId);
     if (settings.selectedBookId != null && (sel == null || sel.deleted)) {

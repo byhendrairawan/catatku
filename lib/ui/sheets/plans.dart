@@ -433,6 +433,9 @@ class GoalDetail extends StatelessWidget {
       sign > 0 ? 'Setor ke ${g.name}' : 'Tarik dari ${g.name}',
     );
     if (v == null || v <= 0 || !context.mounted) return;
+    // Sinkron bisa mengganti isinya selagi jumlahnya diketik.
+    if (context.repo.byId(tGoals, g.id) case final Goal now) g = now;
+    if (g.deleted) return;
     final amt = sign > 0 ? v : -v.clamp(0, g.saved);
     if (amt == 0) {
       return toast(context, 'Belum ada dana yang bisa ditarik');
@@ -895,8 +898,14 @@ class _DebtEditorState extends State<DebtEditor> {
   bool recordTxn = true;
   late String? payAccount = context.repo.accounts.firstOrNull?.id;
 
-  void pay(int v) => setState(() {
-    final x = v.clamp(0, d.remaining);
+  /// Mencatat pembayaran [v]; null = seluruh sisanya.
+  void pay([int? v]) => setState(() {
+    // Jumlah pinjaman mungkin baru saja diganti di kolomnya.
+    if (!tenorOn && !d.isInstallment) {
+      final a = parseAmount(amount.text);
+      if (a > 0) d.amount = a;
+    }
+    final x = (v ?? d.remaining).clamp(0, d.remaining);
     if (x <= 0) return;
     d.paid += x;
     d.payments.add(GoalDeposit(DateTime.now(), x));
@@ -919,7 +928,10 @@ class _DebtEditorState extends State<DebtEditor> {
       d.amount = d.tenor * d.installment;
       if (widget.existing == null || !widget.existing!.isInstallment) {
         final times = parseAmount(paidTimes.text).clamp(0, d.tenor);
-        d.paid = times * d.installment;
+        // Utang biasa yang diubah jadi cicilan: yang sudah dibayar tidak hilang.
+        if (widget.existing == null || times > 0) {
+          d.paid = times * d.installment + pending.fold(0, (a, b) => a + b);
+        }
       }
     }
   }
@@ -1112,7 +1124,7 @@ class _DebtEditorState extends State<DebtEditor> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: OutlinedButton(
-                            onPressed: () => pay(d.remaining),
+                            onPressed: pay,
                             child: const Text('Tandai lunas'),
                           ),
                         ),

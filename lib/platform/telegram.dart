@@ -21,7 +21,24 @@ export '../domain/telegram_inbox.dart' show PendingReceipt;
 class TelegramService extends ChangeNotifier {
   TelegramService(this.repo, this.sync) {
     sync.afterSync.add(afterSync);
+    sync.onSignOut.add(_forget);
   }
+
+  /// Keluar dari akun: tautan dan struk yang menunggu milik akun itu jangan
+  /// tampil lagi di sini.
+  void _forget() {
+    link = null;
+    pending = const [];
+    lastResult = null;
+    error = null;
+    _lastCheck = null;
+    _lastHash = null;
+    _key = null;
+    _keyFor = null;
+    repo.settings.extra.remove('tg_linked');
+    notifyListeners();
+  }
+
   final Repository repo;
   final SyncService sync;
 

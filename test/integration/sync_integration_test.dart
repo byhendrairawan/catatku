@@ -75,7 +75,6 @@ class Device {
     vault = v;
     await core.afterOpen(firstDevice: first);
     await core.sync(v);
-    if (await core.seedIfEmpty()) await core.sync(v);
     return first;
   }
 
@@ -100,6 +99,19 @@ class Device {
 
   Txn? txn(String id) =>
       repo.allTxns.where((t) => t.id == id).cast<Txn?>().firstOrNull;
+}
+
+/// Server yang putus setiap kali data catatan ditulis.
+class _FailWrites extends PostgrestClient {
+  _FailWrites(this._real) : super(_url!, headers: _real.headers);
+  final PostgrestClient _real;
+  int _items = 0;
+  @override
+  PostgrestQueryBuilder from(String table) {
+    // Panggilan pertama ke vault_items adalah tarikan di awal penggantian.
+    if (table == 'vault_items' && ++_items > 1) throw Exception('putus');
+    return _real.from(table);
+  }
 }
 
 Future<void> resetServer() async {
@@ -215,6 +227,174 @@ void main() {
       await a.unlock('frasa-rahasia-uji');
       final b = await Device.create(userA);
       expect(() => b.unlock('salah-sandi-nya'), throwsA(isA<SyncFailure>()));
+    });
+  }, skip: skip);
+
+  group('Sinkron yang terputus', () {
+    test('tarikan pertama gagal: data bawaan utuh, lalu tidak dobel', () async {
+      final a = await Device.create(userA);
+      final t = a.addTxn(9000, 'asli');
+      await a.unlock('frasa-rahasia-uji');
+
+      final b = await Device.create(userA, samples: true);
+      final (v, first) = await b.core.open('frasa-rahasia-uji');
+      await b.core.afterOpen(firstDevice: first);
+      // Belum sempat menarik (jaringan putus, aplikasi ditutup): tetap ada buku.
+      expect(b.repo.books, isNotEmpty);
+      await b.core.sync(v);
+      expect(b.txn(t.id)?.memo, 'asli');
+      expect(b.repo.hasSamples, isFalse);
+      await a.sync();
+      expect(a.repo.books.length, b.repo.books.length);
+      expect(a.repo.accounts.length, b.repo.accounts.length);
+      expect(a.repo.hasSamples, isFalse);
+    });
+
+    test('mencatat sebelum tarikan pertama selesai: catatannya ikut', () async {
+      final a = await Device.create(userA);
+      final t = a.addTxn(9000, 'dari A');
+      await a.unlock('frasa-rahasia-uji');
+      final b = await Device.create(userA);
+      final (v, first) = await b.core.open('frasa-rahasia-uji');
+      await b.core.afterOpen(firstDevice: first);
+      final mine = b.addTxn(1234, 'dari B');
+      await b.core.sync(v);
+      await a.sync();
+      expect(b.txn(t.id), isNotNull);
+      expect(a.txn(mine.id)?.amount, 1234);
+    });
+
+    test('dihentikan: tidak ada data server yang ditulis lagi', () async {
+      final a = await Device.create(userA);
+      a.addTxn(9000, 'rahasia');
+      await a.unlock('frasa-rahasia-uji');
+      var alive = true;
+      final repo = Repository(null);
+      await seedDefaults(repo);
+      final core = SyncCore(repo, a.core.db, alive: () => alive)..rounds = 1000;
+      final (v, first) = await core.open('frasa-rahasia-uji');
+      await core.afterOpen(firstDevice: first);
+      final run = core.sync(v);
+      alive = false; // pengguna menekan Keluar / Hapus semua data
+      await expectLater(run, throwsA(isA<SyncStopped>()));
+      expect(repo.allTxns, isEmpty);
+    });
+
+    test(
+      'kirim ulang terputus saat ganti kata sandi dilanjutkan kunci baru',
+      () async {
+        final a = await Device.create(userA);
+        final t = a.addTxn(15000, 'harus selamat');
+        await a.unlock('sandi-lama-123');
+        // Putus tepat setelah kata sandi di server berganti.
+        final broken = SyncCore(a.repo, _FailWrites(a.core.db))..rounds = 1000;
+        final v = await broken.rekey(a.vault!, 'sandi-baru-456');
+        // Aplikasi dibuka ulang: kunci diambil dari pengaturan.
+        final key = a.repo.settings.extra['vault_key'] as String;
+        expect(key, await v.exportKey());
+        await a.core.sync(Vault.fromKey(key));
+
+        final c = await Device.create(userA);
+        await c.unlock('sandi-baru-456');
+        expect(c.txn(t.id)?.memo, 'harus selamat');
+        // Tidak ada sisa baris yang tidak bisa dibuka.
+        for (final r in await a.core.db.from('vault_items').select('blob')) {
+          await v.decrypt(r['blob'] as String);
+        }
+      },
+    );
+  }, skip: skip);
+
+  group('Bentrok antarperangkat', () {
+    test(
+      'server tertimpa versi lama: perangkat terbaru mengirim ulang',
+      () async {
+        final a = await Device.create(userA);
+        final t = a.addTxn(10000, 'awal');
+        await a.unlock('frasa-rahasia-uji');
+        final b = await Device.create(userA);
+        await b.unlock('frasa-rahasia-uji');
+        await a.repo.upsert(a.txn(t.id)!..memo = 'lama');
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+        await b.repo.upsert(b.txn(t.id)!..memo = 'baru');
+        // A sudah menarik sebelum B mengirim, lalu mengirim sesudahnya.
+        await a.core.pull(a.vault!);
+        await b.sync();
+        await a.core.push(a.vault!);
+        await b.sync();
+        await a.sync();
+        expect(a.txn(t.id)!.memo, 'baru');
+        expect(b.txn(t.id)!.memo, 'baru');
+      },
+    );
+
+    test('jam perangkat tertinggal: ubahan terakhir tetap menang', () async {
+      final a = await Device.create(userA);
+      final t = a.addTxn(10000, 'awal');
+      // Jam A lebih cepat satu jam.
+      t.updatedAt = DateTime.now().toUtc().add(const Duration(hours: 1));
+      await a.unlock('frasa-rahasia-uji');
+      final b = await Device.create(userA);
+      await b.unlock('frasa-rahasia-uji');
+      await b.repo.upsert(b.txn(t.id)!..memo = 'diubah di B');
+      await b.sync();
+      await a.sync();
+      expect(a.txn(t.id)!.memo, 'diubah di B');
+    });
+
+    test('tagihan yang dihapus di HP tidak hidup lagi dari laptop', () async {
+      final a = await Device.create(userA);
+      final now = DateTime.now();
+      final rule = RecurringRule(
+        id: newId(),
+        bookId: a.repo.books.first.id,
+        amount: 50000,
+        nextDate: DateTime(now.year, now.month, now.day + 1),
+        memo: 'langganan',
+      );
+      await a.repo.upsert(rule);
+      await a.unlock('frasa-rahasia-uji');
+      final b = await Device.create(userA);
+      await b.unlock('frasa-rahasia-uji');
+
+      await a.repo.remove(a.repo.recurring.single);
+      await a.sync();
+      // Laptop dibuka setelah jatuh tempo, sebelum sempat sinkron.
+      final onB = b.repo.recurring.single;
+      onB.nextDate = DateTime(now.year, now.month, now.day - 1);
+      b.repo.runRecurring();
+      await b.sync();
+      await a.sync();
+      expect(b.repo.recurring, isEmpty);
+      expect(a.repo.recurring, isEmpty);
+    });
+
+    test('foto struk tidak dikirim dan tidak hilang di pemiliknya', () async {
+      final a = await Device.create(userA);
+      final t = a.addTxn(10000, 'struk')
+        ..attachment = 'data:image/jpeg;base64,${'A' * 200000}';
+      await a.repo.upsert(t);
+      await a.unlock('frasa-rahasia-uji');
+      final b = await Device.create(userA);
+      await b.unlock('frasa-rahasia-uji');
+      expect(b.txn(t.id)!.attachment, isNull);
+      await b.repo.upsert(b.txn(t.id)!..memo = 'struk makan');
+      await b.sync();
+      await a.sync();
+      expect(a.txn(t.id)!.memo, 'struk makan');
+      expect(a.txn(t.id)!.attachment, isNotNull);
+    });
+
+    test('satu data kebesaran tidak menghentikan data lain', () async {
+      final a = await Device.create(userA);
+      final big = a.addTxn(1, 'x' * 70000);
+      final ok = a.addTxn(2, 'biasa');
+      await a.unlock('frasa-rahasia-uji');
+      expect(a.core.tooLarge, 1);
+      expect(a.txn(big.id)!.dirty, isTrue);
+      final b = await Device.create(userA);
+      await b.unlock('frasa-rahasia-uji');
+      expect(b.txn(ok.id), isNotNull);
     });
   }, skip: skip);
 
