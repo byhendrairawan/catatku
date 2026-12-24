@@ -23,7 +23,10 @@ const tBooks = 'books',
     tChallenges = 'challenges',
     tInvestments = 'investments',
     tWishes = 'wishes',
-    tArisans = 'arisans';
+    tArisans = 'arisans',
+    tShopLists = 'shop_lists',
+    tEvents = 'events',
+    tKas = 'kas';
 
 /// Semua tabel lokal (dipakai saat memuat, mencadangkan, dan memulihkan).
 const dataTables = [
@@ -43,6 +46,9 @@ const dataTables = [
   tInvestments,
   tWishes,
   tArisans,
+  tShopLists,
+  tEvents,
+  tKas,
 ];
 
 Entity entityFromJson(String table, Json j) => switch (table) {
@@ -62,6 +68,9 @@ Entity entityFromJson(String table, Json j) => switch (table) {
   tInvestments => Investment.fromJson(j),
   tWishes => Wish.fromJson(j),
   tArisans => Arisan.fromJson(j),
+  tShopLists => ShopList.fromJson(j),
+  tEvents => EventPlan.fromJson(j),
+  tKas => Kas.fromJson(j),
   _ => throw ArgumentError(table),
 };
 
@@ -82,6 +91,9 @@ String tableOf(Entity e) => switch (e) {
   Investment() => tInvestments,
   Wish() => tWishes,
   Arisan() => tArisans,
+  ShopList() => tShopLists,
+  EventPlan() => tEvents,
+  Kas() => tKas,
   _ => throw ArgumentError(e.runtimeType.toString()),
 };
 
@@ -361,6 +373,26 @@ class Repository extends ChangeNotifier {
         _live<Arisan>(tArisans).toList()
           ..sort((a, b) => b.startDate.compareTo(a.startDate)),
   );
+  List<ShopList> get shopLists => _m(
+    'shopLists',
+    () => _live<ShopList>(tShopLists).toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())),
+  );
+
+  /// Acara, yang paling dekat di atas; tanpa tanggal di bawah.
+  List<EventPlan> get events => _m(
+    'events',
+    () => _live<EventPlan>(tEvents).toList()
+      ..sort(
+        (a, b) =>
+            (a.date ?? DateTime(9999)).compareTo(b.date ?? DateTime(9999)),
+      ),
+  );
+  List<Kas> get kasList => _m(
+    'kas',
+    () => _live<Kas>(tKas).toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())),
+  );
   Investment? investment(String? id) => _data[tInvestments]![id] as Investment?;
   Vehicle? vehicle(String? id) => _data[tVehicles]![id] as Vehicle?;
   Debt? debt(String? id) => _data[tDebts]![id] as Debt?;
@@ -599,7 +631,10 @@ class Repository extends ChangeNotifier {
       _data[tProducts]!.isEmpty &&
       _data[tInvestments]!.isEmpty &&
       _data[tWishes]!.isEmpty &&
-      _data[tArisans]!.isEmpty;
+      _data[tArisans]!.isEmpty &&
+      _data[tShopLists]!.isEmpty &&
+      _data[tEvents]!.isEmpty &&
+      _data[tKas]!.isEmpty;
 
   /// Menghapus semua data lokal (dipakai sebelum menarik data akun ke perangkat baru).
   Future<void> clearAll() async {

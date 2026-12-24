@@ -29,6 +29,11 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
   - **Kasir**: ketuk barang atau pindai barcode (alat pindai USB/Bluetooth), diskon, tahan pesanan, hitung kembalian, bayar nanti.
   - **Struk** PDF 58/80 mm atau lewat WhatsApp, dan **rekap harian** untuk mencocokkan uang di laci.
 - **Rencana keuangan**: **bagi gaji** (50/30/20 dan pola lain, langsung jadi anggaran), **cek kesehatan keuangan** (tabungan, dana darurat, cicilan, utang), **simulasi cicilan** beserta bunga aslinya, dan **rencana lunas utang**.
+- **Daftar belanja**: tulis barangnya, centang di toko, lalu catat sekali jadi. Harga terakhir diingat untuk belanja berikutnya.
+- **Rencana acara**: nikah, mudik, syukuran, dan lainnya, dengan perkiraan dan pembayaran per pos serta yang perlu disisihkan per bulan.
+- **Kas bersama**: iuran anggota RT, kelas, atau komunitas, uang keluar masuk, dan laporan siap tempel di grup. Terpisah dari saldo pribadi.
+- **Pantau langganan**: biaya rutin setahun, pembayaran berulang yang belum tercatat, dan yang harganya naik.
+- **Bandingkan bulan** per kategori, dan **simulasi masa depan** (dana sekolah, pensiun, nabung rutin).
 - **Arisan**: kocok pemenang, catat iuran dan uang yang didapat, salin giliran untuk grup.
 - **Alat**: kalkulator **zakat** (harta, penghasilan, fitrah), ringkasan tag, bookmark.
 - **Sinkronisasi (opsional)**: satu akun untuk HP, laptop, dan browser, terenkripsi ujung-ke-ujung, dengan kode pemulihan, ganti kata sandi sinkron, dan hapus akun dari aplikasi.

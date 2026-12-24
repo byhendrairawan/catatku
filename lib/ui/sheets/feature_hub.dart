@@ -13,16 +13,22 @@ import '../widgets/common.dart';
 import '../widgets/guard.dart';
 import 'arisan_sheet.dart';
 import 'assistant_sheet.dart';
+import 'compare_sheet.dart';
+import 'event_sheet.dart';
 import 'extras.dart';
 import 'forecast_sheet.dart';
+import 'future_sheet.dart';
 import 'health_sheet.dart';
+import 'kas_sheet.dart';
 import 'loan_sheet.dart';
 import 'managers.dart';
 import 'patungan_sheet.dart';
 import 'plans.dart';
 import 'salary_sheet.dart';
+import 'shop_sheet.dart';
 import 'statement_sheet.dart';
 import 'struk_sheet.dart';
+import 'subs_sheet.dart';
 import 'tax_sheet.dart';
 import 'txn_editor.dart';
 import 'wish_sheet.dart';
@@ -48,7 +54,9 @@ class FeatureHub extends StatelessWidget {
           0xFF6366F1,
           (c) => openTxnEditor(c, kind: TxKind.transfer),
         ),
-        ('Patungan', 'people', 0xFFE64980, openPatungan),
+        ('Patungan', 'split', 0xFFE64980, openPatungan),
+        ('Daftar belanja', 'cart', 0xFFD6336C, openShopping),
+        ('Kas bersama', 'people', 0xFF1C7ED6, openKas),
         ('Impor mutasi', 'bank', 0xFF1C7ED6, openStatementImport),
       ],
     ),
@@ -60,8 +68,11 @@ class FeatureHub extends StatelessWidget {
         ('Anggaran', 'pie', 0xFF0F5C4D, openBudgets),
         ('Keinginan', 'bag', 0xFFE64980, openWishes),
         ('Tagihan', 'cal', 0xFF1C7ED6, openBills),
+        ('Langganan', 'repeat', 0xFF7822CE, openSubscriptions),
+        ('Acara', 'party', 0xFFAE3EC9, openEvents),
         ('Arisan', 'arisan', 0xFFAE3EC9, openArisans),
         ('Simulasi cicilan', 'percent', 0xFFE8590C, openLoan),
+        ('Masa depan', 'hourglass', 0xFFF59F00, openFuture),
       ],
     ),
     (
@@ -70,6 +81,7 @@ class FeatureHub extends StatelessWidget {
         ('Cek kesehatan', 'health', 0xFFE64980, openHealth),
         ('Struk bulanan', 'receipt', 0xFF0F5C4D, openStruk),
         ('Kilas balik', 'sparkle', 0xFF9C2A6E, openRecap),
+        ('Bandingkan bulan', 'scales', 0xFF1C7ED6, openCompare),
         ('Perkiraan', 'trend', 0xFF0CA678, openForecast),
         ('Riwayat', 'list', 0xFF1C7ED6, openHistory),
         if (!simple) ('Asisten', 'asisten', 0xFF7048E8, openAssistant),

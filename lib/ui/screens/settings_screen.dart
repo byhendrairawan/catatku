@@ -42,6 +42,12 @@ import '../sheets/struk_sheet.dart';
 import '../sheets/tax_sheet.dart';
 import '../sheets/wish_sheet.dart';
 import '../sheets/arisan_sheet.dart';
+import '../sheets/compare_sheet.dart';
+import '../sheets/event_sheet.dart';
+import '../sheets/future_sheet.dart';
+import '../sheets/kas_sheet.dart';
+import '../sheets/shop_sheet.dart';
+import '../sheets/subs_sheet.dart';
 import '../sheets/health_sheet.dart';
 import '../sheets/loan_sheet.dart';
 import '../sheets/salary_sheet.dart';
@@ -601,6 +607,48 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'Arisan',
             'Kocok, catat iuran, dan lihat giliran',
             onTap: () => openArisans(context),
+          ),
+          item(
+            'cart',
+            0xFFD6336C,
+            'Daftar belanja',
+            'Centang di toko, harga terakhir diingat',
+            onTap: () => openShopping(context),
+          ),
+          item(
+            'party',
+            0xFFAE3EC9,
+            'Rencana acara',
+            'Nikah, mudik, syukuran, dengan biaya per pos',
+            onTap: () => openEvents(context),
+          ),
+          item(
+            'people',
+            0xFF1C7ED6,
+            'Kas bersama',
+            'Iuran RT, kelas, atau komunitas dan laporannya',
+            onTap: () => openKas(context),
+          ),
+          item(
+            'repeat',
+            0xFF7822CE,
+            'Pantau langganan',
+            'Biaya rutin setahun dan yang belum tercatat',
+            onTap: () => openSubscriptions(context),
+          ),
+          item(
+            'scales',
+            0xFF1C7ED6,
+            'Bandingkan bulan',
+            'Kategori yang naik dan turun',
+            onTap: () => openCompare(context),
+          ),
+          item(
+            'hourglass',
+            0xFFF59F00,
+            'Simulasi masa depan',
+            'Dana sekolah, pensiun, dan nabung rutin',
+            onTap: () => openFuture(context),
           ),
           item(
             'percent',

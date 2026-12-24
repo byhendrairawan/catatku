@@ -18,6 +18,12 @@ import 'package:catatku/ui/sheets/struk_sheet.dart';
 import 'package:catatku/ui/sheets/tax_sheet.dart';
 import 'package:catatku/ui/sheets/wish_sheet.dart';
 import 'package:catatku/ui/sheets/arisan_sheet.dart';
+import 'package:catatku/ui/sheets/compare_sheet.dart';
+import 'package:catatku/ui/sheets/event_sheet.dart';
+import 'package:catatku/ui/sheets/future_sheet.dart';
+import 'package:catatku/ui/sheets/kas_sheet.dart';
+import 'package:catatku/ui/sheets/shop_sheet.dart';
+import 'package:catatku/ui/sheets/subs_sheet.dart';
 import 'package:catatku/ui/sheets/health_sheet.dart';
 import 'package:catatku/ui/sheets/loan_sheet.dart';
 import 'package:catatku/ui/sheets/salary_sheet.dart';
@@ -124,6 +130,33 @@ final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
       showPanel(c, (_) => ArisanDetail(r.arisans.first.id)),
   'arisanubah': (c, r) =>
       showPanel(c, (_) => ArisanEditor(existing: r.arisans.first)),
+  'belanja': (c, _) => openShopping(c),
+  'belanjarinci': (c, r) =>
+      showPanel(c, (_) => ShopDetail(r.shopLists.first.id)),
+  'belanjabarang': (c, r) =>
+      showPanel(c, (_) => ShopItemEditor(r.shopLists.first.id, 0)),
+  'belanjaselesai': (c, r) =>
+      showPanel(c, (_) => CheckoutSheet(r.shopLists.first.id)),
+  'acara': (c, _) => openEvents(c),
+  'acararinci': (c, r) => showPanel(c, (_) => EventDetail(r.events.first.id)),
+  'acarapos': (c, r) => showPanel(
+    c,
+    (_) => EventItemSheet(r.events.first.id, r.events.first.items.first.id),
+  ),
+  'kas': (c, _) => openKas(c),
+  'kasrinci': (c, r) => showPanel(c, (_) => KasDetail(r.kasList.first.id)),
+  'kasubah': (c, r) =>
+      showPanel(c, (_) => KasEditor(existing: r.kasList.first)),
+  'kascatat': (c, r) => showPanel(
+    c,
+    (_) => KasEntryEditor(
+      r.kasList.first.id,
+      existing: r.kasList.first.entries.first,
+    ),
+  ),
+  'langganan': (c, _) => openSubscriptions(c),
+  'banding': (c, _) => openCompare(c),
+  'masadepan': (c, _) => openFuture(c),
   'targetbaru': (c, _) => showPanel(c, (_) => const GoalEditor()),
   'riwayat': (c, _) => openHistory(c),
   'sampah': (c, _) => openTrash(c),
@@ -137,6 +170,11 @@ bool surfaceReady(String k, Repository r) => switch (k) {
   'kendaraan' => r.vehicles.isNotEmpty,
   'baris' => r.accounts.isNotEmpty,
   'arisanrinci' || 'arisanubah' => r.arisans.isNotEmpty,
+  'belanjarinci' ||
+  'belanjabarang' ||
+  'belanjaselesai' => r.shopLists.isNotEmpty,
+  'acararinci' || 'acarapos' => r.events.isNotEmpty,
+  'kasrinci' || 'kasubah' || 'kascatat' => r.kasList.isNotEmpty,
   'aset' || 'jual' => r.investments.isNotEmpty,
   'usaha' ||
   'kasir' ||
