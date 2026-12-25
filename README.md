@@ -42,7 +42,7 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
   - **Laporan PDF** bulanan/tahunan.
   - **Impor mutasi bank** dari e-statement PDF (termasuk yang berkata sandi), Excel, CSV, atau teks tempel. Dibaca di perangkat, catatan ganda dikenali, transfer antar dompet digabung, dan semua baris ditinjau sebelum disimpan.
   - **Impor CSV** dari aplikasi lain, ekspor **Excel (.xlsx)** dan CSV.
-  - Cadangan ke berkas (`.zip` bila ada foto struk, `.json` bila tidak) atau Google Drive, **termasuk foto struk**, plus **cadangan otomatis harian** (5 salinan terakhir, tanpa foto).
+  - Cadangan ke berkas (`.zip` bila ada foto struk, `.json` bila tidak) atau Google Drive, **termasuk foto struk**, plus **cadangan otomatis harian** (5 salinan terakhir, tanpa foto) yang bisa dipulihkan langsung dari aplikasi. Isi cadangan diperiksa dulu sebelum dipulihkan, dan pemulihan bisa dibatalkan.
 - **Keamanan & pengingat**:
   - PIN plus **sidik jari/wajah**, **kunci otomatis** yang bisa diatur, dan batas tebakan PIN.
   - **Database terenkripsi AES-256** di HP dan desktop (kunci di Keystore/Keychain/keyring/Windows); data lama dipindahkan otomatis.

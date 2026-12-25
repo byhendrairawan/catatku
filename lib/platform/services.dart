@@ -19,7 +19,9 @@ import '../domain/errors.dart';
 
 /// Layanan latar: cadangan otomatis harian dan penjadwalan ulang pengingat.
 Future<void> startServices(Repository r) async {
-  unawaited(runAutoBackup(r));
+  // Menunggu layar pertama tampil dulu: menyalin ribuan catatan bersamaan
+  // dengan pembukaan membuat aplikasi terasa berat sekali sehari.
+  Timer(const Duration(seconds: 4), () => runAutoBackup(r));
   unawaited(rescheduleReminders(r));
   unawaited(refreshHomeWidget(r));
   Timer? t, w;
@@ -35,7 +37,11 @@ Future<void> startServices(Repository r) async {
   var day = ymd(DateTime.now());
   Future<void> newDay() async {
     final d = ymd(DateTime.now());
-    if (d == day) return;
+    if (d == day) {
+      // Cadangan hari ini gagal (mis. tanpa internet saat dibuka pagi tadi).
+      if (_retryAt?.isBefore(DateTime.now()) ?? false) await runAutoBackup(r);
+      return;
+    }
     day = d;
     // Layar pindah ke tanggal hari ini walau tidak ada tagihan baru.
     r.notifyRemote();
@@ -116,7 +122,11 @@ Future<void> rescheduleReminders(Repository r) async {
   }
 }
 
+/// Kapan cadangan yang gagal dicoba lagi. Null bila tidak ada yang gagal.
+DateTime? _retryAt;
+
 Future<void> runAutoBackup(Repository r, {bool force = false}) async {
+  _retryAt = null;
   final s = r.settings;
   final today = ymd(DateTime.now());
   // Tanpa catatan sendiri (baru dipasang, baru dihapus, atau "Mulai baru"
@@ -124,17 +134,24 @@ Future<void> runAutoBackup(Repository r, {bool force = false}) async {
   // cadangan hari ini dan lama-lama menggeser semua cadangan yang berisi.
   if (s.autoBackup && r.worthBackup && (force || s.lastBackup != today)) {
     try {
-      final path = await autoBackup(exportJson(r));
+      final path = await autoBackup(await exportBytes(r));
       if (path != null) {
         s.lastBackup = today;
+        s.extra.remove('backup_error');
         await r.saveSettings();
       }
     } catch (e) {
       debugPrint('Cadangan otomatis gagal: $e');
+      s.extra['backup_error'] = friendlyError(e);
+      _retryLater();
+      await r.saveSettings();
     }
   }
   await runDriveBackup(r);
 }
+
+void _retryLater() =>
+    _retryAt = DateTime.now().add(const Duration(minutes: 30));
 
 /// Cadangan harian ke Google Drive (bila terhubung). Tidak pernah melempar
 /// galat: kegagalan dicatat di Settings agar tampil di Pengaturan.
@@ -146,16 +163,22 @@ Future<DriveFile?> runDriveBackup(
   final s = r.settings;
   if (!s.driveConnected || !s.driveConfigured) return null;
   if (!force &&
-      (_driveBusy ||
+      (_driveRun != null ||
           !s.driveAuto ||
           !r.worthBackup ||
           s.driveLast == ymd(DateTime.now()))) {
     return null;
   }
-  _driveBusy = true;
+  // Diminta langsung saat cadangan harian masih berjalan: tunggu selesai, supaya
+  // tidak ada dua folder atau dua unggahan bersamaan.
+  while (_driveRun != null) {
+    await _driveRun;
+  }
+  final done = Completer<void>();
+  _driveRun = done.future;
   try {
     final drive = client ?? DriveClient(s);
-    final f = await drive.upload(exportJson(r));
+    final f = await drive.uploadBytes(await exportBytes(r));
     s.extra['gd_last'] = ymd(DateTime.now());
     s.extra.remove('gd_error');
     if (s.backupPhotos) {
@@ -173,15 +196,18 @@ Future<DriveFile?> runDriveBackup(
     return f;
   } catch (e) {
     s.extra['gd_error'] = e is DriveException ? e.message : friendlyError(e);
+    // Izin yang dicabut tidak pulih sendiri; selain itu dicoba lagi nanti.
+    if (e is! DriveException || !e.authLost) _retryLater();
     await r.saveSettings();
     debugPrint('Cadangan Drive gagal: $e');
     return null;
   } finally {
-    _driveBusy = false;
+    _driveRun = null;
+    done.complete();
   }
 }
 
-bool _driveBusy = false;
+Future<void>? _driveRun;
 
 /// Mengunggah foto struk yang belum ada di Drive. Nama berkas foto unik dan
 /// isinya tidak pernah berubah, jadi yang sudah ada tidak dikirim ulang.
@@ -190,13 +216,12 @@ Future<int> uploadPhotos(Repository r, DriveClient drive) async {
   if (mine.isEmpty) return 0;
   final there = await drive.photos();
   var n = 0;
-  for (final name in mine) {
-    if (there.containsKey(name)) continue;
+  await pooled(mine.where((x) => !there.containsKey(x)), 3, (name) async {
     final b = await readReceipt(name);
-    if (b == null) continue;
+    if (b == null) return;
     await drive.uploadPhoto(name, b);
     n++;
-  }
+  });
   return n;
 }
 

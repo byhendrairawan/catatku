@@ -60,6 +60,11 @@ String friendlyError(Object e) {
     caseSensitive: false,
   ).firstMatch(m)?[1];
   final status = int.tryParse(code ?? '');
+  // Kuota per akun di server sinkron (lihat vault_quota di sync.sql).
+  if (has('Kuota sinkron penuh')) {
+    return 'Ruang sinkron akun ini sudah penuh. Data di perangkat aman, tetapi '
+        'perubahan baru tidak terkirim.';
+  }
   if (status == 429 || has('rate limit') || has('quota')) {
     return 'Batas pemakaian layanan tercapai. Tunggu beberapa menit lalu '
         'coba lagi.';

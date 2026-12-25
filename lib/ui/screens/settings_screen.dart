@@ -59,6 +59,7 @@ import '../sheets/health_sheet.dart';
 import '../sheets/loan_sheet.dart';
 import '../sheets/salary_sheet.dart';
 import '../sheets/zakat_sheet.dart';
+import '../sheets/restore_sheet.dart';
 import '../widgets/common.dart';
 import '../widgets/guard.dart';
 import '../sheets/trash_sheet.dart';
@@ -952,7 +953,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'vault',
               0xFF0B7285,
               'Cadangan otomatis',
-              s.lastBackup == null
+              s.extra['backup_error'] != null
+                  ? 'Gagal terakhir kali. ${s.extra['backup_error']}'
+                  : s.lastBackup == null
                   ? 'Salinan harian di perangkat (5 terakhir), tanpa foto'
                   : 'Terakhir ${s.lastBackup}, 5 salinan disimpan, tanpa foto',
               s.autoBackup,
@@ -975,11 +978,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'restore',
             0xFF495057,
             'Pulihkan',
-            'Muat data dari berkas atau teks cadangan',
+            kIsWeb
+                ? 'Muat data dari berkas atau teks cadangan'
+                : 'Dari salinan di perangkat ini, berkas, atau teks',
             onTap: () async {
               if (await confirmIdentity(context, 'Pulihkan cadangan') &&
                   context.mounted) {
-                unawaited(showPanel(context, (_) => const RestoreSheet()));
+                unawaited(openRestore(context));
               }
             },
           ),
@@ -1287,119 +1292,6 @@ class CopySheet extends StatelessWidget {
           },
           icon: const Icon(PhR.copy),
           label: const Text('Salin'),
-        ),
-      ]),
-    ],
-  );
-}
-
-class RestoreSheet extends StatefulWidget {
-  const RestoreSheet({super.key});
-  @override
-  State<RestoreSheet> createState() => _RestoreSheetState();
-}
-
-class _RestoreSheetState extends State<RestoreSheet> {
-  final ctl = TextEditingController();
-
-  /// Berkas yang dipilih. Isinya bisa beberapa MB, jadi tidak ditaruh di kolom
-  /// teks (menggambar teks sebesar itu membuat aplikasi macet).
-  (String, BackupData)? file;
-  String? err;
-  bool busy = false;
-
-  @override
-  void dispose() {
-    ctl.dispose();
-    super.dispose();
-  }
-
-  Future<void> _pick() async {
-    try {
-      final f = await pickBackup();
-      if (f == null || !mounted) return;
-      setState(() {
-        file = f;
-        err = null;
-      });
-    } catch (e) {
-      if (mounted) setState(() => err = friendlyError(e));
-    }
-  }
-
-  Future<void> _restore() async {
-    final r = context.repo;
-    setState(() {
-      busy = true;
-      err = null;
-    });
-    try {
-      final done = await restoreData(r, file?.$2 ?? BackupData(ctl.text));
-      if (!mounted) return;
-      Navigator.pop(context);
-      toast(context, restoredMessage(done));
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          err = friendlyError(e);
-          busy = false;
-        });
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      const PanelHeader('Pulihkan cadangan'),
-      panelBody([
-        Text(
-          'Pilih berkas cadangan (.zip, .json, atau .json.gz dari Google '
-          'Drive), '
-          'atau tempel isinya. Data yang sama akan ditimpa isi cadangan; '
-          'catatan yang dibuat setelahnya tetap ada.',
-          style: TextStyle(color: context.c.mute),
-        ),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          onPressed: busy ? null : _pick,
-          icon: const Icon(PhB.folderOpen),
-          label: Text(
-            file?.$1 ?? 'Pilih berkas cadangan',
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        const SizedBox(height: 12),
-        if (file == null)
-          TextField(
-            controller: ctl,
-            maxLines: 5,
-            onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
-              labelText: 'Atau tempel isi cadangan',
-              alignLabelWithHint: true,
-            ),
-            style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-          )
-        else
-          TextButton(
-            onPressed: busy ? null : () => setState(() => file = null),
-            child: const Text('Batal pakai berkas ini'),
-          ),
-        if (err != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Text(err!, style: TextStyle(color: context.c.expense)),
-          ),
-        const SizedBox(height: 12),
-        FilledButton.icon(
-          onPressed: busy || (file == null && ctl.text.trim().isEmpty)
-              ? null
-              : () => once('pulihkan', _restore),
-          icon: const Icon(PhR.clockCounterClockwise),
-          label: Text(busy ? 'Memulihkan…' : 'Pulihkan'),
         ),
       ]),
     ],

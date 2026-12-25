@@ -13,7 +13,7 @@ import 'package:catatku/data/seed.dart';
 import 'package:catatku/platform/files_io.dart';
 import 'package:catatku/ui/screens/locked_db.dart';
 import 'package:catatku/platform/backup.dart';
-import 'package:catatku/ui/screens/settings_screen.dart';
+import 'package:catatku/ui/sheets/restore_sheet.dart';
 import 'package:catatku/ui/sheets/kas_sheet.dart';
 import 'package:catatku/ui/sheets/plans.dart';
 import 'package:catatku/ui/sheets/privacy_sheet.dart';
@@ -203,7 +203,7 @@ void main() {
       for (var d = 1; d <= 7; d++) {
         File('${dir.path}/catatku-2020010$d.json').writeAsStringSync('$d');
       }
-      final path = await writeAutoBackup(dir.path, 'baru');
+      final path = await writeAutoBackup(dir.path, utf8.encode('baru'));
       expect(File(path).readAsStringSync(), 'baru');
       expect(autoBackupsIn(dir.path), hasLength(5));
       expect(autoBackupsIn(dir.path).first.path, path);

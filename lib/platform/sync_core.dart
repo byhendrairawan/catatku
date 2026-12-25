@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -28,6 +29,23 @@ class SyncCore {
   /// Batas ukuran satu baris di server (lihat vault_items_batas di sync.sql).
   static const maxBlob = 65536;
 
+  /// Batas menunggu satu jawaban server. Sambungan yang putus diam-diam (ganti
+  /// jaringan, HP tertidur) tidak pernah menjawab; tanpa batas ini sinkron
+  /// berhenti di "Menyinkronkan…" sampai aplikasi ditutup.
+  Duration timeout = const Duration(seconds: 45);
+
+  /// Setelah kursor diam selama ini, tidak ada lagi baris yang bisa menyusul
+  /// dengan waktu server lebih awal (lihat [pullStart]).
+  Duration settle = const Duration(minutes: 1);
+
+  /// Banyaknya data terkirim dari seluruh kiriman putaran ini.
+  void Function(int done, int total)? onPush;
+
+  /// Paling banyak baris dan ukuran satu kiriman.
+  static const maxRows = 200, maxBatch = 1024 * 1024;
+
+  Future<T> _net<T>(Future<T> f) => f.timeout(timeout);
+
   /// Banyaknya data yang tidak dikirim di putaran terakhir karena melebihi
   /// [maxBlob]. Data lain tetap terkirim.
   int tooLarge = 0;
@@ -38,7 +56,7 @@ class SyncCore {
 
   /// Baris brankas milik akun ini, atau null bila belum ada.
   Future<Map<String, dynamic>?> meta() =>
-      db.from('vault_meta').select().maybeSingle();
+      _net(db.from('vault_meta').select().maybeSingle());
 
   /// Membuat brankas (perangkat pertama) atau membukanya dengan kata sandi
   /// sinkron atau kode pemulihan. Melempar [SyncFailure] bila salah.
@@ -48,10 +66,12 @@ class SyncCore {
     if (m == null) {
       final salt = Vault.newSalt();
       final v = await Vault.derive(secret, salt, rounds: rounds);
-      await db.from('vault_meta').insert({
-        'salt': salt,
-        'check_blob': await v.checkBlob(),
-      });
+      await _net(
+        db.from('vault_meta').insert({
+          'salt': salt,
+          'check_blob': await v.checkBlob(),
+        }),
+      );
       repo.settings.extra['vault_salt'] = salt;
       return (v, true);
     }
@@ -79,6 +99,7 @@ class SyncCore {
   Future<void> afterOpen({required bool firstDevice}) async {
     final x = repo.settings.extra;
     x.remove('sync_cursor');
+    x.remove('sync_cursor_at');
     x.remove('sync_clean');
     if (!firstDevice && repo.isPristine) {
       x['sync_fresh'] = true;
@@ -132,7 +153,7 @@ class SyncCore {
     final until = repo.settings.extra['sync_clean'] as String?;
     if (until == null) return;
     _guard();
-    await db.from('vault_items').delete().lte('server_ts', until);
+    await _net(db.from('vault_items').delete().lte('server_ts', until));
     repo.settings.extra.remove('sync_clean');
     await repo.saveSettings();
   }
@@ -140,6 +161,21 @@ class SyncCore {
   /// [replace]: isi lokal hanya data bawaan, jadi diganti seluruhnya bila akun
   /// sudah punya buku. Bila akun masih kosong, data bawaan dipakai dan dikirim.
   Future<void> pull(Vault v, {bool replace = false}) async {
+    final rev = repo.remoteRev;
+    try {
+      await _pull(v, replace: replace);
+    } catch (_) {
+      // Halaman yang sudah masuk tetap ditampilkan. Baris itu tidak dianggap
+      // baru lagi di sinkron berikutnya, jadi perapiannya dicatat di sini.
+      if (repo.remoteRev != rev) {
+        repo.settings.extra['sync_tidy'] = true;
+        await repo.saveSettings();
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> _pull(Vault v, {required bool replace}) async {
     final saved = replace ? null : savedCursor(repo.settings.extra);
     var changed = false, skipped = false, bad = 0;
     final all = <(String, Json)>[];
@@ -147,25 +183,32 @@ class SyncCore {
     // Mulai sedikit sebelum kursor: baris yang ditulis bersamaan bisa saja
     // tercatat dengan waktu server sedikit lebih awal dari yang terakhir dibaca.
     // Membaca ulang aman, karena baris yang tidak lebih baru diabaikan.
-    final from = pullStart(saved);
+    // Setelah kursor lama diam, itu tidak perlu lagi: tanpa ini, kiriman besar
+    // (perangkat baru, pulihkan cadangan) terunduh ulang di setiap sinkron.
+    final x = repo.settings.extra;
+    final started = DateTime.now();
+    final settled = saved != null && x['sync_cursor_at'] == 'diam';
+    final from = settled ? saved : pullStart(saved);
     PullKey? after;
     while (true) {
       var q = db.from('vault_items').select('tbl,id,blob,server_ts');
       if (after != null) {
         q = q.or(after.filter);
       } else if (from != null) {
-        q = q.gte('server_ts', from);
+        q = settled ? q.gt('server_ts', from) : q.gte('server_ts', from);
       }
       // Satu kiriman (hingga 200 baris) memakai waktu server yang sama, jadi
       // halaman harus diurutkan dan dilanjutkan dengan (server_ts, tbl, id),
       // bukan server_ts saja — kalau tidak, sisa baris di batas halaman terlewat.
       // Catatan: order() di postgrest-dart bawaannya MENURUN, jadi wajib
       // ascending: true (versi lama keliru dan bisa berputar terus).
-      final rows = await q
-          .order('server_ts', ascending: true)
-          .order('tbl', ascending: true)
-          .order('id', ascending: true)
-          .limit(page);
+      final rows = await _net(
+        q
+            .order('server_ts', ascending: true)
+            .order('tbl', ascending: true)
+            .order('id', ascending: true)
+            .limit(page),
+      );
       _guard();
       final got = <(String, Json)>[];
       for (final r in rows) {
@@ -223,8 +266,8 @@ class SyncCore {
     _guard();
     // Tidak ada yang baru: jangan menulis dan menggambar ulang semua layar.
     if (maxTs != null && maxTs != saved) {
-      final x = repo.settings.extra;
       x['sync_cursor'] = maxTs;
+      x['sync_cursor_at'] = started.toIso8601String();
       x['sync_tables'] = dataTables.length;
       if (skipped) {
         x['sync_skipped'] = appVersion;
@@ -232,50 +275,81 @@ class SyncCore {
         x.remove('sync_skipped');
       }
       await repo.saveSettings();
+    } else if (saved != null && !settled) {
+      final at = DateTime.tryParse('${x['sync_cursor_at']}');
+      // Belum tercatat (versi lama), atau jam perangkat dimundurkan.
+      if (at == null || at.isAfter(started)) {
+        x['sync_cursor_at'] = started.toIso8601String();
+        await repo.saveSettings();
+      } else if (started.difference(at) >= settle) {
+        x['sync_cursor_at'] = 'diam';
+        await repo.saveSettings();
+      }
     }
-    if (changed) {
+    if (changed || x['sync_tidy'] == true) {
       await repo.ensureBook();
       await mergeDuplicateCategories(repo);
+      if (x.remove('sync_tidy') != null) await repo.saveSettings();
       repo.notifyRemote();
     }
   }
 
+  /// Mengirim semua perubahan lokal. Beberapa tabel digabung dalam satu
+  /// kiriman, dibatasi [maxRows] dan [maxBatch] supaya tetap lancar di jaringan
+  /// lambat.
   Future<void> push(Vault v) async {
     tooLarge = 0;
-    for (final t in dataTables) {
-      final dirty = repo.dirtyOf(t);
-      for (var i = 0; i < dirty.length; i += 200) {
-        final chunk = dirty.sublist(i, (i + 200).clamp(0, dirty.length));
-        final sent = <String, DateTime>{};
-        final rows = <Map<String, Object>>[];
-        for (final e in chunk) {
-          // Waktu dan isinya dibaca bersamaan: enkripsi menunggu, dan catatan
-          // bisa diubah selagi itu.
-          final at = e.updatedAt;
-          final json = {...e.toJson(), 'dirty': false};
-          // Foto struk tidak ikut tersinkron (di web isinya fotonya sendiri).
-          if (t == tTxns) json.remove('attachment');
-          final blob = await v.encrypt(jsonEncode(json));
-          if (blob.length > maxBlob) {
-            tooLarge++;
-            debugPrint('$t/${e.id} terlalu besar untuk disinkronkan');
-            continue;
-          }
-          sent[e.id] = at;
-          rows.add({
-            'tbl': t,
-            'id': e.id,
-            'blob': blob,
-            'client_updated_at': at.toIso8601String(),
-          });
-        }
-        if (rows.isEmpty) continue;
-        _guard();
-        await db.from('vault_items').upsert(rows, onConflict: 'user_id,tbl,id');
-        _guard();
-        await repo.markClean(t, sent);
-      }
+    final dirty = [
+      for (final t in dataTables)
+        for (final e in repo.dirtyOf(t)) (t, e),
+    ];
+    var done = 0, bytes = 0;
+    final rows = <Map<String, Object>>[];
+    final sent = <String, Map<String, DateTime>>{};
+
+    Future<void> flush() async {
+      if (rows.isEmpty) return;
+      _guard();
+      await _net(
+        db.from('vault_items').upsert(rows, onConflict: 'user_id,tbl,id'),
+      );
+      _guard();
+      await repo.markCleanAll(sent);
+      done += rows.length;
+      if (dirty.length > maxRows) onPush?.call(done, dirty.length);
+      rows.clear();
+      sent.clear();
+      bytes = 0;
     }
+
+    for (final (t, e) in dirty) {
+      // Waktu dan isinya dibaca bersamaan: enkripsi menunggu, dan catatan
+      // bisa diubah selagi itu.
+      final at = e.updatedAt;
+      final json = {...e.toJson(), 'dirty': false};
+      // Foto struk tidak ikut tersinkron (di web isinya fotonya sendiri).
+      if (t == tTxns) json.remove('attachment');
+      final blob = await v.encrypt(jsonEncode(json));
+      // Batas yang sama dengan di server: satu baris yang ditolak akan
+      // menggagalkan seluruh kiriman, terus-menerus.
+      if (blob.length > maxBlob || e.id.isEmpty || e.id.length > 100) {
+        tooLarge++;
+        debugPrint('$t/${e.id} tidak bisa disinkronkan');
+        continue;
+      }
+      if (rows.length >= maxRows || bytes + blob.length > maxBatch) {
+        await flush();
+      }
+      bytes += blob.length;
+      (sent[t] ??= {})[e.id] = at;
+      rows.add({
+        'tbl': t,
+        'id': e.id,
+        'blob': blob,
+        'client_updated_at': at.toIso8601String(),
+      });
+    }
+    await flush();
   }
 
   /// Mengganti kata sandi sinkron. Semua data dienkripsi ulang dengan kunci
@@ -292,10 +366,12 @@ class SyncCore {
     final v = await Vault.derive(newSecret, salt, rounds: rounds);
     // Brankas diganti lebih dulu: perangkat lain yang sinkron setelah ini
     // langsung berhenti (salt berbeda) dan tidak menulis data berkunci lama.
-    await db
-        .from('vault_meta')
-        .update({'salt': salt, 'check_blob': await v.checkBlob()})
-        .not('salt', 'is', null);
+    await _net(
+      db
+          .from('vault_meta')
+          .update({'salt': salt, 'check_blob': await v.checkBlob()})
+          .not('salt', 'is', null),
+    );
     // Kunci baru langsung disimpan bersama salt-nya. Kalau pengiriman di bawah
     // gagal, sinkron berikutnya memakai kunci baru, bukan menulis data dengan
     // kunci lama yang tidak bisa dibuka perangkat lain.
@@ -321,15 +397,15 @@ class SyncCore {
   /// RLS dan hasilnya false (akun login masih ada).
   Future<bool> deleteAccount() async {
     try {
-      await db.rpc('delete_my_account');
+      await _net(db.rpc('delete_my_account'));
       return true;
     } on PostgrestException catch (e) {
       // PGRST202 = fungsi tidak ditemukan (sync.sql versi lama).
       if (e.code != 'PGRST202' && e.code != '42883') rethrow;
     }
     // Brankas dulu: perangkat lain langsung berhenti mengirim.
-    await db.from('vault_meta').delete().not('salt', 'is', null);
-    await db.from('vault_items').delete().not('id', 'is', null);
+    await _net(db.from('vault_meta').delete().not('salt', 'is', null));
+    await _net(db.from('vault_items').delete().not('id', 'is', null));
     // Data bot Telegram ikut dihapus (tabelnya mungkin tidak dipasang).
     for (final t in const [
       'telegram_links',
@@ -337,7 +413,7 @@ class SyncCore {
       'telegram_summary',
     ]) {
       try {
-        await db.from(t).delete().not('user_id', 'is', null);
+        await _net(db.from(t).delete().not('user_id', 'is', null));
       } on PostgrestException catch (e) {
         debugPrint('Hapus $t: $e');
       }
