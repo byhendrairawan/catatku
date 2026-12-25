@@ -13,6 +13,7 @@ import '../../platform/backup.dart';
 import '../widgets/common.dart';
 import '../widgets/guard.dart';
 import 'managers.dart';
+import 'restore_sheet.dart';
 import '../../domain/errors.dart';
 
 Future<void> openDrive(BuildContext c) =>
@@ -117,14 +118,25 @@ class _DriveSheetState extends State<DriveSheet> {
   }
 
   Future<void> _restore(DriveFile f) async {
+    if (!await confirmIdentity(context, 'Pulihkan cadangan') || !mounted) {
+      return;
+    }
+    // Diunduh dulu supaya isinya bisa diperiksa sebelum menimpa apa pun.
+    BackupData? data;
+    BackupInfo? info;
+    await _run(() async {
+      data = BackupData(await client.download(f.id));
+      info = inspectBackup(data!);
+    });
+    if (info == null || !mounted) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Pulihkan cadangan ini?'),
         content: Text(
-          'Data dari ${fdate(f.createdAt)} ${ftime(f.createdAt)} dimuat. '
-          'Data dengan id yang sama akan ditimpa; catatan yang dibuat setelah '
-          'cadangan ini tetap ada.',
+          'Cadangan ${fdate(f.createdAt)} ${ftime(f.createdAt)} berisi '
+          '${backupSummary(info!)}.\n\nData yang sama ditimpa isi cadangan. '
+          'Catatan yang dibuat setelahnya tetap ada.',
         ),
         actions: [
           TextButton(
@@ -139,18 +151,10 @@ class _DriveSheetState extends State<DriveSheet> {
       ),
     );
     if (ok != true || !mounted) return;
-    if (!await confirmIdentity(context, 'Pulihkan cadangan') || !mounted) {
-      return;
-    }
     final repo = context.repo;
     await _run(() async {
-      final text = await client.download(f.id);
-      final done = await restoreData(
-        repo,
-        BackupData(text),
-        fetch: photoFetcher(client),
-      );
-      if (mounted) toast(context, restoredMessage(done, ' dari Drive'));
+      final done = await restoreData(repo, data!, fetch: photoFetcher(client));
+      if (mounted) showRestored(context, done, ' dari Drive');
     });
   }
 
@@ -237,8 +241,9 @@ class _DriveSheetState extends State<DriveSheet> {
       children.addAll([
         Text(
           'Catatku menyimpan satu salinan per hari di folder '
-          '"$driveFolderName" pada Google Drive Anda ($driveKeep salinan '
-          'terakhir). Aplikasi hanya bisa melihat berkas yang ia buat sendiri, '
+          '"$driveFolderName" pada Google Drive Anda. $driveKeep salinan terakhir '
+          'disimpan, dan dari yang lebih lama satu per hari dan per bulan. '
+          'Aplikasi hanya bisa melihat berkas yang ia buat sendiri, '
           'bukan isi Drive Anda yang lain.',
           style: TextStyle(color: c.mute, fontSize: 13),
         ),

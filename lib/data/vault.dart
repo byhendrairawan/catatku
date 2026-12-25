@@ -1,7 +1,11 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show Uint8List, kIsWeb;
+
 import 'package:cryptography/cryptography.dart';
+
+import 'fast_gcm.dart';
 
 /// Enkripsi ujung-ke-ujung untuk sinkronisasi: kunci diturunkan dari kata sandi
 /// sinkron (PBKDF2-HMAC-SHA256) dan setiap baris dienkripsi AES-256-GCM di
@@ -40,12 +44,34 @@ class Vault {
 
   static Vault fromKey(String b64) => Vault._(SecretKey(base64Decode(b64)));
 
+  /// Bentuk hasilnya sama persis (nonce + isi + tag) dengan paket
+  /// cryptography, tetapi jauh lebih cepat untuk ribuan baris. Web memakai
+  /// WebCrypto lewat paket itu, karena bilangan 64-bit tidak ada di sana.
+  FastGcm? _fast;
+  Future<FastGcm?> _native() async =>
+      kIsWeb ? null : _fast ??= FastGcm(await _key.extractBytes());
+  static final _random = Random.secure();
+
   Future<String> encrypt(String plain) async {
+    final fast = await _native();
+    if (fast != null) {
+      final nonce = Uint8List(FastGcm.nonceLength);
+      for (var i = 0; i < nonce.length; i++) {
+        nonce[i] = _random.nextInt(256);
+      }
+      return base64Encode(fast.encrypt(utf8.encode(plain), nonce));
+    }
     final box = await _aes.encrypt(utf8.encode(plain), secretKey: _key);
     return base64Encode(box.concatenation());
   }
 
   Future<String> decrypt(String blob) async {
+    final fast = await _native();
+    if (fast != null) {
+      final plain = fast.decrypt(base64Decode(blob));
+      if (plain == null) throw SecretBoxAuthenticationError();
+      return utf8.decode(plain);
+    }
     final box = SecretBox.fromConcatenation(
       base64Decode(blob),
       nonceLength: _aes.nonceLength,

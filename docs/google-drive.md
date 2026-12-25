@@ -1,7 +1,8 @@
 # Cadangan ke Google Drive
 
 Catatku bisa menyimpan satu salinan data per hari ke Google Drive pengguna
-(folder **Catatku Cadangan**, 14 salinan terakhir, format `.json.gz`).
+(folder **Catatku Cadangan**, 14 salinan terakhir ditambah satu
+per hari dan satu per bulan untuk yang lebih lama, format `.json.gz`).
 Fitur ini opsional dan terpisah dari sinkronisasi Supabase.
 
 ## Cara kerja
@@ -16,7 +17,8 @@ Fitur ini opsional dan terpisah dari sinkronisasi Supabase.
 - Token penyegar disimpan di database lokal yang terenkripsi
   (`Settings.extra['gd_refresh']`) dan tidak ikut cadangan JSON maupun sinkron.
 - Cadangan berjalan otomatis saat aplikasi dibuka atau saat tanggal berganti,
-  paling banyak sekali sehari. Bisa juga lewat **Cadangkan sekarang**.
+  paling banyak sekali sehari. Yang gagal dicoba lagi setiap 30 menit selama
+  aplikasi terbuka. Bisa juga lewat **Cadangkan sekarang**.
 - Pulihkan: pilih salah satu cadangan di daftar. Data dengan id yang sama
   ditimpa; catatan yang lebih baru tetap ada.
 - Kode: `lib/platform/gdrive.dart`, `lib/ui/sheets/drive_sheet.dart`,

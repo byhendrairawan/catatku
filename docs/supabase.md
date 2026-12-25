@@ -103,8 +103,8 @@ terbaik:
    **Ganti kata sandi sinkron**: semua data dienkripsi ulang dengan kata
    sandi baru, dan perangkat lain diminta kata sandi baru (perangkat lama
    otomatis berhenti mengirim data berkunci lama).
-3. **Cadangan berkas.** Pulihkan dari cadangan `.json` (manual atau
-   otomatis harian), lalu hapus akun dan buat brankas baru.
+3. **Cadangan berkas.** Pulihkan dari berkas cadangan atau salinan otomatis
+   harian (Pengaturan › Pulihkan), lalu hapus akun dan buat brankas baru.
 4. Bila tidak ada satu pun: data di server tidak bisa dibuka. Hapus akun
    (**Hapus akun & data server**) dan mulai lagi dari data di perangkat.
 

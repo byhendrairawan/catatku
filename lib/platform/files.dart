@@ -47,7 +47,20 @@ Future<int> countAutoBackups() => impl.countAutoBackups();
 Future<void> deleteAutoBackups() => impl.deleteAutoBackups();
 
 /// Cadangan otomatis ke folder aplikasi (bukan web). Menyimpan 5 terakhir.
-Future<String?> autoBackup(String json) => impl.autoBackup(json);
+Future<String?> autoBackup(Uint8List json) => impl.autoBackup(json);
+
+/// Salinan yang tersimpan di perangkat ini. [undo] menandai keadaan sebelum
+/// pemulihan terakhir.
+typedef LocalBackup = ({String path, DateTime at, int size, bool undo});
+
+/// Salinan yang bisa dipulihkan langsung dari aplikasi (kosong di web). Di
+/// Android foldernya tidak bisa dibuka lewat aplikasi berkas.
+Future<List<LocalBackup>> listLocalBackups() => impl.listLocalBackups();
+
+Future<Uint8List> readLocalBackup(LocalBackup b) => impl.readLocalBackup(b);
+
+/// Menyimpan keadaan sebelum pemulihan. Null di web.
+Future<String?> saveUndoBackup(Uint8List json) => impl.saveUndoBackup(json);
 
 /// Folder tempat cadangan otomatis disimpan (null di web).
 Future<String?> backupDir() => impl.backupDir();

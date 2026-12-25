@@ -4,6 +4,7 @@
 //   tool/sync_test_server.sh start
 //   SYNC_TEST_URL=http://localhost:3000 flutter test test/integration
 // Tanpa SYNC_TEST_URL, test di berkas ini dilewati.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -15,6 +16,7 @@ import 'package:catatku/platform/sync_core.dart';
 import 'package:catatku/platform/backup.dart';
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 final _url = Platform.environment['SYNC_TEST_URL'];
@@ -58,12 +60,14 @@ class Device {
     String user, {
     bool fresh = true,
     bool samples = false,
+    http.Client? client,
   }) async {
     final repo = Repository(null);
     if (fresh) await seedDefaults(repo, withSamples: samples);
     final db = PostgrestClient(
       _url!,
       headers: {'Authorization': 'Bearer ${await jwtFor(user)}'},
+      httpClient: client,
     );
     return Device._(repo, SyncCore(repo, db)..rounds = 1000);
   }
@@ -100,6 +104,32 @@ class Device {
       repo.allTxns.where((t) => t.id == id).cast<Txn?>().firstOrNull;
 }
 
+/// Mencatat lalu lintas ke server; [hang] membuat jawabannya tidak pernah tiba.
+class _Traffic extends http.BaseClient {
+  final _real = http.Client();
+  int bytes = 0, writes = 0;
+  bool hang = false;
+
+  /// Halaman tarikan sesudah yang pertama gagal.
+  bool cut = false;
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest q) async {
+    if (cut && q.url.queryParameters.containsKey('or')) {
+      throw http.ClientException('putus');
+    }
+    if (hang) return Completer<http.StreamedResponse>().future;
+    if (q.method == 'POST' && q.url.path.endsWith('vault_items')) writes++;
+    final r = await http.Response.fromStream(await _real.send(q));
+    if (q.method == 'GET') bytes += r.bodyBytes.length;
+    return http.StreamedResponse(
+      Stream.value(r.bodyBytes),
+      r.statusCode,
+      headers: r.headers,
+      request: q,
+    );
+  }
+}
+
 /// Server yang putus setiap kali data catatan ditulis.
 class _FailWrites extends PostgrestClient {
   _FailWrites(this._real) : super(_url!, headers: _real.headers);
@@ -133,6 +163,87 @@ void main() {
   setUp(() async {
     if (_url != null) await resetServer();
   });
+
+  group('Sinkron hemat dan tidak macet', () {
+    test('kiriman besar tidak diunduh ulang terus-menerus', () async {
+      final net = _Traffic();
+      final a = await Device.create(userA, client: net);
+      for (var i = 0; i < 1200; i++) {
+        a.addTxn(1000 + i, 'catatan $i');
+      }
+      await a.unlock('kata sandi');
+      // Beberapa putaran berikutnya, seperti saat aplikasi dibiarkan terbuka.
+      a.core.settle = Duration.zero;
+      await a.sync();
+      await a.sync();
+      net.bytes = 0;
+      await a.sync();
+      expect(net.bytes, lessThan(1000));
+
+      // Data baru dari perangkat lain tetap masuk.
+      final b = await Device.create(userA);
+      await b.unlock('kata sandi');
+      final t = b.addTxn(77, 'dari b');
+      await b.sync();
+      await a.sync();
+      expect(a.txn(t.id)?.amount, 77);
+    });
+
+    test('perubahan di banyak tabel dikirim dalam satu permintaan', () async {
+      final net = _Traffic();
+      final a = await Device.create(userA, client: net);
+      await a.unlock('kata sandi');
+      net.writes = 0;
+      a.addTxn(5000, 'kopi');
+      await a.repo.upsert(a.repo.accounts.first);
+      await a.repo.upsert(a.repo.books.first);
+      await a.sync();
+      expect(net.writes, 1);
+      expect(a.repo.pending, 0);
+    });
+
+    test('tarikan yang terputus di tengah tetap dirapikan nanti', () async {
+      final net = _Traffic();
+      final a = await Device.create(userA, client: net);
+      a.addTxn(1, 'punya a');
+      await a.unlock('kata sandi');
+      final b = await Device.create(userA);
+      await b.unlock('kata sandi');
+      final t = b.addTxn(0, 'pertama');
+      await b.sync();
+      for (var i = 0; i < 700; i++) {
+        b.addTxn(i, 'catatan $i');
+      }
+      await b.sync();
+      net.cut = true;
+      await expectLater(a.sync(), throwsA(anything));
+      expect(a.txn(t.id), isNotNull);
+      expect(a.repo.settings.extra['sync_tidy'], isTrue);
+      net.cut = false;
+      var told = 0;
+      a.repo.addListener(() => told++);
+      await a.sync();
+      expect(told, greaterThan(0));
+      expect(a.repo.settings.extra.containsKey('sync_tidy'), isFalse);
+      expect(a.repo.allTxns.length, b.repo.allTxns.length);
+    });
+
+    test('server yang tidak menjawab menjadi galat, bukan macet', () async {
+      final net = _Traffic();
+      final a = await Device.create(userA, client: net);
+      await a.unlock('kata sandi');
+      final t = a.addTxn(5000, 'kopi');
+      net.hang = true;
+      a.core.timeout = const Duration(milliseconds: 200);
+      await expectLater(a.sync(), throwsA(isA<TimeoutException>()));
+      net.hang = false;
+      a.core.timeout = const Duration(seconds: 10);
+      await a.sync();
+      final b = await Device.create(userA);
+      await b.unlock('kata sandi');
+      expect(b.txn(t.id)?.amount, 5000);
+    });
+  }, skip: skip);
 
   group('Sinkron multi-perangkat', () {
     test('perangkat kedua menerima data, perubahan, dan hapus', () async {

@@ -106,7 +106,7 @@ void main() {
       folder.deleteSync(recursive: true);
       final fresh = Repository(null);
       final done = await restoreData(fresh, readBackup(b.bytes));
-      expect(done, (rows: 3, bad: 0, lostPhotos: 1));
+      expect((done.rows, done.bad, done.lostPhotos), (3, 0, 1));
       expect(await readReceipt(fresh.txn('a')!.attachment!), [1, 2, 3]);
       expect(restoredMessage(done), contains('1 foto struk tidak ditemukan'));
     });

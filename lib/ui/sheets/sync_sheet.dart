@@ -17,7 +17,7 @@ String syncLabel(SyncService? s) => switch (s?.state) {
   null || SyncState.off => 'Mati · data hanya di perangkat ini',
   SyncState.signedOut => 'Belum masuk',
   SyncState.needsPassphrase => 'Masukkan kata sandi sinkron',
-  SyncState.syncing => 'Menyinkronkan…',
+  SyncState.syncing => s!.progress ?? 'Menyinkronkan…',
   SyncState.error => 'Gagal, coba lagi',
   SyncState.idle =>
     s!.lastSynced == null ? 'Aktif' : 'Tersinkron ${ftime(s.lastSynced!)}',
@@ -296,6 +296,12 @@ class _SyncSheetState extends State<SyncSheet> {
       Text(
         svc.lastError!,
         style: TextStyle(color: context.c.expense, fontSize: 12.5),
+      ),
+    if (svc.state != SyncState.syncing && svc.repo.pending > 0)
+      Text(
+        '${svc.repo.pending} perubahan belum terkirim. Dicoba lagi otomatis '
+        'selama aplikasi terbuka.',
+        style: TextStyle(color: context.c.mute, fontSize: 12.5),
       ),
     if (svc.notice != null)
       Text(

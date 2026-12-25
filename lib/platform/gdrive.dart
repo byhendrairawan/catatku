@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data' show BytesBuilder;
 
 import 'package:archive/archive.dart';
-import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/foundation.dart' show compute, debugPrint;
 import 'package:http/http.dart' as http;
 
 import '../data/models.dart';
@@ -25,8 +25,28 @@ const driveFolderName = 'Catatku Cadangan';
 /// cadangan dan akan ikut menghapus apa pun yang ada di dalamnya.
 const drivePhotoFolderName = 'Catatku Foto Struk';
 
-/// Jumlah cadangan yang disimpan di Drive (yang lebih lama dihapus).
-const driveKeep = 14;
+/// Jumlah cadangan terbaru yang selalu disimpan di Drive. Dari yang lebih lama
+/// disisakan satu per hari dan satu per bulan (lihat [expiredBackups]).
+const driveKeep = 14, driveKeepDays = 14, driveKeepMonths = 6;
+
+/// Cadangan yang boleh dihapus dari [files] (terbaru di atas). Menghitung
+/// jumlahnya saja tidak cukup: beberapa kali "Cadangkan sekarang", atau dua
+/// perangkat yang memakai Drive yang sama, akan menggeser semua salinan dari
+/// sebelum data rusak atau terhapus.
+List<DriveFile> expiredBackups(List<DriveFile> files) {
+  final days = <String>{}, months = <String>{};
+  final out = <DriveFile>[];
+  for (final (i, f) in files.indexed) {
+    final day = ymd(f.createdAt);
+    final firstOfDay = days.length < driveKeepDays && days.add(day);
+    final firstOfMonth =
+        months.length < driveKeepMonths && months.add(day.substring(0, 7));
+    if (i >= driveKeep && !firstOfDay && !firstOfMonth) out.add(f);
+  }
+  return out;
+}
+
+List<int> _gzip(List<int> b) => const GZipEncoder().encodeBytes(b);
 
 class DeviceCode {
   DeviceCode({
@@ -85,10 +105,46 @@ extension on String {
 /// google.com/device di HP/laptop mana pun dan mengetik kode. Cara ini sama
 /// di Android, Linux, Windows, dan macOS tanpa plugin khusus per platform.
 class DriveClient {
-  DriveClient(this.settings, {http.Client? client})
-    : _http = client ?? http.Client();
+  DriveClient(
+    this.settings, {
+    http.Client? client,
+    this.waits = const [Duration(seconds: 1), Duration(seconds: 4)],
+    this.timeout = const Duration(seconds: 45),
+  }) : _http = client ?? http.Client();
   final Settings settings;
   final http.Client _http;
+
+  /// Jeda sebelum mencoba lagi saat Google sibuk (429 atau 5xx).
+  final List<Duration> waits;
+
+  /// Batas menunggu jawaban. Mengunggah dan mengunduh berkas diberi waktu
+  /// [_fileFactor] kali lipat.
+  final Duration timeout;
+  static const _fileFactor = 6;
+
+  /// Mengirim [send] dengan token yang berlaku. Token yang ditolak diperbarui
+  /// sekali, dan gangguan sesaat di Google dicoba lagi, supaya cadangan harian
+  /// tidak gagal hanya karena satu jawaban.
+  Future<http.Response> _call(
+    Future<http.Response> Function(Map<String, String> auth) send, {
+    bool file = false,
+  }) async {
+    final limit = file ? timeout * _fileFactor : timeout;
+    var renewed = false;
+    for (var tries = 0; ;) {
+      final auth = {'Authorization': 'Bearer ${await _token()}'};
+      final r = await send(auth).timeout(limit);
+      if (r.statusCode == 401 && !renewed) {
+        renewed = true;
+        _access = null;
+        continue;
+      }
+      final busy = r.statusCode == 429 || r.statusCode >= 500;
+      if (!busy || tries >= waits.length) return r;
+      await Future<void>.delayed(waits[tries++]);
+    }
+  }
+
   String? _access;
   final _folderOk = <String>{};
   DateTime _accessExp = DateTime(2000);
@@ -111,10 +167,15 @@ class DriveClient {
     if (!settings.driveConfigured) {
       throw DriveException('Client ID Google belum diisi.');
     }
-    final r = await _http.post(
-      Uri.parse('$_oauth/device/code'),
-      body: {'client_id': settings.driveClientId, 'scope': '$driveScope email'},
-    );
+    final r = await _http
+        .post(
+          Uri.parse('$_oauth/device/code'),
+          body: {
+            'client_id': settings.driveClientId,
+            'scope': '$driveScope email',
+          },
+        )
+        .timeout(timeout);
     final j = _json(r);
     if (r.statusCode != 200) {
       throw DriveException(
@@ -147,15 +208,17 @@ class DriveClient {
         delay?.call(interval) ?? Duration(seconds: interval),
       );
       if (cancelled?.call() ?? false) return false;
-      final r = await _http.post(
-        Uri.parse('$_oauth/token'),
-        body: {
-          'client_id': settings.driveClientId,
-          'client_secret': settings.driveClientSecret,
-          'device_code': code.deviceCode,
-          'grant_type': 'urn:ietf:params:oauth:grant-type:device_code',
-        },
-      );
+      final r = await _http
+          .post(
+            Uri.parse('$_oauth/token'),
+            body: {
+              'client_id': settings.driveClientId,
+              'client_secret': settings.driveClientSecret,
+              'device_code': code.deviceCode,
+              'grant_type': 'urn:ietf:params:oauth:grant-type:device_code',
+            },
+          )
+          .timeout(timeout);
       final j = _json(r);
       if (r.statusCode == 200) {
         settings.extra['gd_refresh'] = j['refresh_token'];
@@ -213,15 +276,17 @@ class DriveClient {
     if (refresh == null) {
       throw DriveException('Belum terhubung ke Google Drive.', authLost: true);
     }
-    final r = await _http.post(
-      Uri.parse('$_oauth/token'),
-      body: {
-        'client_id': settings.driveClientId,
-        'client_secret': settings.driveClientSecret,
-        'refresh_token': refresh,
-        'grant_type': 'refresh_token',
-      },
-    );
+    final r = await _http
+        .post(
+          Uri.parse('$_oauth/token'),
+          body: {
+            'client_id': settings.driveClientId,
+            'client_secret': settings.driveClientSecret,
+            'refresh_token': refresh,
+            'grant_type': 'refresh_token',
+          },
+        )
+        .timeout(timeout);
     final j = _json(r);
     if (r.statusCode != 200) {
       final lost = j['error'] == 'invalid_grant';
@@ -240,7 +305,9 @@ class DriveClient {
     final refresh = settings.driveRefresh;
     if (refresh != null) {
       try {
-        await _http.post(Uri.parse('$_oauth/revoke'), body: {'token': refresh});
+        await _http
+            .post(Uri.parse('$_oauth/revoke'), body: {'token': refresh})
+            .timeout(timeout);
       } catch (_) {
         // Tetap putuskan di perangkat walau server tidak terjangkau.
       }
@@ -259,11 +326,6 @@ class DriveClient {
   }
 
   // ------------------------------------------------------------ berkas
-
-  Future<Map<String, String>> _auth([Map<String, String>? more]) async => {
-    'Authorization': 'Bearer ${await _token()}',
-    ...?more,
-  };
 
   void _check(http.Response r, String what) {
     if (r.statusCode >= 200 && r.statusCode < 300) return;
@@ -286,9 +348,11 @@ class DriveClient {
     if (cached != null) {
       // Foldernya bisa sudah dihapus dari Drive. Mengunggah ke folder di tempat
       // sampah tetap "berhasil", padahal isinya ikut terhapus 30 hari lagi.
-      final r = await _http.get(
-        Uri.parse('$_api/files/$cached?fields=id,trashed'),
-        headers: await _auth(),
+      final r = await _call(
+        (auth) => _http.get(
+          Uri.parse('$_api/files/$cached?fields=id,trashed'),
+          headers: auth,
+        ),
       );
       if (r.statusCode != 404) _check(r, 'Memeriksa folder');
       if (r.statusCode != 404 && _json(r)['trashed'] != true) {
@@ -299,10 +363,19 @@ class DriveClient {
     }
     final q =
         "name = '$title' and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
-    final r = await _http.get(
-      Uri.parse('$_api/files')
-          .replace(queryParameters: {'q': q, 'fields': 'files(id)'}),
-      headers: await _auth(),
+    // Yang tertua lebih dulu: bila ada dua folder bernama sama, semua perangkat
+    // memilih folder yang sama.
+    final r = await _call(
+      (auth) => _http.get(
+        Uri.parse('$_api/files').replace(
+          queryParameters: {
+            'q': q,
+            'orderBy': 'createdTime',
+            'fields': 'files(id)',
+          },
+        ),
+        headers: auth,
+      ),
     );
     _check(r, 'Mencari folder');
     final files = ((_json(r)['files'] as List?) ?? []).cast<Map>();
@@ -310,13 +383,15 @@ class DriveClient {
     if (files.isNotEmpty) {
       id = files.first['id'] as String;
     } else {
-      final c = await _http.post(
-        Uri.parse('$_api/files?fields=id'),
-        headers: await _auth({'Content-Type': 'application/json'}),
-        body: jsonEncode({
-          'name': title,
-          'mimeType': 'application/vnd.google-apps.folder',
-        }),
+      final c = await _call(
+        (auth) => _http.post(
+          Uri.parse('$_api/files?fields=id'),
+          headers: {...auth, 'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'name': title,
+            'mimeType': 'application/vnd.google-apps.folder',
+          }),
+        ),
       );
       _check(c, 'Membuat folder');
       id = _json(c)['id'] as String;
@@ -328,16 +403,18 @@ class DriveClient {
 
   Future<List<DriveFile>> list() async {
     final folder = await _folder();
-    final r = await _http.get(
-      Uri.parse('$_api/files').replace(
-        queryParameters: {
-          'q': "'$folder' in parents and trashed = false",
-          'orderBy': 'createdTime desc',
-          'pageSize': '100',
-          'fields': 'files(id,name,createdTime,size)',
-        },
+    final r = await _call(
+      (auth) => _http.get(
+        Uri.parse('$_api/files').replace(
+          queryParameters: {
+            'q': "'$folder' in parents and trashed = false",
+            'orderBy': 'createdTime desc',
+            'pageSize': '100',
+            'fields': 'files(id,name,createdTime,size)',
+          },
+        ),
+        headers: auth,
       ),
-      headers: await _auth(),
     );
     _check(r, 'Membaca daftar cadangan');
     return [
@@ -353,13 +430,19 @@ class DriveClient {
   }
 
   /// Mengunggah cadangan JSON (dikompres gzip) lalu merapikan yang lama.
-  Future<DriveFile> upload(String json, {DateTime? now}) async {
+  Future<DriveFile> upload(String json, {DateTime? now}) =>
+      uploadBytes(utf8.encode(json), now: now);
+
+  Future<DriveFile> uploadBytes(List<int> json, {DateTime? now}) async {
     final folder = await _folder();
     final t = now ?? DateTime.now();
     String two(int n) => n.toString().padLeft(2, '0');
     final name =
         'catatku-${t.year}${two(t.month)}${two(t.day)}-${two(t.hour)}${two(t.minute)}.json.gz';
-    final data = const GZipEncoder().encodeBytes(utf8.encode(json));
+    // Cadangan besar dikompres di isolate lain supaya layar tidak tersendat.
+    final data = json.length > 1 << 20
+        ? await compute(_gzip, json)
+        : _gzip(json);
     final id = await _send(
       folder,
       name,
@@ -399,14 +482,19 @@ class DriveClient {
       )
       ..add(data)
       ..add(utf8.encode('\r\n--$boundary--'));
-    final r = await _http.post(
-      Uri.parse(
-        '$_upload/files?uploadType=multipart&fields=id,name,createdTime,size',
+    final bytes = body.takeBytes();
+    final r = await _call(
+      (auth) => _http.post(
+        Uri.parse(
+          '$_upload/files?uploadType=multipart&fields=id,name,createdTime,size',
+        ),
+        headers: {
+          ...auth,
+          'Content-Type': 'multipart/related; boundary=$boundary',
+        },
+        body: bytes,
       ),
-      headers: await _auth({
-        'Content-Type': 'multipart/related; boundary=$boundary',
-      }),
-      body: body.takeBytes(),
+      file: true,
     );
     _check(r, what);
     return _json(r)['id'] as String;
@@ -420,16 +508,18 @@ class DriveClient {
     final out = <String, String>{};
     String? page;
     do {
-      final r = await _http.get(
-        Uri.parse('$_api/files').replace(
-          queryParameters: {
-            'q': "'$folder' in parents and trashed = false",
-            'pageSize': '1000',
-            'fields': 'nextPageToken,files(id,name)',
-            'pageToken': ?page,
-          },
+      final r = await _call(
+        (auth) => _http.get(
+          Uri.parse('$_api/files').replace(
+            queryParameters: {
+              'q': "'$folder' in parents and trashed = false",
+              'pageSize': '1000',
+              'fields': 'nextPageToken,files(id,name)',
+              'pageToken': ?page,
+            },
+          ),
+          headers: auth,
         ),
-        headers: await _auth(),
       );
       _check(r, 'Membaca daftar foto');
       final j = _json(r);
@@ -441,6 +531,11 @@ class DriveClient {
     return out;
   }
 
+  Future<http.Response> _media(String id) => _call(
+    (auth) => _http.get(Uri.parse('$_api/files/$id?alt=media'), headers: auth),
+    file: true,
+  );
+
   Future<void> uploadPhoto(String name, List<int> bytes) async {
     final mime = switch (name.split('.').last.toLowerCase()) {
       'png' => 'image/png',
@@ -451,10 +546,7 @@ class DriveClient {
   }
 
   Future<List<int>> downloadPhoto(String id) async {
-    final r = await _http.get(
-      Uri.parse('$_api/files/$id?alt=media'),
-      headers: await _auth(),
-    );
+    final r = await _media(id);
     _check(r, 'Mengunduh foto');
     return r.bodyBytes;
   }
@@ -469,27 +561,22 @@ class DriveClient {
   }
 
   Future<void> _prune() async {
-    final all = await list();
-    for (final f in all.skip(driveKeep)) {
+    for (final f in expiredBackups(await list())) {
       await delete(f.id);
     }
   }
 
   /// Menghapus satu cadangan dari Drive (permanen).
   Future<void> delete(String id) async {
-    final r = await _http.delete(
-      Uri.parse('$_api/files/$id'),
-      headers: await _auth(),
+    final r = await _call(
+      (auth) => _http.delete(Uri.parse('$_api/files/$id'), headers: auth),
     );
     if (r.statusCode != 404) _check(r, 'Menghapus cadangan');
   }
 
   /// Mengunduh satu cadangan dan mengembalikan teks JSON-nya.
   Future<String> download(String id) async {
-    final r = await _http.get(
-      Uri.parse('$_api/files/$id?alt=media'),
-      headers: await _auth(),
-    );
+    final r = await _media(id);
     _check(r, 'Mengunduh cadangan');
     return decodeBackup(r.bodyBytes);
   }

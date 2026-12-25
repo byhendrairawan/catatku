@@ -47,6 +47,9 @@ class SyncService extends ChangeNotifier {
   /// Pemberitahuan yang bukan kegagalan, mis. ada data yang terlalu besar.
   String? notice;
   DateTime? lastSynced;
+
+  /// Kemajuan kiriman besar, mis. "Mengirim 400 dari 2.000". Null bila tidak ada.
+  String? progress;
   Vault? _vault;
   Timer? _debounce, _timer;
   bool _running = false, _again = false, _ready = false;
@@ -84,6 +87,7 @@ class SyncService extends ChangeNotifier {
 
   void _set(SyncState s, [String? err]) {
     state = s;
+    progress = null;
     lastError = err;
     notifyListeners();
   }
@@ -202,7 +206,11 @@ class SyncService extends ChangeNotifier {
     final epoch = _epoch;
     return c == null
         ? null
-        : SyncCore(repo, c.rest, alive: () => epoch == _epoch);
+        : (SyncCore(repo, c.rest, alive: () => epoch == _epoch)
+            ..onPush = (done, total) {
+              progress = 'Mengirim $done dari $total';
+              notifyListeners();
+            });
   }
 
   /// Apakah akun ini sudah punya brankas (berarti ini perangkat kedua dst.).
@@ -317,6 +325,7 @@ class SyncService extends ChangeNotifier {
       ..remove('vault_key')
       ..remove('vault_salt')
       ..remove('sync_cursor')
+      ..remove('sync_cursor_at')
       ..remove('sync_clean')
       ..remove('sync_fresh');
   }

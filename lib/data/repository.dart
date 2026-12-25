@@ -597,16 +597,27 @@ class Repository extends ChangeNotifier {
 
   /// Menandai entitas sudah terkirim, bila belum diubah lagi sejak dikirim.
   /// [sent] = id → waktu ubah saat dikirim.
-  Future<void> markClean(String table, Map<String, DateTime> sent) async {
+  Future<void> markClean(String table, Map<String, DateTime> sent) =>
+      markCleanAll({table: sent});
+
+  /// Seperti [markClean] untuk beberapa tabel sekaligus.
+  Future<void> markCleanAll(Map<String, Map<String, DateTime>> sent) async {
     final done = <(String, Entity)>[];
-    for (final MapEntry(key: id, value: at) in sent.entries) {
-      final e = _data[table]![id];
-      if (e == null || e.updatedAt != at) continue;
-      e.dirty = false;
-      done.add((table, e));
+    for (final MapEntry(key: table, value: rows) in sent.entries) {
+      for (final MapEntry(key: id, value: at) in rows.entries) {
+        final e = _data[table]![id];
+        if (e == null || e.updatedAt != at) continue;
+        e.dirty = false;
+        done.add((table, e));
+      }
     }
     await _putAll(done);
   }
+
+  /// Banyaknya data yang belum terkirim ke server.
+  int get pending => [
+    for (final t in dataTables) _data[t]!.values.where((e) => e.dirty).length,
+  ].reduce((a, b) => a + b);
 
   /// Menerapkan baris dari perangkat lain (menang yang paling baru).
   Future<bool> applyRemote(String table, Json j) =>
@@ -633,6 +644,9 @@ class Repository extends ChangeNotifier {
     remote.attachment = local is Txn ? local.attachment : null;
   }
 
+  /// Naik setiap kali baris dari perangkat lain masuk.
+  int remoteRev = 0;
+
   /// Menerapkan banyak baris sekaligus. Hasilnya true bila ada yang berubah.
   Future<bool> applyRemoteAll(List<(String, Json)> rows) async {
     final win = <String, (String, Entity)>{};
@@ -657,6 +671,7 @@ class Repository extends ChangeNotifier {
       win[key] = (table, remote);
     }
     await _putAll([...resend, ...win.values]);
+    if (win.isNotEmpty) remoteRev++;
     return win.isNotEmpty;
   }
 
@@ -804,6 +819,9 @@ class Repository extends ChangeNotifier {
     'vault_key',
     'vault_salt',
     'sync_cursor',
+    'sync_cursor_at',
+    'sync_tidy',
+    'backup_error',
     'sync_tables',
     'sync_skipped',
     'sync_fresh',
@@ -885,7 +903,12 @@ class Repository extends ChangeNotifier {
 
   /// Memulihkan cadangan. Bila perangkat masih berisi data bawaan/contoh saja,
   /// data itu dibersihkan dulu supaya tidak tercampur (akun ganda, saldo contoh).
-  Future<int> restoreBackup(List<Entity> list) async {
+  /// [drop]: baris yang ditambahkan pemulihan sebelumnya, dihapus lagi saat
+  /// pemulihan itu dibatalkan.
+  Future<int> restoreBackup(
+    List<Entity> list, {
+    Iterable<(String, String)> drop = const [],
+  }) async {
     // Disimpan sekaligus, supaya tidak ada keadaan setengah jadi (data bawaan
     // sudah hilang, cadangan belum masuk) bila aplikasi tertutup di tengah.
     final ids = {for (final e in list) '${tableOf(e)}/${e.id}'};
@@ -894,6 +917,9 @@ class Repository extends ChangeNotifier {
         for (final t in dataTables)
           for (final e in all(t).toList())
             if (!ids.contains('$t/${e.id}')) e..deleted = true,
+      for (final (t, id) in drop)
+        if (!ids.contains('$t/$id'))
+          if (_data[t]?[id] case final e? when !e.deleted) e..deleted = true,
     ];
     await upsertAll([...old, ...list]);
     await ensureBook();

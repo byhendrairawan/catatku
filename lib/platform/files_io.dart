@@ -1,8 +1,11 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+
+import 'files.dart' show LocalBackup;
 
 Future<String?> backupDir() async {
   Directory base;
@@ -51,42 +54,85 @@ List<File> autoBackupsIn(String dir) =>
         .toList()
       ..sort((a, b) => p.basename(b.path).compareTo(p.basename(a.path)));
 
+/// Keadaan sebelum pemulihan terakhir (lihat restoreData).
+const undoBackupName = 'catatku-sebelum-pulihkan.json';
+
+/// Salinan yang bisa dipulihkan di [dir]: cadangan otomatis, terbaru di atas,
+/// lalu keadaan sebelum pemulihan terakhir.
+List<File> localBackupsIn(String dir) {
+  final undo = File(p.join(dir, undoBackupName));
+  return [...autoBackupsIn(dir), if (undo.existsSync()) undo];
+}
+
+Future<List<LocalBackup>> listLocalBackups() async {
+  final dir = await backupDir();
+  return [
+    if (dir != null)
+      for (final f in localBackupsIn(dir))
+        (
+          path: f.path,
+          at: f.lastModifiedSync(),
+          size: f.lengthSync(),
+          undo: p.basename(f.path) == undoBackupName,
+        ),
+  ];
+}
+
+Future<Uint8List> readLocalBackup(LocalBackup b) => File(b.path).readAsBytes();
+
+Future<String?> saveUndoBackup(Uint8List json) async {
+  final dir = await backupDir();
+  return dir == null ? null : _write(dir, undoBackupName, json);
+}
+
 Future<int> countAutoBackups() async {
   final dir = await backupDir();
-  return dir == null ? 0 : autoBackupsIn(dir).length;
+  return dir == null ? 0 : localBackupsIn(dir).length;
 }
 
 Future<void> deleteAutoBackups() async {
   final dir = await backupDir();
   if (dir == null) return;
-  for (final f in autoBackupsIn(dir)) {
+  for (final f in localBackupsIn(dir)) {
     await f.delete();
   }
 }
 
-Future<String?> autoBackup(String json) async {
+Future<String?> autoBackup(Uint8List json) async {
   final dir = await backupDir();
   return dir == null ? null : writeAutoBackup(dir, json);
 }
 
-Future<String> writeAutoBackup(String dir, String json) async {
+Future<String> writeAutoBackup(String dir, Uint8List json) async {
   final now = DateTime.now();
   String two(int n) => n.toString().padLeft(2, '0');
-  final f = File(
-    p.join(dir, 'catatku-${now.year}${two(now.month)}${two(now.day)}.json'),
+  final path = await _write(
+    dir,
+    'catatku-${now.year}${two(now.month)}${two(now.day)}.json',
+    json,
   );
-  // Ditulis ke berkas sementara dulu: bila terputus di tengah (baterai habis,
-  // penyimpanan penuh), cadangan hari ini yang sudah ada tidak rusak.
+  for (final old in autoBackupsIn(dir).skip(5)) {
+    try {
+      await old.delete();
+    } catch (e) {
+      // Cadangan hari ini sudah tersimpan; yang lama dirapikan lain kali.
+      debugPrint('Merapikan cadangan: $e');
+    }
+  }
+  return path;
+}
+
+/// Ditulis ke berkas sementara dulu: bila terputus di tengah (baterai habis,
+/// penyimpanan penuh), berkas lama dengan nama yang sama tidak rusak.
+Future<String> _write(String dir, String name, Uint8List bytes) async {
+  final f = File(p.join(dir, name));
   final tmp = File('${f.path}.tmp');
   try {
-    await tmp.writeAsString(json, flush: true);
+    await tmp.writeAsBytes(bytes, flush: true);
     await tmp.rename(f.path);
   } catch (_) {
     if (await tmp.exists()) await tmp.delete();
     rethrow;
-  }
-  for (final old in autoBackupsIn(dir).skip(5)) {
-    await old.delete();
   }
   return f.path;
 }

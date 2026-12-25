@@ -26,7 +26,8 @@ Tanpa akun dan tanpa internet, Catatku menyimpan di perangkat:
   kendaraan, data usaha (produk, kontak, nota), dan pengaturan;
 - foto struk yang Anda lampirkan;
 - cadangan otomatis harian (bila diaktifkan), maksimal 5 salinan, tanpa foto
-  struk;
+  struk, dan satu salinan keadaan sebelum pemulihan terakhir supaya pemulihan
+  bisa dibatalkan;
 - isian layar Catat yang belum disimpan, sampai Anda melanjutkan atau
   membuangnya;
 - catatan galat (maksimal 30): jenis galat, jejak kode, versi, dan waktunya,
@@ -80,7 +81,9 @@ Foto struk **tidak** ikut tersinkron.
 
 Bila Anda menghubungkan Google Drive, salinan data (berkas `.json.gz`, tidak
 terenkripsi oleh Catatku) disimpan di folder **Catatku Cadangan** pada Drive
-Anda sendiri, paling banyak 14 salinan. Izin yang diminta hanya `drive.file`:
+Anda sendiri: 14 salinan terakhir, ditambah satu per hari (14 hari) dan satu
+per bulan (6 bulan) untuk yang lebih lama. Cadangan juga memuat pengaturan
+tampilan, tetapi tidak pernah PIN, kunci, atau token. Izin yang diminta hanya `drive.file`:
 Catatku hanya bisa melihat berkas yang dibuatnya, bukan isi Drive lainnya.
 Foto struk ikut disimpan di folder **Catatku Foto Struk** selama pilihan
 "Foto struk ikut cadangan" menyala. Foto di Drive tidak terhapus sendiri saat
