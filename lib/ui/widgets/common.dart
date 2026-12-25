@@ -1421,6 +1421,12 @@ class EmptyState extends StatelessWidget {
   }
 }
 
+/// Warna irisan grafik: rona kategorinya tetap, tetapi yang terlalu mirip
+/// dengan irisan sebelumnya dibuat lebih gelap atau terang supaya beda.
+/// Donat, keterangan, dan batang harus memakai fungsi yang sama.
+List<Color> sliceColors(List<Slice> slices, {required bool dark}) =>
+    distinct([for (final s in slices) toneOf(s.color, dark: dark)], dark: dark);
+
 class Slice {
   Slice(this.label, this.value, this.color, {this.icon = 'dots', this.id});
   final String label;
@@ -1601,6 +1607,7 @@ class _DonutPainter extends CustomPainter {
   final bool dark;
   final double t, pop;
   final int? sel;
+  late final colors = sliceColors(slices, dark: dark);
   @override
   void paint(Canvas canvas, Size size) {
     final r = size.width / 2;
@@ -1628,7 +1635,7 @@ class _DonutPainter extends CustomPainter {
       if (sweep - gap > 0.001) {
         final on = sel == i;
         final dim = sel != null && !on;
-        final col = toneOf(s.color, dark: dark);
+        final col = colors[i];
         canvas.drawArc(
           on ? rect.inflate(3 * pop) : rect,
           a + gap / 2,
@@ -1747,9 +1754,11 @@ class Legend extends StatelessWidget {
         fontFeatures: moneyFeatures,
       ),
     );
+    final colors = sliceColors(slices, dark: context.c.dark);
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final s in slices.take(max))
+        for (final (i, s) in slices.take(max).indexed)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Row(
@@ -1758,7 +1767,7 @@ class Legend extends StatelessWidget {
                   width: 10,
                   height: 10,
                   decoration: BoxDecoration(
-                    color: toneOf(s.color, dark: context.c.dark),
+                    color: colors[i],
                     borderRadius: BorderRadius.circular(3),
                   ),
                 ),
@@ -1784,6 +1793,14 @@ class Legend extends StatelessWidget {
               ],
             ),
           ),
+        if (slices.length > max)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 0, 4),
+            child: Text(
+              '${slices.length - max} lainnya',
+              style: TextStyle(fontSize: 13, color: context.c.mute),
+            ),
+          ),
       ],
     );
   }
@@ -1805,6 +1822,9 @@ class LineChart extends StatelessWidget {
   final List<String> labels;
   final Color color;
   final double height;
+
+  /// Skala selalu memuat nol. Matikan hanya untuk grafik harga atau nilai aset;
+  /// isian di bawah garis lalu dihilangkan supaya tidak terbaca sebagai jumlah.
   final bool zeroBased;
 
   /// Sorot titik terendah (bukan tertinggi), mis. untuk perkiraan saldo.
@@ -1844,6 +1864,17 @@ class LineChart extends StatelessWidget {
   );
 }
 
+/// Batas atas dan bawah sumbu grafik garis. Dengan [zero], nol selalu termasuk
+/// supaya penurunan kecil tidak terlihat seperti habis.
+({double lo, double hi}) chartRange(List<int> v, {required bool zero}) {
+  var lo = v.reduce(math.min).toDouble(), hi = v.reduce(math.max).toDouble();
+  if (zero) {
+    lo = math.min(lo, 0);
+    hi = math.max(hi, 0);
+  }
+  return (lo: lo, hi: hi);
+}
+
 class _LinePainter extends CustomPainter {
   _LinePainter(
     this.v,
@@ -1869,10 +1900,21 @@ class _LinePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (v.isEmpty) return;
-    const ml = 4.0, mr = 4.0, mt = 26.0, mb = 24.0;
-    final w = size.width - ml - mr, h = size.height - mt - mb;
-    final mx = v.reduce(math.max).toDouble();
-    final mn = zero ? 0.0 : v.reduce(math.min).toDouble();
+    const mr = 4.0, mt = 26.0, mb = 24.0;
+    final h = size.height - mt - mb;
+    final (lo: mn, hi: mx) = chartRange(v, zero: zero);
+    // Angka sumbu di kiri: atas, tengah, bawah. Yang kembar cukup sekali.
+    final axis = <(double, TextPainter)>[];
+    final seen = <String>{};
+    for (final k in mx == mn ? const [2] : const [0, 2, 1]) {
+      final s = fmt((mx - (mx - mn) * k / 2).round());
+      if (seen.add(s)) axis.add((mt + h * k / 2, _label(s, mute)));
+    }
+    final ml = axis.fold(0.0, (a, x) => math.max(a, x.$2.width)) + 10;
+    for (final (yy, tp) in axis) {
+      tp.paint(canvas, Offset(ml - 10 - tp.width, yy - tp.height / 2));
+    }
+    final w = size.width - ml - mr;
     final span = (mx - mn) == 0 ? 1.0 : mx - mn;
     double x(int i) => ml + (v.length < 2 ? w / 2 : w * i / (v.length - 1));
     double y(int i) => mt + h * (1 - (v[i] - mn) / span * t);
@@ -1891,7 +1933,7 @@ class _LinePainter extends CustomPainter {
     }
     // Garis nol bila nilainya sempat minus.
     if (mn < 0 && mx > 0) {
-      final z = mt + h * (1 + mn / span);
+      final z = mt + h * (1 + mn / span * t);
       canvas.drawLine(
         Offset(ml, z),
         Offset(ml + w, z),
@@ -1905,19 +1947,26 @@ class _LinePainter extends CustomPainter {
       final cx = (x(i - 1) + x(i)) / 2;
       path.cubicTo(cx, y(i - 1), cx, y(i), x(i), y(i));
     }
+    // Isian berhenti di garis nol, juga saat nilainya minus.
+    final base = mt + h * (1 + mn / span * t);
     final area = Path.from(path)
-      ..lineTo(x(v.length - 1), mt + h)
-      ..lineTo(x(0), mt + h)
+      ..lineTo(x(v.length - 1), base)
+      ..lineTo(x(0), base)
       ..close();
-    canvas.drawPath(
-      area,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [color.withValues(alpha: .22), color.withValues(alpha: 0)],
-        ).createShader(Rect.fromLTWH(0, mt, size.width, h)),
-    );
+    if (zero) {
+      canvas.drawPath(
+        area,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              color.withValues(alpha: .22),
+              color.withValues(alpha: .04),
+            ],
+          ).createShader(Rect.fromLTWH(0, mt, size.width, h)),
+      );
+    }
     canvas.drawPath(
       path,
       Paint()
@@ -1939,7 +1988,7 @@ class _LinePainter extends CustomPainter {
       _text(
         canvas,
         fmt(v[mi]),
-        Offset(x(mi).clamp(34, size.width - 34), y(mi) - 22),
+        Offset(x(mi).clamp(ml + 26, size.width - 34), y(mi) - 22),
         mute,
         center: true,
       );
@@ -1949,32 +1998,38 @@ class _LinePainter extends CustomPainter {
       _text(
         canvas,
         l[i],
-        Offset(x(i).clamp(18, size.width - 18), size.height - 16),
+        Offset(x(i).clamp(ml + 12, size.width - 18), size.height - 16),
         mute,
         center: true,
       );
     }
   }
 
-  void _text(Canvas c, String s, Offset o, Color col, {bool center = false}) {
-    final tp = TextPainter(
-      text: TextSpan(
-        text: s,
-        style: TextStyle(
-          color: col,
-          fontSize: 11.5,
-          fontWeight: FontWeight.w600,
-          fontFamily: kFont,
-        ),
+  TextPainter _label(String s, Color col) => TextPainter(
+    text: TextSpan(
+      text: s,
+      style: TextStyle(
+        color: col,
+        fontSize: 11.5,
+        fontWeight: FontWeight.w600,
+        fontFamily: kFont,
       ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+
+  void _text(Canvas c, String s, Offset o, Color col, {bool center = false}) {
+    final tp = _label(s, col);
     tp.paint(c, Offset(center ? o.dx - tp.width / 2 : o.dx, o.dy));
   }
 
   @override
   bool shouldRepaint(covariant _LinePainter o) =>
-      o.t != t || o.v != v || o.color != color || o.lowest != lowest;
+      o.t != t ||
+      o.v != v ||
+      o.color != color ||
+      o.lowest != lowest ||
+      o.zero != zero;
 }
 
 class Histogram extends StatelessWidget {
@@ -2097,6 +2152,7 @@ class StackedBar extends StatelessWidget {
     final list = slices.where((s) => s.value > 0).toList();
     final total = list.fold(0, (a, s) => a + s.value);
     if (total == 0) return SizedBox(height: height);
+    final colors = sliceColors(list, dark: context.c.dark);
     return LayoutBuilder(
       builder: (context, box) {
         const gap = 3.0, least = 4.0;
@@ -2108,13 +2164,13 @@ class StackedBar extends StatelessWidget {
         final k = room / raw.fold(0.0, (a, b) => a + b);
         return Row(
           children: [
-            for (final (i, s) in list.indexed) ...[
+            for (final (i, _) in list.indexed) ...[
               if (i > 0) const SizedBox(width: gap),
               Container(
                 width: raw[i] * k,
                 height: height,
                 decoration: BoxDecoration(
-                  color: toneOf(s.color, dark: context.c.dark),
+                  color: colors[i],
                   borderRadius: BorderRadius.horizontal(
                     left: Radius.circular(i == 0 ? height / 2 : 3),
                     right: Radius.circular(

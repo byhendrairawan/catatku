@@ -1680,7 +1680,7 @@ Future<void> openReimburse(BuildContext c) => showPanel(c, (ctx) {
                   style: TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.w700,
-                    color: ctx.c.expense,
+                    color: ctx.c.ink,
                   ),
                 ),
               ],

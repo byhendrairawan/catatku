@@ -572,7 +572,9 @@ class _ContactsTabState extends State<ContactsTab> {
                         trailing: owed(c) > 0
                             ? Pill(
                                 '${kind == ContactKind.customer ? 'Piutang' : 'Utang'} ${m.short(owed(c))}',
-                                color: context.c.expense,
+                                color: kind == ContactKind.customer
+                                    ? context.c.gold
+                                    : context.c.spend,
                               )
                             : null,
                         onTap: () => showPanel(

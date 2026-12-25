@@ -79,7 +79,7 @@ class EventList extends StatelessWidget {
                               value: s.plan == 0 ? 0 : s.paid / s.plan,
                               color: s.paid > s.plan
                                   ? context.c.expense
-                                  : context.c.brand,
+                                  : context.c.income,
                               height: 6,
                             ),
                             const SizedBox(height: 4),
@@ -351,7 +351,7 @@ class _ItemLine extends StatelessWidget {
           const SizedBox(height: 8),
           ProgressBar(
             value: paid / item.plan,
-            color: over ? c.expense : c.brand,
+            color: over ? c.expense : c.income,
             height: 6,
           ),
         ],

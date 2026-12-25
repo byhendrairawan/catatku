@@ -276,7 +276,7 @@ class VehicleDetail extends StatelessWidget {
                   const SizedBox(height: 8),
                   ProgressBar(
                     value: debt.paidCount / debt.tenor,
-                    color: context.c.brand,
+                    color: context.c.income,
                   ),
                 ],
               ),

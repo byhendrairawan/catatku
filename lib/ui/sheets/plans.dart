@@ -396,9 +396,7 @@ class GoalDetail extends StatelessWidget {
                     Icon(
                       d.amount >= 0 ? PhB.arrowDownLeft : PhB.arrowUpRight,
                       size: 16,
-                      color: d.amount >= 0
-                          ? context.c.income
-                          : context.c.expense,
+                      color: d.amount >= 0 ? context.c.income : context.c.spend,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -731,7 +729,7 @@ class DebtSummary extends StatelessWidget {
     );
     return Row(
       children: [
-        box('Saya berutang', owe, context.c.expense, PhB.arrowUpRight),
+        box('Saya berutang', owe, context.c.spend, PhB.arrowUpRight),
         const SizedBox(width: 10),
         box('Piutang saya', lend, context.c.income, PhB.arrowDownLeft),
       ],
@@ -792,7 +790,7 @@ class DebtList extends StatelessWidget {
                     radius: 21,
                     backgroundColor:
                         (d.kind == DebtKind.owe
-                                ? context.c.expense
+                                ? context.c.spend
                                 : context.c.income)
                             .withValues(alpha: .12),
                     child: Text(
@@ -802,7 +800,7 @@ class DebtList extends StatelessWidget {
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         color: d.kind == DebtKind.owe
-                            ? context.c.expense
+                            ? context.c.spend
                             : context.c.income,
                       ),
                     ),
@@ -862,9 +860,8 @@ class DebtList extends StatelessWidget {
                         const SizedBox(height: 6),
                         ProgressBar(
                           value: d.amount == 0 ? 0 : d.paid / d.amount,
-                          color: d.kind == DebtKind.owe
-                              ? context.c.expense
-                              : context.c.income,
+                          // Bagian yang sudah dibayar: makin penuh makin baik.
+                          color: context.c.income,
                           height: 5,
                         ),
                       ],
@@ -1097,7 +1094,7 @@ class _DebtEditorState extends State<DebtEditor> {
                   const SizedBox(height: 10),
                   ProgressBar(
                     value: d.amount == 0 ? 0 : d.paid / d.amount,
-                    color: context.c.brand,
+                    color: context.c.income,
                   ),
                   if (d.isInstallment) ...[
                     const SizedBox(height: 8),

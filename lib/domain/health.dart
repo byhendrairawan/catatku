@@ -40,6 +40,21 @@ class FinanceHealth {
   final int installments;
   final List<HealthItem> items;
 
+  /// Rasio yang perlu perhatian. Selama ada, ringkasannya tidak boleh "sehat"
+  /// walau rata-ratanya tinggi.
+  int get alerts => items.where((i) => i.level == HealthLevel.poor).length;
+
+  /// Yang paling perlu diurus tampil lebih dulu.
+  List<HealthItem> get byUrgency => [
+    for (final l in const [
+      HealthLevel.poor,
+      HealthLevel.fair,
+      HealthLevel.good,
+      HealthLevel.unknown,
+    ])
+      ...items.where((i) => i.level == l),
+  ];
+
   /// 0 sampai 100. Null bila belum ada yang bisa dinilai.
   int? get score {
     final known = items.where((i) => i.level != HealthLevel.unknown).toList();
