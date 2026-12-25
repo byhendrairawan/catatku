@@ -85,6 +85,23 @@ class _TxnEditorState extends State<TxnEditor> {
   final catSearch = TextEditingController();
   final catSearchFocus = FocusNode();
   String catQuery = '';
+
+  /// Kotak cari dibuka dari tombol di kepala lembar.
+  bool searching = false;
+
+  /// Baris pintasan menampilkan subkategori dari kategori yang dipilih. Sebelum
+  /// ada yang dipilih, isinya kategori yang sering dipakai.
+  late bool showSubs = !isNew;
+
+  void _toggleSearch() {
+    setState(() {
+      searching = !searching;
+      catQuery = '';
+      catSearch.clear();
+    });
+    (searching ? catSearchFocus : focus).requestFocus();
+  }
+
   bool get isNew => widget.existing == null;
 
   late final Repository _repo;
@@ -140,6 +157,7 @@ class _TxnEditorState extends State<TxnEditor> {
       if (r.account(d.toAccountId)?.deleted != false) d.toAccountId = null;
       if (r.book(d.bookId)?.deleted != false) d.bookId = r.defaultBookId;
       offer = null;
+      showSubs = true;
       _ownDraft = true;
     });
     memo.text = x.txn.memo;
@@ -177,6 +195,8 @@ class _TxnEditorState extends State<TxnEditor> {
     haptic(context);
     setState(() {
       d.categoryId = c.id;
+      showSubs = true;
+      searching = false;
       catQuery = '';
       catSearch.clear();
     });
@@ -805,16 +825,11 @@ class _TxnEditorState extends State<TxnEditor> {
       hintText: 'Cari kategori… (mis. galon, odol, wifi)',
       isDense: true,
       prefixIcon: const Icon(PhR.magnifyingGlass, size: 18),
-      suffixIcon: catQuery.isEmpty
-          ? null
-          : IconButton(
-              tooltip: 'Bersihkan',
-              icon: const Icon(PhB.x, size: 16),
-              onPressed: () => setState(() {
-                catQuery = '';
-                catSearch.clear();
-              }),
-            ),
+      suffixIcon: IconButton(
+        tooltip: 'Tutup pencarian',
+        icon: const Icon(PhB.x, size: 16),
+        onPressed: _toggleSearch,
+      ),
     ),
   );
 
@@ -892,7 +907,8 @@ class _TxnEditorState extends State<TxnEditor> {
     final often = r.frequentCategories(d.kind);
     final selRoot = r.rootId(d.categoryId);
     final root = r.category(selRoot);
-    final subs = r.childrenOf(selRoot);
+    final subRow = showSubs || often.length < 3;
+    final chips = subRow ? [?root, ...r.childrenOf(selRoot)] : often;
     final keyboardUp = MediaQuery.viewInsetsOf(context).bottom > 0;
     final acc = r.account(d.accountId);
     final veh = r.vehicle(d.vehicleId);
@@ -952,36 +968,10 @@ class _TxnEditorState extends State<TxnEditor> {
         : Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _searchBox(),
-              const SizedBox(height: 10),
+              if (searching) ...[_searchBox(), const SizedBox(height: 10)],
               if (catQuery.trim().isNotEmpty)
                 _searchResults(r)
               else ...[
-                if (often.length >= 3) ...[
-                  SizedBox(
-                    height: 48,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: often.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
-                      itemBuilder: (_, i) => Center(
-                        child: ActionChip(
-                          tooltip: 'Sering dipakai: ${often[i].name}',
-                          avatar: Glyph(often[i].icon, size: 18),
-                          label: Text(often[i].name),
-                          backgroundColor: often[i].id == d.categoryId
-                              ? context.c.brandSoft
-                              : null,
-                          onPressed: () {
-                            haptic(context);
-                            setState(() => d.categoryId = often[i].id);
-                          },
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                ],
                 GridView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
@@ -1011,7 +1001,10 @@ class _TxnEditorState extends State<TxnEditor> {
                       selected: c.id == selRoot,
                       onTap: () {
                         haptic(context);
-                        setState(() => d.categoryId = c.id);
+                        setState(() {
+                          d.categoryId = c.id;
+                          showSubs = true;
+                        });
                       },
                       onLongPress: () => _editCategory(c),
                     );
@@ -1105,7 +1098,17 @@ class _TxnEditorState extends State<TxnEditor> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          PanelHeader(isNew ? 'Catat transaksi' : 'Ubah transaksi'),
+          PanelHeader(
+            isNew ? 'Catat transaksi' : 'Ubah transaksi',
+            trailing: d.kind == TxKind.transfer
+                ? null
+                : IconButton(
+                    tooltip: 'Cari kategori',
+                    isSelected: searching,
+                    onPressed: _toggleSearch,
+                    icon: Icon(PhR.magnifyingGlass, color: context.c.mute),
+                  ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
             child: Segmented<TxKind>(
@@ -1120,6 +1123,10 @@ class _TxnEditorState extends State<TxnEditor> {
               selected: {d.kind},
               onSelectionChanged: (s) => setState(() {
                 d.kind = s.first;
+                showSubs = false;
+                if (d.kind == TxKind.transfer) searching = false;
+                catQuery = '';
+                catSearch.clear();
                 _fixCategory();
               }),
             ),
@@ -1198,7 +1205,7 @@ class _TxnEditorState extends State<TxnEditor> {
                       child: ListView(
                         scrollDirection: Axis.horizontal,
                         children: [
-                          for (final c in [root, ...subs])
+                          for (final c in chips)
                             Padding(
                               padding: const EdgeInsets.only(right: 6),
                               child: ChoiceChip(
@@ -1210,7 +1217,9 @@ class _TxnEditorState extends State<TxnEditor> {
                                       : toneOf(c.color, dark: context.c.dark),
                                 ),
                                 label: Text(
-                                  c.id == selRoot ? '${c.name} (umum)' : c.name,
+                                  subRow && c.id == selRoot
+                                      ? '${c.name} (umum)'
+                                      : c.name,
                                 ),
                                 selected: c.id == d.categoryId,
                                 showCheckmark: false,
@@ -1221,12 +1230,13 @@ class _TxnEditorState extends State<TxnEditor> {
                                 },
                               ),
                             ),
-                          ActionChip(
-                            avatar: const Icon(PhB.plus, size: 15),
-                            label: const Text('Subkategori'),
-                            visualDensity: VisualDensity.compact,
-                            onPressed: () => _newCategory(parentId: selRoot),
-                          ),
+                          if (subRow)
+                            ActionChip(
+                              avatar: const Icon(PhB.plus, size: 15),
+                              label: const Text('Subkategori'),
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () => _newCategory(parentId: selRoot),
+                            ),
                         ],
                       ),
                     ),

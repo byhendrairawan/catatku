@@ -771,8 +771,16 @@ List<(String, String, String, int)> vehicleOptions(Repository r) => [
 ];
 
 /// Kartu Beranda: pengingat kendaraan dan cicilan yang sudah dekat.
-class DueSoonCard extends StatelessWidget {
+class DueSoonCard extends StatefulWidget {
   const DueSoonCard({super.key});
+  @override
+  State<DueSoonCard> createState() => _DueSoonCardState();
+}
+
+class _DueSoonCardState extends State<DueSoonCard> {
+  /// Di HP hanya yang paling mendesak yang tampil sampai dibuka.
+  bool all = false;
+
   @override
   Widget build(BuildContext context) {
     final r = context.repo;
@@ -804,13 +812,26 @@ class DueSoonCard extends StatelessWidget {
       ));
     }
     if (rows.isEmpty) return const SizedBox.shrink();
+    // Yang sudah lewat didahulukan.
+    final late = context.c.expense;
+    final sorted = [
+      ...rows.where((x) => x.$5 == late),
+      ...rows.where((x) => x.$5 != late),
+    ];
+    final fold = !context.wide && sorted.length > 1;
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: SectionCard(
         title: 'Perlu diurus',
+        trailing: fold
+            ? LinkButton(
+                all ? 'Ringkas' : '${sorted.length - 1} lainnya',
+                onPressed: () => setState(() => all = !all),
+              )
+            : null,
         child: Column(
           children: [
-            for (final x in rows)
+            for (final x in fold && !all ? sorted.take(1) : sorted)
               InkWell(
                 borderRadius: BorderRadius.circular(12),
                 onTap: x.$6,

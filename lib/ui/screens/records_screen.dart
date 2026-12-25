@@ -85,11 +85,14 @@ class RecordsScreen extends StatelessWidget {
       if (i >= 0 && i < 7) week[i] += t.amount;
     }
 
+    // Di HP sampulnya ringkas supaya catatan terbaru cepat terlihat.
+    final slim = !context.wide;
     final hero = HeroCard(
+      compact: slim,
       trend: week,
       trendLabel: 'Belanja 7 hari',
       top: Align(
-        alignment: Alignment.centerLeft,
+        alignment: slim ? Alignment.centerRight : Alignment.centerLeft,
         child: BookChip(onManage: () => openBooks(context)),
       ),
       label: 'Sisa bulan ini',
@@ -100,7 +103,9 @@ class RecordsScreen extends StatelessWidget {
           : '',
       caption: ins.safePerDay > 0
           ? Text(
-              ins.reserved > 0
+              slim
+                  ? 'Aman dibelanjakan ${m(ins.safePerDay)}/hari'
+                  : ins.reserved > 0
                   ? 'Aman dibelanjakan ${m(ins.safePerDay)}/hari, sudah disisihkan ${m(ins.reserved)} untuk tagihan'
                   : 'Aman dibelanjakan ${m(ins.safePerDay)}/hari',
             )
@@ -117,12 +122,14 @@ class RecordsScreen extends StatelessWidget {
           value: m(ins.income),
           icon: 'coins',
           color: 0xFF0CA678,
+          plain: slim,
         ),
         HeroStat(
           label: 'Pengeluaran',
           value: m(ins.spent),
           icon: 'bag',
           color: 0xFFE5484D,
+          plain: slim,
         ),
       ],
     );
@@ -287,7 +294,10 @@ class RecordsScreen extends StatelessWidget {
     ];
 
     final recap = recapSeason(now);
-    final banner = recap != null && s.recapHidden != recap
+    // Satu ajakan saja sekaligus; data contoh didahulukan.
+    final Widget? banner = r.hasSamples
+        ? const _SampleBanner()
+        : recap != null && s.recapHidden != recap
         ? RecapBanner(year: recap)
         : null;
 
@@ -317,10 +327,6 @@ class RecordsScreen extends StatelessWidget {
                               if (show('quick')) ...[
                                 const SizedBox(height: 16),
                                 FadeIn(delay: 1, child: quick),
-                              ],
-                              if (r.hasSamples) ...[
-                                const SizedBox(height: 16),
-                                const _SampleBanner(),
                               ],
                               if (banner != null) ...[
                                 const SizedBox(height: 16),
@@ -371,16 +377,21 @@ class RecordsScreen extends StatelessWidget {
       children: [
         header,
         box(FadeIn(child: hero)),
-        if (r.hasSamples) ...[
-          const SizedBox(height: 16),
-          box(const _SampleBanner()),
-        ],
         const SizedBox(height: 16),
-        if (banner != null) ...[box(banner), const SizedBox(height: 16)],
+        // Ajakan kilas balik menunggu di bawah catatan terbaru; ajakan memulai
+        // dari data contoh tetap di atas.
+        if (banner != null && (r.hasSamples || !order.contains('recent'))) ...[
+          box(banner),
+          const SizedBox(height: 16),
+        ],
         for (final (i, k) in order.indexed) ...[
           box(i < 3 ? FadeIn(delay: 1 + i, child: cards[k]!) : cards[k]!),
           // "Perlu diurus" punya jarak sendiri (dan tidak tampil bila kosong).
           if (k != 'due') const SizedBox(height: 16),
+          if (k == 'recent' && banner != null && !r.hasSamples) ...[
+            box(banner),
+            const SizedBox(height: 16),
+          ],
         ],
         Center(
           child: TextButton.icon(
