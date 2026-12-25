@@ -79,7 +79,6 @@ class _Chart extends StatelessWidget {
     labels: [for (final d in f.days) fshort(d)],
     color: f.shortDay != null ? context.c.expense : context.c.brand,
     height: height,
-    zeroBased: false,
     markLowest: true,
     format: moneyOf(context).short,
   );

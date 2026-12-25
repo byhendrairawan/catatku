@@ -53,7 +53,7 @@ class HealthSheet extends StatelessWidget {
               children: [
                 Ring(
                   value: score / 100,
-                  color: score >= 80
+                  color: score >= 80 && h.alerts == 0
                       ? c.income
                       : (score >= 50 ? c.gold : c.expense),
                   size: 104,
@@ -74,11 +74,13 @@ class HealthSheet extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        score >= 80
-                            ? 'Keuanganmu sehat'
-                            : (score >= 50
-                                  ? 'Lumayan, masih bisa dikuatkan'
-                                  : 'Perlu dibenahi pelan-pelan'),
+                        score < 50
+                            ? 'Perlu dibenahi pelan-pelan'
+                            : (h.alerts > 0
+                                  ? 'Ada ${h.alerts} hal yang perlu perhatian'
+                                  : (score >= 80
+                                        ? 'Keuanganmu sehat'
+                                        : 'Lumayan, masih bisa dikuatkan')),
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 4),
@@ -98,7 +100,7 @@ class HealthSheet extends StatelessWidget {
             SumRow('Pengeluaran per bulan', m(h.expense)),
             SumRow('Uang siap pakai', m(h.liquid)),
             const SizedBox(height: 16),
-            for (final i in h.items) ...[
+            for (final i in h.byUrgency) ...[
               _ItemCard(i, h, tone: tone(i.level)),
               const SizedBox(height: 12),
             ],

@@ -496,7 +496,6 @@ class NetWorthCard extends StatelessWidget {
         labels: [for (final x in h) bulan[x.$1.month - 1]],
         color: diff >= 0 ? context.c.income : context.c.expense,
         height: 150,
-        zeroBased: false,
         format: m.short,
       ),
     );

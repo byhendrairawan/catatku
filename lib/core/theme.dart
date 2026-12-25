@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import 'ph.dart';
@@ -188,6 +190,56 @@ Color toneOf(int stored, {required bool dark}) {
       .withSaturation(h.saturation.clamp(.0, .78).toDouble())
       .withLightness(dark ? .68 : .44)
       .toColor();
+}
+
+/// Jarak dua warna menurut mata (Oklab); di bawah sekitar .1 sulit dibedakan
+/// pada irisan grafik yang kecil.
+double colorDistance(Color a, Color b) {
+  (double, double, double) lab(Color c) {
+    double lin(double v) =>
+        v <= .04045 ? v / 12.92 : math.pow((v + .055) / 1.055, 2.4).toDouble();
+    final r = lin(c.r), g = lin(c.g), b = lin(c.b);
+    double root(double v) => math.pow(v, 1 / 3).toDouble();
+    final l = root(.4122214708 * r + .5363325363 * g + .0514459929 * b);
+    final m = root(.2119034982 * r + .6806995451 * g + .1073969566 * b);
+    final s = root(.0883024619 * r + .2817188376 * g + .6299787005 * b);
+    return (
+      .2104542553 * l + .7936177850 * m - .0040720468 * s,
+      1.9779984951 * l - 2.4285922050 * m + .4505937099 * s,
+      .0259040371 * l + .7827717662 * m - .8086757660 * s,
+    );
+  }
+
+  final (l1, a1, b1) = lab(a);
+  final (l2, a2, b2) = lab(b);
+  return math.sqrt(
+    math.pow(l1 - l2, 2) + math.pow(a1 - a2, 2) + math.pow(b1 - b2, 2),
+  );
+}
+
+/// Membuat warna berurutan mudah dibedakan tanpa mengubah ronanya: warna yang
+/// mirip dengan pendahulunya digelapkan atau diterangkan.
+List<Color> distinct(List<Color> colors, {required bool dark}) {
+  final out = <Color>[];
+  for (final c in colors) {
+    final h = HSLColor.fromColor(c);
+    var best = c;
+    var far = -1.0;
+    for (final x in [
+      c,
+      for (final l in dark ? const [.5, .84, .4] : const [.27, .64])
+        h.withLightness(l).toColor(),
+    ]) {
+      final near = out.fold(9.0, (a, o) => math.min(a, colorDistance(x, o)));
+      if (near > far) {
+        best = x;
+        far = near;
+      }
+      if (near >= .1) break;
+    }
+    out.add(best);
+  }
+  return out;
 }
 
 Color tintOf(int stored, {required bool dark}) =>

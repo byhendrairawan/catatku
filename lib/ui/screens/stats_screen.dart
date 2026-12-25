@@ -123,6 +123,7 @@ class _StatsScreenState extends State<StatsScreen> {
           id: e.key,
         ),
     ]..sort((a, b) => b.value.compareTo(a.value));
+    final colors = sliceColors(slices, dark: context.c.dark);
     // Huruf besar: nominal turun ke bawah nama supaya batang tetap lebar.
     final big = isBigText(context);
     Widget amountOf(Slice s) => Column(
@@ -165,11 +166,11 @@ class _StatsScreenState extends State<StatsScreen> {
                 ),
               ),
               const SizedBox(width: 16),
-              Expanded(child: Legend(slices: slices)),
+              Expanded(child: Legend(slices: slices, max: 8)),
             ],
           ),
           const SizedBox(height: 12),
-          for (final s in slices) ...[
+          for (final (i, s) in slices.indexed) ...[
             InkWell(
               borderRadius: BorderRadius.circular(14),
               onTap: () => openTxnSheet(
@@ -242,7 +243,7 @@ class _StatsScreenState extends State<StatsScreen> {
                           const SizedBox(height: 6),
                           ProgressBar(
                             value: total == 0 ? 0 : s.value / total,
-                            color: toneOf(s.color, dark: context.c.dark),
+                            color: colors[i],
                             height: 6,
                           ),
                         ],

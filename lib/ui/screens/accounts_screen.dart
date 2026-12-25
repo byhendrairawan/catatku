@@ -183,7 +183,6 @@ class _AccountsScreenState extends State<AccountsScreen> {
             color: mode == 'exp'
                 ? context.c.spend
                 : (mode == 'inc' ? context.c.income : context.c.brand),
-            zeroBased: mode != 'total',
             format: m.short,
           ),
         ],
