@@ -14,6 +14,7 @@ import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../domain/errors.dart';
 import '../../domain/calc.dart';
+import '../../platform/backup.dart';
 import '../../platform/biometric.dart';
 import '../../platform/xlsx.dart';
 import '../../data/db_factory.dart' show DbStatus;
@@ -21,6 +22,7 @@ import 'security.dart';
 import '../../platform/files.dart';
 import '../../platform/notify.dart';
 import '../../platform/services.dart';
+import '../sheets/error_sheet.dart';
 import '../sheets/extras.dart';
 import '../sheets/home_layout.dart';
 import '../sheets/managers.dart';
@@ -837,29 +839,56 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'export',
             0xFF1C7ED6,
             'Cadangkan ke berkas',
-            'Simpan seluruh data sebagai .json',
+            kIsWeb || s.backupPhotos
+                ? 'Seluruh data dan foto struk'
+                : 'Seluruh data tanpa foto struk',
             onTap: () async {
               if (!await confirmIdentity(context, 'Cadangkan ke berkas')) {
                 return;
               }
               if (!context.mounted) return;
-              final ok = await _save(
-                context,
-                'catatku-cadangan-${_stamp()}.json',
-                () => Uint8List.fromList(utf8.encode(exportJson(r))),
-                mime: 'application/json',
-              );
-              if (ok && context.mounted) toast(context, 'Cadangan disimpan');
+              try {
+                final b = await makeBackup(r, withPhotos: s.backupPhotos);
+                if (!context.mounted) return;
+                final ok = await _save(
+                  context,
+                  'catatku-cadangan-${_stamp()}.${b.ext}',
+                  () => b.bytes,
+                  mime: b.ext == 'zip' ? 'application/zip' : 'application/json',
+                );
+                if (!ok || !context.mounted) return;
+                toast(
+                  context,
+                  b.skipped
+                      ? 'Catatan disimpan tanpa foto karena fotonya lebih dari '
+                            '120 MB. Pakai Google Drive untuk fotonya.'
+                      : b.photos > 0
+                      ? 'Cadangan disimpan dengan ${b.photos} foto struk'
+                      : 'Cadangan disimpan',
+                );
+              } catch (e) {
+                if (context.mounted) toast(context, friendlyError(e));
+              }
             },
           ),
+          // Di web foto tersimpan di dalam catatannya, jadi selalu ikut.
+          if (!kIsWeb)
+            sw(
+              'receipt',
+              0xFF0F5C4D,
+              'Foto struk ikut cadangan',
+              'Untuk cadangan ke berkas dan Google Drive',
+              s.backupPhotos,
+              (v) => set(() => s.backupPhotos = v),
+            ),
           if (!kIsWeb)
             sw(
               'vault',
               0xFF0B7285,
               'Cadangan otomatis',
               s.lastBackup == null
-                  ? 'Simpan salinan harian di perangkat (5 terakhir)'
-                  : 'Terakhir ${s.lastBackup}, 5 salinan terakhir disimpan',
+                  ? 'Salinan harian di perangkat (5 terakhir), tanpa foto'
+                  : 'Terakhir ${s.lastBackup}, 5 salinan disimpan, tanpa foto',
               s.autoBackup,
               (v) {
                 set(() => s.autoBackup = v);
@@ -916,6 +945,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: () => openUpdate(context),
               ),
             ),
+          item(
+            'list',
+            0xFFE8590C,
+            'Catatan galat',
+            r.errors.isEmpty
+                ? 'Tidak ada masalah yang tercatat'
+                : '${r.errors.length} masalah tercatat di perangkat ini',
+            onTap: () async {
+              await openErrorLog(context);
+              if (mounted) setState(() {});
+            },
+          ),
           item(
             'scales',
             0xFF495057,
@@ -1132,51 +1173,6 @@ Future<bool> _save(
   }
 }
 
-String exportJson(Repository r) => const JsonEncoder.withIndent(' ').convert({
-  'app': 'catatku',
-  'version': 1,
-  for (final t in dataTables) t: [for (final e in _all(r, t)) e.toJson()],
-});
-
-Iterable<Entity> _all(Repository r, String t) => r.all(t);
-
-/// Membaca teks cadangan JSON menjadi daftar entitas. Baris yang rusak
-/// dilewati supaya data lain tetap bisa diselamatkan; banyaknya dilaporkan ke
-/// [onSkipped]. Melempar [FormatException] bila bukan cadangan Catatku.
-List<Entity> parseBackup(String text, {void Function(int n)? onSkipped}) {
-  final j = jsonDecode(text);
-  if (j is! Map || j['app'] != 'catatku') {
-    throw const FormatException('Bukan cadangan Catatku');
-  }
-  final out = <Entity>[];
-  var bad = 0;
-  for (final MapEntry(key: t, value: rows) in j.entries) {
-    if (rows is! List) continue;
-    if (!dataTables.contains(t)) {
-      bad += rows.length; // dibuat oleh versi yang lebih baru
-      continue;
-    }
-    for (final row in rows) {
-      try {
-        out.add(entityFromJson('$t', Map<String, dynamic>.from(row as Map)));
-      } catch (e) {
-        bad++;
-        debugPrint('Baris cadangan $t dilewati: $e');
-      }
-    }
-  }
-  if (out.isEmpty && bad > 0) {
-    throw const FormatException('Isi cadangan rusak');
-  }
-  if (bad > 0) onSkipped?.call(bad);
-  return out;
-}
-
-/// Pesan setelah memulihkan [n] data, [bad] di antaranya tidak terbaca.
-String restoredMessage(int n, int bad, [String from = '']) =>
-    '$n data dipulihkan$from'
-    '${bad == 0 ? '' : ', $bad tidak terbaca (perbarui aplikasi lalu coba lagi)'}';
-
 String _stamp() {
   final n = DateTime.now();
   return '${n.year}${two(n.month)}${two(n.day)}';
@@ -1239,7 +1235,7 @@ class _RestoreSheetState extends State<RestoreSheet> {
 
   /// Berkas yang dipilih. Isinya bisa beberapa MB, jadi tidak ditaruh di kolom
   /// teks (menggambar teks sebesar itu membuat aplikasi macet).
-  (String, String)? file;
+  (String, BackupData)? file;
   String? err;
   bool busy = false;
 
@@ -1269,12 +1265,10 @@ class _RestoreSheetState extends State<RestoreSheet> {
       err = null;
     });
     try {
-      var bad = 0;
-      final list = parseBackup(file?.$2 ?? ctl.text, onSkipped: (n) => bad = n);
-      final n = await r.restoreBackup(list);
+      final done = await restoreData(r, file?.$2 ?? BackupData(ctl.text));
       if (!mounted) return;
       Navigator.pop(context);
-      toast(context, restoredMessage(n, bad));
+      toast(context, restoredMessage(done));
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -1293,7 +1287,8 @@ class _RestoreSheetState extends State<RestoreSheet> {
       const PanelHeader('Pulihkan cadangan'),
       panelBody([
         Text(
-          'Pilih berkas cadangan (.json, atau .json.gz dari Google Drive), '
+          'Pilih berkas cadangan (.zip, .json, atau .json.gz dari Google '
+          'Drive), '
           'atau tempel isinya. Data yang sama akan ditimpa isi cadangan; '
           'catatan yang dibuat setelahnya tetap ada.',
           style: TextStyle(color: context.c.mute),

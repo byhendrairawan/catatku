@@ -67,6 +67,8 @@ jobs:
           for a in arm64-v8a armeabi-v7a x86_64; do
             cp build/app/outputs/flutter-apk/app-$a-release.apk Catatku-${TAG}-$a.apk
           done
+      - name: Simbol untuk membaca catatan galat
+        run: (cd build/symbols && zip -qr "../../simbol-android-${TAG}.zip" .)
 
       - name: Terbitkan di GitHub Releases
         env:
@@ -82,7 +84,7 @@ jobs:
           Versi berikutnya bisa dipasang di atas versi lama tanpa kehilangan data.
           NOTES
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" Catatku-${TAG}.apk Catatku-${TAG}-arm64-v8a.apk \
-            Catatku-${TAG}-armeabi-v7a.apk Catatku-${TAG}-x86_64.apk \
+            Catatku-${TAG}-armeabi-v7a.apk Catatku-${TAG}-x86_64.apk "simbol-android-${TAG}.zip" \
             --target "${{ github.sha }}" --title "Catatku $TAG" --notes-file notes.md
 
   linux:
@@ -103,10 +105,11 @@ jobs:
       - run: flutter pub get
       - run: flutter build linux --release --split-debug-info=build/symbols --dart-define=GDRIVE_CLIENT_ID=${{ secrets.GDRIVE_CLIENT_ID }} --dart-define=GDRIVE_CLIENT_SECRET=${{ secrets.GDRIVE_CLIENT_SECRET }}
       - run: tool/package_linux.sh "$TAG"
+      - run: (cd build/symbols && zip -qr "../../dist/simbol-linux-${TAG}.zip" .)
       - name: Tambahkan ke rilis
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" dist/*.deb dist/*.tar.gz --clobber --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$TAG" dist/*.deb dist/*.tar.gz dist/simbol-*.zip --clobber --repo "$GITHUB_REPOSITORY"
 
   windows:
     needs: apk
@@ -131,6 +134,7 @@ jobs:
           $ver = "${env:TAG}".TrimStart('v')
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$ver" "/DTag=${env:TAG}" tool\catatku.iss
           Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath "dist\Catatku-${env:TAG}-windows-x64.zip"
+          Compress-Archive -Path build\symbols\* -DestinationPath "dist\simbol-windows-${env:TAG}.zip"
           Get-ChildItem dist
       - name: Tambahkan ke rilis
         shell: pwsh

@@ -5,7 +5,7 @@ import 'package:catatku/data/models.dart';
 import 'package:catatku/data/repository.dart';
 import 'package:catatku/platform/gdrive.dart';
 import 'package:catatku/platform/services.dart';
-import 'package:catatku/ui/screens/settings_screen.dart' show parseBackup;
+import 'package:catatku/platform/backup.dart';
 import 'package:catatku/core/scope.dart';
 import 'package:catatku/core/theme.dart';
 import 'package:catatku/ui/sheets/assistant_sheet.dart' show AiSettingsSheet;
@@ -24,6 +24,8 @@ class FakeGoogle {
   String? folderId;
   var trashed = false; // foldernya dibuang pengguna dari Drive
   var pruneFails = false;
+  final photos = <String, (String, List<int>)>{}; // id -> nama, isi
+  var hasPhotoFolder = false, photoFails = false;
 
   http.Response _j(Object o, [int code = 200]) => http.Response(
     jsonEncode(o),
@@ -67,6 +69,25 @@ class FakeGoogle {
     expect(q.headers['Authorization'], startsWith('Bearer '));
     if (q.method == 'GET' && u.path == '/drive/v3/files') {
       final qq = u.queryParameters['q']!;
+      if (qq.contains(drivePhotoFolderName)) {
+        return _j({
+          'files': [
+            if (hasPhotoFolder) {'id': 'foto'},
+          ],
+        });
+      }
+      if (qq.startsWith("'foto' in")) {
+        // Dua per halaman, supaya halaman berikutnya ikut teruji.
+        final at = int.parse(u.queryParameters['pageToken'] ?? '0');
+        final all = photos.entries.toList();
+        return _j({
+          'files': [
+            for (final e in all.skip(at).take(2))
+              {'id': e.key, 'name': e.value.$1},
+          ],
+          if (at + 2 < all.length) 'nextPageToken': '${at + 2}',
+        });
+      }
       if (qq.contains('mimeType')) {
         return _j({
           'files': [
@@ -101,6 +122,10 @@ class FakeGoogle {
             }, 404);
     }
     if (q.method == 'POST' && u.path == '/drive/v3/files') {
+      if (q.body.contains(drivePhotoFolderName)) {
+        hasPhotoFolder = true;
+        return _j({'id': 'foto'});
+      }
       folderId = trashed ? 'folder2' : 'folder1';
       trashed = false;
       return _j({'id': folderId});
@@ -112,6 +137,19 @@ class FakeGoogle {
       final meta = jsonDecode(
         text.substring(metaStart, text.indexOf('\r\n', metaStart)),
       );
+      if ((meta['parents'] as List).single == 'foto') {
+        if (photoFails) return _j({'error': 'sibuk'}, 503);
+        const mark = 'Content-Type: image/jpeg\r\n\r\n';
+        final id = 'p${seq++}';
+        photos[id] = (
+          meta['name'] as String,
+          bytes.sublist(
+            text.indexOf(mark) + mark.length,
+            text.lastIndexOf('\r\n--'),
+          ),
+        );
+        return _j({'id': id});
+      }
       expect(meta['parents'], [folderId]);
       const marker = 'Content-Type: application/gzip\r\n\r\n';
       final start = text.indexOf(marker) + marker.length;
@@ -130,6 +168,9 @@ class FakeGoogle {
     }
     if (q.method == 'DELETE') {
       if (pruneFails) return _j({'error': 'sibuk'}, 503);
+      if (photos.remove(u.pathSegments.last) != null) {
+        return http.Response('', 204);
+      }
       if (!files.containsKey(u.pathSegments.last)) {
         return _j({'error': 'tidak ada'}, 404);
       }
@@ -137,6 +178,8 @@ class FakeGoogle {
       return http.Response('', 204);
     }
     if (q.method == 'GET' && u.queryParameters['alt'] == 'media') {
+      final photo = photos[u.pathSegments.last];
+      if (photo != null) return http.Response.bytes(photo.$2, 200);
       return http.Response.bytes(
         files[u.pathSegments.last]!['data'] as List<int>,
         200,

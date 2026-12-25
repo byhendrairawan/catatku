@@ -11,6 +11,7 @@ import '../../domain/invest.dart';
 import '../sheets/statement_sheet.dart';
 import '../sheets/extras.dart';
 import '../sheets/managers.dart';
+import '../sheets/plans.dart' show openDebts;
 import '../sheets/txn_editor.dart';
 import '../widgets/common.dart';
 import '../widgets/money_card.dart';
@@ -34,7 +35,14 @@ class _AccountsScreenState extends State<AccountsScreen> {
     // kredit yang lebih bayar menambahnya. Selisihnya selalu sama dengan
     // jumlah seluruh saldo.
     final invest = portfolio(r.investments, DateTime.now()).value;
-    final (:assets, :debts) = netWorthParts([...bal.values, invest]);
+    // Utang dan piutang yang dicatat di Rencana juga bagian dari kekayaan.
+    final (:owe, :lent) = openDebtTotals(r.debts);
+    final (:assets, :debts) = netWorthParts([
+      ...bal.values,
+      invest,
+      lent,
+      -owe,
+    ]);
 
     // Grafik 30 hari
     final now = DateTime.now();
@@ -76,6 +84,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
       for (final e in bal.entries)
         if (e.value > 0) Slice(e.key.name, e.value, e.key.color),
       if (invest > 0) Slice('Investasi', invest, 0xFF0CA678),
+      if (lent > 0) Slice('Piutang', lent, 0xFFF08C1E),
     ]..sort((a, b) => b.value.compareTo(a.value));
     // Satu akun saja tidak punya komposisi untuk ditampilkan.
     final mix = parts.length < 2
@@ -263,6 +272,13 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 ),
                 const SizedBox(height: 12),
                 const FadeIn(delay: 2, child: InvestCard()),
+                if (owe > 0 || lent > 0) ...[
+                  const SizedBox(height: 12),
+                  FadeIn(
+                    delay: 2,
+                    child: _DebtCard(owe: owe, lent: lent),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 if (context.wide)
                   Row(
@@ -300,6 +316,52 @@ class _AccountsScreenState extends State<AccountsScreen> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Rincian utang dan piutang yang ikut dihitung di kekayaan bersih.
+class _DebtCard extends StatelessWidget {
+  const _DebtCard({required this.owe, required this.lent});
+  final int owe, lent;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = moneyOf(context);
+    return AppCard(
+      padding: const EdgeInsets.all(16),
+      onTap: () => openDebts(context),
+      child: Row(
+        children: [
+          const IconTile(icon: 'handcoins', color: 0xFFE8590C, size: 44),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Utang & piutang',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  [
+                    if (owe > 0) 'Utang ${m(owe)}',
+                    if (lent > 0) 'Piutang ${m(lent)}',
+                  ].join(' · '),
+                  style: TextStyle(
+                    color: context.c.mute,
+                    fontSize: 13,
+                    fontFeatures: moneyFeatures,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Icon(PhB.caretRight, size: 16, color: context.c.faint),
+        ],
+      ),
     );
   }
 }

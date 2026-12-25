@@ -9,7 +9,7 @@ import 'package:catatku/data/repository.dart';
 import 'package:catatku/data/seed.dart';
 import 'package:catatku/domain/calc.dart';
 import 'package:catatku/domain/extras.dart';
-import 'package:catatku/ui/screens/settings_screen.dart';
+import 'package:catatku/platform/backup.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sembast/sembast_memory.dart';
 

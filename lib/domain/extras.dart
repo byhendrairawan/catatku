@@ -869,6 +869,7 @@ List<(DateTime, int)> netWorthHistory(
   DateTime now, {
   int months = 12,
   List<Investment> investments = const [],
+  List<Debt> debts = const [],
 }) {
   // Satu kali lewat semua transaksi: tiap transaksi masuk ke bulan pertama
   // yang akhirnya tidak mendahului transaksi itu, lalu dijumlah kumulatif.
@@ -913,7 +914,15 @@ List<(DateTime, int)> netWorthHistory(
   final held = portfolioHistory(investments, now, months: months);
   return [
     for (var i = 0; i < months; i++)
-      (starts[i], (total += delta[i]) + held[i].$2),
+      (
+        starts[i],
+        (total += delta[i]) +
+            held[i].$2 +
+            debts.fold(0, (a, d) {
+              final left = debtLeftAt(d, ends[i]);
+              return d.kind == DebtKind.lend ? a + left : a - left;
+            }),
+      ),
   ];
 }
 

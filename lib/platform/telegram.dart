@@ -175,7 +175,8 @@ class TelegramService extends ChangeNotifier {
       'ocr-${p.inboxId}',
     );
     try {
-      return await recognizeText(ref);
+      final path = await receiptPath(ref);
+      return path == null ? null : await recognizeText(path);
     } finally {
       await deleteReceipt(ref);
     }

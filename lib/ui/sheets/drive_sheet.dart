@@ -9,7 +9,7 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../platform/gdrive.dart';
 import '../../platform/services.dart';
-import '../screens/settings_screen.dart' show parseBackup, restoredMessage;
+import '../../platform/backup.dart';
 import '../widgets/common.dart';
 import '../widgets/guard.dart';
 import 'managers.dart';
@@ -145,10 +145,46 @@ class _DriveSheetState extends State<DriveSheet> {
     final repo = context.repo;
     await _run(() async {
       final text = await client.download(f.id);
-      var bad = 0;
-      final list = parseBackup(text, onSkipped: (n) => bad = n);
-      final n = await repo.restoreBackup(list);
-      if (mounted) toast(context, restoredMessage(n, bad, ' dari Drive'));
+      final done = await restoreData(
+        repo,
+        BackupData(text),
+        fetch: photoFetcher(client),
+      );
+      if (mounted) toast(context, restoredMessage(done, ' dari Drive'));
+    });
+  }
+
+  Future<void> _deletePhotos() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus foto struk di Drive?'),
+        content: const Text(
+          'Semua foto di folder "$drivePhotoFolderName" dihapus permanen, '
+          'termasuk yang diunggah perangkat lain. Foto di perangkat ini tetap '
+          'ada, dan pencadangan foto dimatikan.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    if (!await confirmIdentity(context, 'Hapus foto di Drive') || !mounted) {
+      return;
+    }
+    final s = context.repo.settings;
+    await _run(() async {
+      s.backupPhotos = false;
+      final n = await client.deletePhotos();
+      if (mounted) toast(context, '$n foto dihapus dari Drive');
     });
   }
 
@@ -332,6 +368,18 @@ class _DriveSheetState extends State<DriveSheet> {
             await r.saveSettings();
           },
         ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Sertakan foto struk'),
+          subtitle: const Text('Hanya foto baru yang diunggah tiap hari'),
+          value: s.backupPhotos,
+          onChanged: busy
+              ? null
+              : (v) async {
+                  setState(() => s.backupPhotos = v);
+                  await r.saveSettings();
+                },
+        ),
         if (s.driveError != null && error == null)
           Text(
             'Gagal terakhir: ${s.driveError}',
@@ -355,7 +403,10 @@ class _DriveSheetState extends State<DriveSheet> {
                         }
                         files = await client.list();
                         if (context.mounted) {
-                          toast(context, 'Cadangan tersimpan di Drive');
+                          toast(
+                            context,
+                            s.driveError ?? 'Cadangan tersimpan di Drive',
+                          );
                         }
                       }),
                 icon: const Icon(PhB.arrowUp),
@@ -411,6 +462,15 @@ class _DriveSheetState extends State<DriveSheet> {
                 ],
               ),
             ),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: busy ? null : _deletePhotos,
+            icon: const Icon(PhR.trash, size: 18),
+            label: const Text('Hapus foto struk di Drive'),
+          ),
+        ),
       ]);
     }
     if (error != null) {

@@ -137,6 +137,13 @@ class Repository extends ChangeNotifier {
     settings = Settings.fromJson(
       (await _settingsStore.record('settings').get(db)) as Json?,
     );
+    final log = await _settingsStore.record('errors').get(db);
+    if (log is List) {
+      errors = [
+        for (final e in log)
+          if (e is Map) Json.from(e),
+      ];
+    }
     if (_data[tBooks]!.isEmpty) {
       await seedDefaults(this, withSamples: true);
     } else if (settings.extra['catV5'] != true) {
@@ -785,6 +792,8 @@ class Repository extends ChangeNotifier {
       ..selectedBookId = null
       ..lastBackup = null;
     userExtras.forEach(settings.extra.remove);
+    errors = [];
+    await saveErrors();
     await seedDefaults(this);
     await saveSettings();
   }
@@ -810,16 +819,28 @@ class Repository extends ChangeNotifier {
     'wonChallenges',
     'notif_shown',
     'subs_ignored',
+    'txn_draft',
     'bankAccounts',
     // Sambungan ke layanan luar: pemakai berikutnya tidak boleh mewarisinya.
     'gd_refresh',
     'gd_email',
     'gd_folder',
+    'gd_photos',
     'gd_error',
     'gd_last',
     'ai_provider',
     'ai_key',
   ];
+
+  // ---------- catatan galat (lihat platform/error_log.dart)
+  List<Json> errors = [];
+
+  /// Disimpan tanpa memberi tahu layar: galat saat menggambar tidak boleh
+  /// memicu gambar ulang yang menghasilkan galat berikutnya.
+  Future<void> saveErrors() async {
+    final db = _db;
+    if (db != null) await _settingsStore.record('errors').put(db, errors);
+  }
 
   Future<void> saveSettings() async {
     _invalidateUi();
@@ -914,6 +935,8 @@ class Repository extends ChangeNotifier {
     }
     await upsertAll(list);
   }
+
+  Txn? txn(String id) => _data[tTxns]![id] as Txn?;
 
   bool get hasSamples => allTxns.any((t) => t.extra['sample'] == true);
 }

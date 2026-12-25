@@ -12,8 +12,7 @@ import 'package:catatku/data/repository.dart';
 import 'package:catatku/data/seed.dart';
 import 'package:catatku/data/vault.dart';
 import 'package:catatku/platform/sync_core.dart';
-import 'package:catatku/ui/screens/settings_screen.dart'
-    show exportJson, parseBackup;
+import 'package:catatku/platform/backup.dart';
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';

@@ -790,6 +790,10 @@ class Settings {
   set simple(bool v) => extra['simple'] = v;
 
   /// Urutan kartu Beranda dan kartu yang disembunyikan.
+  /// Foto struk ikut disimpan ke berkas cadangan dan Google Drive.
+  bool get backupPhotos => extra['backup_photos'] as bool? ?? true;
+  set backupPhotos(bool v) => extra['backup_photos'] = v;
+
   List<String> get homeOrder {
     final saved = (extra['home_order'] as List?)?.cast<String>() ?? const [];
     return [

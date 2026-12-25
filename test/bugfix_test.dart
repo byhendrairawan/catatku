@@ -5,7 +5,7 @@ import 'package:catatku/data/seed.dart';
 import 'package:catatku/domain/calc.dart';
 import 'package:catatku/domain/extras.dart';
 import 'package:catatku/platform/sync.dart';
-import 'package:catatku/ui/screens/settings_screen.dart';
+import 'package:catatku/platform/backup.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Tes regresi untuk bug yang ditemukan saat bug hunt v1.8.
