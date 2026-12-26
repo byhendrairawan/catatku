@@ -929,7 +929,10 @@ List<(DateTime, int)> netWorthHistory(
 // ---------------------------------------------------------------- hari tanpa belanja
 
 class NoSpend {
-  NoSpend(this.streak, this.daysThisMonth, this.days);
+  NoSpend(this.streak, this.daysThisMonth, this.days, {this.empty = false});
+
+  /// Belum ada catatan sama sekali, jadi belum ada yang bisa disimpulkan.
+  final bool empty;
   final int streak; // hari berturut-turut sampai kemarin/hari ini
   final int daysThisMonth;
   final Set<int> days; // tanggal tanpa belanja bulan ini (sampai hari ini)
@@ -959,13 +962,14 @@ NoSpend noSpend(Iterable<Txn> txns, DateTime now) {
   final days = <int>{};
   for (var day = 1; day <= now.day; day++) {
     final d = DateTime(now.year, now.month, day);
-    if (first != null &&
+    // Hari sebelum catatan pertama tidak diketahui, jadi tidak dihitung.
+    if (first == null ||
         d.isBefore(DateTime(first.year, first.month, first.day))) {
       continue;
     }
     if (!spent.contains(d)) days.add(day);
   }
-  return NoSpend(streak, days.length, days);
+  return NoSpend(streak, days.length, days, empty: first == null);
 }
 
 // ---------------------------------------------------------------- zakat maal

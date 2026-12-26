@@ -66,12 +66,9 @@ class VehicleList extends StatelessWidget {
     final m = moneyOf(context);
     final now = DateTime.now();
     if (r.vehicles.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Text(
-          'Tambahkan motor atau mobil untuk mengingat pajak, STNK 5 tahunan, dan servis, serta melihat total biayanya.',
-          style: TextStyle(color: context.c.mute),
-        ),
+      return const EmptyLine(
+        icon: 'motor',
+        text: 'Tambahkan motor atau mobil supaya pajak dan servis tidak lupa',
       );
     }
     return Column(
@@ -790,7 +787,9 @@ class _DueSoonCardState extends State<DueSoonCard> {
     final r = context.repo;
     final m = moneyOf(context);
     final now = DateTime.now();
-    final rows = <(String, int, String, String, Color, VoidCallback)>[];
+    // Yang terakhir: tombol Bayar, bila bisa dibayar dari sini.
+    final rows =
+        <(String, int, String, String, Color, VoidCallback, VoidCallback?)>[];
     for (final v in r.settings.simple ? const <Vehicle>[] : r.vehicles) {
       for (final a in vehicleAlerts(v, now).where((a) => a.soon)) {
         rows.add((
@@ -800,6 +799,7 @@ class _DueSoonCardState extends State<DueSoonCard> {
           alertText(a),
           alertColor(context, a),
           () => openVehicle(context, v),
+          null,
         ));
       }
     }
@@ -813,6 +813,7 @@ class _DueSoonCardState extends State<DueSoonCard> {
         '${m(min(d.installment, d.remaining))} · ${dueLabel(due)}',
         due.isBefore(now) ? context.c.expense : context.c.gold,
         () => showPanel(context, (_) => DebtEditor(existing: d)),
+        d.kind == DebtKind.owe ? () => openDebtPay(context, d) : null,
       ));
     }
     final today = dayOf(now);
@@ -829,6 +830,7 @@ class _DueSoonCardState extends State<DueSoonCard> {
         '${m(d.remaining)} · ${dueLabel(d.due!)}',
         d.due!.isBefore(today) ? context.c.expense : context.c.gold,
         () => showPanel(context, (_) => DebtEditor(existing: d)),
+        d.kind == DebtKind.owe ? () => openDebtPay(context, d) : null,
       ));
     }
     // Menghitungnya melewati semua catatan, jadi disimpan sampai data berubah.
@@ -837,18 +839,20 @@ class _DueSoonCardState extends State<DueSoonCard> {
       () => cardBills(r.accounts, r.allTxns, now),
     )) {
       if (daysTo(b.due) > 7) continue;
+      void pay() => openTxnEditor(
+        context,
+        kind: TxKind.transfer,
+        toAccountId: b.account.id,
+        amount: b.amount,
+      );
       rows.add((
         'credit',
         0xFFD6336C,
         'Tagihan ${b.account.name}',
         '${m(b.amount)} · ${dueLabel(b.due)}',
         context.c.gold,
-        () => openTxnEditor(
-          context,
-          kind: TxKind.transfer,
-          toAccountId: b.account.id,
-          amount: b.amount,
-        ),
+        pay,
+        pay,
       ));
     }
     for (final a in arisanDues(r, now)) {
@@ -860,6 +864,7 @@ class _DueSoonCardState extends State<DueSoonCard> {
         '${m(a.arisan.amount)} · ${dueLabel(a.date)}',
         context.c.gold,
         () => openArisans(context),
+        null,
       ));
     }
     if (rows.isEmpty) return const SizedBox.shrink();
@@ -916,6 +921,17 @@ class _DueSoonCardState extends State<DueSoonCard> {
                           ],
                         ),
                       ),
+                      if (x.$7 case final pay?) ...[
+                        const SizedBox(width: 8),
+                        FilledButton(
+                          onPressed: pay,
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 40),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                          ),
+                          child: Text('Bayar', semanticsLabel: 'Bayar ${x.$3}'),
+                        ),
+                      ],
                     ],
                   ),
                 ),

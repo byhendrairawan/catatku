@@ -54,7 +54,6 @@ import '../sheets/event_sheet.dart';
 import '../sheets/future_sheet.dart';
 import '../sheets/kas_sheet.dart';
 import '../sheets/shop_sheet.dart';
-import '../sheets/subs_sheet.dart';
 import '../sheets/health_sheet.dart';
 import '../sheets/loan_sheet.dart';
 import '../sheets/salary_sheet.dart';
@@ -598,9 +597,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           item(
             'repeat',
             0xFF1C7ED6,
-            'Transaksi berulang',
-            'Gaji, sewa, dan langganan otomatis',
-            onTap: () => openRecurring(context),
+            'Tagihan & langganan',
+            'Yang berulang otomatis: sewa, internet, gaji',
+            onTap: () => openBills(context),
           ),
           item(
             'trash',
@@ -670,13 +669,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   'Anggaran',
                   'Batas belanja harian, mingguan, atau bulanan',
                   onTap: () => openBudgets(context),
-                ),
-                item(
-                  'cal',
-                  0xFF1C7ED6,
-                  'Tagihan',
-                  'Yang jatuh tempo dan yang sudah dibayar',
-                  onTap: () => openBills(context),
                 ),
                 item(
                   'handcoins',
@@ -761,13 +753,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   'Kas bersama',
                   'Iuran RT, kelas, atau komunitas dan laporannya',
                   onTap: () => openKas(context),
-                ),
-                item(
-                  'repeat',
-                  0xFF7822CE,
-                  'Pantau langganan',
-                  'Biaya rutin setahun dan yang belum tercatat',
-                  onTap: () => openSubscriptions(context),
                 ),
                 item(
                   'scales',

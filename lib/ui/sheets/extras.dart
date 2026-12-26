@@ -399,6 +399,15 @@ class NoSpendCard extends StatelessWidget {
       'nospend:${r.settings.selectedBookId}:${ymd(now)}',
       () => noSpend(r.txns, now),
     );
+    if (ns.empty) {
+      return const SectionCard(
+        title: 'Hari tanpa belanja',
+        child: EmptyLine(
+          icon: 'cal',
+          text: 'Mulai dihitung sejak catatan pertamamu',
+        ),
+      );
+    }
     final last = DateTime(now.year, now.month + 1, 0).day;
     return SectionCard(
       title: 'Hari tanpa belanja',

@@ -478,6 +478,12 @@ class _BottomBarState extends State<_BottomBar>
 
   void _toggle() => _open ? _close() : _openFan();
 
+  /// Sudah pernah mencatat sendiri; data contoh tidak dihitung.
+  bool get _recorded =>
+      AppScope.maybeRepo(context)?.allTxns
+          .any((t) => t.extra['sample'] != true) ??
+      false;
+
   /// Berapa kali menu catat sudah dibuka (untuk petunjuk pengguna baru).
   int get _opens {
     final r = AppScope.maybeRepo(context);
@@ -669,10 +675,14 @@ class _BottomBarState extends State<_BottomBar>
                     child: Center(child: fab),
                   ),
                   // Pengguna baru: tunjukkan tempat mencatat sampai menu
-                  // pertama kali dibuka. Cukup di Beranda, supaya isi tab lain
-                  // tidak tertutup.
+                  // pertama kali dibuka. Cukup di Beranda, sebelum catatan
+                  // pertama, dan dengan huruf biasa, supaya isinya tidak tertutup.
                   if (widget.tab == 0 &&
                       _opens == 0 &&
+                      !isBigText(context) &&
+                      // Beranda kosong sudah punya tombol catat sendiri.
+                      (AppScope.maybeRepo(context)?.hasSamples ?? false) &&
+                      !_recorded &&
                       (AppScope.maybeRepo(context)?.settings.onboarded ??
                           false))
                     Positioned(

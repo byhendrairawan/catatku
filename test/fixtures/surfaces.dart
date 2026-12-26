@@ -25,7 +25,6 @@ import 'package:catatku/ui/sheets/event_sheet.dart';
 import 'package:catatku/ui/sheets/future_sheet.dart';
 import 'package:catatku/ui/sheets/kas_sheet.dart';
 import 'package:catatku/ui/sheets/shop_sheet.dart';
-import 'package:catatku/ui/sheets/subs_sheet.dart';
 import 'package:catatku/ui/sheets/health_sheet.dart';
 import 'package:catatku/ui/sheets/loan_sheet.dart';
 import 'package:catatku/ui/sheets/salary_sheet.dart';
@@ -160,7 +159,10 @@ final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
       existing: r.kasList.first.entries.first,
     ),
   ),
-  'langganan': (c, _) => openSubscriptions(c),
+  'bayar-utang': (c, r) => openDebtPay(
+    c,
+    r.debts.firstWhere((d) => d.kind == DebtKind.owe && !d.settled),
+  ),
   'banding': (c, _) => openCompare(c),
   'masadepan': (c, _) => openFuture(c),
   'targetbaru': (c, _) => showPanel(c, (_) => const GoalEditor()),
@@ -174,6 +176,7 @@ final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
 bool surfaceReady(String k, Repository r) => switch (k) {
   'detail' || 'kilas' => r.allTxns.isNotEmpty,
   'kendaraan' => r.vehicles.isNotEmpty,
+  'bayar-utang' => r.debts.any((d) => d.kind == DebtKind.owe && !d.settled),
   'baris' => r.accounts.isNotEmpty,
   'arisanrinci' || 'arisanubah' => r.arisans.isNotEmpty,
   'belanjarinci' ||
