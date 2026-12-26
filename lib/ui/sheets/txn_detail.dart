@@ -11,7 +11,7 @@ import '../../domain/invest.dart' show fmtUnits;
 import '../../platform/attach.dart';
 import '../widgets/common.dart';
 import '../widgets/paper.dart';
-import 'extras.dart' show showReceipt;
+import 'extras.dart' show ProofAction, askProof, pickProof, showReceipt;
 import 'txn_editor.dart';
 
 /// Detail satu transaksi, dengan tombol ubah, arsip, bookmark, dan hapus.
@@ -114,6 +114,23 @@ class TxnDetail extends StatelessWidget {
       f();
       await r.upsert(t);
       if (context.mounted) toast(context, msg);
+    }
+
+    Future<void> addProof() async {
+      final a = await askProof(context, attached: false);
+      if (a == null || !context.mounted) return;
+      final ref = await pickProof(
+        context,
+        t.id,
+        camera: a == ProofAction.camera,
+      );
+      if (ref == null) return;
+      // Sinkron bisa mengganti barisnya selama pemilih gambar terbuka.
+      final live = r.txn(t.id);
+      if (live == null || live.deleted) return;
+      live.attachment = ref;
+      await r.upsert(live);
+      if (context.mounted) toast(context, 'Bukti dilampirkan');
     }
 
     return Column(
@@ -240,7 +257,7 @@ class TxnDetail extends StatelessWidget {
                       Center(
                         child: Semantics(
                           button: true,
-                          label: 'Lihat foto struk',
+                          label: 'Lihat bukti transaksi',
                           child: GestureDetector(
                             onTap: () => showReceipt(context, t.attachment!),
                             child: ClipRRect(
@@ -252,6 +269,16 @@ class TxnDetail extends StatelessWidget {
                               ),
                             ),
                           ),
+                        ),
+                      ),
+                    ],
+                    if (t.attachment == null) ...[
+                      const DashedRule(),
+                      Center(
+                        child: TextButton.icon(
+                          onPressed: addProof,
+                          icon: const Icon(PhB.camera, size: 18),
+                          label: const Text('Tambah bukti'),
                         ),
                       ),
                     ],
