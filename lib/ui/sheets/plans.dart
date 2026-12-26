@@ -12,6 +12,7 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart';
+import '../../domain/asset.dart' show loanKindOf, loanKinds;
 import '../../domain/calc.dart';
 import '../../domain/vehicle.dart';
 import '../widgets/common.dart';
@@ -1109,6 +1110,21 @@ class _DebtEditorState extends State<DebtEditor> {
             ),
           ),
           const SizedBox(height: 12),
+          if (d.kind == DebtKind.owe) ...[
+            DropdownButtonFormField<String>(
+              isExpanded: true,
+              icon: const Icon(PhB.caretDown, size: 16),
+              initialValue: loanKindOf(d.loanKind)?.$1 ?? '',
+              decoration: const InputDecoration(labelText: 'Jenis utang'),
+              items: [
+                const DropdownMenuItem(value: '', child: Text('Belum dipilih')),
+                for (final (key, label, _) in loanKinds)
+                  DropdownMenuItem(value: key, child: Text(label)),
+              ],
+              onChanged: (v) => d.loanKind = v ?? '',
+            ),
+            const SizedBox(height: 4),
+          ],
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: tenorOn,
@@ -1314,6 +1330,7 @@ class _DebtEditorState extends State<DebtEditor> {
                 ..person = person.text.trim()
                 ..memo = memo.text.trim();
               if (!tenorOn) d.amount = parseAmount(amount.text);
+              if (d.kind == DebtKind.lend) d.loanKind = '';
               syncTenor();
               if (d.person.isEmpty || d.amount <= 0) {
                 return toast(context, 'Isi nama dan jumlah');

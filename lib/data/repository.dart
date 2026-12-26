@@ -27,7 +27,8 @@ const tBooks = 'books',
     tShopLists = 'shop_lists',
     tEvents = 'events',
     tKas = 'kas',
-    tProfile = 'profil';
+    tProfile = 'profil',
+    tAssets = 'assets';
 
 /// Semua tabel lokal (dipakai saat memuat, mencadangkan, dan memulihkan).
 const dataTables = [
@@ -51,6 +52,7 @@ const dataTables = [
   tEvents,
   tKas,
   tProfile,
+  tAssets,
 ];
 
 Entity entityFromJson(String table, Json j) => switch (table) {
@@ -74,6 +76,7 @@ Entity entityFromJson(String table, Json j) => switch (table) {
   tEvents => EventPlan.fromJson(j),
   tKas => Kas.fromJson(j),
   tProfile => UserProfile.fromJson(j),
+  tAssets => OwnedAsset.fromJson(j),
   _ => throw ArgumentError(table),
 };
 
@@ -98,6 +101,7 @@ String tableOf(Entity e) => switch (e) {
   EventPlan() => tEvents,
   Kas() => tKas,
   UserProfile() => tProfile,
+  OwnedAsset() => tAssets,
   _ => throw ArgumentError(e.runtimeType.toString()),
 };
 
@@ -457,6 +461,14 @@ class Repository extends ChangeNotifier {
     () => _live<Kas>(tKas).toList()
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())),
   );
+
+  /// Barang dan properti yang dicatat, menurut nama.
+  List<OwnedAsset> get assets => _m(
+    'assets',
+    () => _live<OwnedAsset>(tAssets).toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())),
+  );
+  OwnedAsset? asset(String? id) => _data[tAssets]![id] as OwnedAsset?;
 
   /// Profil pemilik catatan, atau null bila belum pernah diisi.
   UserProfile? get profile => _live<UserProfile>(tProfile).firstOrNull;
@@ -832,7 +844,8 @@ class Repository extends ChangeNotifier {
       _data[tArisans]!.isEmpty &&
       _data[tShopLists]!.isEmpty &&
       _data[tEvents]!.isEmpty &&
-      _data[tKas]!.isEmpty;
+      _data[tKas]!.isEmpty &&
+      _data[tAssets]!.isEmpty;
 
   /// Ada isian pengguna yang layak dicadangkan. Lebih ketat dari [isPristine]:
   /// saldo dompet, anggaran, dan tagihan yang diisi sendiri ikut dihitung.
@@ -889,6 +902,8 @@ class Repository extends ChangeNotifier {
     'pos_account',
     'pos_float',
     'salary_split',
+    'wealth_adults',
+    'wealth_people',
     'profile',
     'badges',
     'wonChallenges',

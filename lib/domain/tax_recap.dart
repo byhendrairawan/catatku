@@ -6,6 +6,7 @@ library;
 
 import '../data/models.dart';
 import '../data/repository.dart';
+import 'asset.dart';
 import 'calc.dart';
 import 'invest.dart';
 
@@ -126,6 +127,37 @@ TaxRecap taxRecap(Repository r, int year, DateTime now) {
       TaxRow(d.person, left, note: 'sejak ${d.startDate.year}'),
     );
   }
+  // Barang yang dimiliki pada tanggal itu. Kendaraan yang sudah dicatat
+  // sebagai aset tidak ditulis dua kali.
+  final movable = <TaxRow>[], property = <TaxRow>[];
+  final counted = <String?>{};
+  for (final a in r.assets) {
+    counted.add(a.vehicleId);
+    if (!ownedAt(a, at)) continue;
+    final k = assetKindOf(a.kind);
+    final plate = r.vehicle(a.vehicleId)?.plate ?? '';
+    (switch (k.group) {
+      AssetGroup.property => property,
+      AssetGroup.movable => movable,
+      AssetGroup.other => other,
+    }).add(
+      TaxRow(
+        a.name,
+        assetValue(a, at),
+        cost: a.cost,
+        note: [
+          k.label,
+          if (plate.isNotEmpty) plate,
+          '${a.boughtAt.year}',
+        ].join(', '),
+      ),
+    );
+  }
+  for (final v in r.vehicles) {
+    if (!counted.contains(v.id)) {
+      movable.add(TaxRow(v.name, null, note: v.plate));
+    }
+  }
   return TaxRecap(
     year: year,
     at: at,
@@ -148,9 +180,14 @@ TaxRecap taxRecap(Repository r, int year, DateTime now) {
       TaxSection('Kas dan setara kas', cash),
       TaxSection('Piutang', lent),
       TaxSection('Investasi', sekuritas),
-      TaxSection('Harta bergerak', [
-        for (final v in r.vehicles) TaxRow(v.name, null, note: v.plate),
-      ], hint: 'Isi sendiri tahun beli, harga beli, dan nilai saat ini.'),
+      TaxSection(
+        'Harta bergerak',
+        movable,
+        hint: movable.any((x) => x.value == null)
+            ? 'Yang belum ada nilainya bisa dicatat di Aset & liabilitas.'
+            : 'Nilai saat ini adalah perkiraan setelah penyusutan.',
+      ),
+      TaxSection('Tanah dan bangunan', property),
       TaxSection('Harta lainnya', other),
     ],
     debts: TaxSection('Utang akhir tahun', owed),

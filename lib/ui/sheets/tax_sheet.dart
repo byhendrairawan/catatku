@@ -152,7 +152,7 @@ class _TaxSheetState extends State<TaxSheet> {
           ),
           const SizedBox(height: 12),
           Text(
-            'Posisi per ${fdate(x.at)}. Ketuk angka untuk menyalinnya. Ini alat bantu, jadi cocokkan lagi dengan bukti potong dan dokumen aslinya. Tanah dan bangunan perlu kamu tambah sendiri.',
+            'Posisi per ${fdate(x.at)}. Ketuk angka untuk menyalinnya. Ini alat bantu, jadi cocokkan lagi dengan bukti potong dan dokumen aslinya. Rumah, tanah, dan barang lain ikut bila sudah dicatat di Aset & liabilitas.',
             style: TextStyle(color: c.mute, fontSize: 13),
           ),
           const SizedBox(height: 16),
