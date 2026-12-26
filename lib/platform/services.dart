@@ -10,6 +10,7 @@ import '../domain/arisan.dart';
 import '../domain/calc.dart';
 import '../domain/extras.dart' show cardBills;
 import '../domain/month.dart';
+import '../domain/spend_level.dart';
 import 'attach.dart';
 import 'backup.dart';
 import 'files.dart';
@@ -111,6 +112,12 @@ Future<void> rescheduleReminders(Repository r) async {
       investments: r.investments,
       cards: cardBills(r.accounts, r.allTxns, DateTime.now()),
       arisans: arisanDues(r, DateTime.now()),
+      // Tanpa catatan yang bisa dinilai, laporannya kosong: jangan ditawarkan.
+      levelReports:
+          r.settings.remindLevel &&
+              spendReport(r, 0, DateTime.now()).level != null
+          ? spendReportDays(DateTime.now(), monthStart: r.settings.monthStart)
+          : const [],
       money: m.plain,
       shown: shown,
       onShown: (key) async {
