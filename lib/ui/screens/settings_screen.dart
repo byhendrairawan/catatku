@@ -662,7 +662,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   'user',
                   0xFF0F5C4D,
                   'Profil saya',
-                  'Nama, tanggal lahir, umur, dan jenis kelamin',
+                  'Foto, nama, tanggal lahir, umur, dan jenis kelamin',
                   onTap: () => openUserProfile(context),
                 ),
                 item(
@@ -1111,7 +1111,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       onTap: () => openUserProfile(context),
       child: Row(
         children: [
-          ProfileAvatar(me?.name ?? '', size: 52),
+          ProfileAvatar(me?.name ?? '', photo: me?.photo, size: 52),
           const SizedBox(width: 16),
           Expanded(
             child: Column(

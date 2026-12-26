@@ -1,13 +1,20 @@
 // Versi 1.52: profil pengguna (nama, tanggal lahir, jenis kelamin).
 import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
 
 import 'package:catatku/data/models.dart';
 import 'package:catatku/data/repository.dart';
 import 'package:catatku/domain/person.dart';
 import 'package:catatku/main.dart';
+import 'package:catatku/data/vault.dart';
 import 'package:catatku/platform/backup.dart';
+import 'package:catatku/platform/profile_photo.dart';
+import 'package:catatku/platform/sync_core.dart';
 import 'package:catatku/ui/shell.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sembast/sembast_memory.dart';
@@ -112,6 +119,111 @@ void main() {
       _row(UserProfile(name: 'Akun', updatedAt: DateTime.utc(2020))),
     ]);
     expect(r.profile!.name, 'Akun');
+  });
+
+  test('foto rusak atau terlalu besar dilewati, isian lain tetap', () {
+    for (final bad in <Object>['%%%', 5, 'A' * 60000]) {
+      final p = UserProfile.fromJson({..._siti().toJson(), 'photo': bad});
+      expect(p.photo, isNull);
+      expect(p.name, 'Siti Aini');
+    }
+  });
+
+  testWidgets('foto dikecilkan, dipotong persegi, dan muat satu baris sinkron', (
+    t,
+  ) async {
+    await t.runAsync(() async {
+      // Bintik acak: gambar yang paling sulit dikompres.
+      final rnd = Random(1);
+      final noise = img.Image(width: 600, height: 900);
+      for (final p in noise) {
+        p.setRgb(rnd.nextInt(256), rnd.nextInt(256), rnd.nextInt(256));
+      }
+      final jpg = await shrinkPhoto(img.encodePng(noise));
+      expect(jpg.length, lessThanOrEqualTo(UserProfile.maxPhoto));
+      final back = img.decodeJpg(jpg)!;
+      expect((back.width, back.height), (photoSide, photoSide));
+
+      // Foto HP menyimpan arah putarnya sebagai keterangan: harus ikut diputar,
+      // bukan gepeng. Aslinya mendatar, kiri merah; setelah diputar merah di atas.
+      final turned = img.Image(width: 900, height: 600);
+      for (final p in turned) {
+        p.setRgb(p.x < 450 ? 255 : 0, 0, p.x < 450 ? 0 : 255);
+      }
+      turned.exif.imageIfd.orientation = 6;
+      final up = img.decodeJpg(await shrinkPhoto(img.encodeJpg(turned)))!;
+      expect(up.getPixel(20, 10).r, greaterThan(200));
+      expect(up.getPixel(235, 10).r, greaterThan(200));
+      expect(up.getPixel(20, 245).b, greaterThan(200));
+      // Potongan mulai 35% dari sisa tinggi, jadi batas warna di titik 147.
+      expect(up.getPixel(128, 140).r, greaterThan(200));
+      expect(up.getPixel(128, 155).b, greaterThan(200));
+
+      final row = (_siti()..photo = Uint8List(UserProfile.maxPhoto)).toJson();
+      final v = await Vault.derive('sandi', Vault.newSalt(), rounds: 1);
+      final blob = await v.encrypt(jsonEncode(row));
+      expect(blob.length, lessThan(SyncCore.maxBlob));
+      expect(UserProfile.fromJson(row).photo, hasLength(UserProfile.maxPhoto));
+
+      await expectLater(shrinkPhoto(Uint8List(10)), throwsA(anything));
+    });
+  });
+
+  testWidgets('foto dipilih, disimpan, lalu dihapus dari lembar profil', (
+    t,
+  ) async {
+    final dir = Directory.systemTemp.createTempSync('catatku-foto');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final f = File('${dir.path}/a.png')
+      ..writeAsBytesSync(img.encodePng(img.Image(width: 40, height: 60)));
+    const channel = MethodChannel('plugins.flutter.io/image_picker');
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      (_) async => f.path,
+    );
+    addTearDown(
+      () => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
+    final r = (await t.runAsync(_open))!;
+    await t.pumpWidget(CatatkuApp(repo: r));
+    Future<void> until(bool Function() ok) async {
+      for (var i = 0; i < 100 && !ok(); i++) {
+        await t.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      expect(ok(), isTrue);
+    }
+
+    Future<void> open() async {
+      surfaces['profil']!(t.element(find.byType(Scaffold).first), r).ignore();
+      await until(() => find.text('Simpan').evaluate().isNotEmpty);
+      await t.pump(const Duration(milliseconds: 500));
+    }
+
+    await open();
+    await t.runAsync(() => t.tap(find.text('Tambah foto')));
+    await until(() => find.text('Ubah foto').evaluate().isNotEmpty);
+    await t.tap(find.text('Simpan'));
+    await until(() => r.profile?.photo != null);
+    await until(() => find.text('Simpan').evaluate().isEmpty);
+
+    await open();
+    await t.tap(find.text('Ubah foto'));
+    await until(() => find.text('Hapus foto').evaluate().isNotEmpty);
+    await t.pump(const Duration(milliseconds: 500));
+    await t.tap(find.text('Hapus foto'));
+    await until(() => find.text('Tambah foto').evaluate().isNotEmpty);
+    await t.pump(const Duration(milliseconds: 500));
+    await t.tap(find.text('Simpan'));
+    await until(() => r.profile!.photo == null);
+    await until(() => find.text('Simpan').evaluate().isEmpty);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 5));
   });
 
   testWidgets('diisi dari kartu di Pengaturan', (t) async {

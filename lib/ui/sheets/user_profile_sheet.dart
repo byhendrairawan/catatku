@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart' show bulanPanjang;
@@ -6,10 +8,12 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../domain/person.dart';
+import '../../platform/attach.dart' show canUseCamera;
+import '../../platform/profile_photo.dart';
 import '../widgets/common.dart';
-import 'managers.dart' show panelBody, saveRow;
+import 'managers.dart' show choose, panelBody, saveRow;
 
-/// Profil pemilik catatan: nama, tanggal lahir, dan jenis kelamin.
+/// Profil pemilik catatan: foto, nama, tanggal lahir, dan jenis kelamin.
 Future<void> openUserProfile(BuildContext c) =>
     showPanel(c, (_) => const UserProfileSheet());
 
@@ -19,33 +23,45 @@ String profileLine(UserProfile p, DateTime now) {
   return [if (age != null) ageLabel(age), ?p.gender?.label].join(' · ');
 }
 
-/// Lingkaran berisi inisial, atau ikon orang bila nama belum diisi.
+/// Lingkaran berisi foto, inisial, atau ikon orang bila nama belum diisi.
 class ProfileAvatar extends StatelessWidget {
-  const ProfileAvatar(this.name, {super.key, this.size = 52});
+  const ProfileAvatar(this.name, {super.key, this.photo, this.size = 52});
   final String name;
+  final Uint8List? photo;
   final double size;
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     final text = initialsOf(name);
+    final letters = Padding(
+      padding: EdgeInsets.all(size * .2),
+      child: FittedBox(
+        child: text.isEmpty
+            ? Glyph('user', color: c.brand)
+            : Text(
+                text,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                  color: c.brand,
+                ),
+              ),
+      ),
+    );
     return ExcludeSemantics(
       child: Container(
         width: size,
         height: size,
-        padding: EdgeInsets.all(size * .2),
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(color: c.brandSoft, shape: BoxShape.circle),
-        child: FittedBox(
-          child: text.isEmpty
-              ? Glyph('user', color: c.brand)
-              : Text(
-                  text,
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    color: c.brand,
-                  ),
-                ),
-        ),
+        child: photo == null
+            ? letters
+            : Image.memory(
+                photo!,
+                fit: BoxFit.cover,
+                gaplessPlayback: true,
+                errorBuilder: (_, _, _) => letters,
+              ),
       ),
     );
   }
@@ -62,15 +78,43 @@ class _UserProfileSheetState extends State<UserProfileSheet> {
   late final _name = _old?.name ?? '';
   late final _birth = _old?.birth;
   late final _gender = _old?.gender;
+  late final _photo = _old?.photo;
 
   late final name = TextEditingController(text: _name);
   late DateTime? birth = _birth;
   late Gender? gender = _gender;
+  late Uint8List? photo = _photo;
+  bool photoError = false;
 
   @override
   void dispose() {
     name.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickPhoto() async {
+    var src = 'galeri';
+    if (canUseCamera || photo != null) {
+      final v = await choose(context, 'Foto profil', [
+        if (canUseCamera) ('kamera', 'Ambil foto'),
+        ('galeri', 'Pilih dari galeri'),
+        if (photo != null) ('hapus', 'Hapus foto'),
+      ], '');
+      if (v == null || !mounted) return;
+      src = v;
+    }
+    if (src == 'hapus') return setState(() => photo = null);
+    try {
+      final p = await pickProfilePhoto(camera: src == 'kamera');
+      if (p == null || !mounted) return;
+      setState(() {
+        photo = p;
+        photoError = false;
+      });
+    } catch (e) {
+      debugPrint('Foto profil gagal: $e');
+      if (mounted) setState(() => photoError = true);
+    }
   }
 
   Future<void> _pickBirth() async {
@@ -101,8 +145,11 @@ class _UserProfileSheetState extends State<UserProfileSheet> {
     if (n != _name) p.name = n;
     if (birth != _birth) p.birth = birth;
     if (gender != _gender) p.gender = gender;
-    if (n != _name || birth != _birth || gender != _gender) await r.upsert(p);
-    nav.pop();
+    if (photo != _photo) p.photo = photo;
+    if (n != _name || birth != _birth || gender != _gender || photo != _photo) {
+      await r.upsert(p);
+    }
+    if (mounted) nav.pop();
   }
 
   @override
@@ -119,10 +166,26 @@ class _UserProfileSheetState extends State<UserProfileSheet> {
           Center(
             child: ListenableBuilder(
               listenable: name,
-              builder: (_, _) => ProfileAvatar(name.text, size: 72),
+              builder: (_, _) => GestureDetector(
+                onTap: () => once(this, _pickPhoto),
+                excludeFromSemantics: true,
+                child: ProfileAvatar(name.text, photo: photo, size: 72),
+              ),
             ),
           ),
-          const SizedBox(height: 16),
+          Center(
+            child: TextButton(
+              onPressed: () => once(this, _pickPhoto),
+              child: Text(photo == null ? 'Tambah foto' : 'Ubah foto'),
+            ),
+          ),
+          if (photoError)
+            Text(
+              'Foto tidak bisa dibuka. Coba foto lain, atau izinkan Catatku memakai kamera dan galeri.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: c.expense, fontSize: 13),
+            ),
+          const SizedBox(height: 8),
           TextField(
             controller: name,
             maxLength: 40,

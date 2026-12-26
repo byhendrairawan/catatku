@@ -2,6 +2,9 @@
 /// (sembast); semua data tetap di perangkat.
 library;
 
+import 'dart:convert';
+import 'dart:typed_data';
+
 import '../domain/pos.dart' show HeldOrder;
 
 typedef Json = Map<String, dynamic>;
@@ -1920,6 +1923,7 @@ class UserProfile extends Entity {
     this.name = '',
     this.birth,
     this.gender,
+    this.photo,
     super.updatedAt,
     super.deleted,
     super.dirty,
@@ -1933,19 +1937,42 @@ class UserProfile extends Entity {
   DateTime? birth;
   Gender? gender;
 
-  bool get isBlank => name.isEmpty && birth == null && gender == null;
+  /// Foto kecil (JPEG). Disimpan di baris ini, bukan sebagai berkas, supaya ikut
+  /// sinkron dan cadangan.
+  Uint8List? photo;
 
-  static const _k = ['name', 'birth', 'gender'];
+  /// Batas ukuran [photo]: setelah dienkripsi satu baris harus di bawah 64 KB.
+  static const maxPhoto = 30 * 1024;
+
+  bool get isBlank =>
+      name.isEmpty && birth == null && gender == null && photo == null;
+
+  static const _k = ['name', 'birth', 'gender', 'photo'];
   @override
   Json fields() => {
     'name': name,
     'birth': birth == null ? null : ymd(birth!),
     'gender': gender?.name,
+    'photo': photo == null ? null : base64Encode(photo!),
   };
+
+  /// Foto yang rusak atau terlalu besar dilewati; isian lain tetap terbaca.
+  static Uint8List? _photo(Object? v) {
+    if (v is! String || v.isEmpty || v.length > maxPhoto * 4 ~/ 3 + 4) {
+      return null;
+    }
+    try {
+      return base64Decode(v);
+    } on FormatException {
+      return null;
+    }
+  }
+
   factory UserProfile.fromJson(Json j) => UserProfile(
     name: '${j['name'] ?? ''}',
     birth: j['birth'] == null ? null : parseYmd(j['birth']),
     gender: Gender.values.asNameMap()[j['gender']],
+    photo: _photo(j['photo']),
     updatedAt: _ts(j['updated_at']),
     deleted: j['deleted'] ?? false,
     dirty: j['dirty'] ?? false,

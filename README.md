@@ -33,7 +33,7 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 - **Rencana acara**: nikah, mudik, syukuran, dan lainnya, dengan perkiraan dan pembayaran per pos serta yang perlu disisihkan per bulan.
 - **Kas bersama**: iuran anggota RT, kelas, atau komunitas, uang keluar masuk, dan laporan siap tempel di grup. Terpisah dari saldo pribadi.
 - **Jadwal uang**: tagihan, cicilan, utang, kartu, dan arisan sebulan ke depan dalam satu daftar bertanggal, langsung bisa dibayar.
-- **Profil**: nama, tanggal lahir (umurnya dihitung otomatis), dan jenis kelamin. Semuanya opsional, ikut cadangan dan sinkron terenkripsi.
+- **Profil**: foto, nama, tanggal lahir (umurnya dihitung otomatis), dan jenis kelamin. Semuanya opsional, ikut cadangan dan sinkron terenkripsi.
 - **Tagihan & langganan**: biaya rutin per bulan dan per tahun, pembayaran berulang yang belum tercatat, dan yang harganya naik.
 - **Bandingkan bulan** per kategori, dan **simulasi masa depan** (dana sekolah, pensiun, nabung rutin).
 - **Arisan**: kocok pemenang, catat iuran dan uang yang didapat, salin giliran untuk grup.
