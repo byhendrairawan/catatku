@@ -253,7 +253,7 @@ const starterProfiles = [
       StarterItem(StarterKind.category, 'Bahan baku', icon: 'package'),
       StarterItem(StarterKind.category, 'Ongkir & kemasan', icon: 'package'),
       StarterItem(StarterKind.category, 'Gaji karyawan', icon: 'people'),
-      StarterItem(StarterKind.category, 'Iklan & promosi', icon: 'sparkle'),
+      StarterItem(StarterKind.category, 'Iklan & promosi', icon: 'megaphone'),
       StarterItem(
         StarterKind.bill,
         'Sewa tempat usaha',

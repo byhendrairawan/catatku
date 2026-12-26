@@ -7,6 +7,7 @@ export const KEYWORDS: Record<string, string[]> = {
   "Hajatan": ["hajatan"],
   "Ibadah": ["ibadah"],
   "Pekerjaan": ["coworking"],
+  "Iklan & promosi": ["iklan", "promosi"],
   "Dokumen & surat": ["paspor", "skck", "notaris", "legalisir"],
   "Dapat arisan": ["dapat arisan", "menang arisan"],
   "Bantuan & subsidi": ["bantuan pemerintah"],

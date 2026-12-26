@@ -67,6 +67,8 @@ EMOJI = {
     # v1.25: pasangan ikon buatan sendiri
     'ojek': '🛵', 'token': '🔌', 'amplop': '🧧', 'ketupat': '🌙',
     'arisan': '🎲', 'asisten': '💬',
+    # v1.46
+    'megaphone': '📣',
 }
 
 
