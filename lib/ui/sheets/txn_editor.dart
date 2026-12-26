@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/icons.dart';
 import '../../core/ph.dart';
 import '../../core/format.dart';
@@ -1244,7 +1245,7 @@ class _TxnEditorState extends State<TxnEditor> {
                             padding: const EdgeInsets.symmetric(horizontal: 12),
                             decoration: BoxDecoration(
                               color: context.c.soft,
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: context.look.small,
                             ),
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -1459,9 +1460,9 @@ class _CategoryCard extends StatelessWidget {
       button: true,
       child: Material(
         color: selected ? tone : tone.withValues(alpha: dark ? .14 : .09),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: context.look.small,
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: context.look.small,
           onTap: onTap,
           onLongPress: onLongPress,
           child: Padding(
@@ -1535,9 +1536,9 @@ class _Key extends StatelessWidget {
     final op = '+−×÷⌫'.contains(k);
     return Material(
       color: op ? context.c.brandSoft : context.c.soft,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: context.look.small,
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: context.look.small,
         onTap: onTap,
         child: Center(
           child: k == '⌫'
@@ -1575,9 +1576,9 @@ class _OptButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: active ? context.c.brand : context.c.soft,
-    borderRadius: BorderRadius.circular(14),
+    borderRadius: context.look.small,
     child: InkWell(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: context.look.small,
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -1639,7 +1640,7 @@ class _ProofButton extends StatelessWidget {
             color: context.c.soft,
             clipBehavior: Clip.antiAlias,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: context.look.small,
               side: a == null
                   ? BorderSide.none
                   : BorderSide(color: context.c.brand, width: 2),
@@ -1709,7 +1710,7 @@ class _DraftOffer extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 10, 6, 4),
       decoration: BoxDecoration(
         color: context.c.brandSoft,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: context.look.small,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

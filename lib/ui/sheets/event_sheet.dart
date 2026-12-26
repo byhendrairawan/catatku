@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/format.dart';
 import '../../core/ph.dart';
 import '../../core/scope.dart';
@@ -270,7 +271,7 @@ class EventDetail extends StatelessWidget {
           ],
           for (final i in e.items)
             InkWell(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: context.look.small,
               onTap: () => showPanel(context, (_) => EventItemSheet(id, i.id)),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),

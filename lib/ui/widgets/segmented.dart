@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/theme.dart';
 
 /// Pilihan bersegmen dengan penanda yang bergeser. Pemakaiannya sama dengan
@@ -32,7 +33,7 @@ class Segmented<T> extends StatelessWidget {
         inMutuallyExclusiveGroup: true,
         label: s.label == null ? s.tooltip : null,
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: context.look.small,
           onTap: onSelectionChanged == null || !s.enabled
               ? null
               : () {
@@ -95,7 +96,7 @@ class Segmented<T> extends StatelessWidget {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: c.soft,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: context.look.small,
                     border: Border.all(color: c.line),
                   ),
                 ),
@@ -116,7 +117,7 @@ class Segmented<T> extends StatelessWidget {
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           color: c.brand,
-                          borderRadius: BorderRadius.circular(11),
+                          borderRadius: context.look.small,
                         ),
                       ),
                     ),

@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/format.dart';
 import '../../core/ph.dart';
 import '../../core/scope.dart';
@@ -408,7 +409,7 @@ class ProductTile extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: on ? c.brandSoft : c.surface,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: context.look.small,
             border: Border.all(color: on ? c.brand : c.line),
           ),
           child: Column(
@@ -494,7 +495,7 @@ class _FreeTile extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: context.c.soft,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: context.look.small,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -540,7 +541,7 @@ class _CartBar extends StatelessWidget {
           child: Tooltip(
             message: 'Lihat keranjang',
             child: InkWell(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: context.look.small,
               onTap: onOpen,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

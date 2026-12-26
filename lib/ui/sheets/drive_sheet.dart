@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/look.dart';
 import '../../core/format.dart';
 import '../../core/ph.dart';
 import '../../core/scope.dart';
@@ -253,7 +254,7 @@ class _DriveSheetState extends State<DriveSheet> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: c.soft,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: context.look.small,
             ),
             child: Column(
               children: [

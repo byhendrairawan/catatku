@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/ph.dart';
 import '../../core/format.dart';
 import '../../core/scope.dart';
@@ -197,7 +198,7 @@ class _StatsScreenState extends State<StatsScreen> {
           const SizedBox(height: 12),
           for (final (i, s) in shown.indexed) ...[
             InkWell(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: context.look.small,
               onTap: () => openTxnSheet(
                 context,
                 '${s.label} · ${label(range)}',
@@ -748,7 +749,7 @@ class _StatsScreenState extends State<StatsScreen> {
                   ),
                 );
                 return InkWell(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: context.look.small,
                   onTap: () => openTxnSheet(
                     context,
                     '$name · ${label(range)}',

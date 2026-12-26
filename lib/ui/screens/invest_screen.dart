@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/format.dart';
 import '../../core/ph.dart';
 import '../../core/scope.dart';
@@ -278,7 +279,7 @@ class _AssetRow extends StatelessWidget {
       ],
     );
     return InkWell(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: context.look.small,
       onTap: () => openInvestment(context, i),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),

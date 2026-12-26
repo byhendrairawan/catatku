@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'look.dart';
 import 'ph.dart';
 
 /// Sistem desain Catatku: netral sejuk, hijau zamrud tua sebagai warna merek,
@@ -27,6 +28,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.gold,
     required this.hero,
     required this.dark,
+    this.look = const Look(),
   });
 
   /// [spend]: cokelat soga batik untuk grafik pengeluaran. Merah ([expense])
@@ -48,6 +50,9 @@ class AppColors extends ThemeExtension<AppColors> {
   final List<Color> hero;
   final bool dark;
 
+  /// Bentuk, huruf, dan gambar khas tema.
+  final Look look;
+
   static const light = AppColors(
     bg: Color(0xFFF3F6F5),
     surface: Color(0xFFFFFFFF),
@@ -62,7 +67,7 @@ class AppColors extends ThemeExtension<AppColors> {
     expense: Color(0xFFC8281C),
     spend: Color(0xFFB4532A),
     income: Color(0xFF067647),
-    gold: Color(0xFF8A6516),
+    gold: Color(0xFF7E5B12),
     hero: [Color(0xFF063B3C), Color(0xFF0B6656), Color(0xFF218253)],
     dark: false,
   );
@@ -114,6 +119,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? brandSoft,
     Color? onBrand,
     List<Color>? hero,
+    Look? look,
   }) => AppColors(
     bg: bg ?? this.bg,
     surface: surface ?? this.surface,
@@ -131,6 +137,7 @@ class AppColors extends ThemeExtension<AppColors> {
     gold: gold,
     hero: hero ?? this.hero,
     dark: dark,
+    look: look ?? this.look,
   );
   @override
   AppColors lerp(ThemeExtension<AppColors>? other, double t) =>
@@ -263,218 +270,359 @@ Color readableOn(Color text, Color background, {required bool dark}) {
 /// Angka uang: tabular supaya kolom rapi, sedikit dirapatkan.
 const moneyFeatures = [FontFeature.tabularFigures()];
 
-/// Pilihan tema warna. Tiap tema punya versi terang dan gelap; semua warna
-/// merek lolos kontras AA terhadap latar kartu.
+/// Pilihan tema. Tiap tema punya versi terang dan gelap, bentuknya sendiri
+/// ([Look]), dan tiga warna pendamping untuk tab lain; semua warna merek lolos
+/// kontras AA terhadap latar kartu.
 class Palette {
-  const Palette(this.key, this.label, this.light, this.dark);
+  const Palette(
+    this.key,
+    this.label,
+    this.tagline,
+    this.light,
+    this.dark,
+    this.tabs,
+  );
   final String key, label;
+
+  /// Suasana tema dalam satu baris, untuk pemilih tema.
+  final String tagline;
   final AppColors light, dark;
+
+  /// Warna Statistik, Rencana, dan Dompet: berbeda satu sama lain, serasi
+  /// dengan temanya.
+  final List<Color> tabs;
 }
 
 final palettes = <Palette>[
-  const Palette('emerald', 'Zamrud', AppColors.light, AppColors.darkColors),
+  const Palette(
+    'emerald',
+    'Zamrud',
+    'Khas Catatku: tenang dan rapi',
+    AppColors.light,
+    AppColors.darkColors,
+    [Color(0xFF6A3FC1), Color(0xFFA12C5F), Color(0xFF0B5CAD)],
+  ),
   Palette(
     'pastel',
     'Pastel krem',
+    'Kertas dan jahitan benang',
     AppColors.light.copyWith(
-      bg: const Color(0xFFFAF5EE),
-      soft: const Color(0xFFF4ECE1),
-      line: const Color(0xFFEADFCF),
+      look: kremLook,
+      bg: const Color(0xFFF6EEDF),
+      surface: const Color(0xFFFFFDF6),
+      soft: const Color(0xFFF1E6D2),
+      line: const Color(0xFFDECDB0),
       ink: const Color(0xFF2A1E14),
-      mute: const Color(0xFF6E5E4E),
-      faint: const Color(0xFF746454),
-      brand: const Color(0xFFA8461F),
-      brandSoft: const Color(0xFFFBE8DD),
-      hero: const [Color(0xFF6B2A24), Color(0xFFA2472A), Color(0xFFA85D18)],
+      mute: const Color(0xFF65543F),
+      faint: const Color(0xFF6B5A46),
+      brand: const Color(0xFF9C3F1A),
+      brandSoft: const Color(0xFFFBE6D6),
+      hero: const [Color(0xFF6B2A24), Color(0xFF96402A), Color(0xFF95511A)],
     ),
     AppColors.darkColors.copyWith(
-      bg: const Color(0xFF13100D),
-      surface: const Color(0xFF1C1814),
-      soft: const Color(0xFF25201A),
-      line: const Color(0xFF332C24),
+      look: kremLook,
+      bg: const Color(0xFF17110B),
+      surface: const Color(0xFF231A12),
+      soft: const Color(0xFF2F2419),
+      line: const Color(0xFF453626),
       ink: const Color(0xFFF5EFE6),
-      mute: const Color(0xFFB5A897),
-      faint: const Color(0xFF9C8F80),
+      mute: const Color(0xFFBDAE9A),
+      faint: const Color(0xFFA99A87),
       brand: const Color(0xFFF2A27E),
-      brandSoft: const Color(0xFF3A2419),
+      brandSoft: const Color(0xFF45291A),
       onBrand: const Color(0xFF2A1208),
-      hero: const [Color(0xFF3C1A16), Color(0xFF66301C), Color(0xFF774516)],
+      hero: const [Color(0xFF3C1A16), Color(0xFF66301C), Color(0xFF6B3E16)],
     ),
+    const [Color(0xFF5E6B1F), Color(0xFF8A2F5C), Color(0xFF33507A)],
   ),
   Palette(
     'ocean',
     'Biru laut',
+    'Ombak dan tali kapal',
     AppColors.light.copyWith(
-      bg: const Color(0xFFF3F6FA),
-      soft: const Color(0xFFEDF2F8),
-      line: const Color(0xFFE1E8F0),
+      look: lautLook,
+      bg: const Color(0xFFE9F2FB),
+      surface: const Color(0xFFFFFFFF),
+      soft: const Color(0xFFE0ECF8),
+      line: const Color(0xFFC6DAEE),
+      ink: const Color(0xFF0B1B33),
+      mute: const Color(0xFF4C5D75),
+      faint: const Color(0xFF54657D),
       brand: const Color(0xFF0B5CAD),
-      brandSoft: const Color(0xFFE3EEFA),
-      hero: const [Color(0xFF14266B), Color(0xFF1656AE), Color(0xFF0E7F9F)],
+      brandSoft: const Color(0xFFD6E8FA),
+      hero: const [Color(0xFF14266B), Color(0xFF1656AE), Color(0xFF0B6F8C)],
     ),
     AppColors.darkColors.copyWith(
-      bg: const Color(0xFF080C12),
-      surface: const Color(0xFF11161E),
-      soft: const Color(0xFF19202B),
-      line: const Color(0xFF242D3A),
+      look: lautLook,
+      bg: const Color(0xFF06111F),
+      surface: const Color(0xFF0D1D31),
+      soft: const Color(0xFF142A44),
+      line: const Color(0xFF1F3B5C),
+      ink: const Color(0xFFEDF4FC),
+      mute: const Color(0xFF9DB2CB),
+      faint: const Color(0xFF8DA3BD),
       brand: const Color(0xFF6CB4FF),
-      brandSoft: const Color(0xFF10263F),
+      brandSoft: const Color(0xFF12345A),
       onBrand: const Color(0xFF021A33),
       hero: const [Color(0xFF0E1A48), Color(0xFF103E7C), Color(0xFF0C5D74)],
     ),
+    const [Color(0xFF0B7A6B), Color(0xFFC2453A), Color(0xFF6A4BB5)],
   ),
   Palette(
     'grape',
     'Ungu',
+    'Malam berbintang, bar gelap',
     AppColors.light.copyWith(
-      bg: const Color(0xFFF6F4FA),
-      soft: const Color(0xFFF0EDF7),
-      line: const Color(0xFFE7E2F0),
+      look: unguLook,
+      bg: const Color(0xFFECE8FA),
+      surface: const Color(0xFFFBFAFF),
+      soft: const Color(0xFFE6E0F7),
+      line: const Color(0xFFD0C6EE),
+      ink: const Color(0xFF150D2E),
+      mute: const Color(0xFF554C70),
+      faint: const Color(0xFF5D5478),
       brand: const Color(0xFF6A3FC1),
-      brandSoft: const Color(0xFFEEE7FB),
-      hero: const [Color(0xFF2B1B70), Color(0xFF5B36B8), Color(0xFF9C41B4)],
+      brandSoft: const Color(0xFFE0D5FA),
+      hero: const [Color(0xFF1C1250), Color(0xFF42279A), Color(0xFF7A2F9C)],
     ),
     AppColors.darkColors.copyWith(
-      bg: const Color(0xFF0C0A12),
-      surface: const Color(0xFF16131E),
-      soft: const Color(0xFF201C2B),
-      line: const Color(0xFF2D283B),
+      look: unguLook,
+      bg: const Color(0xFF0E0920),
+      surface: const Color(0xFF1A1333),
+      soft: const Color(0xFF261D47),
+      line: const Color(0xFF372B61),
+      ink: const Color(0xFFF3F0FC),
+      mute: const Color(0xFFB0A6CF),
+      faint: const Color(0xFFA096C0),
       brand: const Color(0xFFB79CFF),
-      brandSoft: const Color(0xFF251A40),
+      brandSoft: const Color(0xFF33235E),
       onBrand: const Color(0xFF160A33),
-      hero: const [Color(0xFF1D124A), Color(0xFF3E2580), Color(0xFF6D2D7E)],
+      hero: const [Color(0xFF150D3A), Color(0xFF33207A), Color(0xFF5E2778)],
     ),
+    const [Color(0xFF0B6FB8), Color(0xFFB02A8F), Color(0xFF0E7C66)],
   ),
   Palette(
     'senja',
     'Senja',
+    'Poster matahari terbenam',
     AppColors.light.copyWith(
-      bg: const Color(0xFFFBF5F3),
-      soft: const Color(0xFFF7ECE9),
-      line: const Color(0xFFF0E0DB),
+      look: senjaLook,
+      bg: const Color(0xFFFFEFE1),
+      surface: const Color(0xFFFFFAF5),
+      soft: const Color(0xFFFCE4D3),
+      line: const Color(0xFFEBC7B0),
       ink: const Color(0xFF24121A),
-      mute: const Color(0xFF6F5A61),
-      faint: const Color(0xFF755F66),
+      mute: const Color(0xFF66505A),
+      faint: const Color(0xFF6B555F),
       brand: const Color(0xFFA12C5F),
-      brandSoft: const Color(0xFFFCE5EA),
-      hero: const [Color(0xFF641A52), Color(0xFFB2334F), Color(0xFFBF4F22)],
+      brandSoft: const Color(0xFFFBD9DC),
+      hero: const [Color(0xFF4A1446), Color(0xFF962B49), Color(0xFF9C3D1B)],
     ),
     AppColors.darkColors.copyWith(
-      bg: const Color(0xFF120B0D),
-      surface: const Color(0xFF1C1316),
-      soft: const Color(0xFF271B1F),
-      line: const Color(0xFF36262B),
-      mute: const Color(0xFFB9A5AB),
-      faint: const Color(0xFFA08D93),
-      brand: const Color(0xFFFF9C8F),
-      brandSoft: const Color(0xFF3D1C22),
+      look: senjaLook,
+      bg: const Color(0xFF1A0B12),
+      surface: const Color(0xFF29131C),
+      soft: const Color(0xFF371B25),
+      line: const Color(0xFF512936),
+      ink: const Color(0xFFFBEFEF),
+      mute: const Color(0xFFC6ADB5),
+      faint: const Color(0xFFB49AA3),
+      brand: const Color(0xFFFF97B5),
+      brandSoft: const Color(0xFF4D2029),
       onBrand: const Color(0xFF330A0D),
-      hero: const [Color(0xFF3E1236), Color(0xFF751F38), Color(0xFF83381B)],
+      hero: const [Color(0xFF3E1236), Color(0xFF751F38), Color(0xFF7A3318)],
     ),
+    const [Color(0xFF4B3FA8), Color(0xFFC2410C), Color(0xFF1E6A7A)],
   ),
   Palette(
     'anggrek',
     'Anggrek',
+    'Kelopak bunga dan pita',
     AppColors.light.copyWith(
-      bg: const Color(0xFFFAF4F9),
-      soft: const Color(0xFFF5EAF3),
-      line: const Color(0xFFEDDDEA),
+      look: anggrekLook,
+      bg: const Color(0xFFFCEFF6),
+      surface: const Color(0xFFFFFBFE),
+      soft: const Color(0xFFF8E3EF),
+      line: const Color(0xFFECCBE0),
       ink: const Color(0xFF1F1220),
-      mute: const Color(0xFF69586A),
-      faint: const Color(0xFF705E71),
+      mute: const Color(0xFF64516A),
+      faint: const Color(0xFF6A5770),
       brand: const Color(0xFFA32A86),
-      brandSoft: const Color(0xFFFAE3F3),
+      brandSoft: const Color(0xFFFADAEE),
       hero: const [Color(0xFF4A1D78), Color(0xFF9A2C8C), Color(0xFFC2366B)],
     ),
     AppColors.darkColors.copyWith(
-      bg: const Color(0xFF110A11),
-      surface: const Color(0xFF1B131B),
-      soft: const Color(0xFF261B26),
-      line: const Color(0xFF352635),
-      mute: const Color(0xFFB6A5B6),
-      faint: const Color(0xFF9D8C9D),
+      look: anggrekLook,
+      bg: const Color(0xFF170A18),
+      surface: const Color(0xFF251228),
+      soft: const Color(0xFF331A36),
+      line: const Color(0xFF4A284D),
+      ink: const Color(0xFFF9EFF9),
+      mute: const Color(0xFFC1ABC4),
+      faint: const Color(0xFFAF99B2),
       brand: const Color(0xFFF59ADB),
-      brandSoft: const Color(0xFF381831),
+      brandSoft: const Color(0xFF4A1F42),
       onBrand: const Color(0xFF2E0726),
       hero: const [Color(0xFF2E1450), Color(0xFF661E60), Color(0xFF80264A)],
     ),
+    const [Color(0xFF3F7A2E), Color(0xFFC02A4E), Color(0xFF6D3FC0)],
   ),
   Palette(
     'toska',
     'Toska',
+    'Gelembung, serba bulat',
     AppColors.light.copyWith(
-      bg: const Color(0xFFF1F8F8),
-      soft: const Color(0xFFE7F2F2),
-      line: const Color(0xFFD8E9E9),
+      look: toskaLook,
+      bg: const Color(0xFFDDF4F1),
+      surface: const Color(0xFFFFFFFF),
+      soft: const Color(0xFFDAF1EE),
+      line: const Color(0xFFB5DDD8),
+      ink: const Color(0xFF06262A),
+      mute: const Color(0xFF42605F),
+      faint: const Color(0xFF486665),
       brand: const Color(0xFF0B6A78),
-      brandSoft: const Color(0xFFDDF3F4),
+      brandSoft: const Color(0xFFC9EDEC),
       hero: const [Color(0xFF0B3F66), Color(0xFF0B7285), Color(0xFF17826B)],
     ),
     AppColors.darkColors.copyWith(
-      bg: const Color(0xFF070D0E),
-      surface: const Color(0xFF101819),
-      soft: const Color(0xFF172324),
-      line: const Color(0xFF223234),
+      look: toskaLook,
+      bg: const Color(0xFF041413),
+      surface: const Color(0xFF0A2120),
+      soft: const Color(0xFF10302E),
+      line: const Color(0xFF1B4543),
+      ink: const Color(0xFFECF8F7),
+      mute: const Color(0xFF9DBBB9),
+      faint: const Color(0xFF8CABA9),
       brand: const Color(0xFF5CD6DE),
-      brandSoft: const Color(0xFF0E3136),
+      brandSoft: const Color(0xFF0F3F44),
       onBrand: const Color(0xFF02262A),
       hero: const [Color(0xFF08293F), Color(0xFF0A4C59), Color(0xFF115848)],
     ),
+    const [Color(0xFF7A3FB0), Color(0xFFD1432F), Color(0xFF2F7D32)],
   ),
 ];
-
-/// Kunci tema untuk tiap tab: Beranda memakai tema pilihan, tab lain punya
-/// warnanya sendiri supaya langsung dikenali. Tab yang warnanya kebetulan sama
-/// dengan tema pilihan memakai zamrud.
-String tabPalette(String base, int tab) {
-  final own = switch (tab) {
-    1 => 'grape',
-    2 => 'senja',
-    3 => 'ocean',
-    _ => base,
-  };
-  final clash =
-      own == base ||
-      (tab == 1 && base == 'anggrek') ||
-      (tab == 2 && base == 'pastel');
-  return tab >= 1 && tab <= 3 && clash ? 'emerald' : own;
-}
 
 Palette paletteOf(String key) =>
     palettes.firstWhere((p) => p.key == key, orElse: () => palettes.first);
 
-/// Warna untuk tema dan kecerahan tertentu. [amoled] membuat latar gelap
-/// benar-benar hitam (hemat baterai di layar OLED).
-AppColors colorsFor(String palette, Brightness b, {bool amoled = false}) {
-  final p = paletteOf(palette);
-  if (b == Brightness.light) return p.light;
-  if (!amoled) return p.dark;
-  return p.dark.copyWith(
-    bg: const Color(0xFF000000),
-    surface: const Color(0xFF0B0B0D),
-    soft: const Color(0xFF151518),
-    line: const Color(0xFF222227),
+double _ratio(Color a, Color b) {
+  final x = a.computeLuminance(), y = b.computeLuminance();
+  return x > y ? (x + .05) / (y + .05) : (y + .05) / (x + .05);
+}
+
+/// Mendekatkan [c] ke hitam atau putih sampai kontrasnya dengan [on] cukup.
+Color _until(Color c, Color on, double ratio, {required bool darker}) {
+  var out = c;
+  for (var i = 0; i < 40 && _ratio(out, on) < ratio; i++) {
+    out = Color.lerp(out, darker ? Colors.black : Colors.white, .05)!;
+  }
+  return out;
+}
+
+/// Versi terang [c] untuk mode gelap: dinaikkan terangnya, bukan dicampur
+/// putih, supaya warnanya tetap hidup.
+Color _glow(Color c, Color on) {
+  var h = HSLColor.fromColor(c);
+  h = h.withSaturation(h.saturation.clamp(.5, .65));
+  while (h.lightness < .95 && _ratio(h.toColor(), on) < 7) {
+    h = h.withLightness((h.lightness + .02).clamp(0, 1));
+  }
+  return h.toColor();
+}
+
+Color _turn(Color c, double hue, double light) {
+  final h = HSLColor.fromColor(c);
+  return h
+      .withHue((h.hue + hue) % 360)
+      .withLightness((h.lightness * light).clamp(0, 1))
+      .toColor();
+}
+
+/// Tema [base] dengan warna merek lain untuk satu tab. Latar, kartu, dan
+/// bentuknya tetap milik tema, jadi tab dikenali tanpa keluar dari suasananya.
+AppColors _accented(AppColors base, Color seed) {
+  final dark = base.dark;
+  final brand = dark
+      ? _glow(seed, base.surface)
+      : _until(seed, base.bg, 5, darker: true);
+  // Biru bergerak ke toska, warna lain ke arah hangat: tidak ada yang kusam.
+  final hue = HSLColor.fromColor(seed).hue;
+  final way = hue > 165 && hue < 250 ? -1 : 1;
+  Color cover(double hue, double light) =>
+      _until(_turn(seed, hue * way, light), Colors.white, 6, darker: true);
+  return base.copyWith(
+    brand: brand,
+    brandSoft: Color.lerp(base.surface, brand, dark ? .22 : .15),
+    onBrand: dark ? Color.lerp(brand, Colors.black, .85) : Colors.white,
+    hero: dark
+        ? [cover(-14, .4), cover(0, .62), cover(20, .68)]
+        : [cover(-14, .55), cover(0, .95), cover(20, 1)],
   );
 }
 
-final _themes = <(Brightness, String, bool), ThemeData>{};
+/// Warna untuk tema dan kecerahan tertentu. [amoled] membuat latar gelap
+/// benar-benar hitam (hemat baterai di layar OLED). [tab] 1 sampai 3 memakai
+/// warna pendamping tema; 0 dan lainnya warna utamanya.
+AppColors colorsFor(
+  String palette,
+  Brightness b, {
+  bool amoled = false,
+  int tab = 0,
+}) {
+  final p = paletteOf(palette);
+  var c = b == Brightness.light ? p.light : p.dark;
+  if (amoled && c.dark) {
+    c = c.copyWith(
+      bg: const Color(0xFF000000),
+      surface: const Color(0xFF0B0B0D),
+      soft: const Color(0xFF151518),
+      line: const Color(0xFF222227),
+    );
+  }
+  return tab >= 1 && tab <= p.tabs.length ? _accented(c, p.tabs[tab - 1]) : c;
+}
+
+final _themes = <(Brightness, String, bool, int, bool), ThemeData>{};
 
 /// Tema aplikasi. Disimpan per pilihan: menyusunnya mahal, dan objek yang sama
 /// membuat Flutter tidak menggambar ulang seluruh layar (selama animasi ganti
 /// tema 300 ms) setiap ada catatan yang berubah.
+///
+/// [dock]: untuk navigasi. Tema dengan [Look.nightDock] memakai warna malam di
+/// sana walau aplikasinya terang.
 ThemeData buildTheme(
   Brightness b, {
   String palette = 'emerald',
   bool amoled = false,
-}) => _themes[(b, palette, amoled)] ??= _buildTheme(b, palette, amoled);
+  int tab = 0,
+  bool dock = false,
+}) => _themes[(b, palette, amoled, tab, dock)] ??= _buildTheme(
+  b,
+  palette,
+  amoled,
+  tab,
+  dock,
+);
 
-ThemeData _buildTheme(Brightness b, String palette, bool amoled) {
-  final ac = colorsFor(palette, b, amoled: amoled);
-  final scheme =
-      ColorScheme.fromSeed(
-        seedColor: paletteOf(palette).light.brand,
-        brightness: b,
-      ).copyWith(
+ThemeData _buildTheme(
+  Brightness b,
+  String palette,
+  bool amoled,
+  int tab,
+  bool dock,
+) {
+  var ac = colorsFor(palette, b, amoled: amoled, tab: tab);
+  if (dock && ac.look.nightDock && !ac.dark) {
+    final night = colorsFor(palette, Brightness.dark, tab: tab);
+    ac = night.copyWith(
+      surface: Color.lerp(ac.hero[0], Colors.black, .25),
+      line: night.brandSoft,
+    );
+    b = Brightness.dark;
+  }
+  final look = ac.look;
+  final scheme = ColorScheme.fromSeed(seedColor: ac.brand, brightness: b)
+      .copyWith(
         surface: ac.surface,
         onSurface: ac.ink,
         primary: ac.brand,
@@ -518,16 +666,16 @@ ThemeData _buildTheme(Brightness b, String palette, bool amoled) {
     fontWeight: FontWeight.w600,
     fontSize: 14,
   );
-  final r14 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
+  final r14 = RoundedRectangleBorder(borderRadius: look.small);
   return base.copyWith(
     textTheme: base.textTheme
         .apply(bodyColor: ac.ink, displayColor: ac.ink, fontFamily: kFont)
         .copyWith(
-          displaySmall: t(34, FontWeight.w700, ls: -1, h: 1.1),
-          headlineMedium: t(28, FontWeight.w700, ls: -.6, h: 1.15),
-          headlineSmall: t(22, FontWeight.w700, ls: -.4),
-          titleLarge: t(19, FontWeight.w700, ls: -.3),
-          titleMedium: t(16, FontWeight.w700, ls: -.2),
+          displaySmall: look.title(t(34, FontWeight.w700, ls: -1, h: 1.1)),
+          headlineMedium: look.title(t(28, FontWeight.w700, ls: -.6, h: 1.15)),
+          headlineSmall: look.title(t(22, FontWeight.w700, ls: -.4)),
+          titleLarge: look.title(t(19, FontWeight.w700, ls: -.3)),
+          titleMedium: look.title(t(16, FontWeight.w700, ls: -.2)),
           titleSmall: t(14, FontWeight.w700),
           bodyLarge: t(16, FontWeight.w500),
           bodyMedium: t(14, FontWeight.w500),
@@ -545,13 +693,13 @@ ThemeData _buildTheme(Brightness b, String palette, bool amoled) {
       elevation: 0,
       margin: EdgeInsets.zero,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(borderRadius: look.card),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: ac.surface,
       selectedColor: ac.brandSoft,
       side: BorderSide(color: ac.line),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: look.small),
       labelStyle: label.copyWith(color: ac.ink),
       iconTheme: IconThemeData(color: ac.mute, size: 18),
     ),
@@ -565,15 +713,15 @@ ThemeData _buildTheme(Brightness b, String palette, bool amoled) {
       filled: true,
       fillColor: ac.surface,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: look.small,
         borderSide: BorderSide(color: ac.line),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: look.small,
         borderSide: BorderSide(color: ac.line),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: look.small,
         borderSide: BorderSide(color: ac.brand, width: 1.6),
       ),
       labelStyle: t(14, FontWeight.w500, c: ac.mute),
@@ -585,13 +733,13 @@ ThemeData _buildTheme(Brightness b, String palette, bool amoled) {
       backgroundColor: ac.bg,
       showDragHandle: true,
       dragHandleColor: ac.line,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(look.sheet)),
       ),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: ac.bg,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+      shape: RoundedRectangleBorder(borderRadius: look.card),
     ),
     menuTheme: MenuThemeData(
       style: MenuStyle(

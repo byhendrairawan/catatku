@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.50.0+55
+version: 1.53.0+58
 
 environment:
   sdk: ^3.14.2
@@ -88,6 +88,12 @@ flutter:
     - PRIVACY.md
     - assets/fonts/OFL-PlusJakartaSans.txt
     - assets/fonts/OFL-IBMPlexMono.txt
+    - assets/fonts/OFL-JudulKrem.txt
+    - assets/fonts/OFL-JudulLaut.txt
+    - assets/fonts/OFL-JudulUngu.txt
+    - assets/fonts/OFL-JudulSenja.txt
+    - assets/fonts/OFL-JudulAnggrek.txt
+    - assets/fonts/OFL-JudulToska.txt
     - assets/fonts/LICENSE-Phosphor.txt
 
   fonts:
@@ -109,6 +115,30 @@ flutter:
           weight: 400
         - asset: assets/fonts/StrukMono-600.ttf
           weight: 600
+    - family: JudulKrem
+      fonts:
+        - asset: assets/fonts/JudulKrem.ttf
+          weight: 700
+    - family: JudulLaut
+      fonts:
+        - asset: assets/fonts/JudulLaut.ttf
+          weight: 700
+    - family: JudulUngu
+      fonts:
+        - asset: assets/fonts/JudulUngu.ttf
+          weight: 700
+    - family: JudulSenja
+      fonts:
+        - asset: assets/fonts/JudulSenja.ttf
+          weight: 700
+    - family: JudulAnggrek
+      fonts:
+        - asset: assets/fonts/JudulAnggrek.ttf
+          weight: 700
+    - family: JudulToska
+      fonts:
+        - asset: assets/fonts/JudulToska.ttf
+          weight: 700
     - family: PhosphorRegular
       fonts:
         - asset: assets/fonts/PhosphorRegular.ttf

@@ -2,6 +2,7 @@ import 'dart:math' show max, min;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/icons.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
@@ -161,7 +162,7 @@ class _ZakatSheetState extends State<ZakatSheet> {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: context.c.soft,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: context.look.card,
               ),
               child: Column(
                 children: [
@@ -189,7 +190,7 @@ class _ZakatSheetState extends State<ZakatSheet> {
                     : null,
                 color: z.obligatory ? null : context.c.surface,
                 border: z.obligatory ? null : Border.all(color: context.c.line),
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: context.look.card,
               ),
               child: Row(
                 children: [

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/format.dart';
 import '../../core/ph.dart';
 import '../../core/scope.dart';
@@ -398,7 +399,7 @@ class _DueRow extends StatelessWidget {
     // Di HP nominal sebaris dengan statusnya, supaya nama dapat lebar penuh.
     final slim = !big && !context.wide;
     return InkWell(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: context.look.small,
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -462,7 +463,7 @@ class _DateBox extends StatelessWidget {
       constraints: const BoxConstraints(minWidth: 42),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: context.look.small,
         border: Border.all(
           color: late ? c.expense.withValues(alpha: .5) : c.line,
         ),
@@ -527,7 +528,7 @@ class _FoldRow extends StatelessWidget {
           button: true,
           expanded: open,
           child: InkWell(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: context.look.small,
             onTap: onToggle,
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),

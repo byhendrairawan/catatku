@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/theme.dart';
+import 'scene.dart';
 
 /// Motif batik di sampul kartu utama. Tiap tab punya motif sendiri yang
 /// maknanya sesuai isinya, jadi tab bisa dikenali sebelum judulnya dibaca.
@@ -22,7 +24,7 @@ enum Motif {
 
 /// Sampul buku catatan berjilid spiral, bentuk khas Catatku (sama dengan
 /// bukunya di logo): sampul batik, tumpukan kertas di bawahnya, dan kawat
-/// jilid di tepi atas.
+/// jilid di tepi atas. Sudut, jilid, dan gambar sampulnya mengikuti tema.
 class NotebookCover extends StatelessWidget {
   const NotebookCover({
     super.key,
@@ -47,6 +49,7 @@ class NotebookCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
+    final look = c.look;
     Widget page(double inset, double bottom, Color color) => Positioned(
       left: inset,
       right: inset,
@@ -55,8 +58,9 @@ class NotebookCover extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: color,
-          borderRadius: const BorderRadius.vertical(
-            bottom: Radius.circular(22),
+          borderRadius: BorderRadius.only(
+            bottomLeft: look.cover.bottomLeft,
+            bottomRight: look.cover.bottomRight,
           ),
           border: Border.all(color: c.line),
           boxShadow: bottom == 0 ? c.shadow : null,
@@ -71,7 +75,7 @@ class NotebookCover extends StatelessWidget {
           margin: const EdgeInsets.only(top: _rise, bottom: _pages),
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: look.cover,
             gradient: LinearGradient(
               colors: colors ?? c.hero,
               begin: Alignment.topLeft,
@@ -92,6 +96,18 @@ class NotebookCover extends StatelessWidget {
                   ),
                 ),
               ),
+              if (look.scene != Scene.none)
+                Positioned.fill(
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      painter: ScenePainter(
+                        look.scene,
+                        look.sceneTint,
+                        cover: true,
+                      ),
+                    ),
+                  ),
+                ),
               Positioned.fill(
                 child: RepaintBoundary(
                   child: CustomPaint(painter: painterOf(motif)),
@@ -104,14 +120,18 @@ class NotebookCover extends StatelessWidget {
             ],
           ),
         ),
-        const Positioned(
+        Positioned(
           left: 0,
           right: 0,
           top: 0,
           height: _rise + 20,
           child: IgnorePointer(
             child: RepaintBoundary(
-              child: CustomPaint(painter: SpiralPainter()),
+              child: CustomPaint(
+                painter: look.binding == Binding.spiral
+                    ? const SpiralPainter()
+                    : BindingPainter(look.binding, c.hero[1]),
+              ),
             ),
           ),
         ),

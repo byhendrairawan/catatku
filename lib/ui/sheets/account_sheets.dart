@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/ph.dart';
 import '../../core/theme.dart';
 import '../../platform/sync.dart';
@@ -178,7 +179,7 @@ class RecoveryCodeSheet extends StatelessWidget {
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: context.c.brand.withValues(alpha: .08),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: context.look.small,
                     ),
                     child: SelectableText(
                       code ?? '…',

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/ph.dart';
 import '../../core/format.dart';
 import '../../core/scope.dart';
@@ -68,7 +69,7 @@ class TxnTile extends StatelessWidget {
     // Status dan mata uang asing butuh tempat: keterangannya boleh dua baris.
     final marked = t.archived || t.reimburse > 0 || t.fxCurrency != null;
     final tile = InkWell(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: context.look.small,
       onTap: onTap ?? () => openTxnDetail(context, t),
       onLongPress: onLongPress,
       child: Padding(
@@ -508,7 +509,7 @@ class _DayLeaf extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: onPage || c.dark ? c.surface : c.bg,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: context.look.small,
         border: Border.all(color: today ? c.brand : c.line),
       ),
       child: Column(

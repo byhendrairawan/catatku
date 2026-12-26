@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/ph.dart';
 import '../../core/icons.dart';
 import '../../core/format.dart';
@@ -242,7 +243,7 @@ class RecordsScreen extends StatelessWidget {
                     ? '${st.current} hari berturut-turut mencatat'
                     : 'Catat hari ini supaya rangkaian ${st.current} hari tidak putus',
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: context.look.card,
                   onTap: () => Shell.goTo(context, 2),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
@@ -253,7 +254,7 @@ class RecordsScreen extends StatelessWidget {
                       color: st.today
                           ? const Color(0xFFF76707).withValues(alpha: .14)
                           : context.c.soft,
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: context.look.card,
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -452,7 +453,7 @@ class _SampleBanner extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
     decoration: BoxDecoration(
       color: context.c.brandSoft,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: context.look.small,
     ),
     child: Row(
       children: [

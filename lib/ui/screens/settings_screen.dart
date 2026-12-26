@@ -1,3 +1,4 @@
+import '../../core/look.dart';
 import '../../core/ph.dart';
 
 import 'dart:async';
@@ -61,6 +62,7 @@ import '../sheets/salary_sheet.dart';
 import '../sheets/zakat_sheet.dart';
 import '../sheets/restore_sheet.dart';
 import '../widgets/common.dart';
+import '../widgets/scene.dart';
 import '../widgets/guard.dart';
 import '../sheets/trash_sheet.dart';
 import 'history_screen.dart';
@@ -220,8 +222,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           item(
             'sparkle',
             paletteOf(s.palette).light.brand.toARGB32(),
-            'Tema warna',
-            'Warna utama aplikasi',
+            'Gaya tema',
+            'Warna, bentuk, huruf, dan latar',
             trailing: val(paletteOf(s.palette).label),
             onTap: () => showPanel(context, (_) => const PalettePicker()),
           ),
@@ -1308,7 +1310,7 @@ class CopySheet extends StatelessWidget {
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             color: context.c.surface,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: context.look.small,
             border: Border.all(color: context.c.line),
           ),
           child: SingleChildScrollView(
@@ -1390,11 +1392,11 @@ class PinPad extends StatelessWidget {
                         color: context.c.surface,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: context.look.small,
                           side: BorderSide(color: context.c.line),
                         ),
                         child: InkWell(
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: context.look.small,
                           onTap: () => onChanged(
                             k == '⌫'
                                 ? (value.isEmpty
@@ -1580,7 +1582,7 @@ class _LockScreenState extends State<LockScreen> {
   );
 }
 
-/// Pemilih tema warna dengan pratinjau kartu saldo tiap tema.
+/// Pemilih tema dengan contoh kecil: latar, sampul, dan kartu tiap tema.
 class PalettePicker extends StatelessWidget {
   const PalettePicker({super.key});
   @override
@@ -1588,13 +1590,15 @@ class PalettePicker extends StatelessWidget {
     final r = context.repo;
     final s = r.settings;
     final dark = context.c.dark;
+    final big = isBigText(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const PanelHeader(
-          'Tema warna',
-          subtitle: 'Berlaku di mode terang dan gelap',
+          'Gaya tema',
+          subtitle:
+              'Mengubah warna, bentuk, huruf judul, dan latar semua layar',
         ),
         Flexible(
           child: GridView.count(
@@ -1603,104 +1607,22 @@ class PalettePicker extends StatelessWidget {
             crossAxisCount: context.wide ? 4 : 2,
             mainAxisSpacing: 12,
             crossAxisSpacing: 12,
-            childAspectRatio: 1.15,
+            childAspectRatio: big ? .62 : .92,
             children: [
               for (final p in palettes)
                 Builder(
                   builder: (context) {
                     final ac = dark ? p.dark : p.light;
                     final on = s.palette == p.key;
-                    return Pressable(
+                    return _ThemeSample(
+                      p,
+                      ac,
+                      on: on,
                       onTap: () {
                         haptic(context);
                         s.palette = p.key;
                         r.saveSettings();
                       },
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: ac.bg,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: on ? ac.brand : context.c.line,
-                            width: on ? 2.4 : 1,
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Expanded(
-                              child: Container(
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(14),
-                                  gradient: LinearGradient(
-                                    colors: ac.hero,
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                  ),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisAlignment: MainAxisAlignment.end,
-                                  children: [
-                                    Container(
-                                      width: 34,
-                                      height: 5,
-                                      decoration: BoxDecoration(
-                                        color: Colors.white54,
-                                        borderRadius: BorderRadius.circular(3),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 5),
-                                    Container(
-                                      width: 60,
-                                      height: 9,
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                Container(
-                                  width: 14,
-                                  height: 14,
-                                  decoration: BoxDecoration(
-                                    color: ac.brand,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    p.label,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: ac.ink,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                if (on)
-                                  Icon(
-                                    PhF.checkCircle,
-                                    size: 18,
-                                    color: ac.brand,
-                                  ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
                     );
                   },
                 ),
@@ -1708,6 +1630,151 @@ class PalettePicker extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Contoh kecil satu tema: latar, sampul dengan jilidnya, kartu, dan huruf
+/// judulnya, digambar dengan bagian yang sama dengan aplikasinya.
+class _ThemeSample extends StatelessWidget {
+  const _ThemeSample(this.p, this.ac, {required this.on, required this.onTap});
+  final Palette p;
+  final AppColors ac;
+  final bool on;
+  final VoidCallback onTap;
+
+  Widget _bar(double w, double h, Color color) => Container(
+    width: w,
+    height: h,
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(h / 2),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final look = ac.look;
+    return Semantics(
+      button: true,
+      selected: on,
+      label: '${p.label}. ${p.tagline}',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Pressable(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: ac.bg,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          foregroundDecoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: on ? ac.brand : context.c.line,
+              width: on ? 2.4 : 1,
+            ),
+          ),
+          child: Theme(
+            data: Theme.of(context).copyWith(extensions: [ac]),
+            child: SceneBackdrop(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: ClipRect(
+                        child: FittedBox(
+                          fit: BoxFit.contain,
+                          alignment: Alignment.topCenter,
+                          child: SizedBox(
+                            width: 230,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                NotebookCover(
+                                  child: SizedBox(
+                                    width: double.infinity,
+                                    child: Text(
+                                      'Rp 125.000',
+                                      textScaler: TextScaler.noScaling,
+                                      style: TextStyle(
+                                        fontFamily: look.font,
+                                        letterSpacing: look.spacing,
+                                        fontSize: 27,
+                                        fontWeight: FontWeight.w700,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                AppCard(
+                                  padding: const EdgeInsets.all(12),
+                                  child: Row(
+                                    children: [
+                                      IconTile(
+                                        icon: 'wallet',
+                                        color: ac.brand.toARGB32(),
+                                        size: 30,
+                                      ),
+                                      const SizedBox(width: 10),
+                                      _bar(62, 8, ac.mute),
+                                      const Spacer(),
+                                      Container(
+                                        width: 44,
+                                        height: 24,
+                                        decoration: BoxDecoration(
+                                          color: ac.brand,
+                                          borderRadius: look.small,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            p.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: look.font,
+                              color: ac.ink,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 17,
+                            ),
+                          ),
+                        ),
+                        if (on)
+                          Icon(PhF.checkCircle, size: 18, color: ac.brand),
+                      ],
+                    ),
+                    Text(
+                      p.tagline,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: ac.mute, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

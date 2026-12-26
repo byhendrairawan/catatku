@@ -1,0 +1,191 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'theme.dart';
+
+/// Bentuk kartu di satu tema.
+enum CardStyle {
+  /// Bayangan halus.
+  soft,
+
+  /// Lembar kertas: garis tepi saja, tanpa bayangan.
+  paper,
+
+  /// Garis tegas dan bayangan padat, seperti poster cetak.
+  poster,
+
+  /// Bibir tebal di bawah, seperti mainan plastik.
+  chunky,
+}
+
+/// Jilid di tepi atas sampul buku.
+enum Binding { spiral, stitch, rope, rings, tape, ribbon, coils }
+
+/// Gambar khas tema, dipakai samar di latar halaman dan di sampul.
+enum Scene { none, paper, waves, night, sun, petals, bubbles }
+
+/// Karakter satu tema selain warnanya: huruf judul, sudut, gaya kartu, jilid
+/// buku, dan gambar latar. Berlaku di semua tab, juga saat tab punya warna
+/// sendiri, supaya tema terasa di seluruh aplikasi.
+@immutable
+class Look {
+  const Look({
+    this.font = kFont,
+    this.spacing = -1.2,
+    this.scale = 1,
+    this.card = const BorderRadius.all(Radius.circular(20)),
+    this.small = const BorderRadius.all(Radius.circular(14)),
+    this.cover = const BorderRadius.all(Radius.circular(24)),
+    this.sheet = 28,
+    this.icon = .32,
+    this.style = CardStyle.soft,
+    this.binding = Binding.spiral,
+    this.scene = Scene.none,
+    this.sceneTint = const Color(0x00000000),
+    this.nightDock = false,
+  });
+
+  /// Huruf judul dan angka utama. Teks isi tetap Plus Jakarta Sans supaya
+  /// daftar dan nominal sama mudah dibaca di semua tema.
+  final String font;
+
+  /// Kerapatan angka utama di sampul (px).
+  final double spacing;
+
+  /// Pembesar huruf judul, untuk huruf yang tampak lebih kecil dari ukurannya.
+  final double scale;
+
+  /// Sudut kartu, tombol dan kotak kecil, serta sampul buku.
+  final BorderRadius card, small, cover;
+
+  /// Sudut atas lembar.
+  final double sheet;
+
+  /// Sudut kotak ikon, bagian dari ukurannya (.5 = bundar).
+  final double icon;
+  final CardStyle style;
+  final Binding binding;
+  final Scene scene;
+
+  /// Warna gambar di sampul; teks putih harus tetap terbaca di atasnya.
+  final Color sceneTint;
+
+  /// Navigasi berwarna malam walau aplikasinya di mode terang.
+  final bool nightDock;
+
+  List<BoxShadow> shadow(AppColors c) => switch (style) {
+    CardStyle.soft => c.shadow,
+    CardStyle.paper => const [],
+    CardStyle.poster => [BoxShadow(color: edge(c), offset: const Offset(3, 3))],
+    CardStyle.chunky => [BoxShadow(color: c.line, offset: const Offset(0, 4))],
+  };
+
+  Color edge(AppColors c) => switch (style) {
+    CardStyle.soft => c.dark ? c.line : c.line.withValues(alpha: .7),
+    CardStyle.paper || CardStyle.chunky => c.line,
+    CardStyle.poster => Color.lerp(c.line, c.ink, c.dark ? .3 : .75)!,
+  };
+
+  /// Huruf judul dengan ukuran dan warna dari [s].
+  TextStyle title(TextStyle s) => font == kFont
+      ? s
+      : s.copyWith(
+          fontFamily: font,
+          letterSpacing: 0,
+          fontSize: s.fontSize! * scale,
+        );
+}
+
+extension LookX on BuildContext {
+  Look get look => c.look;
+}
+
+BorderRadius _all(double r) => BorderRadius.all(Radius.circular(r));
+
+/// Kelopak: dua sudut bulat berseberangan, dua sudut runcing.
+BorderRadius _petal(double big, double small) => BorderRadius.only(
+  topLeft: Radius.circular(big),
+  topRight: Radius.circular(small),
+  bottomRight: Radius.circular(big),
+  bottomLeft: Radius.circular(small),
+);
+
+final kremLook = Look(
+  font: 'JudulKrem',
+  spacing: -.6,
+  card: _all(8),
+  small: _all(6),
+  cover: _all(10),
+  sheet: 12,
+  icon: .2,
+  style: CardStyle.paper,
+  binding: Binding.stitch,
+  scene: Scene.paper,
+  sceneTint: const Color(0x14000000),
+);
+final lautLook = Look(
+  font: 'JudulLaut',
+  scale: 1.12,
+  spacing: 0,
+  card: _all(14),
+  small: _all(10),
+  cover: _all(18),
+  sheet: 22,
+  icon: .28,
+  binding: Binding.rope,
+  scene: Scene.waves,
+  sceneTint: const Color(0x2E001A44),
+);
+final unguLook = Look(
+  font: 'JudulUngu',
+  spacing: -.5,
+  card: _all(26),
+  small: _all(16),
+  cover: _all(28),
+  sheet: 34,
+  icon: .4,
+  binding: Binding.rings,
+  scene: Scene.night,
+  sceneTint: const Color(0x40FFFFFF),
+  nightDock: true,
+);
+final senjaLook = Look(
+  font: 'JudulSenja',
+  spacing: -1,
+  card: _all(4),
+  small: _all(3),
+  cover: _all(4),
+  sheet: 6,
+  icon: .1,
+  style: CardStyle.poster,
+  binding: Binding.tape,
+  scene: Scene.sun,
+  sceneTint: const Color(0x33FFB347),
+  nightDock: true,
+);
+final anggrekLook = Look(
+  font: 'JudulAnggrek',
+  scale: 1.06,
+  spacing: 0,
+  card: _petal(30, 8),
+  small: _petal(16, 5),
+  cover: _petal(40, 10),
+  sheet: 40,
+  icon: .5,
+  binding: Binding.ribbon,
+  scene: Scene.petals,
+  sceneTint: const Color(0x24300030),
+);
+final toskaLook = Look(
+  font: 'JudulToska',
+  scale: 1.05,
+  spacing: -.4,
+  card: _all(30),
+  small: _all(22),
+  cover: _all(34),
+  sheet: 38,
+  icon: .5,
+  style: CardStyle.chunky,
+  binding: Binding.coils,
+  scene: Scene.bubbles,
+  sceneTint: const Color(0x26002A33),
+);

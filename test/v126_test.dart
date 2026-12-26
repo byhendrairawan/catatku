@@ -392,7 +392,7 @@ void main() {
     await t.enterText(find.byType(TextField).last, 'zakat');
     await settle(t);
     expect(find.text('Kalkulator zakat'), findsOneWidget);
-    expect(find.text('Tema warna'), findsNothing);
+    expect(find.text('Gaya tema'), findsNothing);
     expect(find.text('Pengingat'), findsNothing);
     await t.pump(const Duration(seconds: 6));
   });

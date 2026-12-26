@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/ph.dart';
 import '../../core/format.dart';
 import '../../core/icons.dart';
@@ -48,12 +49,12 @@ class IconColorPicker extends StatelessWidget {
           selected: k == icon,
           button: true,
           child: InkWell(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: context.look.small,
             onTap: () => onIcon(k),
             child: Container(
               padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: context.look.small,
                 border: Border.all(
                   color: k == icon
                       ? toneOf(color, dark: context.c.dark)
@@ -1022,7 +1023,7 @@ class BudgetList extends StatelessWidget {
                   : (p >= .8 ? context.c.gold : context.c.income);
               final left = u.cap(b.limit) - u.spent;
               return InkWell(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: context.look.small,
                 onTap: () =>
                     showPanel(context, (_) => BudgetEditor(existing: b)),
                 child: Padding(

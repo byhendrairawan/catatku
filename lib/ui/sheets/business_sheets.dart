@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/format.dart';
 import '../../core/ph.dart';
 import '../../core/scope.dart';
@@ -266,7 +267,7 @@ class InvoiceList extends StatelessWidget {
       children: [
         for (final i in list)
           InkWell(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: context.look.small,
             onTap: () => openInvoice(context, i),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 9),
@@ -895,7 +896,7 @@ class _InvoiceEditorState extends State<InvoiceEditor> {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: context.c.soft,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: context.look.small,
             ),
             child: Row(
               children: [

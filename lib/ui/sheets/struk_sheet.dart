@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/format.dart';
 import '../../core/ph.dart';
 import '../../core/scope.dart';
@@ -105,7 +106,7 @@ class _StrukSheetState extends State<StrukSheet> {
             )
           else ...[
             ClipRRect(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: context.look.card,
               child: RepaintBoundary(
                 key: shot,
                 child: StrukPoster(x, month: month, amounts: amounts),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/look.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../core/version.dart';
@@ -97,7 +98,7 @@ class _UpdateSheetState extends State<UpdateSheet> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: context.c.soft,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: context.look.small,
                   ),
                   child: SingleChildScrollView(
                     child: Text(

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/theme.dart';
 
 /// Baris rincian: keterangan di kiri, nominal di kanan.
@@ -57,7 +58,7 @@ class ResultBox extends StatelessWidget {
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       color: context.c.brandSoft,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: context.look.small,
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
