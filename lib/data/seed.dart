@@ -416,6 +416,7 @@ const subcategories = <String, List<List<String>>>{
     ['Kas RT & komunitas', 'coins', '5'],
     ['Patungan acara', 'party', '5'],
     ['Tip & uang rokok', 'handcoins', '5'],
+    ['Kasih teman', 'handshake', '7'],
   ],
   'Zakat & sedekah': [
     ['Zakat', 'mosque'],
