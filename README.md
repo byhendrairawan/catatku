@@ -36,6 +36,7 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 - **Tagihan & langganan**: biaya rutin per bulan dan per tahun, pembayaran berulang yang belum tercatat, dan yang harganya naik.
 - **Bandingkan bulan** per kategori, dan **simulasi masa depan** (dana sekolah, pensiun, nabung rutin).
 - **Arisan**: kocok pemenang, catat iuran dan uang yang didapat, salin giliran untuk grup.
+- **Hitung sedekah**: pilih persen dari pemasukan (2,5%, 5%, 10%, atau sendiri), lihat nominalnya, yang sudah diberikan bulan ini, dan sisanya.
 - **Alat**: kalkulator **zakat** (harta, penghasilan, fitrah), ringkasan tag, bookmark.
 - **Sinkronisasi (opsional)**: satu akun untuk HP, laptop, dan browser, terenkripsi ujung-ke-ujung, dengan kode pemulihan, ganti kata sandi sinkron, dan hapus akun dari aplikasi.
 - **Bot Telegram (opsional)**: catat lewat chat ("makan 25rb") atau foto struk, cek `/saldo` dan `/budget`, serta ringkasan harian, peringatan anggaran, dan pengingat tagihan. Lihat [docs/telegram.md](docs/telegram.md).

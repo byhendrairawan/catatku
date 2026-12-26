@@ -127,7 +127,8 @@ void main() {
       'Rencana acara', 'Kas bersama', 'Bandingkan bulan',
       'Simulasi masa depan', 'Simulasi cicilan', 'Rencana lunas utang', 'Tag',
       'Riwayat', 'Struk bulanan', 'Kilas balik', 'Laporan PDF',
-      'Rekap SPT Tahunan', 'Kalkulator zakat', 'Mode usaha', 'Target',
+      'Rekap SPT Tahunan', 'Hitung sedekah', 'Kalkulator zakat',
+      'Mode usaha', 'Target',
       'Anggaran', 'Utang & piutang', 'Investasi', 'Perkiraan saldo',
     ];
     // Baris yang jarang dipakai dilipat sejak v1.42.

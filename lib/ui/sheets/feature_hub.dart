@@ -26,6 +26,7 @@ import 'managers.dart';
 import 'patungan_sheet.dart';
 import 'plans.dart';
 import 'salary_sheet.dart';
+import 'sedekah_sheet.dart';
 import 'shop_sheet.dart';
 import 'statement_sheet.dart';
 import 'struk_sheet.dart';
@@ -67,6 +68,8 @@ const _alias = {
   'Rencana lunas': 'utang snowball',
   'Reimburse': 'kantor ganti uang',
   'Rekap SPT': 'pajak coretax',
+  'Sedekah': 'infak wakaf amal donasi persen',
+  'Zakat': 'mal penghasilan fitrah nisab',
   'Usaha': 'bisnis nota stok kasir laba',
 };
 
@@ -151,6 +154,7 @@ class _FeatureHubState extends State<FeatureHub> {
         ('Rencana lunas', 'target', 0xFF7048E8, openPayoff),
         ('Reimburse', 'receipt', 0xFF1C7ED6, openReimburse),
         ('Rekap SPT', 'scales', 0xFFF59F00, openTaxRecap),
+        ('Sedekah', 'charity', 0xFF7048E8, openSedekah),
         if (!simple) ('Zakat', 'mosque', 0xFF0CA678, openZakat),
         if (!simple) ('Usaha', 'shop', 0xFF0F5C4D, openBusiness),
       ],
