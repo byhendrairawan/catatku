@@ -368,38 +368,28 @@ class _TxnEditorState extends State<TxnEditor> {
     }
   }
 
-  Future<void> _attach() async {
-    final cam = canUseCamera;
-    final src = !cam
-        ? false
-        : await showModalBottomSheet<bool>(
-            context: context,
-            builder: (ctx) => SafeArea(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ListTile(
-                    leading: const Icon(PhB.camera),
-                    title: const Text('Ambil foto'),
-                    onTap: () => Navigator.pop(ctx, true),
-                  ),
-                  ListTile(
-                    leading: const Icon(PhB.image),
-                    title: const Text('Pilih dari galeri'),
-                    onTap: () => Navigator.pop(ctx, false),
-                  ),
-                ],
-              ),
-            ),
-          );
-    if (src == null) return;
-    try {
-      final ref = await pickReceipt(d.id, camera: src);
-      if (ref != null && mounted) setState(() => d.attachment = ref);
-    } catch (e) {
-      if (mounted) {
-        toast(context, 'Foto tidak bisa diambil. ${friendlyError(e)}');
-      }
+  /// Tombol Bukti: lampirkan bila belum ada, selain itu lihat, ganti, atau lepas.
+  Future<void> _proof() async {
+    final a = await askProof(
+      context,
+      attached: d.attachment != null,
+      scan: ocrSupported && d.kind == TxKind.expense,
+    );
+    if (a == null || !mounted) return;
+    switch (a) {
+      case ProofAction.view:
+        await showReceipt(context, d.attachment!);
+      case ProofAction.remove:
+        setState(() => d.attachment = null);
+      case ProofAction.scan:
+        await _scan();
+      case ProofAction.camera || ProofAction.file:
+        final ref = await pickProof(
+          context,
+          d.id,
+          camera: a == ProofAction.camera,
+        );
+        if (ref != null && mounted) setState(() => d.attachment = ref);
     }
   }
 
@@ -763,13 +753,6 @@ class _TxnEditorState extends State<TxnEditor> {
       if (exp && r.vehicles.isNotEmpty)
         ('veh', PhR.car, 'Kendaraan', veh?.name, veh != null),
       if (ocrSupported && exp) ('scan', PhR.scan, 'Scan struk', null, false),
-      (
-        'photo',
-        PhR.camera,
-        'Foto struk',
-        d.attachment == null ? null : 'Terlampir',
-        d.attachment != null,
-      ),
     ];
     final a = await showModalBottomSheet<String>(
       context: context,
@@ -820,8 +803,6 @@ class _TxnEditorState extends State<TxnEditor> {
         await _pickVehicle();
       case 'scan':
         await _scan();
-      case 'photo':
-        await _attach();
     }
   }
 
@@ -1166,7 +1147,7 @@ class _TxnEditorState extends State<TxnEditor> {
                     const SizedBox(height: 10),
                   ],
                   top,
-                  if (active.isNotEmpty || d.attachment != null) ...[
+                  if (active.isNotEmpty) ...[
                     const SizedBox(height: 10),
                     Wrap(
                       spacing: 8,
@@ -1180,25 +1161,6 @@ class _TxnEditorState extends State<TxnEditor> {
                             visualDensity: VisualDensity.compact,
                             onPressed: a.$3,
                           ),
-                        if (d.attachment != null) ...[
-                          GestureDetector(
-                            onTap: () => showReceipt(context, d.attachment!),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(10),
-                              child: SizedBox(
-                                width: 40,
-                                height: 40,
-                                child: receiptImage(d.attachment!),
-                              ),
-                            ),
-                          ),
-                          TextButton.icon(
-                            onPressed: () =>
-                                setState(() => d.attachment = null),
-                            icon: const Icon(PhB.trash, size: 16),
-                            label: const Text('Hapus foto'),
-                          ),
-                        ],
                       ],
                     ),
                   ],
@@ -1266,7 +1228,6 @@ class _TxnEditorState extends State<TxnEditor> {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Expanded(
-                        flex: 5,
                         child: Animate(
                           key: ValueKey('goyang$shakes'),
                           effects: shakes == 0
@@ -1342,7 +1303,6 @@ class _TxnEditorState extends State<TxnEditor> {
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        flex: 4,
                         child: SizedBox(
                           height: 52,
                           child: TextField(
@@ -1366,9 +1326,18 @@ class _TxnEditorState extends State<TxnEditor> {
                                       color: context.c.gold,
                                     )
                                   : null,
+                              suffixIconConstraints: const BoxConstraints(
+                                minWidth: 28,
+                              ),
                             ),
                           ),
                         ),
+                      ),
+                      const SizedBox(width: 8),
+                      _ProofButton(
+                        attachment: d.attachment,
+                        busy: scanning,
+                        onTap: _proof,
                       ),
                     ],
                   ),
@@ -1638,6 +1607,84 @@ class _OptButton extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Bukti transaksi (struk, nota, tangkapan layar transfer). Selalu terlihat di
+/// samping catatan, dan berubah menjadi fotonya begitu dilampirkan.
+class _ProofButton extends StatelessWidget {
+  const _ProofButton({
+    required this.attachment,
+    required this.busy,
+    required this.onTap,
+  });
+  final String? attachment;
+  final bool busy;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = attachment;
+    final label = a == null ? 'Tambah bukti transaksi' : 'Bukti terlampir';
+    return Tooltip(
+      message: label,
+      excludeFromSemantics: true,
+      child: Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        onTap: busy ? null : onTap,
+        child: SizedBox.square(
+          dimension: 52,
+          child: Material(
+            color: context.c.soft,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: a == null
+                  ? BorderSide.none
+                  : BorderSide(color: context.c.brand, width: 2),
+            ),
+            child: InkWell(
+              onTap: busy ? null : onTap,
+              child: busy
+                  ? const Center(
+                      child: SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  : a != null
+                  ? receiptImage(a)
+                  : Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(PhR.camera, size: 20, color: context.c.brand),
+                          const SizedBox(height: 2),
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                'Bukti',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  height: 1.15,
+                                  fontWeight: FontWeight.w600,
+                                  color: context.c.ink,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Tawaran melanjutkan isian yang belum sempat disimpan.

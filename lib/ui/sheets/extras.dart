@@ -1296,6 +1296,68 @@ Future<void> showReceipt(BuildContext context, String ref) => showDialog(
   ),
 );
 
+enum ProofAction { view, scan, camera, file, remove }
+
+/// Menanyakan apa yang dilakukan dengan bukti transaksi. Di komputer tanpa
+/// kamera langsung ke pemilih berkas, karena tidak ada yang perlu dipilih.
+Future<ProofAction?> askProof(
+  BuildContext context, {
+  required bool attached,
+  bool scan = false,
+}) async {
+  final cam = canUseCamera;
+  if (!attached && !cam) return ProofAction.file;
+  final items = <(ProofAction, IconData, String)>[
+    if (attached) (ProofAction.view, PhR.eye, 'Lihat bukti'),
+    if (scan) (ProofAction.scan, PhR.scan, 'Scan struk, isi otomatis'),
+    if (cam) (ProofAction.camera, PhR.camera, 'Ambil foto'),
+    (
+      ProofAction.file,
+      PhB.image,
+      cam ? 'Pilih dari galeri' : 'Ganti dengan gambar lain',
+    ),
+    if (attached) (ProofAction.remove, PhR.trash, 'Lepas bukti'),
+  ];
+  return showModalBottomSheet<ProofAction>(
+    context: context,
+    builder: (ctx) => SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const ListTile(
+              title: Text('Bukti transaksi'),
+              subtitle: Text('Struk, nota, atau tangkapan layar transfer'),
+            ),
+            for (final (a, icon, label) in items)
+              ListTile(
+                leading: Icon(icon),
+                title: Text(label),
+                onTap: () => Navigator.pop(ctx, a),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Mengambil gambar bukti untuk catatan [id]. Null bila dibatalkan atau gagal.
+Future<String?> pickProof(
+  BuildContext context,
+  String id, {
+  required bool camera,
+}) async {
+  try {
+    return await pickReceipt(id, camera: camera);
+  } catch (e) {
+    if (context.mounted) {
+      toast(context, 'Bukti tidak bisa dilampirkan. ${friendlyError(e)}');
+    }
+    return null;
+  }
+}
+
 // ================================================================ laporan PDF
 
 Future<void> openReport(BuildContext context) async {
