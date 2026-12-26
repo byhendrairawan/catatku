@@ -332,6 +332,13 @@ class Txn extends Entity {
   set reimburseOf(String? v) =>
       v == null ? extra.remove('reimb_of') : extra['reimb_of'] = v;
 
+  /// Siapa yang akan mengganti pengeluaran reimburse ini (orang atau kantor).
+  String? get reimburseFrom => extra['reimb_from'] as String?;
+  set reimburseFrom(String? v) {
+    final name = v?.trim() ?? '';
+    name.isEmpty ? extra.remove('reimb_from') : extra['reimb_from'] = name;
+  }
+
   /// Tidak dihitung sebagai belanja/pemasukan pribadi (uang kantor).
   bool get personal => reimburse == 0 && reimburseOf == null && equity == null;
 

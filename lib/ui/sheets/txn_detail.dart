@@ -13,6 +13,7 @@ import '../../platform/attach.dart';
 import '../widgets/common.dart';
 import '../widgets/paper.dart';
 import 'extras.dart' show ProofAction, askProof, pickProof, showReceipt;
+import 'reimburse_sheet.dart';
 import 'txn_editor.dart';
 
 /// Detail satu transaksi, dengan tombol ubah, arsip, bookmark, dan hapus.
@@ -24,7 +25,9 @@ Future<bool> confirmDeleteTxn(BuildContext context, Txn t) async {
   final m = moneyOf(context);
   final r = context.repo;
   // Pasangan reimburse ikut berubah supaya saldo tetap seimbang.
-  final income = t.kind == TxKind.expense ? reimburseIncomeOf(r, t.id) : null;
+  final incomes = t.kind == TxKind.expense
+      ? r.reimbursementsOf(t.id)
+      : const <Txn>[];
   final isRefund = t.reimburseOf != null;
   final ok = await showDialog<bool>(
     context: context,
@@ -33,9 +36,9 @@ Future<bool> confirmDeleteTxn(BuildContext context, Txn t) async {
       content: Text(
         '${t.kind == TxKind.transfer ? transferName(t) : (ctx.repo.category(t.categoryId)?.name ?? 'Catatan')} '
         '${m(t.amount)} pada ${fdate(t.occurredAt)} akan dihapus dari semua perangkat.'
-        '${income == null ? '' : ' Uang penggantian ${m(income.amount)} yang sudah dicatat masuk ke ${r.account(income.accountId)?.name ?? 'dompet'} ikut dihapus.'}'
+        '${incomes.isEmpty ? '' : ' Uang penggantian ${m(incomes.fold(0, (a, x) => a + x.amount))} yang sudah dicatat masuk${incomes.length == 1 ? ' ke ${r.account(incomes.single.accountId)?.name ?? 'dompet'}' : ' dalam ${incomes.length} cicilan'} ikut dihapus.'}'
         '${t.investId == null ? '' : ' Catatan investasinya ikut dihapus.'}'
-        '${isRefund ? ' Pengeluaran reimburse-nya kembali berstatus menunggu diganti.' : ''}',
+        '${isRefund ? ' Reimburse-nya kembali menunggu diganti sebesar itu.' : ''}',
       ),
       actions: [
         TextButton(
@@ -90,6 +93,7 @@ class TxnDetail extends StatelessWidget {
     final catName = cat == null
         ? 'Tanpa kategori'
         : (parent == null ? cat.name : '${parent.name} › ${cat.name}');
+    final paid = t.reimburse > 0 ? r.reimbursementsOf(t.id) : const <Txn>[];
     final rows = <(String, String)>[
       ('Tanggal', fday(t.occurredAt)),
       ('Waktu', ftime(t.occurredAt)),
@@ -100,8 +104,14 @@ class TxnDetail extends StatelessWidget {
         ('Dompet', r.account(t.accountId)?.name ?? '—'),
       ('Buku', r.book(t.bookId)?.name ?? '—'),
       if (t.memo.isNotEmpty) ('Catatan', t.memo),
-      if (t.reimburse == 1) ('Reimburse', 'Menunggu diganti'),
+      if (t.reimburse == 1)
+        ('Reimburse', paid.isEmpty ? 'Menunggu diganti' : 'Diganti sebagian'),
       if (t.reimburse == 2) ('Reimburse', 'Sudah diganti'),
+      if (t.reimburse > 0 && t.reimburseFrom != null)
+        ('Diganti oleh', t.reimburseFrom!),
+      for (final x in paid.reversed)
+        ('Masuk ${fshort(x.occurredAt)}', m(x.amount)),
+      if (t.reimburse == 1 && paid.isNotEmpty) ('Sisa', m(r.reimburseLeft(t))),
       if (t.fxCurrency != null)
         ('Mata uang asing', '${t.fxCurrency} ${fmtUnits(t.fxAmount ?? 0)}'),
       if (r.vehicle(t.vehicleId) != null)
@@ -251,6 +261,15 @@ class TxnDetail extends StatelessWidget {
                               ),
                             ),
                           ],
+                        ),
+                      ),
+                    if (t.reimburse == 1)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: FilledButton.tonalIcon(
+                          onPressed: () => openReimbursePay(context, t),
+                          icon: const Icon(PhB.check, size: 18),
+                          label: const Text('Catat penggantian'),
                         ),
                       ),
                     if (t.attachment != null) ...[

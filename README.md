@@ -17,7 +17,7 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 - **Kilas balik**: cerita keuangan setahun dengan gambar yang bisa dibagikan (nominal disembunyikan kecuali diminta).
 - **Rencana**: target tabungan, utang & piutang, tagihan & langganan, anggaran (bisa **bergulir**), dan **reimburse**.
   - **Tantangan hemat** (hari tanpa belanja, batas kategori, batas harian, sisihkan uang), **rangkaian hari mencatat**, dan 12 **lencana**.
-  - Reimburse tidak dihitung ke statistik pribadi.
+  - Reimburse tidak dihitung ke statistik pribadi. Bisa diberi nama siapa yang mengganti, dan dicicil sampai lunas.
   - Saat ditandai diganti, uang masuknya tercatat otomatis.
 - **Dompet**:
   - Jenis dompet: tunai, bank, e-wallet, investasi, kartu kredit, dan paylater, dengan pilihan cepat bank/e-wallet Indonesia.

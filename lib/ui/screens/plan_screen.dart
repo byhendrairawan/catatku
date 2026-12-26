@@ -177,7 +177,7 @@ class _PlanScreenState extends State<PlanScreen> {
 
     final reimb = r.txns
         .where((t) => t.reimburse == 1)
-        .fold<int>(0, (a, t) => a + t.amount);
+        .fold<int>(0, (a, t) => a + r.reimburseLeft(t));
 
     return [
       _Section(

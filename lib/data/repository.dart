@@ -331,6 +331,39 @@ class Repository extends ChangeNotifier {
         _live<Txn>(tTxns).toList()
           ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt)),
   );
+
+  /// Uang penggantian yang sudah masuk untuk reimburse [expenseId], terbaru di
+  /// atas. Lebih dari satu bila dicicil.
+  List<Txn> reimbursementsOf(String expenseId) =>
+      _m('reimbIn', () {
+        final out = <String, List<Txn>>{};
+        for (final t in allTxns) {
+          final of = t.reimburseOf;
+          if (of != null && t.kind == TxKind.income) (out[of] ??= []).add(t);
+        }
+        return out;
+      })[expenseId] ??
+      const [];
+
+  /// Sisa yang belum diganti dari pengeluaran reimburse [t]. Nol bila sudah
+  /// lunas, termasuk catatan lama yang lunas tanpa uang masuk.
+  int reimburseLeft(Txn t) {
+    if (t.reimburse != 1) return 0;
+    final left =
+        t.amount - reimbursementsOf(t.id).fold<int>(0, (a, x) => a + x.amount);
+    return left < 0 ? 0 : left;
+  }
+
+  /// Nama yang pernah dipakai sebagai pengganti reimburse, terbaru di depan.
+  List<String> get reimbursePayers => _m('reimbFrom', () {
+    final out = <String, String>{};
+    for (final t in allTxns) {
+      final name = t.reimburseFrom;
+      if (name != null) out.putIfAbsent(name.toLowerCase(), () => name);
+    }
+    return out.values.toList();
+  });
+
   List<Budget> get budgets =>
       _m('budgets', () => _live<Budget>(tBudgets).toList());
   List<RecurringRule> get recurring => _m(

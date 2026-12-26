@@ -40,7 +40,7 @@ Future<Uint8List> buildReport(
     ..sort((a, b) => b.value.compareTo(a.value));
   final reimb = txns
       .where((t) => t.reimburse == 1)
-      .fold(0, (s, t) => s + t.amount);
+      .fold(0, (s, t) => s + r.reimburseLeft(t));
 
   pw.Widget stat(String l, int v, PdfColor c) => pw.Expanded(
     child: pw.Container(

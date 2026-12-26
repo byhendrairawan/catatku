@@ -169,13 +169,17 @@ Future<void> _worst(Repository r) async {
   );
   await r.upsertAll([
     tx(
-      'w1',
-      1284750000,
-      category: sub.id,
-      star: true,
-      reimburse: 1,
-      memo: 'Pelunasan uang muka rumah di Perumahan Griya Asri Kencana Blok C12 No. 7, dibayar lewat notaris #rumah #kpr', // <120
-    )..attachment = 'struk.jpg',
+        'w1',
+        1284750000,
+        category: sub.id,
+        star: true,
+        reimburse: 1,
+        memo: 'Pelunasan uang muka rumah di Perumahan Griya Asri Kencana Blok C12 No. 7, dibayar lewat notaris #rumah #kpr', // <120
+      )
+      ..attachment = 'struk.jpg'
+      ..reimburseFrom = 'PT Maju Bersama Sejahtera Abadi Nusantara',
+    tx('w1c', 984750000, kind: TxKind.income, memo: 'Cicilan penggantian')
+      ..reimburseOf = 'w1',
     tx('w2', 1, category: cat.id, memo: 'J'),
     tx('w3', 45000, account: null), // tanpa kategori & akun
     tx(

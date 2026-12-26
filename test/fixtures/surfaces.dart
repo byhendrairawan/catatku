@@ -17,6 +17,7 @@ import 'package:catatku/ui/sheets/extras.dart';
 import 'package:catatku/ui/sheets/feature_hub.dart';
 import 'package:catatku/ui/sheets/forecast_sheet.dart';
 import 'package:catatku/ui/sheets/patungan_sheet.dart';
+import 'package:catatku/ui/sheets/reimburse_sheet.dart';
 import 'package:catatku/ui/sheets/struk_sheet.dart';
 import 'package:catatku/ui/sheets/tax_sheet.dart';
 import 'package:catatku/ui/sheets/wish_sheet.dart';
@@ -85,6 +86,8 @@ final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
   'buku': (c, _) => openBooks(c),
   'kategori': (c, _) => openCategories(c),
   'reimburse': (c, _) => openReimburse(c),
+  'reimbayar': (c, r) => openReimbursePay(c, r.txn('w1') ?? longestTxn(r)!),
+  'penggantinya': (c, _) => askReimbursePayer(c, from: 'Kantor', active: true),
   'tag': (c, _) => openTags(c),
   'sedekah': (c, _) => openSedekah(c),
   'zakat': (c, _) => openZakat(c),
@@ -186,7 +189,7 @@ final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
 
 /// Lembar yang perlu datanya ada lebih dulu.
 bool surfaceReady(String k, Repository r) => switch (k) {
-  'detail' || 'kilas' => r.allTxns.isNotEmpty,
+  'detail' || 'kilas' || 'reimbayar' => r.allTxns.isNotEmpty,
   'kendaraan' => r.vehicles.isNotEmpty,
   'bayar-utang' => r.debts.any((d) => d.kind == DebtKind.owe && !d.settled),
   'baris' => r.accounts.isNotEmpty,
