@@ -122,6 +122,8 @@ void main() {
   testWidgets('Utang yang makin lunas tidak berwarna merah', (t) async {
     await open(t, tab: 2);
     expect(r.debts.any((d) => d.kind == DebtKind.owe), isTrue);
+    await t.tap(find.text('Utang & piutang'));
+    await settle(t);
     final list = find.byType(DebtSummary);
     expect(list, findsOneWidget);
     final red = t.element(list).c.expense;

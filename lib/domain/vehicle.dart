@@ -124,8 +124,12 @@ VehicleSummary vehicleSummary(Vehicle v, List<Txn> txns, DateTime now) {
 /// Tanggal jatuh tempo cicilan berikutnya (null bila lunas atau bukan cicilan).
 DateTime? nextInstallmentDue(Debt d) {
   if (!d.isInstallment || d.settled || d.paidCount >= d.tenor) return null;
+  return installmentDate(d, d.paidCount + 1);
+}
+
+/// Jatuh tempo cicilan ke-[n]; yang pertama sebulan setelah mulai kredit.
+DateTime installmentDate(Debt d, int n) {
   final s = d.startDate;
-  final n = d.paidCount + 1; // cicilan pertama sebulan setelah mulai
   final last = DateTime(s.year, s.month + n + 1, 0).day;
   return DateTime(s.year, s.month + n, d.payDay.clamp(1, last));
 }

@@ -159,6 +159,8 @@ void main() {
 
   testWidgets('Anggaran di Rencana: hijau, kuning, merah', (t) async {
     await open(t, height: 3000, tab: 2);
+    await t.tap(find.text('Anggaran'));
+    await settle(t);
     final c = t.element(find.byType(BudgetList)).c;
     final want = <Color>[
       for (final b in r.budgets)

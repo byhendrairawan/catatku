@@ -62,8 +62,8 @@ Streak streakOf(Repository r) {
 // ================================================================ pencapaian
 
 /// Kartu Pencapaian: rangkaian hari mencatat dan lencana.
-class AchievementsCard extends StatelessWidget {
-  const AchievementsCard({super.key});
+class AchievementsView extends StatelessWidget {
+  const AchievementsView({super.key});
   @override
   Widget build(BuildContext context) {
     final r = context.repo;
@@ -73,30 +73,31 @@ class AchievementsCard extends StatelessWidget {
       final p = prog[b.id]!;
       return p.$1 >= p.$2;
     }).length;
-    return SectionCard(
-      title: 'Pencapaian',
-      subtitle: '$got dari ${badges.length} lencana',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          StreakBanner(streak: s),
-          const SizedBox(height: 14),
-          LayoutBuilder(
-            builder: (context, box) {
-              final cols = (box.maxWidth / 92).floor().clamp(3, 6);
-              final w = (box.maxWidth - (cols - 1) * 8) / cols;
-              return Wrap(
-                spacing: 8,
-                runSpacing: 10,
-                children: [
-                  for (final b in badges)
-                    SizedBox(width: w, child: BadgeTile(b, prog[b.id]!)),
-                ],
-              );
-            },
-          ),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionTitle(
+          'Pencapaian',
+          subtitle: '$got dari ${badges.length} lencana',
+        ),
+        const SizedBox(height: 8),
+        StreakBanner(streak: s),
+        const SizedBox(height: 14),
+        LayoutBuilder(
+          builder: (context, box) {
+            final cols = (box.maxWidth / 92).floor().clamp(3, 6);
+            final w = (box.maxWidth - (cols - 1) * 8) / cols;
+            return Wrap(
+              spacing: 8,
+              runSpacing: 10,
+              children: [
+                for (final b in badges)
+                  SizedBox(width: w, child: BadgeTile(b, prog[b.id]!)),
+              ],
+            );
+          },
+        ),
+      ],
     );
   }
 }
@@ -246,8 +247,8 @@ class BadgeDetail extends StatelessWidget {
 
 // ================================================================ tantangan
 
-class ChallengesCard extends StatelessWidget {
-  const ChallengesCard({super.key});
+class ChallengesView extends StatelessWidget {
+  const ChallengesView({super.key});
   @override
   Widget build(BuildContext context) {
     final r = context.repo;
@@ -264,23 +265,41 @@ class ChallengesCard extends StatelessWidget {
       final k = rank(a).compareTo(rank(b));
       return k != 0 ? k : b.start.compareTo(a.start);
     });
-    return SectionCard(
-      title: 'Tantangan hemat',
-      trailing: LinkButton(
-        'Mulai',
-        icon: PhB.plus,
-        onPressed: () => openChallengePicker(context),
-      ),
-      child: list.isEmpty
-          ? const EmptyLine(
-              icon: 'trophy',
-              text: 'Coba yang kecil dulu, misalnya 3 hari tanpa belanja',
-            )
-          : Column(
-              children: [for (final c in list) ChallengeRow(c, states[c.id]!)],
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionTitle(
+          'Tantangan hemat',
+          trailing: LinkButton(
+            'Mulai',
+            icon: PhB.plus,
+            onPressed: () => openChallengePicker(context),
+          ),
+        ),
+        if (list.isEmpty)
+          const EmptyLine(
+            icon: 'trophy',
+            text: 'Coba yang kecil dulu, misalnya 3 hari tanpa belanja',
+          ),
+        for (final c in list) ChallengeRow(c, states[c.id]!),
+      ],
     );
   }
+}
+
+/// Satu kalimat untuk tantangan dan lencana, dipakai di baris Rencana.
+String gameSummary(Repository r, DateTime now) {
+  final streak = streakOf(r).current;
+  final prog = badgeProgressOf(r);
+  final got = prog.values.where((p) => p.$1 >= p.$2).length;
+  final running = r.challenges
+      .where((c) => !now.isBefore(c.start) && !dayOf(now).isAfter(c.end))
+      .length;
+  return [
+    if (running > 0) '$running tantangan berjalan',
+    if (streak > 0) '$streak hari berturut-turut',
+    '$got dari ${badges.length} lencana',
+  ].take(2).join(', ');
 }
 
 ChallengeTemplate templateOf(Challenge c) => challengeTemplates.firstWhere(
