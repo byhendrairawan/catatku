@@ -30,7 +30,7 @@ Future<List<Txn>> savePatungan(
           occurredAt: when,
           memo: i == 0 ? what : '$what: bagian $name',
           reimburse: i == 0 ? 0 : 1,
-        ),
+        )..reimburseFrom = i == 0 ? null : name,
   ];
   await r.upsertAll(out);
   return out;

@@ -17,9 +17,9 @@ import '../../platform/files.dart';
 import '../../platform/report.dart';
 import '../widgets/common.dart';
 import '../widgets/txn_list.dart';
-import '../../data/txn_links.dart';
 import 'managers.dart';
 import 'plans.dart';
+import 'reimburse_sheet.dart';
 import '../../domain/errors.dart';
 
 // Buku terpilih bisa sudah dihapus/diarsipkan (mis. dari perangkat lain):
@@ -59,26 +59,6 @@ Future<Account?> chooseAccount(
 
 // ================================================================ reimburse
 
-/// Tandai pengeluaran reimburse sudah diganti, lalu catat uang masuknya.
-Future<void> markReimbursed(BuildContext context, Txn t) async {
-  final r = context.repo;
-  if (reimburseIncomeOf(r, t.id) != null) {
-    // Penggantiannya sudah dicatat; cukup tandai, jangan catat uang masuk lagi.
-    await settleReimburse(r, t, null);
-    if (context.mounted) toast(context, 'Reimburse ini sudah diganti');
-    return;
-  }
-  final assets = r.accounts.where((a) => a.type == AccountType.asset).toList();
-  final acc = await chooseAccount(
-    context,
-    'Uang penggantian masuk ke',
-    assets.isEmpty ? r.accounts : assets,
-  );
-  if (acc == null || !context.mounted) return;
-  await settleReimburse(r, t, acc.id);
-  if (context.mounted) toast(context, 'Diganti, uang masuk ke ${acc.name}');
-}
-
 class ReimburseView extends StatelessWidget {
   const ReimburseView({super.key, this.max = 4});
   final int max;
@@ -93,7 +73,7 @@ class ReimburseView extends StatelessWidget {
           t.occurredAt.year == n.year &&
           t.occurredAt.month == n.month;
     });
-    final total = pending.fold(0, (s, t) => s + t.amount);
+    final total = pending.fold(0, (s, t) => s + r.reimburseLeft(t));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -151,8 +131,8 @@ class ReimburseView extends StatelessWidget {
             children: [
               Expanded(child: TxnTile(t)),
               TextButton(
-                onPressed: () => markReimbursed(context, t),
-                child: const Text('Diganti'),
+                onPressed: () => openReimbursePay(context, t),
+                child: const Text('Dibayar'),
               ),
             ],
           ),

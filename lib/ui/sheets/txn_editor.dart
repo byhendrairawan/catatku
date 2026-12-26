@@ -30,6 +30,7 @@ import '../../domain/vehicle.dart';
 import 'extras.dart';
 import 'invest_sheets.dart';
 import 'managers.dart';
+import 'reimburse_sheet.dart';
 import 'txn_detail.dart';
 import '../../domain/errors.dart';
 
@@ -444,8 +445,10 @@ class _TxnEditorState extends State<TxnEditor> {
       d.toAccountId = null;
     }
     if (d.kind != TxKind.expense) {
-      d.reimburse = 0;
-      d.splits = [];
+      d
+        ..reimburse = 0
+        ..reimburseFrom = null
+        ..splits = [];
     }
     if (d.kind == TxKind.transfer) {
       // Transfer bukan biaya acara, kendaraan, atau modal usaha.
@@ -717,6 +720,27 @@ class _TxnEditorState extends State<TxnEditor> {
   }
 
   /// Lembar "Lainnya": opsi yang jarang dipakai supaya layar utama tetap ringkas.
+  Future<void> _reimburse() async {
+    final a = await askReimbursePayer(
+      context,
+      from: d.reimburseFrom,
+      active: d.reimburse > 0,
+      // Uangnya sudah (sebagian) masuk: jangan bisa dilepas, supaya
+      // penggantian yang sudah dicatat tidak hilang.
+      locked:
+          d.reimburse == 2 || context.repo.reimbursementsOf(d.id).isNotEmpty,
+    );
+    if (a == null || !mounted) return;
+    setState(() {
+      if (!a.on) {
+        d.reimburse = 0;
+      } else if (d.reimburse == 0) {
+        d.reimburse = 1;
+      }
+      d.reimburseFrom = a.on ? a.from : null;
+    });
+  }
+
   Future<void> _more() async {
     final r = context.repo;
     final book = r.book(d.bookId);
@@ -1074,13 +1098,11 @@ class _TxnEditorState extends State<TxnEditor> {
       if (d.kind == TxKind.expense)
         _OptButton(
           icon: PhR.briefcase,
-          label: 'Reimburse',
+          label: d.reimburse > 0 && d.reimburseFrom != null
+              ? 'Reimburse ${d.reimburseFrom}'
+              : 'Reimburse',
           active: d.reimburse > 0,
-          onTap: d.reimburse == 2
-              // Sudah diganti (uang penggantian sudah dicatat): jangan bisa
-              // dijadikan "menunggu" lagi supaya tidak tercatat dua kali.
-              ? () => toast(context, 'Reimburse ini sudah diganti')
-              : () => setState(() => d.reimburse = d.reimburse > 0 ? 0 : 1),
+          onTap: _reimburse,
         )
       else
         _OptButton(

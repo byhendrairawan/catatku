@@ -53,6 +53,11 @@ class TxnTile extends StatelessWidget {
       if (tight && t.archived) 'Arsip',
       if (tight && t.reimburse == 1) 'Reimburse',
       if (tight && t.reimburse == 2) 'Diganti',
+      if (t.reimburse == 1) ...[
+        ?t.reimburseFrom,
+        if (r.reimbursementsOf(t.id).isNotEmpty)
+          'sisa ${m(r.reimburseLeft(t))}',
+      ],
       if (t.splits.isNotEmpty)
         'Split ${t.splits.length} kategori'
       else if (t.memo.isNotEmpty && !(isTr && transferName(t) == 'Transfer'))

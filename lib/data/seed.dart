@@ -858,7 +858,7 @@ Future<void> seedDefaults(Repository repo, {bool withSamples = false}) async {
         memo: 'Tiket kereta dinas',
         reimburse: 1,
         extra: {...s},
-      ),
+      )..reimburseFrom = 'Kantor',
       Txn(
         id: newId(),
         bookId: personal.id,
