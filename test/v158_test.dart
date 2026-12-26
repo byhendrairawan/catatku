@@ -114,7 +114,7 @@ void main() {
     await r.upsert(t);
     final m = sedekahMonth(r, DateTime.now());
     expect((m.given, m.zakat), (30000, 10000));
-    // "permasalahan" dan sejenisnya bukan emas atau harta.
+    // "kemasan" bukan emas.
     t
       ..splits = []
       ..categoryId = cat('Zakat & sedekah/Zakat')
