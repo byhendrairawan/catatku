@@ -146,15 +146,20 @@ class Repository extends ChangeNotifier {
     }
     if (_data[tBooks]!.isEmpty) {
       await seedDefaults(this, withSamples: true);
-    } else if (settings.extra['catV5'] != true) {
+    } else if (settings.extra['catV6'] != true) {
       await migrateCategories(
         this,
-        since: settings.extra['catV4'] == true ? 4 : 0,
+        since: settings.extra['catV5'] == true
+            ? 5
+            : settings.extra['catV4'] == true
+            ? 4
+            : 0,
       );
     }
-    if (settings.extra['catV5'] != true) {
+    if (settings.extra['catV6'] != true) {
       settings.extra['catV4'] = true;
       settings.extra['catV5'] = true;
+      settings.extra['catV6'] = true;
       await saveSettings();
     }
     await mergeDuplicateCategories(this);

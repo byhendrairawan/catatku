@@ -13,7 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sembast/sembast_memory.dart' show newDatabaseFactoryMemory;
+import 'package:sembast/sembast_memory.dart' hide Finder;
 
 Category? byName(Repository r, String name, {String? parent}) => r.categories
     .where(
@@ -126,6 +126,63 @@ void main() {
     );
   });
 
+  test('kategori iklan: pengguna lama (v5) hanya mendapat yang baru', () async {
+    final r = Repository(null);
+    await r.upsertAll([
+      Category(id: 'n', name: 'Ngopi', kind: TxKind.expense),
+      Category(id: 'l', name: 'Lainnya', kind: TxKind.expense, sort: 1),
+    ]);
+    await migrateCategories(r, since: 5);
+    expect(r.rootsOf(TxKind.expense).map((c) => c.name), [
+      'Ngopi',
+      'Iklan & promosi',
+      'Lainnya',
+    ]);
+    for (final n in ['Facebook Ads', 'TikTok Ads', 'Google Ads']) {
+      expect(byName(r, n, parent: 'Iklan & promosi'), isNotNull, reason: n);
+    }
+    // Profil "Usaha" sudah membuat "Iklan & promosi": dipakai, bukan digandakan.
+    final u = Repository(null);
+    await u.upsert(
+      Category(id: 'i', name: 'Iklan & promosi', kind: TxKind.expense),
+    );
+    await migrateCategories(u, since: 5);
+    expect(u.rootsOf(TxKind.expense), hasLength(1));
+    expect(u.childrenOf('i'), hasLength(10));
+  });
+
+  test('membuka data v1.45 menambah kategori iklan sekali saja', () async {
+    final f = newDatabaseFactoryMemory();
+    late Database db;
+    Future<Repository> open() =>
+        Repository.open(() async => db = await f.openDatabase('v5.db'));
+    var r = await open();
+    await r.removeSamples();
+    final ads = r.categories.where(
+      (c) =>
+          c.name == 'Iklan & promosi' ||
+          r.category(c.parentId)?.name == 'Iklan & promosi',
+    );
+    // Tiru data v1.45: kategorinya belum ada, penandanya baru catV5.
+    await db.transaction((tx) async {
+      for (final c in ads) {
+        await stringMapStoreFactory.store('categories').record(c.id).delete(tx);
+      }
+    });
+    r.settings.extra.remove('catV6');
+    await r.saveSettings();
+    await db.close();
+    r = await open();
+    expect(byName(r, 'TikTok Ads', parent: 'Iklan & promosi'), isNotNull);
+    expect(r.settings.extra['catV6'], isTrue);
+    // Yang dihapus pengguna tidak muncul lagi saat dibuka berikutnya.
+    await r.remove(byName(r, 'YouTube Ads')!);
+    await db.close();
+    r = await open();
+    expect(byName(r, 'YouTube Ads'), isNull);
+    expect(byName(r, 'TikTok Ads'), isNotNull);
+  });
+
   test('pencarian kategori memakai nama, induk, dan kata kunci', () {
     String? first(String q, [TxKind k = TxKind.expense]) => searchCategories(
       repo.categoriesOf(k),
@@ -174,6 +231,23 @@ void main() {
     expect(cat('beras 5kg 75rb'), 'Beras');
     expect(cat('deterjen 25rb'), 'Sabun cuci');
     expect(cat('gaji 5jt'), 'Gaji');
+    expect(cat('facebook ads 500rb'), 'Facebook Ads');
+    expect(cat('top up fb ads 500rb'), 'Facebook Ads');
+    expect(cat('iklan ig 100rb'), 'Instagram Ads');
+    expect(cat('top up tiktok ads 200rb'), 'TikTok Ads');
+    expect(cat('bayar google ads 1jt'), 'Google Ads');
+    expect(cat('iklan shopee 50rb'), 'Shopee Ads');
+    expect(cat('cetak spanduk 150rb'), 'Spanduk & brosur');
+    expect(cat('top up iklan 50rb'), 'Iklan lainnya');
+    expect(cat('ads 50rb'), 'Iklan lainnya');
+    expect(cat('iklan koran 75rb'), 'Iklan lainnya');
+    expect(cat('promosi toko 75rb'), 'Iklan & promosi');
+    // Belanja dan penghasilan yang mirip tidak ikut pindah.
+    expect(cat('shopee 50rb'), 'Online shop');
+    expect(cat('tiktok shop 50rb'), 'Online shop');
+    expect(cat('youtube premium 59rb'), 'Streaming film');
+    expect(cat('adsense 500rb'), 'Konten & afiliasi');
+    expect(cat('endorse 500rb'), 'Konten & afiliasi');
   });
 
   group('layar catat', () {

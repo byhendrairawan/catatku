@@ -33,6 +33,7 @@ const _keywords = <String, List<String>>{
   'Hajatan': ['hajatan'],
   'Ibadah': ['ibadah'],
   'Pekerjaan': ['coworking'],
+  'Iklan & promosi': ['iklan', 'promosi'],
   'Dokumen & surat': ['paspor', 'skck', 'notaris', 'legalisir'],
   'Dapat arisan': ['dapat arisan', 'menang arisan'],
   'Bantuan & subsidi': ['bantuan pemerintah'],
@@ -111,6 +112,85 @@ const _keywords = <String, List<String>>{
 /// Kata kunci untuk subkategori bawaan (dicek sebelum kata kunci kategori utama).
 /// Urutan penting: yang lebih spesifik ditaruh lebih dulu.
 const _subKeywords = <String, List<String>>{
+  // v6: iklan. Ditaruh paling atas supaya "top up tiktok ads" tidak jatuh ke
+  // kategori top up (sama-sama dua kata, yang lebih dulu menang).
+  'Facebook Ads': [
+    'meta ads',
+    'ads meta',
+    'iklan meta',
+    'facebook ads',
+    'ads facebook',
+    'iklan facebook',
+    'iklan di facebook',
+    'fb ads',
+    'ads fb',
+    'iklan fb',
+    'iklan di fb',
+  ],
+  'Instagram Ads': [
+    'instagram ads',
+    'ads instagram',
+    'iklan instagram',
+    'iklan di instagram',
+    'ig ads',
+    'ads ig',
+    'iklan ig',
+    'iklan di ig',
+  ],
+  'TikTok Ads': [
+    'tiktok ads',
+    'ads tiktok',
+    'iklan tiktok',
+    'iklan di tiktok',
+    'tiktok shop ads',
+    'iklan tiktok shop',
+    'gmv max',
+  ],
+  'Google Ads': [
+    'google ads',
+    'ads google',
+    'iklan google',
+    'iklan di google',
+    'adwords',
+  ],
+  'YouTube Ads': [
+    'youtube ads',
+    'ads youtube',
+    'iklan youtube',
+    'iklan di youtube',
+  ],
+  'Shopee Ads': ['shopee ads', 'ads shopee', 'iklan shopee', 'iklan di shopee'],
+  'Tokopedia Ads': [
+    'tokopedia ads',
+    'ads tokopedia',
+    'iklan tokopedia',
+    'iklan di tokopedia',
+    'topads',
+  ],
+  'Endorse & influencer': [
+    'bayar endorse',
+    'jasa endorse',
+    'biaya endorse',
+    'influencer',
+    'selebgram',
+  ],
+  'Spanduk & brosur': [
+    'spanduk',
+    'brosur',
+    'baliho',
+    'banner',
+    'flyer',
+    'cetak brosur',
+    'cetak spanduk',
+  ],
+  'Iklan lainnya': [
+    'ads',
+    'top up ads',
+    'top up iklan',
+    'topup iklan',
+    'saldo iklan',
+    'iklan koran',
+  ],
   // v5: kategori khas Indonesia yang lebih lengkap
   'Minyak & bumbu': ['minyak goreng', 'bumbu', 'garam', 'kecap'],
   'Mi instan & frozen food': [
