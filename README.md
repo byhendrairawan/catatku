@@ -22,7 +22,8 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 - **Dompet**:
   - Jenis dompet: tunai, bank, e-wallet, investasi, kartu kredit, dan paylater, dengan pilihan cepat bank/e-wallet Indonesia.
   - **Grafik kekayaan bersih** 12 bulan.
-  - **Aset & liabilitas**: catat HP, laptop, sepeda, motor, rumah, tanah, dan jenis lain. Penyusutannya dihitung tiap bulan, nilainya bisa diperbarui sendiri, dan hasil jualnya masuk dompet. Utang bisa diberi jenis (KPR, kredit kendaraan, dan lainnya).
+  - **Aset & liabilitas**: catat HP, laptop, sepeda, motor, rumah, tanah, dan jenis lain. Penyusutannya dihitung tiap bulan, nilainya bisa diperbarui sendiri, dan hasil jualnya masuk dompet. Utang bisa diberi jenis (KPR, kredit kendaraan, dan lainnya). Neracanya dibandingkan dengan akhir tahun lalu, dan masa garansi bisa diingatkan.
+  - **Rekap SPT Tahunan**: harta dan utang per 31 Desember menurut kode dan tabel Coretax, perkiraan PPh Pasal 17 dan PPh final UMKM, pemeriksaan sebelum lapor, dan ekspor Excel atau PDF.
   - **Level kekayaan**: julukan dari Miskin sampai Konglomerat, perkiraan desil, dan kelas pengeluaran, lengkap dengan sumber datanya. Bukan desil resmi pemerintah.
   - **Investasi**: emas, reksa dana, saham, SBN, deposito, dan kripto, dengan modal rata-rata dan untung/rugi. Beli dan jual memindahkan saldo dompet tanpa dihitung sebagai belanja. Harga diisi sendiri.
   - Kartu kredit dengan limit, tanggal cetak tagihan, dan jatuh tempo.

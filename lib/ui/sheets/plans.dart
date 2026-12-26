@@ -49,6 +49,7 @@ Widget moneyField(
   TextEditingController c,
   String label, {
   bool autofocus = false,
+  String? helper,
 }) => TextField(
   controller: c,
   autofocus: autofocus,
@@ -61,6 +62,8 @@ Widget moneyField(
   ),
   decoration: InputDecoration(
     labelText: label,
+    helperText: helper,
+    helperMaxLines: 3,
     prefixText: '${context.repo.settings.currencySymbol} ',
   ),
 );
@@ -71,6 +74,7 @@ Widget dateChip(
   DateTime? d,
   ValueChanged<DateTime?> on, {
   bool clearable = true,
+  String clear = 'Tanpa tenggat',
 }) => Wrap(
   spacing: 8,
   children: [
@@ -90,7 +94,7 @@ Widget dateChip(
     if (d != null && clearable)
       ActionChip(
         avatar: const Icon(PhR.x, size: 16),
-        label: const Text('Tanpa tenggat'),
+        label: Text(clear),
         onPressed: () => on(null),
       ),
   ],
@@ -1025,6 +1029,7 @@ class _DebtEditorState extends State<DebtEditor> {
     text: d.tenor > 0 ? '${d.tenor}' : '',
   );
   late final inst = TextEditingController(text: fmtInput(d.installment));
+  late final principal = TextEditingController(text: fmtInput(d.principal));
   late final payDay = TextEditingController(text: '${d.payDay}');
   late final paidTimes = TextEditingController(
     text: d.isInstallment ? '${d.paidCount}' : '0',
@@ -1185,6 +1190,16 @@ class _DebtEditorState extends State<DebtEditor> {
               (v) => setState(() => d.startDate = v ?? d.startDate),
               clearable: false,
             ),
+            if (d.kind == DebtKind.owe) ...[
+              const SizedBox(height: 10),
+              moneyField(
+                context,
+                principal,
+                'Pokok pinjaman (opsional)',
+                helper:
+                    'Uang yang dipinjam tanpa bunga, untuk sisa utang di SPT',
+              ),
+            ],
             if (isNew || !widget.existing!.isInstallment) ...[
               const SizedBox(height: 10),
               TextField(
@@ -1200,6 +1215,14 @@ class _DebtEditorState extends State<DebtEditor> {
           ] else ...[
             moneyField(context, amount, 'Jumlah pinjaman'),
             const SizedBox(height: 12),
+            dateChip(
+              context,
+              'Mulai pinjam',
+              d.startDate,
+              (v) => setState(() => d.startDate = v ?? d.startDate),
+              clearable: false,
+            ),
+            const SizedBox(height: 4),
             dateChip(
               context,
               'Jatuh tempo',
@@ -1340,6 +1363,15 @@ class _DebtEditorState extends State<DebtEditor> {
               syncTenor();
               if (d.person.isEmpty || d.amount <= 0) {
                 return toast(context, 'Isi nama dan jumlah');
+              }
+              d.principal = d.isInstallment && d.kind == DebtKind.owe
+                  ? parseAmount(principal.text)
+                  : 0;
+              if (d.principal > d.amount) {
+                return toast(
+                  context,
+                  'Pokok pinjaman tidak bisa melebihi total cicilan',
+                );
               }
               if (!isNew) {
                 // Pembayaran yang masuk dari perangkat lain selama lembar ini

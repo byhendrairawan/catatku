@@ -36,6 +36,7 @@ Future<void> applyFixture(Repository r, FixtureState s) async {
     tEvents,
     tKas,
     tAssets,
+    tTaxYears,
   ]) {
     for (final e in r.all(t).toList()) {
       e.deleted = true;
@@ -364,7 +365,20 @@ Future<void> _worst(Repository r) async {
       vehicleId: 'w-v1',
       appraisals: [PricePoint(_ago(20), 98765432109876)],
       note: 'Nomor seri C02XK1ABCDEF, garansi sampai akhir tahun depan',
+      extra: {
+        'warranty': '2030-12-31',
+        'tax_info': {'Bukti kepemilikan': 'Faktur pembelian ' * 5},
+      },
     ),
+    for (var y = 0; y < 2; y++)
+      TaxYear(
+        year: DateTime.now().year - y,
+        ptkp: 'K/I/3',
+        figures: {
+          for (final f in ['gross', 'withheld', 'free', 'other', 'zakat'])
+            f: 123456789012345,
+        },
+      ),
     OwnedAsset(id: 'w-h2', name: 'X', kind: 'phone', cost: 1),
     OwnedAsset(
       id: 'w-h3',

@@ -259,7 +259,7 @@ void main() {
       expect(now.at, DateTime(2026, 3, 1));
       expect(now.income.total, 5000000);
 
-      final pdf = await buildTaxPdf(x, Money(r.settings));
+      final pdf = await buildTaxPdf(x, r.taxYear(2025), Money(r.settings));
       expect(String.fromCharCodes(pdf.take(5)), '%PDF-');
     });
   });

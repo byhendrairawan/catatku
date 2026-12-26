@@ -529,7 +529,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'calcheck',
             0xFFE8590C,
             'Tagihan & utang jatuh tempo',
-            'H-1 untuk tagihan, utang, kartu kredit, dan arisan',
+            'Tagihan, utang, kartu kredit, arisan, dan garansi',
             s.remindBills,
             (v) async {
               if (v &&
@@ -560,6 +560,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 return;
               }
               set(() => s.remindLevel = v);
+              unawaited(rescheduleReminders(r));
+            },
+          ),
+          sw(
+            'scales',
+            0xFF1C7ED6,
+            'Batas lapor SPT',
+            'Tanggal 1 dan 24 Maret, sampai ditandai sudah lapor',
+            s.remindTax,
+            (v) async {
+              if (v &&
+                  Notifier.supported &&
+                  !await Notifier.requestPermission()) {
+                return;
+              }
+              set(() => s.remindTax = v);
               unawaited(rescheduleReminders(r));
             },
           ),
@@ -883,7 +899,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   'scales',
                   0xFFF59F00,
                   'Rekap SPT Tahunan',
-                  'Penghasilan, harta, dan utang untuk Coretax pajak',
+                  'Harta, utang, dan perkiraan pajak untuk Coretax',
                   onTap: () => openTaxRecap(context),
                 ),
                 item(

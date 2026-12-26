@@ -5,6 +5,8 @@ library;
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:uuid/uuid.dart';
+
 import '../domain/pos.dart' show HeldOrder;
 
 typedef Json = Map<String, dynamic>;
@@ -26,6 +28,25 @@ abstract class Entity {
 
   /// Kolom tambahan yang tidak dikenal versi ini (mis. penanda data contoh), disimpan apa adanya.
   final Json extra;
+
+  /// Kode harta atau utang di SPT yang dipilih sendiri; null = tebakan.
+  String? get taxCode => extra['tax_code'] as String?;
+  set taxCode(String? v) =>
+      v == null ? extra.remove('tax_code') : extra['tax_code'] = v;
+
+  /// Keterangan tambahan untuk SPT, mis. alamat atau nomor sertifikat. Kunci
+  /// yang dipakai ada di TaxTable (domain/tax_codes.dart).
+  Map<String, String> get taxInfo => {
+    for (final e in (extra['tax_info'] as Map? ?? const {}).entries)
+      '${e.key}': '${e.value}',
+  };
+  set taxInfo(Map<String, String> v) {
+    final keep = {
+      for (final e in v.entries)
+        if (e.value.trim().isNotEmpty) e.key: e.value.trim(),
+    };
+    keep.isEmpty ? extra.remove('tax_info') : extra['tax_info'] = keep;
+  }
 
   Json fields();
 
@@ -735,6 +756,11 @@ class Debt extends Entity {
   set loanKind(String v) =>
       v.isEmpty ? extra.remove('loan_kind') : extra['loan_kind'] = v;
 
+  /// Pokok pinjaman cicilan, tanpa bunga. 0 = belum diisi.
+  int get principal => (extra['principal'] as num?)?.toInt() ?? 0;
+  set principal(int v) =>
+      v <= 0 ? extra.remove('principal') : extra['principal'] = v;
+
   /// Berapa kali cicilan sudah dibayar.
   int get paidCount =>
       isInstallment ? (paid / installment).floor().clamp(0, tenor) : 0;
@@ -858,6 +884,10 @@ class Settings {
   /// Notifikasi laporan level boros atau hemat di hari terakhir bulan.
   bool get remindLevel => extra['remind_level'] as bool? ?? true;
   set remindLevel(bool v) => extra['remind_level'] = v;
+
+  /// Notifikasi batas lapor SPT Tahunan.
+  bool get remindTax => extra['remind_tax'] as bool? ?? false;
+  set remindTax(bool v) => extra['remind_tax'] = v;
 
   /// Pesanan kasir yang ditahan di perangkat ini.
   List<HeldOrder> get heldOrders => [
@@ -1632,6 +1662,14 @@ class OwnedAsset extends Entity {
   int? soldFor;
   String? saleTxnId;
 
+  /// Akhir garansi; diingatkan dua minggu sebelumnya.
+  DateTime? get warranty => switch (extra['warranty']) {
+    final String s => parseYmd(s),
+    _ => null,
+  };
+  set warranty(DateTime? v) =>
+      v == null ? extra.remove('warranty') : extra['warranty'] = ymd(v);
+
   static const _k = [
     'name',
     'kind',
@@ -2142,6 +2180,61 @@ class UserProfile extends Entity {
     birth: j['birth'] == null ? null : parseYmd(j['birth']),
     gender: Gender.values.asNameMap()[j['gender']],
     photo: _photo(j['photo']),
+    updatedAt: _ts(j['updated_at']),
+    deleted: j['deleted'] ?? false,
+    dirty: j['dirty'] ?? false,
+    extra: _extra(j, _k),
+  );
+}
+
+// ---------------------------------------------------------------- SPT Tahunan
+
+/// Isian SPT satu tahun pajak: status PTKP, angka dari bukti potong, dan
+/// daftar periksa yang sudah selesai.
+class TaxYear extends Entity {
+  TaxYear({
+    required this.year,
+    this.ptkp = 'TK/0',
+    Map<String, int>? figures,
+    Set<String>? done,
+    super.updatedAt,
+    super.deleted,
+    super.dirty,
+    super.extra,
+  }) : figures = figures ?? {},
+       done = done ?? {},
+       super(id: idOf(year));
+
+  /// Id tetap per tahun, supaya isian dari dua perangkat menjadi satu.
+  static String idOf(int year) =>
+      const Uuid().v5(Namespace.url.value, 'catatku:spt:$year');
+
+  final int year;
+
+  /// TK/0 sampai K/I/3, keadaan pada 1 Januari tahun itu.
+  String ptkp;
+
+  /// Angka yang diisi sendiri, lihat TaxField di domain/tax_calc.dart. Yang
+  /// tidak ada di sini memakai angka dari catatan.
+  Map<String, int> figures;
+  Set<String> done;
+
+  static const _k = ['year', 'ptkp', 'figures', 'done'];
+  @override
+  Json fields() => {
+    'year': year,
+    'ptkp': ptkp,
+    'figures': figures,
+    'done': done.toList()..sort(),
+  };
+  factory TaxYear.fromJson(Json j) => TaxYear(
+    year: (j['year'] as num?)?.toInt() ?? 0,
+    ptkp: j['ptkp'] as String? ?? 'TK/0',
+    figures: {
+      for (final e in (j['figures'] as Map? ?? const {}).entries)
+        if (e.value is num) '${e.key}': (e.value as num).toInt(),
+    },
+    done: {...(j['done'] as List? ?? const []).whereType<String>()},
     updatedAt: _ts(j['updated_at']),
     deleted: j['deleted'] ?? false,
     dirty: j['dirty'] ?? false,

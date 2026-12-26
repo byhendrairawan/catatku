@@ -11,9 +11,8 @@ import 'calc.dart';
 import 'invest.dart';
 import 'vehicle.dart' show installmentEnd;
 
-enum AssetGroup { movable, property, other }
-
-/// Jenis barang. [years] umur pakai, [keep] nilai sisa dalam persen.
+/// Jenis barang. [years] umur pakai, [keep] nilai sisa dalam persen, [tax]
+/// kode hartanya di SPT (lihat tax_codes.dart).
 class AssetKind {
   const AssetKind(
     this.key,
@@ -24,12 +23,11 @@ class AssetKind {
     this.trend = AssetTrend.straight,
     this.years = 5,
     this.keep = 10,
-    this.group = AssetGroup.movable,
+    this.tax = '0799',
   });
-  final String key, label, icon, hint;
+  final String key, label, icon, hint, tax;
   final int color, years, keep;
   final AssetTrend trend;
-  final AssetGroup group;
 }
 
 const assetKinds = <AssetKind>[
@@ -40,6 +38,7 @@ const assetKinds = <AssetKind>[
     0xFF1C7ED6,
     hint: 'Samsung Galaxy A55',
     years: 4,
+    tax: '0708',
   ),
   AssetKind(
     'laptop',
@@ -47,6 +46,7 @@ const assetKinds = <AssetKind>[
     'laptop',
     0xFF7048E8,
     hint: 'Laptop kerja',
+    tax: '0708',
   ),
   AssetKind(
     'bicycle',
@@ -55,6 +55,7 @@ const assetKinds = <AssetKind>[
     0xFF0CA678,
     hint: 'Sepeda lipat',
     keep: 20,
+    tax: '0401',
   ),
   AssetKind(
     'motor',
@@ -64,6 +65,7 @@ const assetKinds = <AssetKind>[
     hint: 'Vario 125',
     years: 8,
     keep: 25,
+    tax: '0402',
   ),
   AssetKind(
     'car',
@@ -73,6 +75,7 @@ const assetKinds = <AssetKind>[
     hint: 'Avanza 2022',
     years: 10,
     keep: 25,
+    tax: '0403',
   ),
   AssetKind(
     'house',
@@ -82,7 +85,7 @@ const assetKinds = <AssetKind>[
     hint: 'Rumah Sleman',
     trend: AssetTrend.flat,
     years: 20,
-    group: AssetGroup.property,
+    tax: '0502',
   ),
   AssetKind(
     'land',
@@ -92,7 +95,7 @@ const assetKinds = <AssetKind>[
     hint: 'Tanah kavling 120 m²',
     trend: AssetTrend.flat,
     years: 20,
-    group: AssetGroup.property,
+    tax: '0501',
   ),
   AssetKind(
     'electronic',
@@ -100,6 +103,7 @@ const assetKinds = <AssetKind>[
     'tv',
     0xFF1098AD,
     hint: 'TV ruang tamu',
+    tax: '0708',
   ),
   AssetKind(
     'camera',
@@ -108,6 +112,7 @@ const assetKinds = <AssetKind>[
     0xFFAE3EC9,
     hint: 'Kamera mirrorless',
     keep: 20,
+    tax: '0708',
   ),
   AssetKind(
     'furniture',
@@ -116,6 +121,7 @@ const assetKinds = <AssetKind>[
     0xFFF08C1E,
     hint: 'Kulkas, lemari, atau sofa',
     years: 8,
+    tax: '0709',
   ),
   AssetKind(
     'jewelry',
@@ -124,7 +130,7 @@ const assetKinds = <AssetKind>[
     0xFFF59F00,
     hint: 'Cincin emas 5 gram',
     trend: AssetTrend.flat,
-    group: AssetGroup.other,
+    tax: '0702',
   ),
   AssetKind(
     'fashion',
@@ -133,7 +139,6 @@ const assetKinds = <AssetKind>[
     0xFFE64980,
     hint: 'Jam tangan',
     keep: 20,
-    group: AssetGroup.other,
   ),
   AssetKind(
     'machine',
@@ -142,6 +147,7 @@ const assetKinds = <AssetKind>[
     0xFF495057,
     hint: 'Mesin jahit',
     years: 8,
+    tax: '0410',
   ),
   AssetKind(
     'music',
@@ -159,7 +165,6 @@ const assetKinds = <AssetKind>[
     0xFF846358,
     hint: 'Sapi 2 ekor',
     trend: AssetTrend.flat,
-    group: AssetGroup.other,
   ),
   AssetKind(
     'collection',
@@ -168,7 +173,6 @@ const assetKinds = <AssetKind>[
     0xFF6366F1,
     hint: 'Action figure',
     trend: AssetTrend.flat,
-    group: AssetGroup.other,
   ),
   AssetKind(
     'intangible',
@@ -178,16 +182,9 @@ const assetKinds = <AssetKind>[
     hint: 'Lisensi perangkat lunak',
     years: 4,
     keep: 0,
-    group: AssetGroup.other,
+    tax: '0699',
   ),
-  AssetKind(
-    'other',
-    'Lainnya',
-    'package',
-    0xFF868E96,
-    hint: 'Nama barang',
-    group: AssetGroup.other,
-  ),
+  AssetKind('other', 'Lainnya', 'package', 0xFF868E96, hint: 'Nama barang'),
 ];
 
 AssetKind assetKindOf(String key) =>
@@ -242,6 +239,8 @@ PricePoint? lastAppraisal(OwnedAsset a, DateTime at) {
   PricePoint? best;
   for (final p in a.appraisals) {
     if (dayOf(p.at).isAfter(dayOf(at))) continue;
+    // Tanggal belinya bisa diganti setelah barang dinilai.
+    if (dayOf(p.at).isBefore(dayOf(a.boughtAt))) continue;
     if (best == null || !p.at.isBefore(best.at)) best = p;
   }
   return best;
@@ -394,3 +393,39 @@ NetWorth netWorth(Repository r, DateTime now) {
     liabilities: out,
   );
 }
+
+/// Isi neraca pada satu tanggal.
+typedef Balance = ({int cash, int lent, int invest, int goods, int debts});
+
+/// Neraca di akhir hari [at], untuk dibandingkan dengan hari ini.
+Balance balanceAt(Repository r, DateTime at, DateTime now) {
+  final end = DateTime(at.year, at.month, at.day, 23, 59, 59, 999);
+  var cash = 0, lent = 0, debts = 0;
+  final sums = accountBalances(
+    r.accounts,
+    r.allTxns.where((t) => !t.occurredAt.isAfter(end)),
+  );
+  for (final v in sums.values) {
+    v >= 0 ? cash += v : debts -= v;
+  }
+  for (final d in r.debts) {
+    final left = debtLeftAt(d, at, now: now);
+    d.kind == DebtKind.lend ? lent += left : debts += left;
+  }
+  return (
+    cash: cash,
+    lent: lent,
+    invest: portfolio(r.investments, at).value,
+    goods: belongings(r.assets, at),
+    debts: debts,
+  );
+}
+
+/// Barang yang garansinya belum habis pada [now], paling dekat di atas.
+List<OwnedAsset> warranties(Iterable<OwnedAsset> list, DateTime now) => [
+  for (final a in list)
+    if (ownedAt(a, now) &&
+        a.warranty != null &&
+        !dayOf(a.warranty!).isBefore(dayOf(now)))
+      a,
+]..sort((a, b) => a.warranty!.compareTo(b.warranty!));

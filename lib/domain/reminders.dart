@@ -1,11 +1,12 @@
 /// Daftar pengingat lokal yang akan dijadwalkan: catat harian, tagihan H-1,
-/// cicilan, utang, kartu kredit, arisan, pajak/STNK, servis kendaraan, dan
-/// jatuh tempo investasi, dan laporan level akhir bulan. Murni (tanpa plugin), supaya sama di semua platform
-/// dan mudah diuji.
+/// cicilan, utang, kartu kredit, arisan, pajak/STNK, servis kendaraan, jatuh
+/// tempo investasi, garansi, laporan level akhir bulan, dan batas lapor SPT.
+/// Murni (tanpa plugin), supaya sama di semua platform dan mudah diuji.
 library;
 
 import '../data/models.dart';
 import 'arisan.dart' show ArisanDue;
+import 'asset.dart' show warranties;
 import 'calc.dart';
 import 'extras.dart' show CardBill;
 import 'invest.dart';
@@ -55,6 +56,8 @@ List<PlannedReminder> planReminders({
   List<CardBill> cards = const [],
   List<ArisanDue> arisans = const [],
   List<DateTime> levelReports = const [],
+  List<OwnedAsset> assets = const [],
+  int? taxYear,
   required String Function(int) money,
   required DateTime now,
   bool includePastToday = false,
@@ -110,6 +113,21 @@ List<PlannedReminder> planReminders({
       'Bulan ini kamu boros atau hemat? Lihat julukanmu di Beranda.',
       hour: 19,
     );
+  }
+
+  // SPT tahun pajak [taxYear] yang belum dilaporkan.
+  if (taxYear != null) {
+    for (final (day, title) in [
+      (1, 'Saatnya lapor SPT $taxYear'),
+      (24, 'Batas lapor SPT tinggal seminggu'),
+    ]) {
+      once(
+        'spt',
+        DateTime(taxYear + 1, 3, day),
+        title,
+        'Paling lambat 31 Maret. Bahannya sudah ada di Rekap SPT.',
+      );
+    }
   }
 
   if (!settings.remindBills) return [...daily, ...out];
@@ -185,6 +203,14 @@ List<PlannedReminder> planReminders({
       i.due!.subtract(const Duration(days: 1)),
       'Besok jatuh tempo: ${i.name}',
       'Cek pencairannya, lalu catat hasilnya di Investasi.',
+    );
+  }
+  for (final a in warranties(assets, now)) {
+    once(
+      'warranty:${a.id}',
+      a.warranty!.subtract(const Duration(days: 14)),
+      'Garansi ${a.name} habis dua minggu lagi',
+      'Kalau ada yang rusak, klaim sebelum ${a.warranty!.day}/${a.warranty!.month}/${a.warranty!.year}.',
     );
   }
   // Utang bercicilan sudah diingatkan per cicilan di atas.

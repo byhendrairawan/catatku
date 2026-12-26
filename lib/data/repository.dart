@@ -28,7 +28,8 @@ const tBooks = 'books',
     tEvents = 'events',
     tKas = 'kas',
     tProfile = 'profil',
-    tAssets = 'assets';
+    tAssets = 'assets',
+    tTaxYears = 'spt';
 
 /// Semua tabel lokal (dipakai saat memuat, mencadangkan, dan memulihkan).
 const dataTables = [
@@ -53,6 +54,7 @@ const dataTables = [
   tKas,
   tProfile,
   tAssets,
+  tTaxYears,
 ];
 
 Entity entityFromJson(String table, Json j) => switch (table) {
@@ -77,6 +79,7 @@ Entity entityFromJson(String table, Json j) => switch (table) {
   tKas => Kas.fromJson(j),
   tProfile => UserProfile.fromJson(j),
   tAssets => OwnedAsset.fromJson(j),
+  tTaxYears => TaxYear.fromJson(j),
   _ => throw ArgumentError(table),
 };
 
@@ -102,6 +105,7 @@ String tableOf(Entity e) => switch (e) {
   Kas() => tKas,
   UserProfile() => tProfile,
   OwnedAsset() => tAssets,
+  TaxYear() => tTaxYears,
   _ => throw ArgumentError(e.runtimeType.toString()),
 };
 
@@ -468,6 +472,13 @@ class Repository extends ChangeNotifier {
     () => _live<OwnedAsset>(tAssets).toList()
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())),
   );
+
+  /// Isian SPT tahun [year]; yang belum pernah diisi masih kosong.
+  TaxYear taxYear(int year) {
+    final t = _data[tTaxYears]![TaxYear.idOf(year)] as TaxYear?;
+    return t == null || t.deleted ? TaxYear(year: year) : t;
+  }
+
   OwnedAsset? asset(String? id) => _data[tAssets]![id] as OwnedAsset?;
 
   /// Profil pemilik catatan, atau null bila belum pernah diisi.
@@ -845,7 +856,8 @@ class Repository extends ChangeNotifier {
       _data[tShopLists]!.isEmpty &&
       _data[tEvents]!.isEmpty &&
       _data[tKas]!.isEmpty &&
-      _data[tAssets]!.isEmpty;
+      _data[tAssets]!.isEmpty &&
+      _data[tTaxYears]!.isEmpty;
 
   /// Ada isian pengguna yang layak dicadangkan. Lebih ketat dari [isPristine]:
   /// saldo dompet, anggaran, dan tagihan yang diisi sendiri ikut dihitung.

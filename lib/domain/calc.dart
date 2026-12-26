@@ -1,9 +1,13 @@
 /// Logika murni (tanpa UI) supaya mudah dites.
 library;
 
+import 'dart:math';
+
 import 'package:uuid/uuid.dart';
 
 import '../data/models.dart';
+import 'loan.dart' show effectiveRateOf;
+import 'vehicle.dart' show installmentDate;
 
 enum PeriodType { day, week, month, year }
 
@@ -566,13 +570,40 @@ int? goalMonthlyNeed(Goal g, DateTime now) {
   return ((g.target - g.saved) / months.clamp(1, 1200)).ceil();
 }
 
-/// Sisa utang/piutang [d] pada akhir hari [at].
-int debtLeftAt(Debt d, DateTime at) {
+/// Sisa utang/piutang [d] pada akhir hari [at]. Cicilan yang diisi "sudah
+/// dibayar sekian kali" tidak punya tanggal; untuk hari yang sudah lewat
+/// sebelum [now], bayarnya dianggap tiap jatuh tempo.
+int debtLeftAt(Debt d, DateTime at, {DateTime? now}) {
   if (dayOf(d.startDate).isAfter(at)) return 0;
-  final later = d.payments
-      .where((p) => dayOf(p.at).isAfter(at))
-      .fold<int>(0, (a, p) => a + p.amount);
+  var later = 0, dated = 0;
+  for (final p in d.payments) {
+    dated += p.amount;
+    if (dayOf(p.at).isAfter(at)) later += p.amount;
+  }
+  final undated = d.paid - dated;
+  if (undated > 0 &&
+      d.isInstallment &&
+      dayOf(at).isBefore(dayOf(now ?? DateTime.now()))) {
+    var n = 0;
+    while (n < d.tenor && !installmentDate(d, n + 1).isAfter(at)) {
+      n++;
+    }
+    later += max(0, undated - n * d.installment);
+  }
   return (d.amount - d.paid + later).clamp(0, d.amount);
+}
+
+/// Sisa pokok cicilan pada [at], tanpa bunga yang belum jatuh tempo. Tanpa
+/// isian pokok pinjaman hasilnya sama dengan [debtLeftAt].
+int principalLeftAt(Debt d, DateTime at, {DateTime? now}) {
+  final left = debtLeftAt(d, at, now: now);
+  final p = d.principal;
+  if (!d.isInstallment || p <= 0 || p >= d.amount || left <= 0) return left;
+  final k = (d.amount - left) / d.installment;
+  final i = effectiveRateOf(p, d.installment, d.tenor) / 1200;
+  if (i <= 0) return min(left, p);
+  final g = pow(1 + i, k);
+  return (p * g - d.installment * (g - 1) / i).round().clamp(0, left);
 }
 
 /// Sisa utang dan sisa piutang yang belum lunas.
