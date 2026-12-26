@@ -8,6 +8,7 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart' show newId;
+import '../../domain/extras.dart' show nisabPenghasilan2026;
 import '../../domain/health.dart' show monthlyAverage;
 import '../../domain/sedekah.dart';
 import '../widgets/common.dart';
@@ -16,7 +17,8 @@ import 'extras.dart' show chooseAccount;
 import 'managers.dart' show panelBody, parseAmount;
 import 'plans.dart' show fmtInput, moneyField;
 
-/// Hitung sedekah dari pemasukan, lalu catat yang diberikan.
+/// Yang wajib (zakat penghasilan) dan yang sukarela (sedekah) dari pemasukan,
+/// lalu catat yang diberikan.
 Future<void> openSedekah(BuildContext c) =>
     showPanel(c, (_) => const SedekahSheet());
 
@@ -33,7 +35,7 @@ class _SedekahSheetState extends State<SedekahSheet> {
   final custom = TextEditingController();
   final amount = TextEditingController();
   int rate = sedekahRates.first;
-  bool other = false, ready = false;
+  bool other = false, ready = false, rules = false;
 
   /// Dari mana isian pertama pemasukan berasal.
   String source = '';
@@ -105,17 +107,35 @@ class _SedekahSheetState extends State<SedekahSheet> {
 
   Future<void> give() async {
     final r = context.repo;
-    final v = parseAmount(amount.text);
+    if (_rate > 0) {
+      r.settings.extra[_key] = _rate;
+      await r.saveSettings();
+    }
+    if (!mounted) return;
+    final ok = await _record(
+      parseAmount(amount.text),
+      'Zakat & sedekah/Infak & sedekah',
+      'Sedekah',
+    );
+    if (!ok || !mounted) return;
+    toast(context, 'Sedekah dicatat');
+    Navigator.pop(context);
+  }
+
+  /// Lembarnya tetap terbuka, siapa tahu mau lanjut bersedekah.
+  Future<void> payZakat(int v) async {
+    final ok = await _record(v, 'Zakat & sedekah/Zakat', 'Zakat penghasilan');
+    if (ok && mounted) toast(context, 'Pembayaran zakat dicatat');
+  }
+
+  Future<bool> _record(int v, String path, String memo) async {
+    final r = context.repo;
     final acc = await chooseAccount(
       context,
       'Ambil dari dompet',
       r.accounts.where((a) => a.type == AccountType.asset).toList(),
     );
-    if (acc == null || !mounted) return;
-    if (_rate > 0) {
-      r.settings.extra[_key] = _rate;
-      await r.saveSettings();
-    }
+    if (acc == null) return false;
     await r.upsert(
       Txn(
         id: newId(),
@@ -123,24 +143,106 @@ class _SedekahSheetState extends State<SedekahSheet> {
         kind: TxKind.expense,
         amount: v,
         categoryId:
-            (r.byPath(TxKind.expense, 'Zakat & sedekah/Infak & sedekah') ??
+            (r.byPath(TxKind.expense, path) ??
                     r.fallbackCategory(TxKind.expense))
                 ?.id,
         accountId: acc.id,
         occurredAt: DateTime.now(),
-        memo: 'Sedekah',
+        memo: memo,
       ),
     );
-    if (!mounted) return;
-    toast(context, 'Sedekah dicatat');
-    Navigator.pop(context);
+    return true;
+  }
+
+  /// Bagian yang wajib menurut aturan Islam, beserta dasarnya.
+  List<Widget> _duty(int base, SedekahMonth month) {
+    final m = moneyOf(context);
+    final saved = context.repo.settings.extra['zakat_nisab'] as num?;
+    final nisab = saved == null || saved <= 0
+        ? nisabPenghasilan2026
+        : saved.toInt();
+    final d = incomeDuty(
+      income: base,
+      nisab: nisab,
+      yearIncome: month.yearIncome,
+      yearZakat: month.yearZakat,
+    );
+    final left = d.duty == Duty.due ? max(0, d.amount - month.zakat) : 0;
+    final say = switch (d.duty) {
+      Duty.due =>
+        'Dari pemasukan ${m(base)}, yang wajib dikeluarkan 2,5% karena sudah mencapai nisab.',
+      Duty.yearly =>
+        'Bulan ini di bawah nisab, tetapi pemasukan 12 bulan terakhir ${m(month.yearIncome)} sudah mencapai nisab setahun ${m(nisab * 12)} dan belum ada zakat yang tercatat. Zakatnya 2,5% dari penghasilan bersih setahun, jadi bisa lebih kecil dari perkiraan ini.',
+      Duty.none =>
+        base <= 0
+            ? 'Isi pemasukan untuk melihat yang wajib.'
+            : 'Pemasukan ${m(base)} belum mencapai nisab, jadi tidak ada yang wajib bulan ini. Sedekah tetap boleh berapa pun.',
+    };
+    return [
+      ResultBox(
+        label: switch (d.duty) {
+          Duty.due => left == 0 ? 'Sudah ditunaikan' : 'Wajib dikeluarkan',
+          Duty.yearly => 'Perkiraan zakat setahun',
+          Duty.none => 'Belum wajib',
+        },
+        value: m(left > 0 ? left : d.amount),
+        rows: [
+          SumRow('Nisab sebulan', m(nisab)),
+          if (month.zakat > 0) ...[
+            if (d.duty == Duty.due) SumRow('Zakat 2,5%', m(d.amount)),
+            SumRow('Dibayar bulan ini', m(month.zakat)),
+          ],
+        ],
+      ),
+      const SizedBox(height: 8),
+      Text(say, style: TextStyle(color: context.c.mute, fontSize: 13)),
+      if (left > 0) ...[
+        const SizedBox(height: 12),
+        FilledButton(
+          onPressed: () => once(this, () => payZakat(left)),
+          child: const Text('Catat zakat'),
+        ),
+      ],
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: () => setState(() => rules = !rules),
+          icon: Icon(rules ? PhB.caretUp : PhB.caretDown, size: 16),
+          label: const Text('Dasar aturannya'),
+        ),
+      ),
+      if (rules) ...[
+        const SizedBox(height: 4),
+        const _Rule(
+          'Zakat penghasilan wajib',
+          'Gaji, honor, upah, dan jasa yang halal wajib dizakati 2,5% bila mencapai nisab senilai 85 gram emas. Sumber: Fatwa MUI No. 3 Tahun 2003 dan PMA No. 31 Tahun 2019.',
+        ),
+        _Rule(
+          'Nisab 2026',
+          '${m(nisabPenghasilan2026)} sebulan atau ${m(nisabPenghasilan2026 * 12)} setahun, dihitung dari penghasilan kotor. Sumber: SK Ketua BAZNAS No. 15 Tahun 2026.${nisab == nisabPenghasilan2026 ? '' : ' Di sini dipakai angka yang kamu ubah di kalkulator zakat.'}',
+        ),
+        const _Rule(
+          'Bila sebulan belum mencapai nisab',
+          'Penghasilan dikumpulkan setahun, lalu dizakati bila penghasilan bersihnya mencapai nisab. Sumber: Fatwa MUI No. 3 Tahun 2003.',
+        ),
+        const _Rule(
+          'Infak dan sedekah sunnah',
+          'Tidak ada nisab dan tidak ada persen yang wajib. Zakat harta dan zakat fitrah dihitung terpisah.',
+        ),
+        Text(
+          'Ini perkiraan dari catatanmu. Keluarkan dulu uang yang bukan penghasilan, misalnya dapat arisan atau pinjaman. Pendapat ulama bisa berbeda, jadi tanyakan ke amil zakat atau ustaz untuk kepastian.',
+          style: TextStyle(color: context.c.mute, fontSize: 13, height: 1.45),
+        ),
+      ],
+    ];
   }
 
   @override
   Widget build(BuildContext context) {
     final m = moneyOf(context);
     final base = parseAmount(income.text);
-    final given = sedekahMonth(context.repo, DateTime.now()).given;
+    final month = sedekahMonth(context.repo, DateTime.now());
+    final given = month.given;
     final goal = _goal, left = max(0, goal - given);
     final note = TextStyle(color: context.c.mute, fontSize: 13);
     return Column(
@@ -149,17 +251,30 @@ class _SedekahSheetState extends State<SedekahSheet> {
       children: [
         const PanelHeader(
           'Hitung sedekah',
-          subtitle: 'Sisihkan sebagian dari pemasukanmu',
+          subtitle: 'Yang wajib dan yang sukarela dari pemasukanmu',
         ),
         panelBody([
           moneyField(context, income, 'Pemasukan'),
           const SizedBox(height: 4),
           Text(source, style: note),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           Text(
-            'Mau menyisihkan berapa persen?',
+            'Wajib: zakat penghasilan',
             style: Theme.of(context).textTheme.titleSmall,
           ),
+          const SizedBox(height: 8),
+          ..._duty(base, month),
+          const SizedBox(height: 20),
+          Text(
+            'Sukarela: sedekah',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Tidak ada persen yang wajib. Pilih sesuai kemampuanmu.',
+            style: note,
+          ),
+          const SizedBox(height: 8),
           const SizedBox(height: 8),
           for (final v in sedekahRates)
             _RateRow(
@@ -209,15 +324,31 @@ class _SedekahSheetState extends State<SedekahSheet> {
                 : () => once(this, give),
             child: const Text('Catat sedekah'),
           ),
-          const SizedBox(height: 12),
-          Text(
-            'Sedekah itu sukarela, tidak ada persen yang wajib. Yang dihitung sudah diberikan adalah catatan infak, sedekah, dan wakaf. Zakat dihitung terpisah.',
-            style: note,
-          ),
         ]),
       ],
     );
   }
+}
+
+/// Satu butir aturan.
+class _Rule extends StatelessWidget {
+  const _Rule(this.title, this.body);
+  final String title, body;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+        const SizedBox(height: 2),
+        Text(
+          body,
+          style: TextStyle(color: context.c.mute, fontSize: 13, height: 1.45),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Satu pilihan persen beserta nominalnya.
