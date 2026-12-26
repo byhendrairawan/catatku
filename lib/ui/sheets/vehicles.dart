@@ -772,174 +772,197 @@ List<(String, String, String, int)> vehicleOptions(Repository r) => [
   for (final v in r.vehicles) (v.id, v.name, vehicleIcon(v), v.color),
 ];
 
-/// Kartu Beranda: pengingat kendaraan dan cicilan yang sudah dekat.
-class DueSoonCard extends StatefulWidget {
-  const DueSoonCard({super.key});
-  @override
-  State<DueSoonCard> createState() => _DueSoonCardState();
+/// Satu hal yang perlu diurus: pajak, servis, cicilan, utang, tagihan kartu,
+/// atau arisan.
+class UrgentItem {
+  const UrgentItem({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.status,
+    required this.tone,
+    required this.open,
+    this.amount,
+    this.pay,
+  });
+  final String icon, title, status;
+  final int color;
+
+  /// Nominal yang sudah diformat, bila ada.
+  final String? amount;
+
+  /// Merah bila sudah lewat, emas bila sudah dekat.
+  final Color tone;
+  final VoidCallback open;
+
+  /// Tombol Bayar, bila bisa dibayar dari sini.
+  final VoidCallback? pay;
 }
 
-class _DueSoonCardState extends State<DueSoonCard> {
-  /// Di HP hanya yang paling mendesak yang tampil sampai dibuka.
-  bool all = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final r = context.repo;
-    final m = moneyOf(context);
-    final now = DateTime.now();
-    // Yang terakhir: tombol Bayar, bila bisa dibayar dari sini.
-    final rows =
-        <(String, int, String, String, Color, VoidCallback, VoidCallback?)>[];
-    for (final v in r.settings.simple ? const <Vehicle>[] : r.vehicles) {
-      for (final a in vehicleAlerts(v, now).where((a) => a.soon)) {
-        rows.add((
-          vehicleIcon(v),
-          v.color,
-          '${a.label} ${v.name}',
-          alertText(a),
-          alertColor(context, a),
-          () => openVehicle(context, v),
-          null,
-        ));
-      }
-    }
-    for (final d in r.debts) {
-      final due = nextInstallmentDue(d);
-      if (due == null || due.difference(now).inDays > 7) continue;
-      rows.add((
-        'credit',
-        0xFF7048E8,
-        'Cicilan ${d.person} ke-${d.paidCount + 1}',
-        '${m(min(d.installment, d.remaining))} · ${dueLabel(due)}',
-        due.isBefore(now) ? context.c.expense : context.c.gold,
-        () => showPanel(context, (_) => DebtEditor(existing: d)),
-        d.kind == DebtKind.owe ? () => openDebtPay(context, d) : null,
-      ));
-    }
-    final today = dayOf(now);
-    int daysTo(DateTime d) => dayOf(d).difference(today).inDays;
-    for (final d in r.debts) {
-      if (d.settled || d.isInstallment || d.due == null) continue;
-      if (daysTo(d.due!) > 7) continue;
-      rows.add((
-        'handcoins',
-        0xFFE8590C,
-        d.kind == DebtKind.owe
-            ? 'Bayar utang ke ${d.person}'
-            : '${d.person} janji melunasi',
-        '${m(d.remaining)} · ${dueLabel(d.due!)}',
-        d.due!.isBefore(today) ? context.c.expense : context.c.gold,
-        () => showPanel(context, (_) => DebtEditor(existing: d)),
-        d.kind == DebtKind.owe ? () => openDebtPay(context, d) : null,
-      ));
-    }
-    // Menghitungnya melewati semua catatan, jadi disimpan sampai data berubah.
-    for (final b in r.memo(
-      'cardBills:${ymd(today)}',
-      () => cardBills(r.accounts, r.allTxns, now),
-    )) {
-      if (daysTo(b.due) > 7) continue;
-      void pay() => openTxnEditor(
-        context,
-        kind: TxKind.transfer,
-        toAccountId: b.account.id,
-        amount: b.amount,
-      );
-      rows.add((
-        'credit',
-        0xFFD6336C,
-        'Tagihan ${b.account.name}',
-        '${m(b.amount)} · ${dueLabel(b.due)}',
-        context.c.gold,
-        pay,
-        pay,
-      ));
-    }
-    for (final a in arisanDues(r, now)) {
-      if (daysTo(a.date) > 3) continue;
-      rows.add((
-        'arisan',
-        0xFFAE3EC9,
-        'Arisan ${a.arisan.name} putaran ${a.round + 1}',
-        '${m(a.arisan.amount)} · ${dueLabel(a.date)}',
-        context.c.gold,
-        () => openArisans(context),
-        null,
-      ));
-    }
-    if (rows.isEmpty) return const SizedBox.shrink();
-    // Yang sudah lewat didahulukan.
-    final late = context.c.expense;
-    final sorted = [
-      ...rows.where((x) => x.$5 == late),
-      ...rows.where((x) => x.$5 != late),
-    ];
-    final fold = !context.wide && sorted.length > 1;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: SectionCard(
-        title: 'Perlu diurus',
-        trailing: fold
-            ? LinkButton(
-                all ? 'Ringkas' : '${sorted.length - 1} lainnya',
-                onPressed: () => setState(() => all = !all),
-              )
-            : null,
-        child: Column(
-          children: [
-            for (final x in fold && !all ? sorted.take(1) : sorted)
-              InkWell(
-                borderRadius: context.look.small,
-                onTap: x.$6,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Row(
-                    children: [
-                      IconTile(icon: x.$1, color: x.$2, size: 38),
-                      const SizedBox(width: 12),
-                      // Judul di atas, status di bawahnya: di HP keduanya
-                      // tidak saling berebut lebar.
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              x.$3,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              x.$4,
-                              style: TextStyle(
-                                color: x.$5,
-                                fontWeight: FontWeight.w500,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (x.$7 case final pay?) ...[
-                        const SizedBox(width: 8),
-                        FilledButton(
-                          onPressed: pay,
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, 40),
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                          ),
-                          child: Text('Bayar', semanticsLabel: 'Bayar ${x.$3}'),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-          ],
+/// Semua yang perlu diurus dalam waktu dekat; yang sudah lewat didahulukan.
+List<UrgentItem> urgentItems(BuildContext context) {
+  final r = context.repo;
+  final m = moneyOf(context);
+  final now = DateTime.now();
+  final rows = <UrgentItem>[];
+  for (final v in r.settings.simple ? const <Vehicle>[] : r.vehicles) {
+    for (final a in vehicleAlerts(v, now).where((a) => a.soon)) {
+      rows.add(
+        UrgentItem(
+          icon: vehicleIcon(v),
+          color: v.color,
+          title: '${a.label} ${v.name}',
+          status: alertText(a),
+          tone: alertColor(context, a),
+          open: () => openVehicle(context, v),
         ),
+      );
+    }
+  }
+  for (final d in r.debts) {
+    final due = nextInstallmentDue(d);
+    if (due == null || due.difference(now).inDays > 7) continue;
+    rows.add(
+      UrgentItem(
+        icon: 'credit',
+        color: 0xFF7048E8,
+        title: 'Cicilan ${d.person} ke-${d.paidCount + 1}',
+        amount: m(min(d.installment, d.remaining)),
+        status: dueLabel(due),
+        tone: due.isBefore(now) ? context.c.expense : context.c.gold,
+        open: () => showPanel(context, (_) => DebtEditor(existing: d)),
+        pay: d.kind == DebtKind.owe ? () => openDebtPay(context, d) : null,
       ),
     );
   }
+  final today = dayOf(now);
+  int daysTo(DateTime d) => dayOf(d).difference(today).inDays;
+  for (final d in r.debts) {
+    if (d.settled || d.isInstallment || d.due == null) continue;
+    if (daysTo(d.due!) > 7) continue;
+    rows.add(
+      UrgentItem(
+        icon: 'handcoins',
+        color: 0xFFE8590C,
+        title: d.kind == DebtKind.owe
+            ? 'Bayar utang ke ${d.person}'
+            : '${d.person} janji melunasi',
+        amount: m(d.remaining),
+        status: dueLabel(d.due!),
+        tone: d.due!.isBefore(today) ? context.c.expense : context.c.gold,
+        open: () => showPanel(context, (_) => DebtEditor(existing: d)),
+        pay: d.kind == DebtKind.owe ? () => openDebtPay(context, d) : null,
+      ),
+    );
+  }
+  // Menghitungnya melewati semua catatan, jadi disimpan sampai data berubah.
+  for (final b in r.memo(
+    'cardBills:${ymd(today)}',
+    () => cardBills(r.accounts, r.allTxns, now),
+  )) {
+    if (daysTo(b.due) > 7) continue;
+    void pay() => openTxnEditor(
+      context,
+      kind: TxKind.transfer,
+      toAccountId: b.account.id,
+      amount: b.amount,
+    );
+    rows.add(
+      UrgentItem(
+        icon: 'credit',
+        color: 0xFFD6336C,
+        title: 'Tagihan ${b.account.name}',
+        amount: m(b.amount),
+        status: dueLabel(b.due),
+        tone: context.c.gold,
+        open: pay,
+        pay: pay,
+      ),
+    );
+  }
+  for (final a in arisanDues(r, now)) {
+    if (daysTo(a.date) > 3) continue;
+    rows.add(
+      UrgentItem(
+        icon: 'arisan',
+        color: 0xFFAE3EC9,
+        title: 'Arisan ${a.arisan.name} putaran ${a.round + 1}',
+        amount: m(a.arisan.amount),
+        status: dueLabel(a.date),
+        tone: context.c.gold,
+        open: () => openArisans(context),
+      ),
+    );
+  }
+  final late = context.c.expense;
+  return [
+    ...rows.where((x) => x.tone == late),
+    ...rows.where((x) => x.tone != late),
+  ];
+}
+
+/// Daftar lengkap yang perlu diurus, dibuka dari kotak di Beranda.
+class UrgentListCard extends StatelessWidget {
+  const UrgentListCard({super.key, required this.items, this.onFold});
+  final List<UrgentItem> items;
+
+  /// Tombol "Ringkas"; null = tidak bisa diringkas.
+  final VoidCallback? onFold;
+
+  @override
+  Widget build(BuildContext context) => SectionCard(
+    title: 'Perlu diurus',
+    trailing: onFold == null ? null : LinkButton('Ringkas', onPressed: onFold!),
+    child: Column(
+      children: [
+        for (final x in items)
+          InkWell(
+            borderRadius: context.look.small,
+            onTap: x.open,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  IconTile(icon: x.icon, color: x.color, size: 38),
+                  const SizedBox(width: 12),
+                  // Judul di atas, status di bawahnya: di HP keduanya tidak
+                  // saling berebut lebar.
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          x.title,
+                          style: const TextStyle(fontWeight: FontWeight.w500),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          [?x.amount, x.status].join(' · '),
+                          style: TextStyle(
+                            color: x.tone,
+                            fontWeight: FontWeight.w500,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (x.pay case final pay?) ...[
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      onPressed: pay,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 40),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                      ),
+                      child: Text('Bayar', semanticsLabel: 'Bayar ${x.title}'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
 }

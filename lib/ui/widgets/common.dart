@@ -735,9 +735,13 @@ class HeroCard extends StatelessWidget {
     this.progressLabel = '',
     this.motif = Motif.kawung,
     this.compact = false,
+    this.large = false,
   });
   final String label;
   final int amount;
+
+  /// Angka utama sebesar mungkin; dipakai di mozaik Beranda.
+  final bool large;
 
   /// Lebih pendek: [top] sebaris dengan label, rincian tanpa kotak.
   final bool compact;
@@ -769,7 +773,7 @@ class HeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = moneyOf(context);
-    final big = context.wide ? 40.0 : 32.0;
+    final big = large || context.wide ? 40.0 : 32.0;
     return NotebookCover(
       motif: motif,
       padding: compact
@@ -895,23 +899,26 @@ class _HeroProgress extends StatelessWidget {
   const _HeroProgress({required this.value, required this.label});
   final double value;
   final String label;
+  static const _coin = 24.0;
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      LayoutBuilder(
-        builder: (context, box) => TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0, end: value.clamp(0, 1).toDouble()),
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 900),
-          curve: Curves.easeOutCubic,
-          builder: (_, v, _) {
-            const coin = 24.0;
-            final x = (box.maxWidth - coin) * v;
-            return SizedBox(
-              height: coin,
-              child: Stack(
+      // Tinggi tetap di luar LayoutBuilder supaya sampul bisa disejajarkan
+      // dengan kotak lain (IntrinsicHeight).
+      SizedBox(
+        height: _coin,
+        child: LayoutBuilder(
+          builder: (context, box) => TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: value.clamp(0, 1).toDouble()),
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 900),
+            curve: Curves.easeOutCubic,
+            builder: (_, v, _) {
+              const coin = _coin;
+              final x = (box.maxWidth - coin) * v;
+              return Stack(
                 alignment: Alignment.centerLeft,
                 children: [
                   Container(
@@ -945,9 +952,9 @@ class _HeroProgress extends StatelessWidget {
                     ),
                   ),
                 ],
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
       const SizedBox(height: 6),
@@ -2115,20 +2122,27 @@ class Histogram extends StatelessWidget {
     required this.labels,
     required this.color,
     this.highlight,
+    this.height = 140,
   });
   final List<int> values;
   final List<String> labels;
   final Color color;
   final int? highlight;
+  final double height;
   @override
   Widget build(BuildContext context) {
     final mx = values.isEmpty ? 1 : math.max(1, values.reduce(math.max));
     final step = (labels.length / 6).ceil().clamp(1, 999);
+    final style = TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+      color: context.c.mute,
+    );
     final m = moneyOf(context);
     return Column(
       children: [
         SizedBox(
-          height: 140,
+          height: height,
           child: TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: 1),
             duration: const Duration(milliseconds: 700),
@@ -2144,7 +2158,7 @@ class Histogram extends StatelessWidget {
                         margin: EdgeInsets.symmetric(
                           horizontal: values.length > 20 ? 1.2 : 3,
                         ),
-                        height: math.max(4, 140 * values[i] / mx * t),
+                        height: math.max(4, height * values[i] / mx * t),
                         decoration: BoxDecoration(
                           color: values[i] == 0
                               ? context.c.soft
@@ -2163,20 +2177,29 @@ class Histogram extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            for (var i = 0; i < labels.length; i += step)
-              Text(
-                labels[i],
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: context.c.mute,
+        // Sedikit batang: tiap label tepat di bawah batangnya.
+        if (labels.length <= 7)
+          Row(
+            children: [
+              for (final x in labels)
+                Expanded(
+                  child: Text(
+                    x,
+                    maxLines: 1,
+                    textAlign: TextAlign.center,
+                    style: style,
+                  ),
                 ),
-              ),
-          ],
-        ),
+            ],
+          )
+        else
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (var i = 0; i < labels.length; i += step)
+                Text(labels[i], style: style),
+            ],
+          ),
       ],
     );
   }

@@ -21,8 +21,8 @@ import 'recap_screen.dart';
 import '../sheets/managers.dart';
 import '../sheets/plans.dart';
 import '../sheets/profile.dart';
-import '../sheets/vehicles.dart';
 import 'business_screen.dart';
+import 'home_mosaic.dart';
 import '../sheets/txn_editor.dart';
 import '../widgets/common.dart';
 import '../sheets/game.dart';
@@ -93,33 +93,29 @@ class RecordsScreen extends StatelessWidget {
     final daily = ins.todayQuota > 0;
     final over = daily && ins.todayLeft < 0;
     final budgeted = ins.cap != ins.income;
-    final leftover = HeroStat(
+    final MosaicStat leftover = (
       label: budgeted ? 'Sisa anggaran' : 'Sisa bulan ini',
       value: m(ins.cap - ins.spent),
       icon: 'coins',
       color: 0xFF0CA678,
-      plain: slim,
     );
-    final income = HeroStat(
+    final MosaicStat income = (
       label: 'Pemasukan',
       value: m(ins.income),
       icon: 'coins',
       color: 0xFF0CA678,
-      plain: slim,
     );
-    final spent = HeroStat(
+    final MosaicStat spent = (
       label: 'Pengeluaran',
       value: m(ins.spent),
       icon: 'bag',
       color: 0xFFE5484D,
-      plain: slim,
     );
-    final aside = HeroStat(
+    final MosaicStat aside = (
       label: 'Untuk tagihan',
       value: m(ins.reserved),
       icon: 'calcheck',
       color: 0xFF1C7ED6,
-      plain: slim,
     );
     final book = BookChip(onManage: () => openBooks(context));
     final chip = slim && !isBigText(context)
@@ -128,8 +124,7 @@ class RecordsScreen extends StatelessWidget {
     final hero = daily
         ? HeroCard(
             compact: slim,
-            trend: week,
-            trendLabel: 'Belanja 7 hari',
+            large: true,
             top: chip,
             label: over ? 'Lewat jatah hari ini' : 'Boleh belanja hari ini',
             amount: ins.todayLeft.abs(),
@@ -143,12 +138,10 @@ class RecordsScreen extends StatelessWidget {
                         : 'Sisa uangnya sudah habis untuk periode ini',
                   )
                 : null,
-            stats: [leftover, ins.reserved > 0 ? aside : spent],
           )
         : HeroCard(
             compact: slim,
-            trend: week,
-            trendLabel: 'Belanja 7 hari',
+            large: true,
             top: chip,
             label: 'Sisa bulan ini',
             amount: ins.net,
@@ -163,8 +156,21 @@ class RecordsScreen extends StatelessWidget {
                   ? 'Sisa uang sudah terpakai untuk tagihan ${m(ins.reserved)}'
                   : '${ins.daysLeft} hari lagi menuju akhir periode',
             ),
-            stats: [income, spent],
           );
+    final mosaic = HomeMosaic(
+      hero: hero,
+      stats: daily
+          ? [leftover, ins.reserved > 0 ? aside : spent]
+          : [income, spent],
+      showDue: !s.homeHidden.contains('due'),
+    );
+    final weekCard = WeekCard(
+      values: week,
+      labels: [
+        for (var i = 6; i >= 0; i--)
+          hariPendek[today.subtract(Duration(days: i)).weekday - 1],
+      ],
+    );
 
     final big = isBigText(context);
     Widget shortcut((String, String, int, VoidCallback) a) => Expanded(
@@ -309,7 +315,6 @@ class RecordsScreen extends StatelessWidget {
     final told = ins.spent > 0 || ins.income > 0;
     final cards = <String, Widget>{
       'quick': quick,
-      'due': const DueSoonCard(),
       'recent': recent,
       'insight': insight,
       'forecast': const ForecastCard(),
@@ -342,6 +347,16 @@ class RecordsScreen extends StatelessWidget {
         ? RecapBanner(year: recap)
         : null;
 
+    Widget spaced(List<Widget> children) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, x) in children.indexed) ...[
+          if (i > 0) const SizedBox(height: mosaicGap),
+          x,
+        ],
+      ],
+    );
+
     if (context.twoCol) {
       return ListView(
         key: const PageStorageKey('home'),
@@ -356,44 +371,35 @@ class RecordsScreen extends StatelessWidget {
                   header,
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: pad),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(
-                          flex: 11,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              FadeIn(child: hero),
-                              if (show('quick')) ...[
-                                const SizedBox(height: 16),
-                                FadeIn(delay: 1, child: quick),
-                              ],
-                              if (banner != null) ...[
-                                const SizedBox(height: 16),
-                                banner,
-                              ],
-                              for (final k in left) ...[
-                                const SizedBox(height: 16),
-                                FadeIn(delay: 2, child: cards[k]!),
-                              ],
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          flex: 10,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (final (i, k) in right.indexed) ...[
-                                FadeIn(delay: 1 + i ~/ 2, child: cards[k]!),
-                                // "Perlu diurus" punya jarak sendiri (dan
-                                // tidak tampil bila kosong).
-                                if (k != 'due') const SizedBox(height: 16),
-                              ],
-                            ],
-                          ),
+                        mosaic,
+                        const SizedBox(height: mosaicGap),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              flex: 11,
+                              child: spaced([
+                                if (show('quick'))
+                                  FadeIn(delay: 1, child: quick),
+                                ?banner,
+                                for (final k in left)
+                                  FadeIn(delay: 2, child: cards[k]!),
+                              ]),
+                            ),
+                            const SizedBox(width: mosaicGap),
+                            Expanded(
+                              flex: 10,
+                              child: spaced([
+                                if (week.any((v) => v != 0))
+                                  FadeIn(delay: 1, child: weekCard),
+                                for (final (i, k) in right.indexed)
+                                  FadeIn(delay: 1 + i ~/ 2, child: cards[k]!),
+                              ]),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -417,21 +423,20 @@ class RecordsScreen extends StatelessWidget {
       padding: EdgeInsets.only(bottom: context.wide ? 40 : 150),
       children: [
         header,
-        box(FadeIn(child: hero)),
-        const SizedBox(height: 16),
+        box(mosaic),
+        const SizedBox(height: mosaicGap),
         // Ajakan kilas balik menunggu di bawah catatan terbaru; ajakan memulai
         // dari data contoh tetap di atas.
         if (banner != null && (r.hasSamples || !order.contains('recent'))) ...[
           box(banner),
-          const SizedBox(height: 16),
+          const SizedBox(height: mosaicGap),
         ],
         for (final (i, k) in order.indexed) ...[
           box(i < 3 ? FadeIn(delay: 1 + i, child: cards[k]!) : cards[k]!),
-          // "Perlu diurus" punya jarak sendiri (dan tidak tampil bila kosong).
-          if (k != 'due') const SizedBox(height: 16),
+          const SizedBox(height: mosaicGap),
           if (k == 'recent' && banner != null && !r.hasSamples) ...[
             box(banner),
-            const SizedBox(height: 16),
+            const SizedBox(height: mosaicGap),
           ],
         ],
         Center(
