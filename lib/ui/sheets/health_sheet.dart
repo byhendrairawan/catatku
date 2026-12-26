@@ -106,7 +106,7 @@ class HealthSheet extends StatelessWidget {
             ],
             Text(
               'Batasnya pedoman umum perencana keuangan. Keadaan tiap orang bisa berbeda.',
-              style: TextStyle(color: c.mute, fontSize: 12.5),
+              style: TextStyle(color: c.mute, fontSize: 13),
             ),
           ],
         ]),

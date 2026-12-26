@@ -507,13 +507,13 @@ class InsightCard extends StatelessWidget {
                         x.$3,
                         style: const TextStyle(
                           fontWeight: FontWeight.w600,
-                          fontSize: 14.5,
+                          fontSize: 15,
                           fontFeatures: moneyFeatures,
                         ),
                       ),
                       Text(
                         x.$4,
-                        style: TextStyle(color: context.c.mute, fontSize: 12.5),
+                        style: TextStyle(color: context.c.mute, fontSize: 13),
                       ),
                     ],
                   ),
@@ -546,7 +546,7 @@ class UpcomingCard extends StatelessWidget {
       child: up.isEmpty
           ? Text(
               'Tidak ada tagihan dalam 14 hari ke depan.',
-              style: TextStyle(color: context.c.mute, fontSize: 13.5),
+              style: TextStyle(color: context.c.mute, fontSize: 14),
             )
           : Column(
               children: [
@@ -581,7 +581,7 @@ class UpcomingCard extends StatelessWidget {
                                 '${fshort(u.date)} · ${dueLabel(u.date)}',
                                 style: TextStyle(
                                   color: context.c.mute,
-                                  fontSize: 12.5,
+                                  fontSize: 13,
                                 ),
                               ),
                               if (isBigText(context))

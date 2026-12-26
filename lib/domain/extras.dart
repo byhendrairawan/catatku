@@ -1045,6 +1045,63 @@ CreditInfo creditInfo(
   );
 }
 
+/// Tagihan kartu kredit atau paylater yang belum dibayar.
+class CardBill {
+  const CardBill(this.account, this.due, this.amount);
+  final Account account;
+  final DateTime due;
+  final int amount;
+}
+
+/// Tagihan kartu yang jatuh tempo berikutnya. Bila tanggal cetaknya diisi,
+/// yang ditagih adalah pemakaian sampai cetak terakhir dikurangi pembayaran
+/// sesudahnya; belanja setelah cetak masuk tagihan bulan depan. Yang sudah
+/// lunas tidak ikut.
+List<CardBill> cardBills(
+  Iterable<Account> accounts,
+  Iterable<Txn> txns,
+  DateTime now,
+) {
+  final today = dayOf(now);
+  final out = <CardBill>[];
+  for (final a in accounts) {
+    if (a.deleted || a.type != AccountType.liability || a.dueDay <= 0) continue;
+    final due = _nextDay(today, a.dueDay);
+    // Cetak terakhir sebelum jatuh tempo itu.
+    DateTime? printed;
+    if (a.statementDay > 0) {
+      for (var i = 0; i < 2 && printed == null; i++) {
+        final last = DateTime(due.year, due.month - i + 1, 0).day;
+        final d = DateTime(
+          due.year,
+          due.month - i,
+          a.statementDay > last ? last : a.statementDay,
+        );
+        if (d.isBefore(due)) printed = d;
+      }
+    }
+    // Belum dicetak: pemakaian sampai sekarang.
+    final until = printed == null || printed.isAfter(today) ? today : printed;
+    var owed = -a.initialBalance;
+    for (final t in txns) {
+      if (t.deleted) continue;
+      final day = dayOf(t.occurredAt);
+      if (day.isAfter(today)) continue;
+      final later = day.isAfter(until);
+      if (t.accountId == a.id) {
+        if (t.kind == TxKind.income) {
+          owed -= t.amount;
+        } else if (!later) {
+          owed += t.amount;
+        }
+      }
+      if (t.kind == TxKind.transfer && t.toAccountId == a.id) owed -= t.amount;
+    }
+    if (owed > 0) out.add(CardBill(a, due, owed));
+  }
+  return out..sort((a, b) => a.due.compareTo(b.due));
+}
+
 // ---------------------------------------------------------------- impor CSV
 
 final _quoted = RegExp('"[^"]*"');

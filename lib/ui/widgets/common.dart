@@ -829,7 +829,7 @@ class HeroCard extends StatelessWidget {
                       trendLabel,
                       style: const TextStyle(
                         color: Color(0xB3FFFFFF),
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -1412,7 +1412,7 @@ class EmptyState extends StatelessWidget {
           Text(
             subtitle,
             textAlign: TextAlign.center,
-            style: TextStyle(color: context.c.mute, fontSize: 13.5),
+            style: TextStyle(color: context.c.mute, fontSize: 14),
           ),
           if (action != null) ...[const SizedBox(height: 14), action!],
         ],
@@ -1511,7 +1511,7 @@ class _DonutState extends State<Donut> {
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
               color: context.c.mute,
             ),
@@ -1529,7 +1529,7 @@ class _DonutState extends State<Donut> {
           Text(
             fmtPercent(s.value / math.max(1, total)),
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w700,
               color: context.c.mute,
             ),
@@ -1749,7 +1749,7 @@ class Legend extends StatelessWidget {
       fmtPercent(s.value / total),
       style: TextStyle(
         fontWeight: FontWeight.w700,
-        fontSize: 13.5,
+        fontSize: 14,
         color: context.c.mute,
         fontFeatures: moneyFeatures,
       ),
@@ -1782,7 +1782,7 @@ class Legend extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontWeight: FontWeight.w600,
-                          fontSize: 13.5,
+                          fontSize: 14,
                         ),
                       ),
                       if (big) percent(s),
@@ -2010,7 +2010,7 @@ class _LinePainter extends CustomPainter {
       text: s,
       style: TextStyle(
         color: col,
-        fontSize: 11.5,
+        fontSize: 12,
         fontWeight: FontWeight.w600,
         fontFamily: kFont,
       ),
@@ -2094,7 +2094,7 @@ class Histogram extends StatelessWidget {
               Text(
                 labels[i],
                 style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: context.c.mute,
                 ),
@@ -2212,7 +2212,7 @@ class Pill extends StatelessWidget {
         softWrap: false,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
-          fontSize: 11,
+          fontSize: 12,
           fontWeight: FontWeight.w700,
           color: text,
           letterSpacing: .1,

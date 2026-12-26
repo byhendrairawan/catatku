@@ -46,6 +46,25 @@ Set<int> arisanPaid(Repository r, Arisan a) => {
 };
 bool arisanCashed(Repository r, Arisan a) => _live(r, arisanWinId(a.id));
 
+/// Putaran arisan berikutnya yang iurannya belum dicatat.
+typedef ArisanDue = ({Arisan arisan, int round, DateTime date});
+
+/// Satu per arisan, urut tanggal. Putaran yang sudah lewat tidak ikut.
+List<ArisanDue> arisanDues(Repository r, DateTime now) {
+  final today = dayOf(now);
+  final out = <ArisanDue>[];
+  for (final a in r.arisans) {
+    final paid = arisanPaid(r, a);
+    for (var i = 0; i < a.members.length; i++) {
+      final d = dayOf(arisanDate(a, i));
+      if (d.isBefore(today)) continue;
+      if (!paid.contains(i)) out.add((arisan: a, round: i, date: d));
+      break;
+    }
+  }
+  return out..sort((a, b) => a.date.compareTo(b.date));
+}
+
 /// Mencatat iuran putaran [round] sebagai pengeluaran.
 Future<void> payArisan(
   Repository r,

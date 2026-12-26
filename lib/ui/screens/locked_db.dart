@@ -69,7 +69,7 @@ class _LockedDbAppState extends State<LockedDbApp> {
                   Text(
                     'Mulai baru tidak menghapus berkas lama. Berkasnya disisihkan, lalu kamu bisa memulihkan data dari cadangan .json atau dari sinkronisasi.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: context.c.faint, fontSize: 12.5),
+                    style: TextStyle(color: context.c.faint, fontSize: 13),
                   ),
                 ],
               ),

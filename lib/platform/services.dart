@@ -6,7 +6,9 @@ import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import '../core/format.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
+import '../domain/arisan.dart';
 import '../domain/calc.dart';
+import '../domain/extras.dart' show cardBills;
 import '../domain/month.dart';
 import 'attach.dart';
 import 'backup.dart';
@@ -107,6 +109,8 @@ Future<void> rescheduleReminders(Repository r) async {
       debts: r.debts,
       vehicles: r.vehicles,
       investments: r.investments,
+      cards: cardBills(r.accounts, r.allTxns, DateTime.now()),
+      arisans: arisanDues(r, DateTime.now()),
       money: m.plain,
       shown: shown,
       onShown: (key) async {

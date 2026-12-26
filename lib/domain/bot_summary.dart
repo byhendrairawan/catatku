@@ -12,6 +12,7 @@ import '../data/models.dart';
 import '../data/repository.dart';
 import 'assistant.dart';
 import 'calc.dart';
+import 'extras.dart' show cardBills;
 import 'month.dart';
 import 'vehicle.dart';
 
@@ -76,6 +77,14 @@ Map<String, dynamic> buildBotSummary(Repository r, DateTime now) {
             'd': ymd(d.due!),
             'k': 'utang',
           },
+    for (final c in cardBills(r.accounts, r.allTxns, now))
+      {
+        'id': 'kartu:${c.account.id}',
+        'n': 'Tagihan ${c.account.name}',
+        'amt': c.amount,
+        'd': ymd(c.due),
+        'k': 'kartu',
+      },
   ]..sort((p, q) => (p['d'] as String).compareTo(q['d'] as String));
 
   return {

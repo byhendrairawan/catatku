@@ -151,7 +151,7 @@ class _ForecastSheetState extends State<ForecastSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: TextStyle(fontSize: 12.5, color: context.c.mute)),
+          Text(label, style: TextStyle(fontSize: 13, color: context.c.mute)),
           const SizedBox(height: 2),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -248,14 +248,14 @@ class _ForecastSheetState extends State<ForecastSheet> {
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(
                 'Belum ada tagihan, gaji, atau cicilan terjadwal.',
-                style: TextStyle(color: context.c.mute, fontSize: 13.5),
+                style: TextStyle(color: context.c.mute, fontSize: 14),
               ),
             ),
           for (final e in f.events.take(60)) _event(context, r, m, e),
           const SizedBox(height: 12),
           Text(
             'Dihitung dari transaksi berulang, cicilan, utang, dan tagihan kartu. Piutang tidak dihitung karena belum pasti dibayar.',
-            style: TextStyle(color: context.c.mute, fontSize: 12.5),
+            style: TextStyle(color: context.c.mute, fontSize: 13),
           ),
         ]),
       ],
@@ -287,7 +287,7 @@ class _ForecastSheetState extends State<ForecastSheet> {
                 ),
                 Text(
                   '${fshort(e.date)}, ${dueLabel(e.date).toLowerCase()}',
-                  style: TextStyle(fontSize: 12.5, color: context.c.mute),
+                  style: TextStyle(fontSize: 13, color: context.c.mute),
                 ),
               ],
             ),

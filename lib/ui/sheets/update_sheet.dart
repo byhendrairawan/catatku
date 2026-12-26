@@ -121,7 +121,7 @@ class _UpdateSheetState extends State<UpdateSheet> {
               Text(
                 'Setelah terunduh, buka berkasnya untuk memasang. Data Anda '
                 'tetap aman karena tersimpan terpisah dari aplikasi.',
-                style: TextStyle(color: context.c.mute, fontSize: 12.5),
+                style: TextStyle(color: context.c.mute, fontSize: 13),
               ),
               if (!Updater.skipped(r, rel.version))
                 TextButton(

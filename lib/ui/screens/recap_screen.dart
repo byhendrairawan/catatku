@@ -359,7 +359,7 @@ class _RecapScreenState extends State<RecapScreen> {
   );
   static const _body = TextStyle(
     color: Color(0xE6FFFFFF),
-    fontSize: 15.5,
+    fontSize: 16,
     height: 1.5,
   );
 
@@ -567,7 +567,7 @@ class _RecapScreenState extends State<RecapScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(label, style: _body.copyWith(fontSize: 13.5)),
+          Text(label, style: _body.copyWith(fontSize: 14)),
           const SizedBox(height: 2),
           Text(
             value,
@@ -575,7 +575,7 @@ class _RecapScreenState extends State<RecapScreen> {
             overflow: TextOverflow.ellipsis,
             style: _head,
           ),
-          Text(note, style: _body.copyWith(fontSize: 13.5)),
+          Text(note, style: _body.copyWith(fontSize: 14)),
         ],
       ),
     );

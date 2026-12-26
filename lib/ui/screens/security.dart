@@ -31,7 +31,7 @@ class EncryptionInfo extends StatelessWidget {
         children: [
           Icon(i, size: 18, color: context.c.brand),
           const SizedBox(width: 10),
-          Expanded(child: Text(t, style: const TextStyle(fontSize: 13.5))),
+          Expanded(child: Text(t, style: const TextStyle(fontSize: 14))),
         ],
       ),
     );

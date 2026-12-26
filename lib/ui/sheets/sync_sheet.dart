@@ -295,19 +295,16 @@ class _SyncSheetState extends State<SyncSheet> {
     if (svc.state == SyncState.error && svc.lastError != null)
       Text(
         svc.lastError!,
-        style: TextStyle(color: context.c.expense, fontSize: 12.5),
+        style: TextStyle(color: context.c.expense, fontSize: 13),
       ),
     if (svc.state != SyncState.syncing && svc.repo.pending > 0)
       Text(
         '${svc.repo.pending} perubahan belum terkirim. Dicoba lagi otomatis '
         'selama aplikasi terbuka.',
-        style: TextStyle(color: context.c.mute, fontSize: 12.5),
+        style: TextStyle(color: context.c.mute, fontSize: 13),
       ),
     if (svc.notice != null)
-      Text(
-        svc.notice!,
-        style: TextStyle(color: context.c.gold, fontSize: 12.5),
-      ),
+      Text(svc.notice!, style: TextStyle(color: context.c.gold, fontSize: 13)),
     const SizedBox(height: 10),
     FilledButton.icon(
       onPressed: svc.state == SyncState.syncing ? null : svc.syncNow,
@@ -322,7 +319,7 @@ class _SyncSheetState extends State<SyncSheet> {
     const SizedBox(height: 6),
     Text(
       'Keluar tidak menghapus catatan di perangkat ini maupun di server.',
-      style: TextStyle(color: context.c.mute, fontSize: 12.5),
+      style: TextStyle(color: context.c.mute, fontSize: 13),
     ),
     const SizedBox(height: 14),
     ListTile(

@@ -75,6 +75,9 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   String q = '';
 
+  /// Kartu yang baris lanjutannya sedang dibuka.
+  final open = <String>{};
+
   @override
   Widget build(BuildContext context) {
     final r = context.repo;
@@ -148,13 +151,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
           style: TextStyle(
             fontWeight: FontWeight.w600,
             color: context.c.mute,
-            fontSize: 13.5,
+            fontSize: 14,
           ),
         ),
         const SizedBox(width: 6),
         Icon(PhB.caretRight, size: 16, color: context.c.faint),
       ],
     );
+
+    // Baris yang jarang dipakai dilipat; saat mencari semuanya ikut dicari.
+    List<Widget> more(String key, String label, List<Widget> Function() rows) {
+      if (words.isNotEmpty) return rows();
+      final on = open.contains(key);
+      return [
+        if (on) ...rows(),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: LinkButton(
+            on ? 'Ringkas' : label,
+            icon: on ? PhB.caretUp : PhB.caretDown,
+            onPressed: () =>
+                setState(() => on ? open.remove(key) : open.add(key)),
+          ),
+        ),
+      ];
+    }
 
     final look = SectionCard(
       title: 'Tampilan',
@@ -205,83 +226,108 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onTap: () => showPanel(context, (_) => const PalettePicker()),
           ),
           sw(
-            'palette',
-            0xFFE8590C,
-            'Warna tiap tab',
-            'Statistik, Rencana, dan Dompet punya warna sendiri',
-            s.tabColors,
-            (v) => set(() => s.tabColors = v),
-          ),
-          sw(
-            'eye',
-            0xFF212529,
-            'Latar hitam pekat',
-            'Untuk tema gelap di layar AMOLED',
-            s.amoled,
-            (v) => set(() => s.amoled = v),
-          ),
-          item(
-            'grid',
-            0xFFE64980,
-            'Gaya ikon',
-            'Ikon kategori dan dompet',
-            trailing: val(switch (s.iconStyle) {
-              'emoji' => 'Emoji 3D',
-              'line' => 'Garis',
-              _ => 'Berwarna',
-            }),
-            onTap: () async {
-              final v = await choose(context, 'Gaya ikon', [
-                ('illus', 'Berwarna (ilustrasi)'),
-                ('emoji', 'Emoji 3D (lucu)'),
-                ('line', 'Garis (polos)'),
-              ], s.iconStyle);
-              if (v != null) set(() => s.iconStyle = v);
-            },
-          ),
-          item(
-            'coins',
-            0xFF0CA678,
-            'Simbol mata uang',
-            'Ditampilkan sebelum jumlah',
-            trailing: val(s.currencySymbol),
-            onTap: () async {
-              final v = await choose(context, 'Simbol mata uang', [
-                ('Rp', 'Rp (Rupiah)'),
-                (r'$', r'$ (Dolar)'),
-                ('€', '€ (Euro)'),
-                ('£', '£ (Pound)'),
-                ('¥', '¥ (Yen/Yuan)'),
-                ('RM', 'RM (Ringgit)'),
-                (r'S$', r'S$ (Dolar Singapura)'),
-                ('₹', '₹ (Rupee)'),
-              ], s.currencySymbol);
-              if (v != null) set(() => s.currencySymbol = v);
-            },
-          ),
-          sw(
-            'cash',
-            0xFF1C7ED6,
-            'Tampilkan simbol',
-            'Contoh: ${s.currencySymbol} 25.000',
-            s.showSymbol,
-            (v) => set(() => s.showSymbol = v),
-          ),
-          sw(
-            'list',
-            0xFF7048E8,
-            'Pemisah ribuan',
-            'Titik di antara ribuan',
-            s.thousandsSeparator,
-            (v) => set(() => s.thousandsSeparator = v),
-          ),
-          sw(
             'eye',
             0xFF495057,
             'Sembunyikan jumlah',
             'Untuk privasi di tempat umum',
             s.hideAmounts,
             (v) => set(() => s.hideAmounts = v),
+          ),
+          ...more(
+            'look',
+            'Ikon, mata uang, getaran, dan suara',
+            () => [
+              sw(
+                'palette',
+                0xFFE8590C,
+                'Warna tiap tab',
+                'Statistik, Rencana, dan Dompet punya warna sendiri',
+                s.tabColors,
+                (v) => set(() => s.tabColors = v),
+              ),
+              sw(
+                'eye',
+                0xFF212529,
+                'Latar hitam pekat',
+                'Untuk tema gelap di layar AMOLED',
+                s.amoled,
+                (v) => set(() => s.amoled = v),
+              ),
+              item(
+                'grid',
+                0xFFE64980,
+                'Gaya ikon',
+                'Ikon kategori dan dompet',
+                trailing: val(switch (s.iconStyle) {
+                  'emoji' => 'Emoji 3D',
+                  'line' => 'Garis',
+                  _ => 'Berwarna',
+                }),
+                onTap: () async {
+                  final v = await choose(context, 'Gaya ikon', [
+                    ('illus', 'Berwarna (ilustrasi)'),
+                    ('emoji', 'Emoji 3D (lucu)'),
+                    ('line', 'Garis (polos)'),
+                  ], s.iconStyle);
+                  if (v != null) set(() => s.iconStyle = v);
+                },
+              ),
+              item(
+                'coins',
+                0xFF0CA678,
+                'Simbol mata uang',
+                'Ditampilkan sebelum jumlah',
+                trailing: val(s.currencySymbol),
+                onTap: () async {
+                  final v = await choose(context, 'Simbol mata uang', [
+                    ('Rp', 'Rp (Rupiah)'),
+                    (r'$', r'$ (Dolar)'),
+                    ('€', '€ (Euro)'),
+                    ('£', '£ (Pound)'),
+                    ('¥', '¥ (Yen/Yuan)'),
+                    ('RM', 'RM (Ringgit)'),
+                    (r'S$', r'S$ (Dolar Singapura)'),
+                    ('₹', '₹ (Rupee)'),
+                  ], s.currencySymbol);
+                  if (v != null) set(() => s.currencySymbol = v);
+                },
+              ),
+              sw(
+                'cash',
+                0xFF1C7ED6,
+                'Tampilkan simbol',
+                'Contoh: ${s.currencySymbol} 25.000',
+                s.showSymbol,
+                (v) => set(() => s.showSymbol = v),
+              ),
+              sw(
+                'list',
+                0xFF7048E8,
+                'Pemisah ribuan',
+                'Titik di antara ribuan',
+                s.thousandsSeparator,
+                (v) => set(() => s.thousandsSeparator = v),
+              ),
+              sw(
+                'vibrate',
+                0xFF5C940D,
+                'Getaran keypad',
+                'Bergetar halus saat mengetik jumlah',
+                s.haptics,
+                (v) => set(() => s.haptics = v),
+              ),
+              sw(
+                'music',
+                0xFFF59F00,
+                'Efek suara',
+                'Bunyi koin saat menyimpan dan sorak saat target tercapai',
+                s.sounds,
+                (v) {
+                  set(() => s.sounds = v);
+                  if (v) Sfx.coin.play();
+                },
+              ),
+            ],
           ),
         ],
       ),
@@ -423,25 +469,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 set(() => s.biometric = v);
               },
             ),
-          sw(
-            'vibrate',
-            0xFF5C940D,
-            'Getaran keypad',
-            'Bergetar halus saat mengetik jumlah',
-            s.haptics,
-            (v) => set(() => s.haptics = v),
-          ),
-          sw(
-            'music',
-            0xFFF59F00,
-            'Efek suara',
-            'Bunyi koin saat menyimpan dan sorak saat target tercapai',
-            s.sounds,
-            (v) {
-              set(() => s.sounds = v);
-              if (v) Sfx.coin.play();
-            },
-          ),
         ],
       ),
     );
@@ -496,7 +523,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'calcheck',
             0xFFE8590C,
             'Tagihan & utang jatuh tempo',
-            'Notifikasi H-1 untuk tagihan rutin dan utang',
+            'H-1 untuk tagihan, utang, kartu kredit, dan arisan',
             s.remindBills,
             (v) async {
               if (v &&
@@ -529,13 +556,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'Kategori',
             'Tambah, ubah, dan urutkan kategori',
             onTap: () => openCategories(context),
-          ),
-          item(
-            'user',
-            0xFF0CA678,
-            'Profil awal',
-            'Mahasiswa, pekerja, keluarga, atau usaha',
-            onTap: () => openStarter(context),
           ),
           item(
             'sync',
@@ -583,33 +603,46 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onTap: () => openRecurring(context),
           ),
           item(
-            'bookmark',
-            0xFFB7892B,
-            'Bookmark',
-            'Catatan yang kamu tandai',
-            onTap: () => openTxnSheet(
-              context,
-              'Bookmark',
-              (r) => r.allTxns.where((t) => t.bookmarked).toList(),
-            ),
-          ),
-          item(
-            'archive',
-            0xFF64748B,
-            'Arsip',
-            'Catatan yang diarsipkan (tetap dihitung di saldo)',
-            onTap: () => openTxnSheet(
-              context,
-              'Arsip',
-              (r) => r.allTxns.where((t) => t.archived).toList(),
-            ),
-          ),
-          item(
             'trash',
             0xFFD92D20,
             'Tempat sampah',
             'Kembalikan catatan yang terhapus dalam 90 hari',
             onTap: () => openTrash(context),
+          ),
+          ...more(
+            'manage',
+            'Bookmark, arsip, dan profil awal',
+            () => [
+              item(
+                'user',
+                0xFF0CA678,
+                'Profil awal',
+                'Mahasiswa, pekerja, keluarga, atau usaha',
+                onTap: () => openStarter(context),
+              ),
+              item(
+                'bookmark',
+                0xFFB7892B,
+                'Bookmark',
+                'Catatan yang kamu tandai',
+                onTap: () => openTxnSheet(
+                  context,
+                  'Bookmark',
+                  (r) => r.allTxns.where((t) => t.bookmarked).toList(),
+                ),
+              ),
+              item(
+                'archive',
+                0xFF64748B,
+                'Arsip',
+                'Catatan yang diarsipkan (tetap dihitung di saldo)',
+                onTap: () => openTxnSheet(
+                  context,
+                  'Arsip',
+                  (r) => r.allTxns.where((t) => t.archived).toList(),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -846,63 +879,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onTap: () => openStatementImport(context),
           ),
           item(
-            'import',
-            0xFF7048E8,
-            'Impor CSV',
-            'Dari aplikasi lain, kolomnya diatur sendiri',
-            onTap: () async {
-              final choice = await choose(context, 'Impor CSV', [
-                (true, 'Pilih berkas .csv'),
-                (false, 'Tempel teks CSV'),
-              ], null);
-              if (choice == null || !context.mounted) return;
-              String? text;
-              if (choice) {
-                text = await pickTextFile(['csv', 'txt']);
-                if (text == null) return;
-              }
-              if (context.mounted) {
-                unawaited(openCsvImport(context, initial: text));
-              }
-            },
-          ),
-          item(
-            'excel',
-            0xFF1D6F42,
-            'Ekspor Excel',
-            'Berkas .xlsx berisi transaksi, ringkasan, kategori, dompet',
-            onTap: () async {
-              if (!await confirmIdentity(context, 'Ekspor Excel')) return;
-              if (!context.mounted) return;
-              final ok = await _save(
-                context,
-                'catatku-${_stamp()}.xlsx',
-                () => buildXlsx(r),
-                mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-              );
-              if (ok && context.mounted) {
-                toast(context, 'Berkas Excel disimpan');
-              }
-            },
-          ),
-          item(
-            'csv',
-            0xFF0CA678,
-            'Ekspor CSV',
-            'Teks sederhana untuk aplikasi lain',
-            onTap: () async {
-              if (!await confirmIdentity(context, 'Ekspor CSV')) return;
-              if (!context.mounted) return;
-              final ok = await _save(
-                context,
-                'catatku-${_stamp()}.csv',
-                () => Uint8List.fromList(utf8.encode(exportCsv(r))),
-                mime: 'text/csv',
-              );
-              if (ok && context.mounted) toast(context, 'Berkas CSV disimpan');
-            },
-          ),
-          item(
             'export',
             0xFF1C7ED6,
             'Cadangkan ke berkas',
@@ -987,6 +963,71 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 unawaited(openRestore(context));
               }
             },
+          ),
+          ...more(
+            'data',
+            'Impor dan ekspor berkas',
+            () => [
+              item(
+                'import',
+                0xFF7048E8,
+                'Impor CSV',
+                'Dari aplikasi lain, kolomnya diatur sendiri',
+                onTap: () async {
+                  final choice = await choose(context, 'Impor CSV', [
+                    (true, 'Pilih berkas .csv'),
+                    (false, 'Tempel teks CSV'),
+                  ], null);
+                  if (choice == null || !context.mounted) return;
+                  String? text;
+                  if (choice) {
+                    text = await pickTextFile(['csv', 'txt']);
+                    if (text == null) return;
+                  }
+                  if (context.mounted) {
+                    unawaited(openCsvImport(context, initial: text));
+                  }
+                },
+              ),
+              item(
+                'excel',
+                0xFF1D6F42,
+                'Ekspor Excel',
+                'Berkas .xlsx berisi transaksi, ringkasan, kategori, dompet',
+                onTap: () async {
+                  if (!await confirmIdentity(context, 'Ekspor Excel')) return;
+                  if (!context.mounted) return;
+                  final ok = await _save(
+                    context,
+                    'catatku-${_stamp()}.xlsx',
+                    () => buildXlsx(r),
+                    mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                  );
+                  if (ok && context.mounted) {
+                    toast(context, 'Berkas Excel disimpan');
+                  }
+                },
+              ),
+              item(
+                'csv',
+                0xFF0CA678,
+                'Ekspor CSV',
+                'Teks sederhana untuk aplikasi lain',
+                onTap: () async {
+                  if (!await confirmIdentity(context, 'Ekspor CSV')) return;
+                  if (!context.mounted) return;
+                  final ok = await _save(
+                    context,
+                    'catatku-${_stamp()}.csv',
+                    () => Uint8List.fromList(utf8.encode(exportCsv(r))),
+                    mime: 'text/csv',
+                  );
+                  if (ok && context.mounted) {
+                    toast(context, 'Berkas CSV disimpan');
+                  }
+                },
+              ),
+            ],
           ),
         ],
       ),
@@ -1173,7 +1214,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 Center(
                   child: Text(
                     'Catatku $appVersion',
-                    style: TextStyle(color: context.c.faint, fontSize: 12.5),
+                    style: TextStyle(color: context.c.faint, fontSize: 13),
                   ),
                 ),
               ],
@@ -1652,7 +1693,7 @@ class PalettePicker extends StatelessWidget {
                                     style: TextStyle(
                                       color: ac.ink,
                                       fontWeight: FontWeight.w700,
-                                      fontSize: 13.5,
+                                      fontSize: 14,
                                     ),
                                   ),
                                 ),

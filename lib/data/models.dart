@@ -528,6 +528,25 @@ class RecurringRule extends Entity {
   int get every => ((extra['every'] as num?)?.toInt() ?? 1).clamp(1, 120);
   set every(int v) => v <= 1 ? extra.remove('every') : extra['every'] = v;
 
+  /// Tanggal terakhir yang masih dicatat (null = tanpa batas).
+  DateTime? get until =>
+      extra['until'] is String ? DateTime.tryParse(extra['until']) : null;
+  set until(DateTime? v) =>
+      v == null ? extra.remove('until') : extra['until'] = ymd(v);
+
+  /// Dijeda: tidak dicatat dan tidak dihitung sampai dilanjutkan.
+  bool get paused => extra['paused'] == true;
+  set paused(bool v) => v ? extra['paused'] = true : extra.remove('paused');
+
+  /// Jadwal berikutnya sudah melewati [until].
+  bool get ended => switch (until) {
+    final u? => dayOf(nextDate).isAfter(dayOf(u)),
+    null => false,
+  };
+
+  /// Masih berjalan: ikut dicatat, diingatkan, dan dihitung.
+  bool get active => !paused && !ended;
+
   /// Tanggal acuan untuk aturan bulanan/tahunan (mis. 31 tetap 31 walau Februari dipotong ke 28).
   int anchorDay;
 

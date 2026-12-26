@@ -438,7 +438,7 @@ class _ItemRow extends StatelessWidget {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 12.5,
+                                fontSize: 13,
                                 color: context.c.mute,
                               ),
                             ),
@@ -574,7 +574,7 @@ class _ImportItemSheetState extends State<ImportItemSheet> {
           const SizedBox(height: 8),
           Text(
             'Keterangan dari bank',
-            style: TextStyle(color: context.c.mute, fontSize: 12.5),
+            style: TextStyle(color: context.c.mute, fontSize: 13),
           ),
           const SizedBox(height: 2),
           SelectableText(i.row.raw, style: const TextStyle(fontSize: 13)),

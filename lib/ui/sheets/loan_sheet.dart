@@ -328,7 +328,7 @@ class _PayoffSheetState extends State<PayoffSheet> {
             const SizedBox(height: 12),
             Text(
               'Bunga kartu kredit dan paylater yang terus berjalan belum dihitung, jadi bayar lebih cepat bila bisa.',
-              style: TextStyle(color: c.mute, fontSize: 12.5),
+              style: TextStyle(color: c.mute, fontSize: 13),
             ),
           ],
         ]),

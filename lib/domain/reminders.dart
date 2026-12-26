@@ -1,10 +1,13 @@
 /// Daftar pengingat lokal yang akan dijadwalkan: catat harian, tagihan H-1,
-/// cicilan, utang, pajak/STNK, servis kendaraan, dan jatuh tempo investasi. Murni (tanpa plugin),
-/// supaya sama di semua platform dan mudah diuji.
+/// cicilan, utang, kartu kredit, arisan, pajak/STNK, servis kendaraan, dan
+/// jatuh tempo investasi. Murni (tanpa plugin), supaya sama di semua platform
+/// dan mudah diuji.
 library;
 
 import '../data/models.dart';
+import 'arisan.dart' show ArisanDue;
 import 'calc.dart';
+import 'extras.dart' show CardBill;
 import 'invest.dart';
 import 'vehicle.dart';
 
@@ -41,6 +44,8 @@ List<PlannedReminder> planReminders({
   required List<Debt> debts,
   List<Vehicle> vehicles = const [],
   List<Investment> investments = const [],
+  List<CardBill> cards = const [],
+  List<ArisanDue> arisans = const [],
   required String Function(int) money,
   required DateTime now,
   bool includePastToday = false,
@@ -102,6 +107,23 @@ List<PlannedReminder> planReminders({
           : 'Besok ${d.person} bayar cicilan',
       'Cicilan ke-${d.paidCount + 1} dari ${d.tenor}: '
           '${money(d.installment < d.remaining ? d.installment : d.remaining)}.',
+    );
+  }
+  // Kartu kredit dan paylater: terlambat sehari saja kena denda.
+  for (final c in cards) {
+    once(
+      'card:${c.account.id}',
+      c.due.subtract(const Duration(days: 1)),
+      'Besok jatuh tempo ${c.account.name}',
+      'Tagihan ${money(c.amount)}. Lewat tempo kena denda dan bunga.',
+    );
+  }
+  for (final a in arisans) {
+    once(
+      'arisan:${a.arisan.id}',
+      a.date.subtract(const Duration(days: 1)),
+      'Besok arisan ${a.arisan.name}',
+      'Iuran putaran ke-${a.round + 1}: ${money(a.arisan.amount)}.',
     );
   }
   // Kendaraan: pajak & STNK seminggu sebelumnya, servis pada harinya.

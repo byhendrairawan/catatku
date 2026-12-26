@@ -81,7 +81,9 @@ void applyVehicleCost(Vehicle v, VehicleCost c, DateTime at, int? km) {
       final last = v.lastServiceAt;
       if (last != null && dayOf(at).isBefore(dayOf(last))) break;
       v.lastServiceAt = at;
-      if (km != null) v.lastServiceKm = km;
+      // Odometernya tidak diisi: pakai yang terakhir diketahui. Tanpa ini
+      // peringatan servis menurut km tetap menyala walau baru diservis.
+      if (km != null || v.odometer > 0) v.lastServiceKm = km ?? v.odometer;
     case VehicleCost.tax:
       v.taxDue = addMonths(v.taxDue ?? at, 12);
     case VehicleCost.plate:

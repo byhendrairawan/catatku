@@ -187,7 +187,7 @@ class _StarterSheetState extends State<StarterSheet> {
                           Text(
                             kindLabel(i),
                             style: TextStyle(
-                              fontSize: 12.5,
+                              fontSize: 13,
                               color: context.c.mute,
                             ),
                           ),

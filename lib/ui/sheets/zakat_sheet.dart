@@ -65,7 +65,7 @@ class _ZakatSheetState extends State<ZakatSheet> {
     final r = context.repo;
     final acc = await chooseAccount(
       context,
-      'Bayar dari akun',
+      'Bayar dari dompet',
       r.accounts.where((a) => a.type == AccountType.asset).toList(),
     );
     if (acc == null || !mounted) return;
@@ -165,7 +165,7 @@ class _ZakatSheetState extends State<ZakatSheet> {
               ),
               child: Column(
                 children: [
-                  SumRow('Saldo akun aset', m(assets)),
+                  SumRow('Saldo dompet aset', m(assets)),
                   if (invest > 0) SumRow('Investasi', m(invest)),
                   if (parseAmount(other.text) > 0)
                     SumRow('Harta lain', m(parseAmount(other.text))),

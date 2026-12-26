@@ -235,7 +235,7 @@ class _Overview extends StatelessWidget {
                         Text(
                           a.$1,
                           style: const TextStyle(
-                            fontSize: 12.5,
+                            fontSize: 13,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -449,7 +449,7 @@ class ProductsTab extends StatelessWidget {
                                           'margin ${((p.price - p.cost) / p.price * 100).round()}%',
                                       ].join(' · '),
                                       style: TextStyle(
-                                        fontSize: 12.5,
+                                        fontSize: 13,
                                         color: p.lowStock
                                             ? context.c.expense
                                             : context.c.mute,
@@ -814,7 +814,7 @@ class _ReportsTabState extends State<ReportsTab> {
               const SizedBox(height: 6),
               Text(
                 'Hitungan perkiraan berdasarkan PP 55/2022 dan PP 20/2026. Beberapa jasa profesi tidak termasuk tarif ini. Setor paling lambat tanggal 15 bulan berikutnya; cek aturan terbaru di pajak.go.id.',
-                style: TextStyle(color: context.c.mute, fontSize: 12.5),
+                style: TextStyle(color: context.c.mute, fontSize: 13),
               ),
             ],
           ),

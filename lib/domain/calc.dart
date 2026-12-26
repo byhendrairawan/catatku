@@ -311,14 +311,16 @@ String recurringTxnId(String ruleId, DateTime date) =>
 /// Membuat transaksi yang jatuh tempo dari aturan berulang dan memajukan next_date.
 /// Waktu ubah transaksi diisi waktu jadwalnya (bukan sekarang) supaya hasil
 /// suntingan/penghapusan pengguna di perangkat lain selalu menang saat sinkron.
+/// Yang dijeda tidak bergerak; yang punya batas berhenti di tanggal itu.
 List<Txn> dueRecurring(RecurringRule r, DateTime today) {
   final out = <Txn>[];
+  if (r.paused) return out;
   final limit = DateTime(today.year, today.month, today.day);
   // Hanya tanggalnya yang dihitung: jam di nextDate (mis. dari "besok" saat
   // aturan dibuat) tidak boleh menunda catatan ke hari berikutnya.
   r.nextDate = DateTime(r.nextDate.year, r.nextDate.month, r.nextDate.day);
   var guard = 0;
-  while (!r.nextDate.isAfter(limit) && guard < 400) {
+  while (!r.nextDate.isAfter(limit) && !r.ended && guard < 400) {
     final at = DateTime(r.nextDate.year, r.nextDate.month, r.nextDate.day, 8);
     out.add(
       Txn(
@@ -344,6 +346,20 @@ List<Txn> dueRecurring(RecurringRule r, DateTime today) {
     guard++;
   }
   return out;
+}
+
+/// Memajukan jadwal [r] ke tanggal pertama yang belum lewat, tanpa mencatat
+/// yang terlewat.
+void skipMissed(RecurringRule r, DateTime now) {
+  final today = dayOf(now);
+  while (dayOf(r.nextDate).isBefore(today)) {
+    r.nextDate = advance(
+      r.nextDate,
+      r.frequency,
+      anchorDay: r.anchorDay,
+      every: r.every,
+    );
+  }
 }
 
 /// Satu sel CSV. Teks yang diawali tanda rumus (mis. `=HYPERLINK(...)` dari
@@ -453,8 +469,11 @@ MonthInsight monthInsight(
 
 // ---------- langganan & tagihan
 
-/// Biaya aturan berulang bila disetarakan per bulan.
-int monthlyCost(RecurringRule r) => switch (r.frequency) {
+/// Biaya aturan berulang bila disetarakan per bulan. Yang dijeda atau sudah
+/// selesai tidak membebani lagi.
+int monthlyCost(RecurringRule r) => !r.active ? 0 : ratePerMonth(r);
+
+int ratePerMonth(RecurringRule r) => switch (r.frequency) {
   Frequency.day => (r.amount * 30 / r.every).round(),
   Frequency.week => (r.amount * 52 / 12 / r.every).round(),
   Frequency.month => (r.amount / r.every).round(),
@@ -476,10 +495,15 @@ List<Upcoming> upcomingBills(
   final today = DateTime(now.year, now.month, now.day);
   final until = today.add(Duration(days: days));
   final out = <Upcoming>[];
-  for (final r in rules.where((r) => !r.deleted && r.kind == TxKind.expense)) {
+  for (final r in rules.where(
+    (r) => !r.deleted && r.kind == TxKind.expense && r.active,
+  )) {
     var d = r.nextDate;
+    final last = r.until;
     var guard = 0;
-    while (!d.isAfter(until) && guard < 400) {
+    while (!d.isAfter(until) &&
+        (last == null || !dayOf(d).isAfter(last)) &&
+        guard < 400) {
       if (!d.isBefore(today)) out.add(Upcoming(r, d));
       d = advance(d, r.frequency, anchorDay: r.anchorDay, every: r.every);
       guard++;

@@ -94,7 +94,7 @@ class TxnDetail extends StatelessWidget {
       ('Waktu', ftime(t.occurredAt)),
       if (!isTr) ('Kategori', catName),
       if (isTr)
-        ('Akun', transferRoute(r, t))
+        ('Dompet', transferRoute(r, t))
       else
         ('Dompet', r.account(t.accountId)?.name ?? '—'),
       ('Buku', r.book(t.bookId)?.name ?? '—'),

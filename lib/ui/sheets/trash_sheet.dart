@@ -77,7 +77,7 @@ class TrashSheet extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Dihapus ${fshort(t.updatedAt.toLocal())}, tersisa ${left < 1 ? 1 : left} hari',
-                  style: TextStyle(fontSize: 12.5, color: context.c.mute),
+                  style: TextStyle(fontSize: 13, color: context.c.mute),
                 ),
               ),
               LinkButton(

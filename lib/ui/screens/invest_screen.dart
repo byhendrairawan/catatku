@@ -269,7 +269,7 @@ class _AssetRow extends StatelessWidget {
             s.held ? gainText(m, s.gain, s.gainRatio) : 'hasil akhir',
             style: TextStyle(
               fontWeight: FontWeight.w500,
-              fontSize: 12.5,
+              fontSize: 13,
               color: s.held ? gainColor(context, s.gain) : context.c.mute,
               fontFeatures: moneyFeatures,
             ),
@@ -304,7 +304,7 @@ class _AssetRow extends StatelessWidget {
                     q.isEmpty ? k.label : q,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: context.c.mute, fontSize: 12.5),
+                    style: TextStyle(color: context.c.mute, fontSize: 13),
                   ),
                   if (big) ...[const SizedBox(height: 4), figures],
                 ],
@@ -351,7 +351,7 @@ class InvestCard extends StatelessWidget {
                       ? const TextStyle(fontWeight: FontWeight.w600)
                       : TextStyle(
                           fontWeight: FontWeight.w600,
-                          fontSize: 13.5,
+                          fontSize: 14,
                           color: context.c.mute,
                         ),
                 ),
