@@ -68,6 +68,8 @@ class NotebookCover extends StatelessWidget {
       ),
     );
     return Stack(
+      // Sampul ikut setinggi kotak di sebelahnya (mozaik Beranda).
+      fit: StackFit.passthrough,
       children: [
         page(14, 0, c.dark ? c.soft : c.surface),
         page(7, _pages / 2, c.surface),

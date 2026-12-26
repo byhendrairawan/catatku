@@ -29,7 +29,8 @@ class HomeLayoutSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = context.repo;
     final s = r.settings;
-    final order = s.homeOrder;
+    // "Perlu diurus" menempel di bawah sampul, jadi hanya bisa dimatikan.
+    final order = [...s.homeOrder]..remove('due');
     final hidden = s.homeHidden;
     Future<void> save(List<String> o, Set<String> h) async {
       s
@@ -37,6 +38,22 @@ class HomeLayoutSheet extends StatelessWidget {
         ..homeHidden = h;
       await r.saveSettings();
     }
+
+    Widget tile(String k) => SwitchListTile(
+      key: ValueKey(k),
+      contentPadding: const EdgeInsets.only(right: 36),
+      secondary: IconTile(
+        icon: _icons[k] ?? 'dots',
+        color: 0xFF0F5C4D,
+        size: 36,
+      ),
+      title: Text(
+        homeCards[k]!,
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+      value: !hidden.contains(k),
+      onChanged: (v) => save(order, v ? (hidden..remove(k)) : (hidden..add(k))),
+    );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -47,6 +64,7 @@ class HomeLayoutSheet extends StatelessWidget {
           subtitle: 'Seret untuk mengurutkan, matikan yang tidak perlu',
         ),
         panelBody([
+          tile('due'),
           ReorderableListView(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -55,25 +73,7 @@ class HomeLayoutSheet extends StatelessWidget {
               l.insert(b, l.removeAt(a));
               save(l, hidden);
             },
-            children: [
-              for (final k in order)
-                SwitchListTile(
-                  key: ValueKey(k),
-                  contentPadding: const EdgeInsets.only(right: 36),
-                  secondary: IconTile(
-                    icon: _icons[k] ?? 'dots',
-                    color: 0xFF0F5C4D,
-                    size: 36,
-                  ),
-                  title: Text(
-                    homeCards[k]!,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  value: !hidden.contains(k),
-                  onChanged: (v) =>
-                      save(order, v ? (hidden..remove(k)) : (hidden..add(k))),
-                ),
-            ],
+            children: [for (final k in order) tile(k)],
           ),
           const SizedBox(height: 8),
           Align(
