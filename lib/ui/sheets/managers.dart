@@ -17,7 +17,7 @@ import '../../domain/category_search.dart';
 import '../widgets/common.dart';
 import '../widgets/money_card.dart' show moneyCardColors;
 import '../widgets/txn_list.dart';
-import 'extras.dart' show markReimbursed;
+import 'reimburse_sheet.dart';
 import 'plans.dart' show ThousandsFormatter, fmtInput, moneyField;
 
 // ---------------------------------------------------------------- pemilih ikon & warna
@@ -1696,6 +1696,7 @@ Future<void> openReimburse(BuildContext c) => showPanel(c, (ctx) {
   final m = moneyOf(ctx);
   final pending = r.allTxns.where((t) => t.reimburse == 1).toList();
   final done = r.allTxns.where((t) => t.reimburse == 2).toList();
+  final byPayer = reimburseByPayer(pending);
   return Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1716,7 +1717,7 @@ Future<void> openReimburse(BuildContext c) => showPanel(c, (ctx) {
                   ),
                 ),
                 Text(
-                  m(pending.fold(0, (s, t) => s + t.amount)),
+                  m(pending.fold(0, (s, t) => s + r.reimburseLeft(t))),
                   style: TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.w700,
@@ -1733,18 +1734,44 @@ Future<void> openReimburse(BuildContext c) => showPanel(c, (ctx) {
             'Tidak ada yang menunggu. Tandai pengeluaran sebagai Reimburse saat mencatat.',
             style: TextStyle(color: ctx.c.mute),
           ),
-        for (final t in pending) ...[
-          TxnTile(t),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton.icon(
-              // Sama seperti di Beranda: catat juga uang penggantiannya,
-              // kalau tidak saldo akun selamanya berkurang.
-              onPressed: () => markReimbursed(ctx, t),
-              icon: const Icon(PhB.check),
-              label: const Text('Tandai sudah diganti'),
+        for (final (name, list) in byPayer) ...[
+          // Tanpa satu pun nama, daftarnya tetap polos seperti biasa.
+          if (byPayer.length > 1 || name != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      name ?? 'Belum ada nama',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(ctx).textTheme.titleMedium,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    m(list.fold(0, (s, t) => s + r.reimburseLeft(t))),
+                    style: TextStyle(
+                      color: ctx.c.mute,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: moneyFeatures,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
+          for (final t in list) ...[
+            TxnTile(t),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () => openReimbursePay(ctx, t),
+                icon: const Icon(PhB.check),
+                label: const Text('Catat penggantian'),
+              ),
+            ),
+          ],
         ],
         if (done.isNotEmpty) ...[
           const SizedBox(height: 12),

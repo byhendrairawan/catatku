@@ -3,13 +3,15 @@
 /// Aturannya supaya saldo selalu benar dan tidak ada uang masuk dobel:
 /// * Pengeluaran reimburse mengurangi saldo dompet yang dipakai membayar,
 ///   tetapi tidak dihitung sebagai belanja pribadi.
-/// * Saat ditandai "Diganti", tepat satu pemasukan penggantian dicatat ke
-///   dompet tujuan. Id-nya diturunkan dari id pengeluaran, jadi menandai dua
-///   kali, atau dari dua perangkat sekaligus, tetap menghasilkan satu catatan.
+/// * Tiap uang penggantian yang masuk dicatat sebagai satu pemasukan ke dompet
+///   tujuan. Boleh dicicil: pengeluaran tetap "menunggu diganti" sampai jumlah
+///   pemasukannya menutup seluruhnya.
+/// * Id pemasukannya diturunkan dari id pengeluaran, jadi mencatat pembayaran
+///   yang sama dari dua perangkat sekaligus tetap menghasilkan satu catatan.
 /// * Pengeluaran dan penggantiannya selalu berpasangan: menghapus pengeluaran
-///   ikut menghapus penggantiannya; menghapus penggantian mengembalikan
-///   pengeluaran ke "menunggu diganti"; jumlah dan buku penggantian mengikuti
-///   pengeluarannya saat diubah.
+///   ikut menghapus semua penggantiannya; menghapus atau mengubah penggantian
+///   menghitung ulang sisanya; buku penggantian mengikuti pengeluarannya, begitu
+///   juga jumlahnya bila dilunasi sekaligus.
 library;
 
 import 'package:uuid/uuid.dart';
@@ -17,37 +19,61 @@ import 'package:uuid/uuid.dart';
 import 'models.dart';
 import 'repository.dart';
 
-/// Id tetap pemasukan penggantian untuk satu pengeluaran.
+/// Id tetap pemasukan yang melunasi satu pengeluaran sekaligus.
 String reimburseIncomeId(String expenseId) =>
     const Uuid().v5(Namespace.url.value, 'catatku:reimb:$expenseId');
 
-/// Pemasukan penggantian (yang belum dihapus) untuk pengeluaran [expenseId].
-Txn? reimburseIncomeOf(Repository r, String expenseId) =>
-    r.allTxns.where((x) => x.reimburseOf == expenseId).firstOrNull;
+/// Id tetap cicilan ke-[n] yang jumlahnya sama ([amount]).
+String _partId(String expenseId, int amount, int n) =>
+    const Uuid().v5(Namespace.url.value, 'catatku:reimb:$expenseId:$amount:$n');
 
-/// Menandai [t] sudah diganti dan mencatat uang masuknya ke [accountId].
+/// Pemasukan penggantian terbaru (yang belum dihapus) untuk [expenseId].
+Txn? reimburseIncomeOf(Repository r, String expenseId) =>
+    r.reimbursementsOf(expenseId).firstOrNull;
+
+/// Status reimburse [e] menurut uang di [incomes] yang tidak dihapus.
+int _statusOf(Txn e, Iterable<Txn> incomes) {
+  final paid = incomes
+      .where((x) => !x.deleted)
+      .fold<int>(0, (a, x) => a + x.amount);
+  return paid >= e.amount ? 2 : 1;
+}
+
+/// Mencatat uang penggantian untuk [t] yang masuk ke [accountId]. [amount]
+/// lebih kecil dari sisanya berarti dicicil; kosong berarti seluruh sisanya.
 /// Mengembalikan pemasukan penggantian (yang baru atau yang sudah ada).
 Future<Txn> settleReimburse(
   Repository r,
   Txn t,
   String? accountId, {
+  int? amount,
   String? categoryId,
   DateTime? at,
 }) async {
-  final have = reimburseIncomeOf(r, t.id);
-  if (have != null) {
-    if (t.reimburse != 2) {
-      t.reimburse = 2;
-      await r.upsert(t);
+  // Sinkron bisa mengganti barisnya selama lembar pembayaran terbuka.
+  final e = r.live(t);
+  final have = r.reimbursementsOf(e.id);
+  final left = e.amount - have.fold<int>(0, (a, x) => a + x.amount);
+  if (have.isNotEmpty && (left <= 0 || e.reimburse == 2)) {
+    if (e.reimburse != 2) {
+      e.reimburse = 2;
+      await r.upsert(e);
     }
-    return have;
+    return have.first;
   }
-  t.reimburse = 2;
+  final v = amount == null || amount > left ? left : amount;
+  if (v <= 0) throw ArgumentError.value(amount, 'amount');
+  final whole = have.isEmpty && v == left;
+  var id = whole ? reimburseIncomeId(e.id) : _partId(e.id, v, 0);
+  for (var n = 1; r.txn(id)?.deleted == false; n++) {
+    id = _partId(e.id, v, n);
+  }
+  final from = e.reimburseFrom;
   final income = Txn(
-    id: reimburseIncomeId(t.id),
-    bookId: t.bookId,
+    id: id,
+    bookId: e.bookId,
     kind: TxKind.income,
-    amount: t.amount,
+    amount: v,
     categoryId:
         categoryId ??
         r
@@ -58,9 +84,12 @@ Future<Txn> settleReimburse(
     accountId: accountId,
     occurredAt: at ?? DateTime.now(),
     memo:
-        'Penggantian: ${t.memo.isEmpty ? (r.category(t.categoryId)?.name ?? 'reimburse') : t.memo}',
-  )..reimburseOf = t.id;
-  await r.upsertAll([t, income]);
+        '${whole ? 'Penggantian' : 'Cicilan penggantian'}${from == null ? '' : ' dari $from'}: '
+        '${e.memo.isEmpty ? (r.category(e.categoryId)?.name ?? 'reimburse') : e.memo}',
+  )..reimburseOf = e.id;
+  // Pengeluarannya hanya disimpan saat lunas, supaya cicilan dari dua
+  // perangkat tidak saling menimpa.
+  await r.upsertAll([if (v == left) e..reimburse = 2, income]);
   return income;
 }
 
@@ -88,6 +117,28 @@ void _unpay(Debt d, Txn t) {
   if (i >= 0) d.payments.removeAt(i);
 }
 
+/// Penanda pada penggantian yang terhapus bersama pengeluarannya. Cicilan yang
+/// dihapus sendiri tidak ditandai, jadi tidak ikut kembali.
+const _goneKey = 'reimb_gone';
+
+/// Penggantian di Tempat sampah, menurut pengeluarannya.
+Map<String, List<Txn>> _trashedIncomes(Repository r) {
+  final out = <String, List<Txn>>{};
+  for (final x in r.allOf(tTxns).cast<Txn>()) {
+    final of = x.reimburseOf;
+    if (of != null && x.deleted && !x.purged) (out[of] ??= []).add(x);
+  }
+  return out;
+}
+
+/// Dari [trashed], yang terhapus bersama pengeluaran [e]. Catatan sebelum
+/// versi 1.55 belum ditandai, tetapi penggantiannya selalu satu.
+List<Txn> _goneWith(Txn e, List<Txn>? trashed) {
+  if (trashed == null || !e.deleted) return const [];
+  final marked = trashed.where((x) => x.extra[_goneKey] == true).toList();
+  return marked.isEmpty && e.reimburse == 2 ? trashed : marked;
+}
+
 /// Menghapus [t] beserta pasangannya. Mengembalikan salinan semua catatan
 /// yang ikut berubah (sebelum diubah) supaya bisa dikembalikan.
 Future<TxnSnapshot> deleteTxnLinked(Repository r, Txn t) =>
@@ -105,26 +156,20 @@ Future<TxnSnapshot> deleteTxnsLinked(Repository r, Iterable<Txn> list) async {
     out[e.id] = e;
   }
 
-  final incomes = {
-    for (final x in r.allTxns)
-      if (x.reimburseOf != null) x.reimburseOf!: x,
-  };
+  final expenses = <String>{};
   for (final t in list) {
     if (t.deleted) continue;
     touch(tTxns, t);
     t.deleted = true;
-    final income = t.kind == TxKind.expense ? incomes[t.id] : null;
-    if (income != null && !income.deleted) {
-      touch(tTxns, income);
-      income.deleted = true;
+    if (t.kind == TxKind.expense) {
+      expenses.add(t.id);
+      for (final x in r.reimbursementsOf(t.id)) {
+        if (x.deleted) continue;
+        touch(tTxns, x);
+        x.deleted = true;
+      }
     }
-    final of = t.reimburseOf;
-    final expense = of == null || of == t.id ? null : r.byId(tTxns, of) as Txn?;
-    if (expense != null && !expense.deleted && expense.reimburse == 2) {
-      // Penggantiannya dihapus: pengeluaran kembali menunggu diganti.
-      touch(tTxns, expense);
-      expense.reimburse = 1;
-    }
+    if (t.reimburseOf case final of?) expenses.add(of);
     final inv = r.investment(t.investId);
     final trade = inv?.trades.where((x) => x.id == t.id).firstOrNull;
     if (inv != null && !inv.deleted && trade != null) {
@@ -139,6 +184,22 @@ Future<TxnSnapshot> deleteTxnsLinked(Repository r, Iterable<Txn> list) async {
       // Pembayaran utang dihapus: sisa utangnya kembali bertambah.
       touch(tDebts, debt);
       _unpay(debt, t);
+    }
+  }
+  for (final id in expenses) {
+    final e = r.txn(id);
+    if (e == null || e.reimburse == 0) continue;
+    final incomes = r.reimbursementsOf(id);
+    if (!e.deleted) {
+      // Penggantiannya dihapus: kembali menunggu sebesar yang hilang.
+      if (e.reimburse == 2 && _statusOf(e, incomes) == 1) {
+        touch(tTxns, e);
+        e.reimburse = 1;
+      }
+    } else if (out.containsKey(id)) {
+      for (final x in incomes) {
+        if (out.containsKey(x.id)) x.extra[_goneKey] = true;
+      }
     }
   }
   if (out.isEmpty) return const [];
@@ -232,8 +293,15 @@ List<Txn> trashedTxns(
 Future<void> restoreFromTrash(Repository r, Txn t) async {
   if (!t.deleted || t.purged) return;
   final out = <Entity>{};
+  final expense = t.reimburseOf == null
+      ? (t.kind == TxKind.expense && t.reimburse > 0 ? t : null)
+      : r.txn(t.reimburseOf!);
+  final mates = expense == null
+      ? const <Txn>[]
+      : _goneWith(expense, _trashedIncomes(r)[expense.id]);
   void revive(Txn x) {
     x.deleted = false;
+    x.extra.remove(_goneKey);
     // Buku atau dompetnya mungkin sudah dihapus.
     if (r.book(x.bookId)?.deleted != false) x.bookId = r.defaultBookId;
     if (r.account(x.accountId)?.deleted != false) x.accountId = null;
@@ -242,23 +310,18 @@ Future<void> restoreFromTrash(Repository r, Txn t) async {
   }
 
   revive(t);
-  if (t.reimburseOf != null) {
-    final e = r.byId(tTxns, t.reimburseOf!) as Txn?;
-    if (e != null && !e.purged) {
-      if (e.deleted) revive(e);
-      out.add(e..reimburse = 2);
+  if (expense != null && !expense.purged) {
+    if (expense.deleted) revive(expense);
+    for (final x in mates) {
+      if (x.deleted) revive(x);
     }
-  } else if (t.kind == TxKind.expense && t.reimburse == 2) {
-    final income = r
-        .allOf(tTxns)
-        .cast<Txn>()
-        .where((x) => x.reimburseOf == t.id)
-        .firstOrNull;
-    if (income == null) {
-      t.reimburse = 1; // penggantiannya sudah tidak ada
-    } else if (income.deleted) {
-      revive(income);
-    }
+    out.add(
+      expense
+        ..reimburse = _statusOf(expense, [
+          for (final x in r.allOf(tTxns).cast<Txn>())
+            if (x.reimburseOf == expense.id && x.kind == TxKind.income) x,
+        ]),
+    );
   }
   final inv = r.investment(t.investId);
   final trade = t.extra.remove('invest_trade');
@@ -284,21 +347,14 @@ Future<void> restoreFromTrash(Repository r, Txn t) async {
 /// [list] beserta pasangan reimburse-nya yang juga ada di Tempat sampah.
 /// Keduanya dikembalikan bersama, jadi dihapus permanen bersama pula.
 Set<Txn> withTrashedPair(Repository r, Iterable<Txn> list) {
-  final incomes = {
-    for (final x in r.allOf(tTxns).cast<Txn>())
-      if (x.deleted && x.reimburseOf != null) x.reimburseOf!: x,
-  };
+  final trashed = _trashedIncomes(r);
   final out = <Txn>{};
   for (final t in list) {
     out.add(t);
-    final of = t.reimburseOf;
-    if (of != null) {
-      final e = r.txn(of);
-      if (e != null && e.deleted && !e.purged && e.reimburse == 2) out.add(e);
-    } else if (t.reimburse == 2) {
-      final income = incomes[t.id];
-      if (income != null) out.add(income);
-    }
+    final e = t.reimburseOf == null ? t : r.txn(t.reimburseOf!);
+    if (e == null || e.purged) continue;
+    final mates = _goneWith(e, trashed[e.id]);
+    if (e == t || mates.contains(t)) out.addAll([e, ...mates]);
   }
   return out;
 }
@@ -355,18 +411,40 @@ Future<void> syncReimburseAfterEdit(Repository r, Txn t, {Txn? before}) async {
       await r.upsert(debt);
     }
   }
-  final income = reimburseIncomeOf(r, t.id);
-  if (income != null) {
-    if (t.kind != TxKind.expense || t.reimburse != 2) {
-      // Bukan pengeluaran reimburse lagi: penggantiannya tidak berlaku.
-      await r.upsert(income..deleted = true);
-      return;
-    }
-    if (income.amount != t.amount || income.bookId != t.bookId) {
-      income
-        ..amount = t.amount
-        ..bookId = t.bookId;
-      await r.upsert(income);
-    }
+  final of = t.reimburseOf;
+  if (of != null) {
+    // Uang penggantiannya yang diubah: sisa reimburse-nya dihitung ulang.
+    final moved = t.kind != TxKind.income;
+    if (moved) await r.upsert(t..reimburseOf = null);
+    final e = r.txn(of);
+    if (e == null || e.deleted || e.reimburse == 0) return;
+    if (!moved && before?.amount == t.amount) return;
+    final status = _statusOf(e, r.reimbursementsOf(of));
+    if (status != e.reimburse) await r.upsert(e..reimburse = status);
+    return;
   }
+  final incomes = r.reimbursementsOf(t.id);
+  if (incomes.isEmpty) return;
+  if (t.kind != TxKind.expense || t.reimburse == 0) {
+    // Bukan pengeluaran reimburse lagi: penggantiannya tidak berlaku.
+    await r.upsertAll([for (final x in incomes) x..deleted = true]);
+    return;
+  }
+  final out = <Txn>{};
+  final resized = before == null || before.amount != t.amount;
+  final only = incomes.length == 1 ? incomes.single : null;
+  if (only != null &&
+      t.reimburse == 2 &&
+      resized &&
+      (before == null || only.amount == before.amount)) {
+    // Dilunasi sekaligus: jumlahnya mengikuti pengeluarannya.
+    if (only.amount != t.amount) out.add(only..amount = t.amount);
+  } else if (resized || t.reimburse == 1) {
+    final status = _statusOf(t, incomes);
+    if (status != t.reimburse) out.add(t..reimburse = status);
+  }
+  for (final x in incomes) {
+    if (x.bookId != t.bookId) out.add(x..bookId = t.bookId);
+  }
+  if (out.isNotEmpty) await r.upsertAll(out);
 }

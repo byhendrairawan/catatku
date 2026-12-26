@@ -309,7 +309,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   Future<void> _delete(List<Txn> sel) async {
     final r = context.repo;
-    final linked = sel.any((t) => t.reimburse == 2 || t.reimburseOf != null);
+    final linked = sel.any(
+      (t) => t.reimburseOf != null || r.reimbursementsOf(t.id).isNotEmpty,
+    );
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
