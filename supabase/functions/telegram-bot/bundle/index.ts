@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Catatku bot Telegram (gabungan semua berkas supabase/functions/telegram-bot, v1.37.1).
+// Catatku bot Telegram (gabungan semua berkas supabase/functions/telegram-bot, v1.46.0).
 // Untuk deploy lewat editor Dashboard Supabase (satu berkas). Buat ulang:
 //   cd supabase/functions/telegram-bot && deno bundle -o bundle/index.ts index.ts (lalu tambah @ts-nocheck)
 // lib/keywords.ts
@@ -24,6 +24,10 @@ var KEYWORDS = {
   ],
   "Pekerjaan": [
     "coworking",
+  ],
+  "Iklan & promosi": [
+    "iklan",
+    "promosi",
   ],
   "Dokumen & surat": [
     "paspor",

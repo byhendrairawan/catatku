@@ -71,7 +71,7 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 ## Desain
 
 - Huruf Plus Jakarta Sans (OFL) dengan angka tabular untuk nominal.
-- 221 ikon SVG buatan sendiri di `assets/ikon` untuk kategori, dompet, dan fitur; diubah menjadi `lib/core/icon_art.dart` oleh `tool/gen_icon_art.py`.
+- 222 ikon SVG buatan sendiri di `assets/ikon` untuk kategori, dompet, dan fitur; diubah menjadi `lib/core/icon_art.dart` oleh `tool/gen_icon_art.py`.
 - Ikon Phosphor (MIT) dalam gaya regular, bold, dan fill untuk tombol kecil, dipaket sebagai font subset (`tool/gen_icons.py`).
 - Palet hijau zamrud tua dengan kontras teks yang memenuhi WCAG AA, plus mode gelap.
 

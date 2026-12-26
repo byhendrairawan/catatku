@@ -186,6 +186,7 @@ const categoryIconGroups = <String, List<String>>{
     'clock',
     'hourglass',
     'rocket',
+    'megaphone',
     'dots',
   ],
 };
@@ -416,6 +417,7 @@ const iconLabels = <String, String>{
   'clock': 'Jam',
   'hourglass': 'Jam pasir',
   'rocket': 'Roket',
+  'megaphone': 'Pengeras suara',
   'dots': 'Lainnya',
   'book': 'Buku',
   'books': 'Tumpukan buku',
