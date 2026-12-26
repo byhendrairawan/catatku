@@ -1,6 +1,6 @@
 /// Daftar pengingat lokal yang akan dijadwalkan: catat harian, tagihan H-1,
 /// cicilan, utang, kartu kredit, arisan, pajak/STNK, servis kendaraan, dan
-/// jatuh tempo investasi. Murni (tanpa plugin), supaya sama di semua platform
+/// jatuh tempo investasi, dan laporan level akhir bulan. Murni (tanpa plugin), supaya sama di semua platform
 /// dan mudah diuji.
 library;
 
@@ -46,6 +46,7 @@ List<PlannedReminder> planReminders({
   List<Investment> investments = const [],
   List<CardBill> cards = const [],
   List<ArisanDue> arisans = const [],
+  List<DateTime> levelReports = const [],
   required String Function(int) money,
   required DateTime now,
   bool includePastToday = false,
@@ -54,8 +55,14 @@ List<PlannedReminder> planReminders({
   final daily = <PlannedReminder>[];
   final today = DateTime(now.year, now.month, now.day);
 
-  void once(String key, DateTime day, String title, String body) {
-    final at = DateTime(day.year, day.month, day.day, 9);
+  void once(
+    String key,
+    DateTime day,
+    String title,
+    String body, {
+    int hour = 9,
+  }) {
+    final at = DateTime(day.year, day.month, day.day, hour);
     final ok =
         at.isAfter(now) ||
         (includePastToday &&
@@ -85,7 +92,19 @@ List<PlannedReminder> planReminders({
     );
   }
 
-  if (!settings.remindBills) return daily;
+  // Laporan level belanja: malam di hari terakhir bulan. Levelnya tidak
+  // disebut karena belanja malam itu masih bisa mengubahnya.
+  for (final d in levelReports) {
+    once(
+      'level',
+      d,
+      'Laporan akhir bulan sudah siap',
+      'Bulan ini kamu boros atau hemat? Lihat julukanmu di Beranda.',
+      hour: 19,
+    );
+  }
+
+  if (!settings.remindBills) return [...daily, ...out];
 
   for (final u in upcomingBills(rules, now, days: 40)) {
     once(

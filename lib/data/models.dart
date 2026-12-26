@@ -838,6 +838,14 @@ class Settings {
   int get recapHidden => (extra['recap_hidden'] as num?)?.toInt() ?? 0;
   set recapHidden(int v) => extra['recap_hidden'] = v;
 
+  /// Awal bulan (yyyy-mm-dd) yang laporan levelnya sudah ditutup di Beranda.
+  String get levelHidden => extra['level_hidden'] as String? ?? '';
+  set levelHidden(String v) => extra['level_hidden'] = v;
+
+  /// Notifikasi laporan level boros atau hemat di hari terakhir bulan.
+  bool get remindLevel => extra['remind_level'] as bool? ?? true;
+  set remindLevel(bool v) => extra['remind_level'] = v;
+
   /// Pesanan kasir yang ditahan di perangkat ini.
   List<HeldOrder> get heldOrders => [
     for (final h in (extra['pos_held'] as List?) ?? const [])

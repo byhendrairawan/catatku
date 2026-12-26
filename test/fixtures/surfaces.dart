@@ -28,6 +28,7 @@ import 'package:catatku/ui/sheets/kas_sheet.dart';
 import 'package:catatku/ui/sheets/sedekah_sheet.dart';
 import 'package:catatku/ui/sheets/shop_sheet.dart';
 import 'package:catatku/ui/sheets/health_sheet.dart';
+import 'package:catatku/ui/sheets/level_sheet.dart';
 import 'package:catatku/ui/sheets/loan_sheet.dart';
 import 'package:catatku/ui/sheets/salary_sheet.dart';
 import 'package:catatku/ui/sheets/zakat_sheet.dart';
@@ -135,6 +136,8 @@ final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
   'struk': (c, _) => openStruk(c),
   'spt': (c, _) => openTaxRecap(c),
   'sehat': (c, _) => openHealth(c),
+  'level': (c, _) => openSpendLevel(c),
+  'levellalu': (c, _) => openSpendLevel(c, offset: -1),
   'gaji': (c, _) => openSalarySplit(c),
   'simulasi': (c, _) => openLoan(c),
   'lunas': (c, _) => openPayoff(c),

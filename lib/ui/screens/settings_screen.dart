@@ -58,6 +58,7 @@ import '../sheets/kas_sheet.dart';
 import '../sheets/sedekah_sheet.dart';
 import '../sheets/shop_sheet.dart';
 import '../sheets/health_sheet.dart';
+import '../sheets/level_sheet.dart';
 import '../sheets/loan_sheet.dart';
 import '../sheets/salary_sheet.dart';
 import '../sheets/zakat_sheet.dart';
@@ -538,6 +539,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
               unawaited(rescheduleReminders(r));
             },
           ),
+          sw(
+            'medal',
+            0xFFF59F00,
+            'Laporan akhir bulan',
+            'Level boros atau hemat, hari terakhir bulan pukul 19.00',
+            s.remindLevel,
+            (v) async {
+              if (v &&
+                  Notifier.supported &&
+                  !await Notifier.requestPermission()) {
+                return;
+              }
+              set(() => s.remindLevel = v);
+              unawaited(rescheduleReminders(r));
+            },
+          ),
         ],
       ),
     );
@@ -729,6 +746,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   'Cek kesehatan keuangan',
                   'Skor dari tabungan, dana darurat, cicilan, dan utang',
                   onTap: () => openHealth(context),
+                ),
+                item(
+                  'medal',
+                  0xFFF59F00,
+                  'Level belanja',
+                  'Laporan akhir bulan: boros atau hemat, dan julukanmu',
+                  onTap: () => openSpendLevel(context),
                 ),
                 item(
                   'brief',

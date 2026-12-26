@@ -27,6 +27,7 @@ import '../sheets/txn_editor.dart';
 import '../widgets/common.dart';
 import '../sheets/game.dart';
 import '../sheets/home_layout.dart';
+import '../sheets/level_sheet.dart';
 import '../shell.dart';
 import '../widgets/txn_list.dart';
 
@@ -340,12 +341,14 @@ class RecordsScreen extends StatelessWidget {
     ];
 
     final recap = recapSeason(now);
+    final level = levelBanner(context, now);
     // Satu ajakan saja sekaligus; data contoh didahulukan.
     final Widget? banner = r.hasSamples
         ? const _SampleBanner()
-        : recap != null && s.recapHidden != recap
-        ? RecapBanner(year: recap)
-        : null;
+        : level ??
+              (recap != null && s.recapHidden != recap
+                  ? RecapBanner(year: recap)
+                  : null);
 
     Widget spaced(List<Widget> children) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
