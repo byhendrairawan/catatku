@@ -10,17 +10,20 @@ import '../widgets/common.dart';
 import 'managers.dart' show panelBody;
 
 /// Bandingkan bulan: kategori mana yang naik dan turun.
-Future<void> openCompare(BuildContext c) =>
-    showPanel(c, (_) => const CompareSheet());
+Future<void> openCompare(BuildContext c, {int offset = 0}) =>
+    showPanel(c, (_) => CompareSheet(offset: offset));
 
 class CompareSheet extends StatefulWidget {
-  const CompareSheet({super.key});
+  const CompareSheet({super.key, this.offset = 0});
+
+  /// Bulan yang dibuka pertama: 0 bulan ini, -1 bulan lalu.
+  final int offset;
   @override
   State<CompareSheet> createState() => _CompareSheetState();
 }
 
 class _CompareSheetState extends State<CompareSheet> {
-  int offset = 0;
+  late int offset = widget.offset;
   CompareWith against = CompareWith.previous;
   TxKind kind = TxKind.expense;
 

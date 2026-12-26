@@ -286,24 +286,37 @@ void main() {
         await t.pump(const Duration(milliseconds: 400));
       }
 
+      // Berkas dibaca di waktu nyata, dan mesin CI bisa lambat: tunggu
+      // hasilnya (paling lama 10 detik), bukan sejumlah milidetik tetap.
+      Future<void> until(bool Function() done) async {
+        for (var i = 0; i < 50 && !done(); i++) {
+          await settle();
+        }
+      }
+
+      bool shown(Finder f) => f.evaluate().isNotEmpty;
+
       await t.tap(find.text('buka'));
       await t.pumpAndSettle();
-      await settle();
+      await until(() => shown(find.text('Sebelum pemulihan terakhir')));
       expect(find.text('Tersimpan di perangkat ini'), findsOneWidget);
       expect(find.text('Sebelum pemulihan terakhir'), findsOneWidget);
       await _save(t, 'pulihkan-daftar');
       await settle(find.textContaining('Hari ini'));
+      await until(() => shown(find.textContaining('transaksi dan')));
       expect(find.textContaining('transaksi dan'), findsOneWidget);
       await _save(t, 'pulihkan-pratinjau');
       await settle(find.text('Pulihkan'));
+      await until(
+        () => !shown(find.byType(RestoreSheet)) && shown(find.text('Batalkan')),
+      );
       expect(r.txn('x')!.amount, 7000);
       expect(find.byType(RestoreSheet), findsNothing);
       await _save(t, 'pulihkan-selesai');
       // Bilahnya beranimasi di waktu semu, jadi ketukannya juga di sana.
       await t.tap(find.text('Batalkan'));
-      for (var i = 0; i < 12; i++) {
-        await settle();
-      }
+      await until(() => r.txn('x')!.amount == 1);
+      await settle();
       expect(r.txn('x')!.amount, 1);
       expect(t.takeException(), isNull);
       await t.pumpAndSettle(const Duration(seconds: 5));

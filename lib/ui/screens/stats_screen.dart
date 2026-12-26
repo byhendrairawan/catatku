@@ -6,8 +6,10 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../domain/calc.dart';
+import '../../domain/compare.dart';
 import '../../domain/txn_filter.dart';
 export '../../domain/txn_filter.dart' show txnMatches;
+import '../sheets/compare_sheet.dart';
 import '../sheets/managers.dart';
 import '../sheets/txn_editor.dart';
 import '../widgets/common.dart';
@@ -38,6 +40,16 @@ const _perLabel = {
   PeriodType.year: 'Tahunan',
 };
 
+/// Tampilan kartu waktu.
+enum _TimeView {
+  day('Per hari'),
+  week('Per minggu'),
+  calendar('Kalender');
+
+  const _TimeView(this.label);
+  final String label;
+}
+
 class _StatsScreenState extends State<StatsScreen> {
   PeriodType per = PeriodType.month;
   int off = 0;
@@ -49,7 +61,9 @@ class _StatsScreenState extends State<StatsScreen> {
     super.dispose();
   }
 
-  TxKind calK = TxKind.expense, curK = TxKind.expense, weekK = TxKind.expense;
+  /// Jenis dan tampilan di kartu waktu.
+  TxKind timeK = TxKind.expense;
+  _TimeView view = _TimeView.day;
   bool line = false;
   final Set<String> expanded = {};
 
@@ -355,7 +369,7 @@ class _StatsScreenState extends State<StatsScreen> {
     final days = r.days;
     final sums = <String, int>{};
     // Sama seperti grafik lain: reimburse kantor/modal tidak dihitung.
-    for (final t in l.where((t) => t.kind == calK && t.personal)) {
+    for (final t in l.where((t) => t.kind == timeK && t.personal)) {
       sums.update(
         ymd(t.occurredAt),
         (x) => x + t.amount,
@@ -364,7 +378,7 @@ class _StatsScreenState extends State<StatsScreen> {
     }
     final lead = (days.first.weekday - s.weekStart + 7) % 7;
     final today = ymd(DateTime.now());
-    final col = chartColor(context, calK);
+    final col = chartColor(context, timeK);
     // Kalender harian: makin besar jumlahnya, makin pekat warnanya.
     final peak = sums.values.fold<int>(0, (a, b) => b > a ? b : a);
     double heat(DateTime d) {
@@ -373,62 +387,57 @@ class _StatsScreenState extends State<StatsScreen> {
       return .18 + .82 * (v / peak);
     }
 
-    return SectionCard(
-      title: 'Kalender harian',
-      subtitle: 'Warna makin pekat, makin besar jumlahnya',
-      trailing: kindToggle(calK, (v) => calK = v),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              for (var k = 0; k < 7; k++)
-                Expanded(
-                  child: Text(
-                    hariPendek[(s.weekStart - 1 + k) % 7],
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: context.c.mute,
-                    ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            for (var k = 0; k < 7; k++)
+              Expanded(
+                child: Text(
+                  hariPendek[(s.weekStart - 1 + k) % 7],
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: context.c.mute,
                   ),
                 ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          _calGrid(context, days, lead, s, today, m, sums, col, heat),
-          const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              Text(
-                'Sedikit',
-                style: TextStyle(fontSize: 12, color: context.c.mute),
               ),
-              const SizedBox(width: 6),
-              for (final h in [0.0, .3, .55, .8, 1.0])
-                Container(
-                  width: 14,
-                  height: 14,
-                  margin: const EdgeInsets.symmetric(horizontal: 2),
-                  decoration: BoxDecoration(
-                    color: h == 0
-                        ? context.c.soft
-                        : Color.lerp(context.c.surface, col, h),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        _calGrid(context, days, lead, s, today, m, sums, col, heat),
+        const SizedBox(height: 10),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            Text(
+              'Sedikit',
+              style: TextStyle(fontSize: 12, color: context.c.mute),
+            ),
+            const SizedBox(width: 6),
+            for (final h in [0.0, .3, .55, .8, 1.0])
+              Container(
+                width: 14,
+                height: 14,
+                margin: const EdgeInsets.symmetric(horizontal: 2),
+                decoration: BoxDecoration(
+                  color: h == 0
+                      ? context.c.soft
+                      : Color.lerp(context.c.surface, col, h),
+                  borderRadius: BorderRadius.circular(4),
                 ),
-              const SizedBox(width: 6),
-              Text(
-                'Banyak',
-                style: TextStyle(fontSize: 12, color: context.c.mute),
               ),
-            ],
-          ),
-        ],
-      ),
+            const SizedBox(width: 6),
+            Text(
+              'Banyak',
+              style: TextStyle(fontSize: 12, color: context.c.mute),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -546,91 +555,261 @@ class _StatsScreenState extends State<StatsScreen> {
     final start = DateTime.utc(r.start.year, r.start.month, r.start.day);
     int week(DateTime d) =>
         DateTime.utc(d.year, d.month, d.day).difference(start).inDays ~/ 7;
-    for (final t in l.where((t) => t.kind == weekK && t.personal)) {
+    for (final t in l.where((t) => t.kind == timeK && t.personal)) {
       final i = week(t.occurredAt);
       if (i >= 0 && i < n) v[i] += t.amount;
     }
     final now = DateTime.now();
     final cur = r.contains(now) ? week(now) : -1;
     final mx = v.fold<int>(1, (a, b) => b > a ? b : a);
-    final col = chartColor(context, weekK);
+    final col = chartColor(context, timeK);
     final avg = v.fold<int>(0, (a, b) => a + b) ~/ (cur >= 0 ? cur + 1 : n);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: 170,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: const Duration(milliseconds: 750),
+            curve: Curves.easeOutBack,
+            builder: (_, t, _) => Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (var i = 0; i < n; i++)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Text(
+                            v[i] == 0 ? '' : m.short(v[i]),
+                            maxLines: 1,
+                            // Grafik bertinggi tetap: angka tidak ikut membesar
+                            // lebih dari 120% supaya batang tetap terlihat.
+                            textScaler: MediaQuery.textScalerOf(context)
+                                .clamp(maxScaleFactor: 1.2),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: i == cur ? col : context.c.mute,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Container(
+                            height: (110 * v[i] / mx * t)
+                                .clamp(6, 120)
+                                .toDouble(),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(10),
+                              gradient: v[i] == 0
+                                  ? null
+                                  : LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: i == cur || cur < 0
+                                          ? [col, col.withValues(alpha: .7)]
+                                          : [
+                                              col.withValues(alpha: .45),
+                                              col.withValues(alpha: .3),
+                                            ],
+                                    ),
+                              color: v[i] == 0 ? context.c.soft : null,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Mg ${i + 1}',
+                            maxLines: 1,
+                            textScaler: MediaQuery.textScalerOf(context)
+                                .clamp(maxScaleFactor: 1.2),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: i == cur
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
+                              color: i == cur ? context.c.ink : context.c.mute,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text('Rata-rata ${m(avg)} per minggu'),
+      ],
+    );
+  }
+
+  /// Satu kartu untuk pertanyaan "kapan": per hari, per minggu, atau kalender.
+  Widget timeCard(List<Txn> list, DateRange range) {
+    final m = moneyOf(context);
+    final year = per == PeriodType.year;
+    final views = [
+      if (!year) _TimeView.day,
+      if (per == PeriodType.month) _TimeView.week,
+      if (!year) _TimeView.calendar,
+    ];
+    final now = views.contains(view) ? view : _TimeView.day;
+    final out = timeK == TxKind.expense;
     return SectionCard(
-      title: 'Per minggu',
-      subtitle: 'Rata-rata ${m(avg)} per minggu',
-      trailing: kindToggle(weekK, (x) => weekK = x),
-      child: SizedBox(
-        height: 170,
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0, end: 1),
-          duration: const Duration(milliseconds: 750),
-          curve: Curves.easeOutBack,
-          builder: (_, t, _) => Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              for (var i = 0; i < n; i++)
-                Expanded(
+      title: out ? 'Kapan uang keluar?' : 'Kapan uang masuk?',
+      trailing: kindToggle(timeK, (v) => timeK = v),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (views.length > 1) ...[
+            Segmented<_TimeView>(
+              segments: [
+                for (final v in views)
+                  ButtonSegment(value: v, label: Text(v.label)),
+              ],
+              selected: {now},
+              onSelectionChanged: (v) => setState(() => view = v.first),
+            ),
+            const SizedBox(height: 16),
+          ],
+          switch (now) {
+            _TimeView.calendar => calendar(list, range),
+            _TimeView.week => weekly(list, range),
+            _TimeView.day => trend(list, range, m),
+          },
+        ],
+      ),
+    );
+  }
+
+  /// Batang atau garis per hari (per bulan saat melihat setahun).
+  Widget trend(List<Txn> list, DateRange range, Money m) {
+    final cur = series(list, range, timeK);
+    var top = 0;
+    for (final (i, v) in cur.values.indexed) {
+      if (v > cur.values[top]) top = i;
+    }
+    final color = chartColor(context, timeK);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (line)
+          LineChart(
+            values: cur.values,
+            labels: cur.labels,
+            color: color,
+            format: m.short,
+          )
+        else
+          Histogram(values: cur.values, labels: cur.labels, color: color),
+        const SizedBox(height: 12),
+        if (cur.values[top] > 0)
+          Text(
+            'Paling besar ${per == PeriodType.year ? bulanPanjang[top] : fshort(range.days[top])}, ${m(cur.values[top]).replaceAll(' ', '\u00A0')}',
+          ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: LinkButton(
+            line ? 'Tampilkan batang' : 'Tampilkan garis',
+            onPressed: () => setState(() => line = !line),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Tiga kategori yang paling membuat pengeluaran naik atau turun.
+  Widget causeCard(List<CompareRow> top, int diff, DateRange range) {
+    final r = context.repo;
+    final m = moneyOf(context);
+    final parents = r.parentMap;
+    final big = isBigText(context);
+    final peak = top.first.diff.abs();
+    return SectionCard(
+      title: diff > 0 ? 'Kenapa naik?' : 'Kenapa turun?',
+      subtitle:
+          '${diff > 0 ? 'Naik' : 'Turun'} ${m(diff.abs())}, paling banyak dari sini',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final x in top)
+            Builder(
+              builder: (context) {
+                final cat = r.category(x.categoryId);
+                final name = cat?.name ?? 'Tanpa kategori';
+                final tone = cat?.color ?? 0xFF64748B;
+                final amount = Text(
+                  '${x.diff > 0 ? '+' : '−'}${m(x.diff.abs())}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: moneyFeatures,
+                  ),
+                );
+                return InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => openTxnSheet(
+                    context,
+                    '$name · ${label(range)}',
+                    (r) => r.txns
+                        .where(
+                          (t) =>
+                              t.kind == TxKind.expense &&
+                              range.contains(t.occurredAt) &&
+                              inCategorySlice(t, x.categoryId, parents),
+                        )
+                        .toList(),
+                  ),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.end,
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
                       children: [
-                        Text(
-                          v[i] == 0 ? '' : m.short(v[i]),
-                          maxLines: 1,
-                          // Grafik bertinggi tetap: angka tidak ikut membesar
-                          // lebih dari 120% supaya batang tetap terlihat.
-                          textScaler: MediaQuery.textScalerOf(context)
-                              .clamp(maxScaleFactor: 1.2),
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: i == cur ? col : context.c.mute,
+                        IconTile(
+                          icon: cat?.icon ?? 'dots',
+                          color: tone,
+                          size: 40,
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                name,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              if (big) amount,
+                              const SizedBox(height: 6),
+                              ProgressBar(
+                                value: x.diff.abs() / peak,
+                                color: toneOf(tone, dark: context.c.dark),
+                                height: 6,
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        Container(
-                          height: (110 * v[i] / mx * t)
-                              .clamp(6, 120)
-                              .toDouble(),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(10),
-                            gradient: v[i] == 0
-                                ? null
-                                : LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: i == cur || cur < 0
-                                        ? [col, col.withValues(alpha: .7)]
-                                        : [
-                                            col.withValues(alpha: .45),
-                                            col.withValues(alpha: .3),
-                                          ],
-                                  ),
-                            color: v[i] == 0 ? context.c.soft : null,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Mg ${i + 1}',
-                          maxLines: 1,
-                          textScaler: MediaQuery.textScalerOf(context)
-                              .clamp(maxScaleFactor: 1.2),
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: i == cur
-                                ? FontWeight.w800
-                                : FontWeight.w600,
-                            color: i == cur ? context.c.ink : context.c.mute,
-                          ),
-                        ),
+                        if (!big) ...[const SizedBox(width: 12), amount],
                       ],
                     ),
                   ),
-                ),
-            ],
-          ),
-        ),
+                );
+              },
+            ),
+          // Lembarnya membandingkan per bulan dan tanpa pencarian.
+          if (per == PeriodType.month && q.isEmpty && off <= 0)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: LinkButton(
+                'Bandingkan semua kategori',
+                onPressed: () => openCompare(context, offset: off),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -683,12 +862,16 @@ class _StatsScreenState extends State<StatsScreen> {
       if (same.isBefore(prevEnd)) prevEnd = same;
     }
     // Pembanding memakai pencarian yang sama supaya persentasenya sebanding.
-    final pe = sumKind(
-      r.txnsBetween(prev.start, prevEnd).where(match),
-      TxKind.expense,
-    );
+    final before = r.txnsBetween(prev.start, prevEnd).where(match).toList();
+    final pe = sumKind(before, TxKind.expense);
+    final causes = pe == 0
+        ? const <CompareRow>[]
+        : topChanges(
+            rollUp(byCategory(ex, TxKind.expense), r.parentMap),
+            rollUp(byCategory(before, TxKind.expense), r.parentMap),
+          );
+    final cause = causes.isEmpty ? null : causeCard(causes, e - pe, range);
     final change = pe == 0 ? null : ((e - pe) / pe * 100).round();
-    final cur = series(list, range, curK);
 
     // Donat kosong tidak bercerita apa-apa: tampilkan yang ada isinya saja.
     final cats = [
@@ -707,41 +890,9 @@ class _StatsScreenState extends State<StatsScreen> {
         ),
     ];
     // Tanpa catatan, kalender dan grafiknya cuma kotak kosong.
+    final when = list.isEmpty ? null : timeCard(list, range);
     final charts = [
       if (list.isNotEmpty) ...[
-        if (per == PeriodType.month || per == PeriodType.week)
-          calendar(list, range),
-        if (per == PeriodType.month) weekly(list, range),
-        SectionCard(
-          title: per == PeriodType.year ? 'Tren per bulan' : 'Tren per hari',
-          trailing: kindToggle(curK, (v) => curK = v),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (line)
-                LineChart(
-                  values: cur.values,
-                  labels: cur.labels,
-                  color: chartColor(context, curK),
-                  format: m.short,
-                )
-              else
-                Histogram(
-                  values: cur.values,
-                  labels: cur.labels,
-                  color: chartColor(context, curK),
-                ),
-              const SizedBox(height: 4),
-              Align(
-                alignment: Alignment.centerRight,
-                child: LinkButton(
-                  line ? 'Tampilkan batang' : 'Tampilkan garis',
-                  onPressed: () => setState(() => line = !line),
-                ),
-              ),
-            ],
-          ),
-        ),
         SectionCard(
           title: 'Daftar transaksi',
           trailing: list.isEmpty
@@ -875,7 +1026,15 @@ class _StatsScreenState extends State<StatsScreen> {
         padding: insets,
         children: [
           title,
-          ...stack([FadeIn(child: hero), find, ?recap, ...cats, ...charts]),
+          ...stack([
+            FadeIn(child: hero),
+            ?cause,
+            find,
+            ?recap,
+            ?when,
+            ...cats,
+            ...charts,
+          ]),
         ],
       );
     }
@@ -902,14 +1061,14 @@ class _StatsScreenState extends State<StatsScreen> {
                       children: [
                         Expanded(
                           flex: 23,
-                          child: Column(children: stack(cats)),
+                          child: Column(children: stack([?cause, ...cats])),
                         ),
                         const SizedBox(width: 16),
                         Expanded(
                           flex: 20,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: stack(charts),
+                            children: stack([?when, ...charts]),
                           ),
                         ),
                       ],
