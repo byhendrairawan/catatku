@@ -649,13 +649,21 @@ class SectionTitle extends StatelessWidget {
 
 /// Tombol teks kecil di pojok kartu ("Lihat semua", "Tambah").
 class LinkButton extends StatelessWidget {
-  const LinkButton(this.label, {super.key, required this.onPressed, this.icon});
+  const LinkButton(
+    this.label, {
+    super.key,
+    required this.onPressed,
+    this.icon,
+    this.color,
+  });
   final String label;
+  final Color? color;
   final VoidCallback onPressed;
   final IconData? icon;
   @override
   Widget build(BuildContext context) => TextButton.icon(
     style: TextButton.styleFrom(
+      foregroundColor: color,
       padding: const EdgeInsets.symmetric(horizontal: 10),
       minimumSize: const Size(0, 36),
       // Tampak ringkas, tapi area sentuh tetap 48 px.

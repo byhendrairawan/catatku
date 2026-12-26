@@ -649,6 +649,11 @@ class Repository extends ChangeNotifier {
     remote.attachment = local is Txn ? local.attachment : null;
   }
 
+  /// Melupakan rujukan foto struk di [list] tanpa menganggap catatannya diubah:
+  /// rujukan foto tidak pernah ikut tersinkron.
+  Future<void> dropAttachments(List<Txn> list) =>
+      _putAll([for (final t in list) (tTxns, t..attachment = null)]);
+
   /// Naik setiap kali baris dari perangkat lain masuk.
   int remoteRev = 0;
 

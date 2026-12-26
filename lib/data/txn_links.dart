@@ -218,6 +218,7 @@ List<Txn> trashedTxns(
   return [
     for (final t in r.allOf(tTxns).cast<Txn>())
       if (t.deleted &&
+          !t.purged &&
           t.updatedAt.isAfter(from) &&
           t.extra['sample'] != true &&
           (t.invoiceId == null || r.invoice(t.invoiceId)?.deleted == false) &&
@@ -229,7 +230,7 @@ List<Txn> trashedTxns(
 /// Mengembalikan [t] dari Tempat sampah beserta pasangannya: penggantian
 /// reimburse, pembayaran utang, dan status nota kembali seperti semula.
 Future<void> restoreFromTrash(Repository r, Txn t) async {
-  if (!t.deleted) return;
+  if (!t.deleted || t.purged) return;
   final out = <Entity>{};
   void revive(Txn x) {
     x.deleted = false;
@@ -243,7 +244,7 @@ Future<void> restoreFromTrash(Repository r, Txn t) async {
   revive(t);
   if (t.reimburseOf != null) {
     final e = r.byId(tTxns, t.reimburseOf!) as Txn?;
-    if (e != null) {
+    if (e != null && !e.purged) {
       if (e.deleted) revive(e);
       out.add(e..reimburse = 2);
     }
@@ -278,6 +279,61 @@ Future<void> restoreFromTrash(Repository r, Txn t) async {
   }
   await r.upsertAll(out);
   await _syncInvoices(r, out);
+}
+
+/// [list] beserta pasangan reimburse-nya yang juga ada di Tempat sampah.
+/// Keduanya dikembalikan bersama, jadi dihapus permanen bersama pula.
+Set<Txn> withTrashedPair(Repository r, Iterable<Txn> list) {
+  final incomes = {
+    for (final x in r.allOf(tTxns).cast<Txn>())
+      if (x.deleted && x.reimburseOf != null) x.reimburseOf!: x,
+  };
+  final out = <Txn>{};
+  for (final t in list) {
+    out.add(t);
+    final of = t.reimburseOf;
+    if (of != null) {
+      final e = r.txn(of);
+      if (e != null && e.deleted && !e.purged && e.reimburse == 2) out.add(e);
+    } else if (t.reimburse == 2) {
+      final income = incomes[t.id];
+      if (income != null) out.add(income);
+    }
+  }
+  return out;
+}
+
+/// Menghapus permanen [list] dari Tempat sampah. Hasilnya banyaknya catatan
+/// yang terhapus, termasuk pasangannya.
+///
+/// Barisnya tidak dibuang, hanya dikosongkan: tanpa penanda ini perangkat lain
+/// mengirim catatannya lagi, dan aturan berulang membuatnya ulang. Penandanya
+/// dibersihkan oleh [Repository.purgeTombstones]. Foto struk dihapus kemudian
+/// oleh cleanPurgedReceipts, jadi rujukannya masih dibawa.
+Future<int> purgeTxns(Repository r, Iterable<Txn> list) async {
+  // Dibaca ulang: sinkron bisa sudah mengembalikan atau mengganti catatannya
+  // selagi pertanyaannya terbuka.
+  final now = [
+    for (final t in list)
+      if (r.txn(t.id) case final x? when x.deleted && !x.purged) x,
+  ];
+  final gone = withTrashedPair(r, now);
+  await r.upsertAll([
+    for (final t in gone)
+      Txn(
+        id: t.id,
+        bookId: t.bookId,
+        kind: TxKind.expense,
+        amount: 0,
+        occurredAt: DateTime(2000),
+        recurringId: t.recurringId,
+        deleted: true,
+        // 'sample': versi sebelum 1.49 belum mengenal 'purged', tetapi tidak
+        // menampilkan data contoh di Tempat sampahnya.
+        extra: {'purged': true, 'sample': true, 'attachment': ?t.attachment},
+      ),
+  ]);
+  return gone.length;
 }
 
 /// Menyelaraskan pasangan reimburse dan pembayaran utang setelah [t]

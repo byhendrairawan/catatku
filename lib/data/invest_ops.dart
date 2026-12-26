@@ -59,7 +59,9 @@ Future<void> saveTrade(
     ..add(t);
   i.trades = sortedTrades(i);
 
-  final had = r.byId(tTxns, t.id) as Txn?;
+  final found = r.txn(t.id);
+  // Yang sudah dihapus permanen tinggal penanda kosong: buat catatan baru.
+  final had = found == null || found.purged ? null : found;
   final out = <Entity>[i];
   if (accountId == null) {
     if (had != null && !had.deleted) out.add(had..deleted = true);

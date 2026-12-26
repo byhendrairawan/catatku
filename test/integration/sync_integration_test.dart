@@ -11,6 +11,7 @@ import 'dart:io';
 import 'package:catatku/data/models.dart';
 import 'package:catatku/data/repository.dart';
 import 'package:catatku/data/seed.dart';
+import 'package:catatku/data/txn_links.dart';
 import 'package:catatku/data/vault.dart';
 import 'package:catatku/platform/sync_core.dart';
 import 'package:catatku/platform/backup.dart';
@@ -310,6 +311,38 @@ void main() {
         );
       },
     );
+
+    test('hapus permanen sampai ke server dan perangkat lain', () async {
+      final a = await Device.create(userA);
+      final t = a.addTxn(98765, 'sangat rahasia');
+      await a.unlock('frasa-rahasia-uji');
+      final b = await Device.create(userA);
+      await b.unlock('frasa-rahasia-uji');
+      await a.repo.remove(a.txn(t.id)!);
+      await a.sync();
+      await b.sync();
+      expect(trashedTxns(b.repo), hasLength(1));
+
+      await purgeTxns(b.repo, trashedTxns(b.repo));
+      await b.sync();
+      await a.sync();
+      await b.sync();
+      expect(trashedTxns(a.repo), isEmpty);
+      expect(a.repo.txn(t.id)!.purged, isTrue);
+      // Baris di server juga sudah tidak berisi catatannya.
+      final row = await a.core.db
+          .from('vault_items')
+          .select('blob')
+          .eq('id', t.id)
+          .single();
+      final text = await a.vault!.decrypt(row['blob'] as String);
+      expect(text, isNot(contains('rahasia')));
+      expect(text, isNot(contains('98765')));
+      // Perangkat baru tidak menemukannya lagi.
+      final c = await Device.create(userA);
+      await c.unlock('frasa-rahasia-uji');
+      expect(trashedTxns(c.repo), isEmpty);
+    });
 
     test('server hanya menyimpan teks terenkripsi', () async {
       final a = await Device.create(userA);

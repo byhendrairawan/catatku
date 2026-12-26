@@ -229,6 +229,33 @@ Future<int> uploadPhotos(Repository r, DriveClient drive) async {
   return n;
 }
 
+/// Menghapus foto struk milik catatan yang sudah dihapus permanen, di perangkat
+/// ini maupun dari perangkat lain. Foto yang gagal dihapus dicoba lagi nanti.
+Future<void> cleanPurgedReceipts(Repository r) async {
+  final all = r.allOf(tTxns).cast<Txn>();
+  final gone = [
+    for (final t in all)
+      if (t.purged && t.attachment != null) t,
+  ];
+  if (gone.isEmpty) return;
+  final used = {
+    for (final t in all)
+      if (!t.purged && t.attachment != null) ?receiptName(t.attachment!),
+  };
+  final done = <Txn>[];
+  for (final t in gone) {
+    try {
+      if (!used.contains(receiptName(t.attachment!))) {
+        await deleteReceipt(t.attachment!);
+      }
+      done.add(t);
+    } catch (e) {
+      debugPrint('Foto struk belum terhapus: $e');
+    }
+  }
+  await r.dropAttachments(done);
+}
+
 /// Pengunduh foto struk dari Drive untuk pemulihan. Daftarnya dibaca sekali,
 /// saat foto pertama diminta.
 Future<List<int>?> Function(String) photoFetcher(DriveClient drive) {

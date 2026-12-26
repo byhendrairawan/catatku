@@ -48,6 +48,8 @@ Future<void> boot() async {
   runApp(CatatkuApp(repo: repo));
   unawaited(startServices(repo));
   final sync = SyncService(repo);
+  sync.afterSync.add(() => cleanPurgedReceipts(repo));
+  unawaited(cleanPurgedReceipts(repo));
   TelegramService.instance = TelegramService(repo, sync);
   unawaited(
     sync.start().whenComplete(() async {
