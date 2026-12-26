@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/format.dart';
 import '../../core/ph.dart';
 import '../../core/presets.dart';
@@ -100,7 +101,7 @@ class ReimburseView extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: context.c.soft,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: context.look.small,
           ),
           child: Row(
             children: [
@@ -283,7 +284,7 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: context.c.soft,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: context.look.small,
                     ),
                     child: Text(
                       'Contoh: "nasi padang 25rb", "+150000 jual buku", "gaji 8jt". Kategori ditebak otomatis; pakai #tag untuk label.',
@@ -295,7 +296,7 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: context.c.surface,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: context.look.small,
                       border: Border.all(color: context.c.line),
                     ),
                     child: Row(
@@ -538,7 +539,7 @@ class CreditCards extends StatelessWidget {
                     ? context.c.expense
                     : toneOf(a.color, dark: context.c.dark);
                 return InkWell(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: context.look.small,
                   onTap: () =>
                       showPanel(context, (_) => AccountEditor(existing: a)),
                   child: Padding(

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/look.dart';
 import '../../core/format.dart';
 import '../../core/ph.dart';
 import '../../core/scope.dart';
@@ -290,7 +291,7 @@ class _AssistantSheetState extends State<AssistantSheet> {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: m.fromUser ? c.brand : c.soft,
-        borderRadius: BorderRadius.circular(18).copyWith(
+        borderRadius: context.look.card.copyWith(
           bottomRight: m.fromUser ? const Radius.circular(4) : null,
           bottomLeft: m.fromUser ? null : const Radius.circular(4),
         ),
@@ -312,7 +313,7 @@ class _AssistantSheetState extends State<AssistantSheet> {
             margin: const EdgeInsets.only(top: 2, bottom: 6),
             decoration: BoxDecoration(
               color: c.surface,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: context.look.small,
               border: Border.all(color: c.line),
             ),
             child: Column(

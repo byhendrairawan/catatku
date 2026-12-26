@@ -7,6 +7,7 @@ import 'package:animations/animations.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/look.dart';
 import '../core/ph.dart';
 import '../core/scope.dart';
 import '../core/theme.dart';
@@ -26,6 +27,7 @@ import 'sheets/game.dart';
 import 'sheets/txn_editor.dart';
 import 'widgets/common.dart';
 import 'widgets/lock_gate.dart';
+import 'widgets/scene.dart';
 
 class _Tab {
   const _Tab(this.label, this.icon, this.art, this.color);
@@ -196,7 +198,7 @@ class ShellState extends State<Shell> {
               body: Row(
                 children: [
                   Theme(
-                    data: _tabTheme(context, tab),
+                    data: _themeOf(context, tab, dock: true),
                     child: _Sidebar(tab: tab, onTab: go),
                   ),
                   Expanded(child: body),
@@ -208,7 +210,15 @@ class ShellState extends State<Shell> {
               body: body,
               bottomNavigationBar: Theme(
                 data: _tabTheme(context, tab),
-                child: _BottomBar(tab: tab, onTab: go),
+                child: _BottomBar(
+                  tab: tab,
+                  onTab: go,
+                  dock: _themeOf(
+                    context,
+                    tab,
+                    dock: true,
+                  ).extension<AppColors>()!,
+                ),
               ),
             ),
     );
@@ -216,15 +226,34 @@ class ShellState extends State<Shell> {
 }
 
 /// Tema untuk satu tab: warna pilihan pengguna di Beranda, warna khas tab di
-/// tempat lain (bisa dimatikan di Tema warna).
+/// tempat lain (bisa dimatikan di Pengaturan).
 ThemeData _tabTheme(BuildContext context, int tab) {
   final s = context.repo.settings;
   final base = Theme.of(context);
   if (!s.tabColors) return base;
-  final key = tabPalette(s.palette, tab);
-  if (key == s.palette) return base;
-  final b = base.brightness;
-  return buildTheme(b, palette: key, amoled: s.amoled && b == Brightness.dark);
+  if (tab < 1 || tab > 3) return base;
+  return _themeOf(context, tab);
+}
+
+ThemeData _themeOf(BuildContext context, int tab, {bool dock = false}) {
+  final s = context.repo.settings;
+  final b = Theme.of(context).brightness;
+  return buildTheme(
+    b,
+    palette: s.palette,
+    amoled: s.amoled && b == Brightness.dark,
+    tab: s.tabColors ? tab : 0,
+    dock: dock,
+  );
+}
+
+/// Warna kotak ikon tab yang sedang dibuka, mengikuti warna tab di tema ini.
+int _tabTint(BuildContext context, int tab) {
+  final s = context.repo.settings;
+  final p = paletteOf(s.palette);
+  if (tab == 4) return _tabs[4].color;
+  final own = s.tabColors && tab >= 1 && tab <= p.tabs.length;
+  return (own ? p.tabs[tab - 1] : p.light.brand).toARGB32();
 }
 
 /// Latar satu tab: warnanya sendiri, dengan sapuan warna lembut dari atas.
@@ -247,7 +276,9 @@ class _TabWorld extends StatelessWidget {
               end: const Alignment(0, -.1),
             ),
           ),
-          child: SafeArea(bottom: context.wide, child: child),
+          child: SceneBackdrop(
+            child: SafeArea(bottom: context.wide, child: child),
+          ),
         );
       },
     ),
@@ -272,9 +303,9 @@ class _Sidebar extends StatelessWidget {
           message: rail ? '${t.label}  (${i + 1})' : '',
           child: Material(
             color: on ? c.brandSoft : Colors.transparent,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: context.look.small,
             child: InkWell(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: context.look.small,
               onTap: () => onTab(i),
               child: Padding(
                 padding: EdgeInsets.symmetric(
@@ -285,7 +316,11 @@ class _Sidebar extends StatelessWidget {
                     ? Column(
                         children: [
                           on
-                              ? IconTile(icon: t.art, color: t.color, size: 30)
+                              ? IconTile(
+                                  icon: t.art,
+                                  color: _tabTint(context, i),
+                                  size: 30,
+                                )
                               : Icon(t.icon, size: 24, color: fg),
                           const SizedBox(height: 4),
                           FittedBox(
@@ -312,7 +347,7 @@ class _Sidebar extends StatelessWidget {
                             child: on
                                 ? IconTile(
                                     icon: t.art,
-                                    color: t.color,
+                                    color: _tabTint(context, i),
                                     size: 28,
                                   )
                                 : Icon(t.icon, size: 22, color: fg),
@@ -349,7 +384,7 @@ class _Sidebar extends StatelessWidget {
                 style: FilledButton.styleFrom(
                   padding: EdgeInsets.zero,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: context.look.small,
                   ),
                 ),
                 onPressed: () => openTxnEditor(context),
@@ -442,7 +477,14 @@ class _Sidebar extends StatelessWidget {
 /// tombol tambah besar. Ketuk tombol itu untuk membuka menu kipas
 /// (pengeluaran, transfer, pemasukan); tahan untuk catat cepat.
 class _BottomBar extends StatefulWidget {
-  const _BottomBar({required this.tab, required this.onTab});
+  const _BottomBar({
+    required this.tab,
+    required this.onTab,
+    required this.dock,
+  });
+
+  /// Warna bar; tombol dan menu kipas tetap memakai warna halaman.
+  final AppColors dock;
   final int tab;
   final ValueChanged<int> onTab;
   @override
@@ -523,7 +565,7 @@ class _BottomBarState extends State<_BottomBar>
 
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
+    final c = widget.dock;
     final calm = MediaQuery.disableAnimationsOf(context);
     final dur = Duration(milliseconds: calm ? 0 : 380);
 
@@ -558,7 +600,7 @@ class _BottomBarState extends State<_BottomBar>
                       ? IconTile(
                           key: const ValueKey(true),
                           icon: t.art,
-                          color: t.color,
+                          color: _tabTint(context, i),
                           size: 29,
                         )
                       : SizedBox.square(
@@ -646,6 +688,7 @@ class _BottomBarState extends State<_BottomBar>
                     top: _dockLift,
                     child: CustomPaint(
                       painter: _DockPainter(
+                        corner: c.look.cover.topLeft.x.clamp(4, 32),
                         fill: c.surface,
                         stroke: c.line.withValues(alpha: c.dark ? 1 : .6),
                         shadow: Colors.black.withValues(
@@ -971,28 +1014,30 @@ class _FanAction extends StatelessWidget {
 /// duduk.
 class _DockPainter extends CustomPainter {
   _DockPainter({
+    required this.corner,
     required this.fill,
     required this.stroke,
     required this.shadow,
   });
   final Color fill, stroke, shadow;
+  final double corner;
 
-  static const _corner = 22.0, _hump = 24.0, _half = 74.0, _ctrl = 40.0;
+  static const _hump = 24.0, _half = 74.0, _ctrl = 40.0;
 
   Path _path(Size s) {
-    final w = s.width, h = s.height, r = _corner, cx = w / 2;
+    final w = s.width, h = s.height, r = corner, cx = w / 2;
     return Path()
       ..moveTo(0, r)
-      ..arcToPoint(Offset(r, 0), radius: const Radius.circular(_corner))
+      ..arcToPoint(Offset(r, 0), radius: Radius.circular(corner))
       ..lineTo(cx - _half, 0)
       ..cubicTo(cx - _ctrl, 0, cx - _ctrl, -_hump, cx, -_hump)
       ..cubicTo(cx + _ctrl, -_hump, cx + _ctrl, 0, cx + _half, 0)
       ..lineTo(w - r, 0)
-      ..arcToPoint(Offset(w, r), radius: const Radius.circular(_corner))
+      ..arcToPoint(Offset(w, r), radius: Radius.circular(corner))
       ..lineTo(w, h - r)
-      ..arcToPoint(Offset(w - r, h), radius: const Radius.circular(_corner))
+      ..arcToPoint(Offset(w - r, h), radius: Radius.circular(corner))
       ..lineTo(r, h)
-      ..arcToPoint(Offset(0, h - r), radius: const Radius.circular(_corner))
+      ..arcToPoint(Offset(0, h - r), radius: Radius.circular(corner))
       ..close();
   }
 
@@ -1012,7 +1057,10 @@ class _DockPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DockPainter o) =>
-      o.fill != fill || o.stroke != stroke || o.shadow != shadow;
+      o.corner != corner ||
+      o.fill != fill ||
+      o.stroke != stroke ||
+      o.shadow != shadow;
 }
 
 class _Kbd extends StatelessWidget {
@@ -1046,10 +1094,7 @@ class _Bubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final bubble = DecoratedBox(
-      decoration: BoxDecoration(
-        color: c.ink,
-        borderRadius: BorderRadius.circular(12),
-      ),
+      decoration: BoxDecoration(color: c.ink, borderRadius: context.look.small),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         child: Text(

@@ -72,10 +72,21 @@ void main() {
 
   test('tiap tab punya warna yang berbeda di semua tema', () {
     for (final p in palettes) {
-      final keys = {for (var i = 0; i < 4; i++) tabPalette(p.key, i)};
-      expect(keys, hasLength(4), reason: p.key);
-      expect(tabPalette(p.key, 0), p.key);
-      expect(tabPalette(p.key, 4), p.key);
+      for (final b in Brightness.values) {
+        final brand = [
+          for (var i = 0; i < 4; i++) colorsFor(p.key, b, tab: i).brand,
+        ];
+        for (var i = 0; i < 4; i++) {
+          for (var j = 0; j < i; j++) {
+            expect(
+              colorDistance(brand[i], brand[j]),
+              greaterThan(.08),
+              reason: '${p.key} $b tab $i dan $j',
+            );
+          }
+        }
+        expect(colorsFor(p.key, b, tab: 4).brand, colorsFor(p.key, b).brand);
+      }
     }
   });
 

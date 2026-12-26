@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/format.dart' show bulanPanjang;
 import '../../core/ph.dart';
 import '../../core/scope.dart';
@@ -203,7 +204,7 @@ class _UserProfileSheetState extends State<UserProfileSheet> {
                 child: Semantics(
                   button: true,
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: context.look.small,
                     onTap: _pickBirth,
                     child: InputDecorator(
                       isEmpty: b == null,

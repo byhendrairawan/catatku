@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/format.dart';
 import '../../core/ph.dart';
 import '../../core/scope.dart';
@@ -261,7 +262,7 @@ class TxnDetail extends StatelessWidget {
                           child: GestureDetector(
                             onTap: () => showReceipt(context, t.attachment!),
                             child: ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: context.look.small,
                               child: SizedBox(
                                 width: 96,
                                 height: 96,
@@ -362,9 +363,9 @@ class _Action extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Material(
           color: active ? context.c.brand : context.c.soft,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: context.look.small,
           child: InkWell(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: context.look.small,
             onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),

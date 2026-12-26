@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/format.dart';
 import '../../core/icons.dart';
 import '../../core/ph.dart';
@@ -967,7 +968,7 @@ class _TradeRow extends StatelessWidget {
     );
     final big = isBigText(context);
     return InkWell(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: context.look.small,
       onTap: () => openTrade(context, i, existing: t),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),

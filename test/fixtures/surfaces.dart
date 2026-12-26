@@ -7,6 +7,7 @@ import 'package:catatku/ui/screens/invest_screen.dart';
 import 'package:catatku/ui/sheets/invest_sheets.dart';
 import 'package:catatku/ui/screens/pos_screen.dart';
 import 'package:catatku/ui/screens/recap_screen.dart';
+import 'package:catatku/ui/screens/settings_screen.dart';
 import 'package:catatku/ui/sheets/business_sheets.dart';
 import 'package:catatku/ui/sheets/pos_sheets.dart';
 import 'package:catatku/ui/widgets/common.dart';
@@ -61,6 +62,9 @@ Future<void> loadAppFonts() async {
     for (final w in [400, 500, 600, 700, 800]) 'PlusJakartaSans-$w.ttf',
   ]);
   await load('StrukMono', ['StrukMono-400.ttf', 'StrukMono-600.ttf']);
+  for (final f in ['Krem', 'Laut', 'Ungu', 'Senja', 'Anggrek', 'Toska']) {
+    await load('Judul$f', ['Judul$f.ttf']);
+  }
   for (final f in ['Regular', 'Bold', 'Fill']) {
     await load('Phosphor$f', ['Phosphor$f.ttf']);
   }
@@ -69,6 +73,7 @@ Future<void> loadAppFonts() async {
 /// Lembar dan layar yang dibuka di atas tab, diuji dengan data terburuk.
 final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
   'editor': (c, _) => openTxnEditor(c),
+  'tema': (c, _) => showPanel(c, (_) => const PalettePicker()),
   'detail': (c, r) => openTxnDetail(c, longestTxn(r)!),
   'semua': (c, _) => openTxnSheet(c, 'Semua transaksi', (r) => r.txns),
   'cepat': (c, _) => openQuickEntry(c),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/format.dart';
 import '../../core/ph.dart';
 import '../../core/scope.dart';
@@ -120,7 +121,7 @@ class StreakBanner extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: context.look.card,
       ),
       child: Row(
         children: [
@@ -167,7 +168,7 @@ class BadgeTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final got = p.$1 >= p.$2;
     return InkWell(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: context.look.small,
       onTap: () => showPanel(context, (_) => BadgeDetail(b, p)),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
@@ -325,7 +326,7 @@ class ChallengeRow extends StatelessWidget {
     final t = templateOf(c);
     final (label, color) = statusLabel(context, s);
     return InkWell(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: context.look.small,
       onTap: () => showPanel(context, (_) => ChallengeDetail(c.id)),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),

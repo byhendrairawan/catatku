@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/format.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
@@ -49,7 +50,7 @@ class _Verdict extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: col.withValues(alpha: .10),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: context.look.small,
       ),
       child: Row(
         children: [
@@ -216,7 +217,7 @@ class _ForecastSheetState extends State<ForecastSheet> {
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
               decoration: BoxDecoration(
                 color: context.c.brandSoft,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: context.look.small,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

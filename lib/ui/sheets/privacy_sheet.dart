@@ -320,6 +320,18 @@ void registerAssetLicenses() {
     yield LicenseEntryWithLineBreaks(const [
       'Struk Mono (IBM Plex Mono)',
     ], await rootBundle.loadString('assets/fonts/OFL-IBMPlexMono.txt'));
+    for (final (name, file) in const [
+      ('Fraunces (huruf judul)', 'JudulKrem'),
+      ('Barlow Semi Condensed (huruf judul)', 'JudulLaut'),
+      ('Chakra Petch (huruf judul)', 'JudulUngu'),
+      ('Bricolage Grotesque (huruf judul)', 'JudulSenja'),
+      ('DM Serif Display (huruf judul)', 'JudulAnggrek'),
+      ('Fredoka (huruf judul)', 'JudulToska'),
+    ]) {
+      yield LicenseEntryWithLineBreaks([
+        name,
+      ], await rootBundle.loadString('assets/fonts/OFL-$file.txt'));
+    }
     yield LicenseEntryWithLineBreaks(const [
       'Phosphor Icons',
     ], await rootBundle.loadString('assets/fonts/LICENSE-Phosphor.txt'));

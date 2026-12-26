@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/ph.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
@@ -104,9 +105,9 @@ class _StarterSheetState extends State<StarterSheet> {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Material(
                   color: context.c.soft,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: context.look.small,
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: context.look.small,
                     onTap: () => pick(x),
                     child: Padding(
                       padding: const EdgeInsets.all(14),

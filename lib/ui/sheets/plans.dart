@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/ph.dart';
 import '../../core/format.dart';
 import '../../core/icons.dart';
@@ -171,13 +172,13 @@ class GoalCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: context.c.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: context.look.card,
         border: Border.all(color: context.c.line),
       ),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: context.look.card,
           onTap: () => showPanel(context, (_) => GoalDetail(g.id)),
           child: Padding(
             padding: const EdgeInsets.all(12),
@@ -346,7 +347,7 @@ class GoalDetail extends StatelessWidget {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: context.c.brandSoft,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: context.look.small,
               ),
               child: Row(
                 children: [
@@ -684,7 +685,7 @@ class DebtSummary extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: col.withValues(alpha: .08),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: context.look.small,
           border: Border.all(color: col.withValues(alpha: .18)),
         ),
         child: Column(
@@ -778,7 +779,7 @@ class DebtList extends StatelessWidget {
       children: [
         for (final d in max == null ? list : list.take(max!))
           InkWell(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: context.look.small,
             onTap: () => showPanel(context, (_) => DebtEditor(existing: d)),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
@@ -1371,7 +1372,7 @@ class RuleRow extends StatelessWidget {
       sign: x.kind == TxKind.income ? '+' : '',
     );
     return InkWell(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: context.look.small,
       onTap: () => showPanel(context, (_) => RecurringEditor(existing: x)),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),

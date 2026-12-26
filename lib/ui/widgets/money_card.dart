@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/presets.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
@@ -46,7 +47,7 @@ class MoneyCard extends StatelessWidget {
     const soft = Color(0xE6FFFFFF);
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: context.look.card,
         gradient: LinearGradient(
           colors: colors,
           begin: Alignment.bottomLeft,
@@ -65,7 +66,7 @@ class MoneyCard extends StatelessWidget {
       child: Material(
         type: MaterialType.transparency,
         clipBehavior: Clip.antiAlias,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: context.look.card,
         child: InkWell(
           onTap: onTap,
           child: Stack(

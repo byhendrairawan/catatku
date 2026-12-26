@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/look.dart';
 import '../../core/format.dart';
 import '../../core/ph.dart';
 import '../../core/theme.dart';
@@ -193,7 +194,7 @@ class _TelegramSheetState extends State<TelegramSheet> {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: c.soft,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: context.look.small,
           ),
           child: Column(
             children: [
@@ -404,7 +405,7 @@ class _PendingTileState extends State<_PendingTile> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: c.soft,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: context.look.small,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

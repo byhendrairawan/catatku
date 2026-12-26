@@ -2,6 +2,7 @@ import 'dart:math' show min;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/format.dart';
 import '../../core/ph.dart';
 import '../../core/scope.dart';
@@ -80,7 +81,7 @@ class VehicleList extends StatelessWidget {
               final sum = vehicleSummary(v, r.allTxns, now);
               final debt = r.debt(v.debtId);
               return InkWell(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: context.look.small,
                 onTap: () => openVehicle(context, v),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
@@ -342,7 +343,7 @@ class _Box extends StatelessWidget {
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: context.c.soft,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: context.look.small,
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -889,7 +890,7 @@ class _DueSoonCardState extends State<DueSoonCard> {
           children: [
             for (final x in fold && !all ? sorted.take(1) : sorted)
               InkWell(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: context.look.small,
                 onTap: x.$6,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),

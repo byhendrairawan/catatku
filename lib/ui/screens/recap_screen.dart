@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/format.dart';
 import '../../core/ph.dart';
 import '../../core/scope.dart';
@@ -59,11 +60,11 @@ class RecapBanner extends StatelessWidget {
       color: Colors.transparent,
       child: Ink(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: context.look.card,
           gradient: const LinearGradient(colors: [_plum, _berry]),
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: context.look.card,
           onTap: () => openRecap(context, year: year),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
@@ -455,7 +456,7 @@ class _RecapScreenState extends State<RecapScreen> {
               alignment: Alignment.centerLeft,
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: .16),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: context.look.small,
               ),
               child: TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0, end: max == 0 ? 0 : v / max),
@@ -465,7 +466,7 @@ class _RecapScreenState extends State<RecapScreen> {
                   width: box.maxWidth * t,
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: context.look.small,
                   ),
                 ),
               ),
@@ -562,7 +563,7 @@ class _RecapScreenState extends State<RecapScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: .12),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: context.look.card,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

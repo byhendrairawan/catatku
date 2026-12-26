@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/format.dart';
 import '../../core/ph.dart';
 import '../../core/scope.dart';
@@ -50,7 +51,7 @@ class WishSheet extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(12, 8, 16, 8),
               decoration: BoxDecoration(
                 color: context.c.brandSoft,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: context.look.small,
               ),
               child: Row(
                 children: [

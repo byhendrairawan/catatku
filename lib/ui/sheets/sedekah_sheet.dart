@@ -2,6 +2,7 @@ import 'dart:math' show max;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/format.dart' show fmtQty, parseQty;
 import '../../core/ph.dart';
 import '../../core/scope.dart';
@@ -374,7 +375,7 @@ class _RateRow extends StatelessWidget {
         child: Material(
           color: selected ? c.brandSoft : c.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: context.look.small,
             side: BorderSide(color: selected ? c.brand : c.line),
           ),
           clipBehavior: Clip.antiAlias,

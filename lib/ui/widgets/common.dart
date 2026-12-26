@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../core/look.dart';
 import '../../core/ph.dart';
 
 import 'dart:math' as math;
@@ -201,7 +202,7 @@ class IconTile extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: tintOf(color, dark: dark),
-          borderRadius: BorderRadius.circular(size * .32),
+          borderRadius: BorderRadius.circular(size * context.look.icon),
           border: filled ? Border.all(color: tone, width: 2) : null,
         ),
         child: Image.asset(
@@ -225,7 +226,7 @@ class IconTile extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
-          borderRadius: BorderRadius.circular(size * .32),
+          borderRadius: BorderRadius.circular(size * context.look.icon),
           boxShadow: size < 30 || dark
               ? null
               : [
@@ -237,7 +238,7 @@ class IconTile extends StatelessWidget {
                 ],
         ),
         child: CustomPaint(
-          painter: _GlossPainter(size * .32),
+          painter: _GlossPainter(size * context.look.icon),
           child: Center(
             child: ArtIcon.onTile(icon, size: size * .72, tile: jewelOf(color)),
           ),
@@ -249,7 +250,9 @@ class IconTile extends StatelessWidget {
         height: size,
         padding: EdgeInsets.all(filled ? size * .07 : 0),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(size * .36),
+          borderRadius: BorderRadius.circular(
+            math.min(size * (context.look.icon + .04), size / 2),
+          ),
           border: filled ? Border.all(color: g[1], width: 2) : null,
         ),
         child: tile,
@@ -262,7 +265,7 @@ class IconTile extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: filled ? tone : tintOf(color, dark: dark),
-        borderRadius: BorderRadius.circular(size * .3),
+        borderRadius: BorderRadius.circular(size * context.look.icon),
       ),
       child: ArtIcon(
         icon,
@@ -299,7 +302,7 @@ class AccountBadge extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: const Color(0x2EFFFFFF),
-          borderRadius: BorderRadius.circular(size * .32),
+          borderRadius: BorderRadius.circular(size * context.look.icon),
         ),
         child: mark == null
             ? Glyph(account.icon, size: size * .56, color: Colors.white)
@@ -340,7 +343,7 @@ class AccountBadge extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(size * .32),
+        borderRadius: BorderRadius.circular(size * context.look.icon),
         boxShadow: size < 30 || context.c.dark
             ? null
             : [
@@ -352,7 +355,7 @@ class AccountBadge extends StatelessWidget {
               ],
       ),
       child: CustomPaint(
-        painter: _GlossPainter(size * .32),
+        painter: _GlossPainter(size * context.look.icon),
         child: Padding(
           padding: EdgeInsets.all(size * .12),
           child: Center(
@@ -401,7 +404,7 @@ class _LogoTile extends StatelessWidget {
               ),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(size * .32),
+          borderRadius: BorderRadius.circular(size * context.look.icon),
           border: dark
               ? null
               : Border.all(color: const Color(0x14000000), width: .8),
@@ -477,7 +480,7 @@ class _GlossPainter extends CustomPainter {
   bool shouldRepaint(covariant _GlossPainter o) => o.radius != radius;
 }
 
-/// Permukaan kartu standar: sudut 20, garis tipis, bayangan lembut.
+/// Permukaan kartu standar; sudut, garis, dan bayangannya mengikuti tema.
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
@@ -497,11 +500,9 @@ class AppCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: color ?? c.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: c.dark ? c.line : c.line.withValues(alpha: .7),
-        ),
-        boxShadow: c.shadow,
+        borderRadius: context.look.card,
+        border: Border.all(color: c.look.edge(c)),
+        boxShadow: c.look.shadow(c),
       ),
       // Material transparan supaya efek sentuh ListTile/InkWell di dalam
       // kartu tetap terlihat (tidak tertutup warna latar kartu).
@@ -510,7 +511,7 @@ class AppCard extends StatelessWidget {
         child: onTap == null
             ? body
             : InkWell(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: context.look.card,
                 onTap: onTap,
                 child: body,
               ),
@@ -817,10 +818,11 @@ class HeroCard extends StatelessWidget {
                         amount,
                         format: (v) => m(v),
                         style: TextStyle(
+                          fontFamily: context.look.font,
                           color: amountColor ?? Colors.white,
-                          fontSize: big,
+                          fontSize: big * context.look.scale,
                           fontWeight: FontWeight.w700,
-                          letterSpacing: -1.2,
+                          letterSpacing: context.look.spacing,
                           height: 1.1,
                           fontFeatures: moneyFeatures,
                         ),
@@ -1073,7 +1075,7 @@ class HeroStat extends StatelessWidget {
         ? null
         : BoxDecoration(
             color: Colors.white.withValues(alpha: .10),
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: context.look.small,
             border: Border.all(color: Colors.white.withValues(alpha: .10)),
           ),
     child: Row(

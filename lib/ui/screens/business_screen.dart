@@ -1,6 +1,7 @@
 import 'package:animations/animations.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/format.dart';
 import '../../core/ph.dart';
 import '../../core/scope.dart';
@@ -224,7 +225,7 @@ class _Overview extends StatelessWidget {
             for (final a in actions)
               Expanded(
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: context.look.small,
                   onTap: a.$4,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),

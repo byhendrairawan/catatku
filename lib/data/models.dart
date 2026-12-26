@@ -800,7 +800,7 @@ class Settings {
   int goldPrice = 0; // harga emas per gram untuk nisab zakat
   Json extra = {}; // penanda migrasi dan kolom versi lain
 
-  /// Tema warna (lihat `palettes`), latar hitam pekat, dan gaya ikon.
+  /// Tema (lihat `palettes`), latar hitam pekat, dan gaya ikon.
   String get palette => extra['palette'] as String? ?? 'emerald';
   set palette(String v) => extra['palette'] = v;
   bool get tabColors => extra['tabColors'] as bool? ?? true;
