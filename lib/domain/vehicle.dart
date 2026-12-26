@@ -45,15 +45,11 @@ List<VehicleAlert> vehicleAlerts(Vehicle v, DateTime now) {
   }
   final sd = nextServiceDate(v);
   final sk = nextServiceKm(v);
-  if (sd != null || sk != null) {
-    out.add(
-      VehicleAlert(
-        'service',
-        'Servis berkala',
-        sd == null ? null : _daysTo(sd, now),
-        kmLeft: sk == null || v.odometer <= 0 ? null : sk - v.odometer,
-      ),
-    );
+  final days = sd == null ? null : _daysTo(sd, now);
+  // Km servis terakhir terisi tetapi odometernya belum: belum bisa dihitung.
+  final kmLeft = sk == null || v.odometer <= 0 ? null : sk - v.odometer;
+  if (days != null || kmLeft != null) {
+    out.add(VehicleAlert('service', 'Servis berkala', days, kmLeft: kmLeft));
   }
   return out;
 }

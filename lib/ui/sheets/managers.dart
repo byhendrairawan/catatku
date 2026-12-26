@@ -1518,7 +1518,7 @@ class _RecurringEditorState extends State<RecurringEditor> {
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(labelText: 'Setiap'),
                   onChanged: (v) =>
-                      setState(() => x.every = int.tryParse(v) ?? 1),
+                      setState(() => x.every = parseAmount(v).clamp(1, 60)),
                 ),
               ),
               const SizedBox(width: 10),

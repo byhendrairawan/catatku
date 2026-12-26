@@ -15,7 +15,8 @@ class Cart {
   List<InvoiceLine> lines;
 
   /// Nominal rupiah, atau persen (0..100) bila [percent].
-  int discount;
+  /// Persennya boleh pecahan, mis. 7,5.
+  num discount;
   bool percent;
   String? contactId;
   String memo;
@@ -27,7 +28,7 @@ class Cart {
   int get discountAmount {
     final v = percent
         ? (subtotal * discount.clamp(0, 100) / 100).round()
-        : discount;
+        : discount.round();
     return v.clamp(0, subtotal);
   }
 
@@ -87,7 +88,7 @@ class Cart {
       for (final l in (j['lines'] as List?) ?? const [])
         InvoiceLine.fromJson(Map<String, dynamic>.from(l as Map)),
     ],
-    discount: (j['discount'] as num?)?.toInt() ?? 0,
+    discount: (j['discount'] as num?) ?? 0,
     percent: j['percent'] == true,
     contactId: j['contact_id'] as String?,
     memo: j['memo'] as String? ?? '',

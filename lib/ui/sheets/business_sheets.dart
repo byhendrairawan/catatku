@@ -654,6 +654,16 @@ class _InvoiceEditorState extends State<InvoiceEditor> {
   bool get isNew => widget.existing == null;
   bool get sale => inv.kind == InvoiceKind.sale;
 
+  @override
+  void initState() {
+    super.initState();
+    // Total ikut berubah selagi diskon dan ongkir diketik.
+    discount.addListener(_typed);
+    shipping.addListener(_typed);
+  }
+
+  void _typed() => setState(() {});
+
   void sync() {
     for (final r in rows) {
       r.line
@@ -952,9 +962,7 @@ class _InvoiceEditorState extends State<InvoiceEditor> {
               contentPadding: EdgeInsets.zero,
               value: payFull,
               onChanged: (v) => setState(() => payFull = v),
-              title: Text(
-                sale ? 'Dibayar lunas sekarang' : 'Dibayar lunas sekarang',
-              ),
+              title: const Text('Dibayar lunas sekarang'),
               subtitle: Text(
                 payFull
                     ? 'Uang tercatat masuk ke dompet'
@@ -1020,6 +1028,25 @@ class _ProductEditorState extends State<ProductEditor> {
   late final cost = TextEditingController(text: fmtInput(p.cost));
   late final stock = TextEditingController(text: fmtQty(p.stock));
   late final minStock = TextEditingController(text: fmtQty(p.minStock));
+
+  @override
+  void initState() {
+    super.initState();
+    // Untung per unit ikut berubah selagi harganya diketik.
+    price.addListener(_typed);
+    cost.addListener(_typed);
+  }
+
+  void _typed() => setState(() {});
+
+  @override
+  void dispose() {
+    for (final t in [name, unit, sku, group, price, cost, stock, minStock]) {
+      t.dispose();
+    }
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = context.repo;

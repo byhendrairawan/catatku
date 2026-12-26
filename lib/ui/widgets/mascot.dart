@@ -6,8 +6,9 @@ import 'package:material_ui/material_ui.dart';
 enum Mood { happy, wave, sleep, celebrate, coin, think }
 
 /// "Cipi", burung pipit zamrud maskot Catatku. Digambar dengan kode (tanpa
-/// gambar), jadi tajam di semua ukuran dan ringan. Bergoyang pelan kecuali
-/// pengguna mematikan animasi di sistem.
+/// gambar), jadi tajam di semua ukuran dan ringan. Bergoyang pelan beberapa
+/// kali lalu diam, supaya layar yang dibiarkan terbuka tidak terus digambar
+/// ulang. Tidak bergerak bila pengguna mematikan animasi di sistem.
 class Mascot extends StatefulWidget {
   const Mascot({super.key, this.mood = Mood.happy, this.size = 96});
   final Mood mood;
@@ -30,7 +31,7 @@ class _MascotState extends State<Mascot> with SingleTickerProviderStateMixin {
     if (MediaQuery.disableAnimationsOf(context)) {
       _c.stop();
     } else if (!_c.isAnimating) {
-      _c.repeat();
+      _c.repeat(count: widget.mood == Mood.celebrate ? 10 : 4);
     }
   }
 
@@ -47,10 +48,12 @@ class _MascotState extends State<Mascot> with SingleTickerProviderStateMixin {
     child: SizedBox(
       width: widget.size,
       height: widget.size,
-      child: AnimatedBuilder(
-        animation: _c,
-        builder: (_, _) =>
-            CustomPaint(painter: MascotPainter(widget.mood, _c.value)),
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (_, _) =>
+              CustomPaint(painter: MascotPainter(widget.mood, _c.value)),
+        ),
       ),
     ),
   );

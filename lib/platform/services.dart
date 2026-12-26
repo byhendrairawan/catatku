@@ -117,12 +117,21 @@ Future<void> rescheduleReminders(Repository r) async {
       debts: r.debts,
       vehicles: r.vehicles,
       investments: r.investments,
-      cards: cardBills(r.accounts, r.allTxns, DateTime.now()),
+      cards: r.memo(
+        'cardBills:$today',
+        () => cardBills(r.accounts, r.allTxns, DateTime.now()),
+      ),
       arisans: arisanDues(r, DateTime.now()),
       // Tanpa catatan yang bisa dinilai, laporannya kosong: jangan ditawarkan.
       levelReports:
           r.settings.remindLevel &&
-              spendReport(r, 0, DateTime.now()).level != null
+              r
+                      .memo(
+                        'level:0:$today',
+                        () => spendReport(r, 0, DateTime.now()),
+                      )
+                      .level !=
+                  null
           ? spendReportDays(DateTime.now(), monthStart: r.settings.monthStart)
           : const [],
       assets: r.assets,

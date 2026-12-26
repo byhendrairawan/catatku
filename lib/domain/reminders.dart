@@ -30,6 +30,14 @@ class PlannedReminder {
   final bool daily;
 }
 
+/// Isi seluruh jadwal sebagai satu teks, untuk tahu apakah ada yang berubah.
+/// [offset]: jam setempat; berpindah zona waktu berarti dijadwal ulang.
+String planSignature(List<PlannedReminder> plan, Duration offset) => [
+  offset.inMinutes,
+  for (final r in plan)
+    '${r.key}|${r.at.toIso8601String()}|${r.daily}|${r.title}|${r.body}',
+].join('\n');
+
 String _ymd(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 

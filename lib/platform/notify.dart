@@ -96,6 +96,8 @@ class Notifier {
   /// Minta izin notifikasi. Mengembalikan true bila diizinkan.
   static Future<bool> requestPermission() async {
     if (!await _init()) return false;
+    // Jadwal yang dipasang sebelum diizinkan bisa ditolak sistem.
+    _sign = null;
     final a = _p
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
@@ -119,6 +121,10 @@ class Notifier {
   }
 
   static Timer? _timer;
+
+  /// Jadwal terakhir yang berhasil dipasang di sistem, dan jam setempatnya.
+  static String? _sign;
+  static Duration? _offset;
 
   /// Jadwalkan ulang semua pengingat sesuai pengaturan dan data terbaru.
   /// [shown] dan [onShown] (Linux): kunci pengingat yang sudah tampil, supaya
@@ -248,9 +254,19 @@ class Notifier {
       return;
     }
 
+    // Hampir semua perubahan data tidak menyentuh pengingat. Menghapus dan
+    // menulis ulang puluhan jadwal ke sistem setiap kali membuat HP bekerja
+    // sia-sia, jadi dilewati bila isinya sama.
+    final list = plan();
+    final offset = DateTime.now().timeZoneOffset;
+    final sign = planSignature(list, offset);
+    if (sign == _sign) return;
+    _sign = null;
+    if (offset != _offset) tz.setLocalLocation(_guessLocation());
+    _offset = offset;
     await _p.cancelAll();
     var id = 1;
-    for (final r in plan()) {
+    for (final r in list) {
       final at = tz.TZDateTime.from(r.at, tz.local);
       if (r.daily && _windows) {
         // Windows tidak mengulang jadwal sendiri: jadwalkan 14 hari ke depan
@@ -277,5 +293,6 @@ class Notifier {
         matchDateTimeComponents: r.daily ? DateTimeComponents.time : null,
       );
     }
+    _sign = sign;
   }
 }
