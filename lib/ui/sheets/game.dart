@@ -272,15 +272,9 @@ class ChallengesCard extends StatelessWidget {
         onPressed: () => openChallengePicker(context),
       ),
       child: list.isEmpty
-          ? EmptyState(
+          ? const EmptyLine(
               icon: 'trophy',
-              title: 'Belum ada tantangan',
-              subtitle: 'Coba tantangan kecil, misalnya 3 hari tanpa belanja minggu ini',
-              action: OutlinedButton.icon(
-                onPressed: () => openChallengePicker(context),
-                icon: const Icon(PhB.plus, size: 16),
-                label: const Text('Pilih tantangan'),
-              ),
+              text: 'Coba yang kecil dulu, misalnya 3 hari tanpa belanja',
             )
           : Column(
               children: [for (final c in list) ChallengeRow(c, states[c.id]!)],

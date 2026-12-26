@@ -54,12 +54,19 @@ class TxnTile extends StatelessWidget {
       if (tight && t.reimburse == 2) 'Diganti',
       if (t.splits.isNotEmpty)
         'Split ${t.splits.length} kategori'
-      else if (t.memo.isNotEmpty)
+      else if (t.memo.isNotEmpty && !(isTr && transferName(t) == 'Transfer'))
+        // Kata "Transfer" sudah terwakili ikon dan rutenya.
         isTr ? transferName(t) : (cat?.name ?? 'Tanpa kategori'),
       if (t.fxCurrency != null) '${t.fxCurrency} ${fmtUnits(t.fxAmount ?? 0)}',
       isTr ? transferRoute(r, t) : (r.account(t.accountId)?.name ?? '—'),
-      if (showDate) fshort(t.occurredAt) else if (showTime) ftime(t.occurredAt),
     ].join(' · ');
+    final when = showDate
+        ? fshort(t.occurredAt)
+        : showTime
+        ? ftime(t.occurredAt)
+        : null;
+    // Status dan mata uang asing butuh tempat: keterangannya boleh dua baris.
+    final marked = t.archived || t.reimburse > 0 || t.fxCurrency != null;
     final tile = InkWell(
       borderRadius: BorderRadius.circular(14),
       onTap: onTap ?? () => openTxnDetail(context, t),
@@ -164,11 +171,22 @@ class TxnTile extends StatelessWidget {
                         ),
                       const SizedBox(height: 2),
                       // Keterangan memakai lebar penuh di bawah nominal.
-                      Text(
-                        sub,
-                        maxLines: tight ? 2 : 1,
-                        overflow: TextOverflow.ellipsis,
+                      // Jamnya selalu utuh; yang mengalah nama dompet.
+                      DefaultTextStyle.merge(
                         style: TextStyle(fontSize: 13, color: context.c.mute),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                sub,
+                                maxLines: big || (tight && marked) ? 2 : 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (when != null) Text(' · $when', maxLines: 1),
+                          ],
+                        ),
                       ),
                       if (big) ...[const SizedBox(height: 2), amount],
                     ],

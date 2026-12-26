@@ -87,84 +87,124 @@ class RecordsScreen extends StatelessWidget {
 
     // Di HP sampulnya ringkas supaya catatan terbaru cepat terlihat.
     final slim = !context.wide;
-    final hero = HeroCard(
-      compact: slim,
-      trend: week,
-      trendLabel: 'Belanja 7 hari',
-      top: Align(
-        alignment: slim ? Alignment.centerRight : Alignment.centerLeft,
-        child: BookChip(onManage: () => openBooks(context)),
-      ),
-      label: 'Sisa bulan ini',
-      amount: ins.net,
-      progress: ins.income > 0 ? ins.spent / ins.income : null,
-      progressLabel: ins.income > 0
-          ? '${(ins.spent / ins.income * 100).round()}% pemasukan terpakai, ${ins.daysLeft} hari lagi'
-          : '',
-      caption: ins.safePerDay > 0
-          ? Text(
-              slim
-                  ? 'Aman dibelanjakan ${m(ins.safePerDay)}/hari'
-                  : ins.reserved > 0
-                  ? 'Aman dibelanjakan ${m(ins.safePerDay)}/hari, sudah disisihkan ${m(ins.reserved)} untuk tagihan'
-                  : 'Aman dibelanjakan ${m(ins.safePerDay)}/hari',
-            )
-          : Text(
+    // Ada jatah yang bisa dibagi: angka utamanya jawaban "boleh belanja berapa
+    // hari ini". Tanpa pemasukan atau anggaran, sisa bulan ini.
+    final daily = ins.todayQuota > 0;
+    final over = daily && ins.todayLeft < 0;
+    final budgeted = ins.cap != ins.income;
+    final leftover = HeroStat(
+      label: budgeted ? 'Sisa anggaran' : 'Sisa bulan ini',
+      value: m(ins.cap - ins.spent),
+      icon: 'coins',
+      color: 0xFF0CA678,
+      plain: slim,
+    );
+    final income = HeroStat(
+      label: 'Pemasukan',
+      value: m(ins.income),
+      icon: 'coins',
+      color: 0xFF0CA678,
+      plain: slim,
+    );
+    final spent = HeroStat(
+      label: 'Pengeluaran',
+      value: m(ins.spent),
+      icon: 'bag',
+      color: 0xFFE5484D,
+      plain: slim,
+    );
+    final aside = HeroStat(
+      label: 'Untuk tagihan',
+      value: m(ins.reserved),
+      icon: 'calcheck',
+      color: 0xFF1C7ED6,
+      plain: slim,
+    );
+    final book = BookChip(onManage: () => openBooks(context));
+    final chip = slim && !isBigText(context)
+        ? book
+        : Align(alignment: Alignment.centerLeft, child: book);
+    final hero = daily
+        ? HeroCard(
+            compact: slim,
+            trend: week,
+            trendLabel: 'Belanja 7 hari',
+            top: chip,
+            label: over ? 'Lewat jatah hari ini' : 'Boleh belanja hari ini',
+            amount: ins.todayLeft.abs(),
+            progress: ins.spentToday / ins.todayQuota,
+            progressLabel:
+                'Terpakai ${m(ins.spentToday)} dari jatah ${m(ins.todayQuota)}',
+            caption: over
+                ? Text(
+                    ins.tomorrowQuota > 0
+                        ? 'Mulai besok jatahnya ${m(ins.tomorrowQuota)} per hari'
+                        : 'Sisa uangnya sudah habis untuk periode ini',
+                  )
+                : null,
+            stats: [leftover, ins.reserved > 0 ? aside : spent],
+          )
+        : HeroCard(
+            compact: slim,
+            trend: week,
+            trendLabel: 'Belanja 7 hari',
+            top: chip,
+            label: 'Sisa bulan ini',
+            amount: ins.net,
+            progress: ins.income > 0 ? ins.spent / ins.income : null,
+            progressLabel: ins.income > 0
+                ? '${(ins.spent / ins.income * 100).round()}% pemasukan terpakai, ${ins.daysLeft} hari lagi'
+                : '',
+            caption: Text(
               ins.net < 0
                   ? 'Pengeluaran melebihi pemasukan bulan ini'
                   : ins.net > 0 && ins.reserved >= ins.net
                   ? 'Sisa uang sudah terpakai untuk tagihan ${m(ins.reserved)}'
                   : '${ins.daysLeft} hari lagi menuju akhir periode',
             ),
-      stats: [
-        HeroStat(
-          label: 'Pemasukan',
-          value: m(ins.income),
-          icon: 'coins',
-          color: 0xFF0CA678,
-          plain: slim,
-        ),
-        HeroStat(
-          label: 'Pengeluaran',
-          value: m(ins.spent),
-          icon: 'bag',
-          color: 0xFFE5484D,
-          plain: slim,
-        ),
-      ],
-    );
+            stats: [income, spent],
+          );
 
-    final quick = AppCard(
-      padding: const EdgeInsets.fromLTRB(8, 16, 8, 12),
-      child: Row(
-        children: [
-          for (final a in actions)
-            Expanded(
-              child: Pressable(
-                onTap: a.$4,
-                child: Column(
-                  children: [
-                    IconTile(icon: a.$2, color: a.$3, size: 46),
-                    const SizedBox(height: 8),
-                    // Enam kolom sempit: label mengecil sedikit, tidak terpotong.
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 1),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          a.$1,
-                          maxLines: 1,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+    final big = isBigText(context);
+    Widget shortcut((String, String, int, VoidCallback) a) => Expanded(
+      child: Pressable(
+        onTap: a.$4,
+        child: Column(
+          children: [
+            IconTile(icon: a.$2, color: a.$3, size: 46),
+            const SizedBox(height: 8),
+            // Enam kolom sempit: label mengecil sedikit, tidak terpotong.
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 1),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  a.$1,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
             ),
+          ],
+        ),
+      ),
+    );
+    final quick = AppCard(
+      padding: const EdgeInsets.fromLTRB(8, 16, 8, 12),
+      // Huruf besar: tiga per baris supaya semua label sama besar.
+      child: Column(
+        children: [
+          for (var i = 0; i < actions.length; i += big ? 3 : 6) ...[
+            if (i > 0) const SizedBox(height: 12),
+            Row(
+              children: [
+                for (final a in actions.skip(i).take(big ? 3 : 6)) shortcut(a),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -192,7 +232,7 @@ class RecordsScreen extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(pad, context.wide ? 24 : 12, pad - 8, 0),
       child: PageTitle(
         // Judul = periode yang sedang dilihat, bukan sapaan.
-        '${bulanPanjang[range.start.month - 1]} ${range.start.year}',
+        '${(big || MediaQuery.sizeOf(context).width < 380 ? bulan : bulanPanjang)[range.start.month - 1]} ${range.start.year}',
         leading: context.wide ? null : const BrandMark(size: 38),
         actions: [
           if (!s.simple)

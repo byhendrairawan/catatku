@@ -174,7 +174,7 @@ Widget saveRow(
 
 int parseAmount(String s) => int.tryParse(s.replaceAll(RegExp(r'\D'), '')) ?? 0;
 
-// ---------------------------------------------------------------- buku besar
+// ---------------------------------------------------------------- buku
 Future<void> openBooks(BuildContext c) =>
     showPanel(c, (_) => const BooksSheet());
 
@@ -198,7 +198,7 @@ class _BooksSheetState extends State<BooksSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const PanelHeader('Buku besar'),
+        const PanelHeader('Buku'),
         panelBody([
           Align(
             alignment: Alignment.centerLeft,
@@ -235,13 +235,9 @@ class _BooksSheetState extends State<BooksSheet> {
             },
           ),
           const SizedBox(height: 16),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FilledButton.icon(
-              onPressed: () => showPanel(context, (_) => const BookEditor()),
-              icon: const Icon(PhB.plus),
-              label: const Text('Buku baru'),
-            ),
+          SheetAction(
+            label: 'Buku baru',
+            onPressed: () => showPanel(context, (_) => const BookEditor()),
           ),
         ]),
       ],
@@ -592,14 +588,10 @@ class _CategoriesSheetState extends State<CategoriesSheet> {
               ],
             ),
           const SizedBox(height: 12),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FilledButton.icon(
-              onPressed: () =>
-                  showPanel(context, (_) => CategoryEditor(kind: kind)),
-              icon: const Icon(PhB.plus),
-              label: const Text('Kategori baru'),
-            ),
+          SheetAction(
+            label: 'Kategori baru',
+            onPressed: () =>
+                showPanel(context, (_) => CategoryEditor(kind: kind)),
           ),
         ]),
       ],
@@ -976,8 +968,11 @@ const cycleLabel = {
 };
 
 class BudgetList extends StatelessWidget {
-  const BudgetList({super.key, this.compact = false});
+  const BudgetList({super.key, this.compact = false, this.card = false});
   final bool compact;
+
+  /// Di dalam kartu tab: keadaan kosongnya cukup satu baris.
+  final bool card;
 
   /// Nama dan nominal bersebelahan; bertumpuk bila huruf besar.
   static Widget _pair(BuildContext context, Widget name, Widget amount) =>
@@ -1000,15 +995,16 @@ class BudgetList extends StatelessWidget {
     final r = context.repo;
     final m = moneyOf(context);
     if (r.budgets.isEmpty) {
-      return EmptyState(
+      if (card || compact) {
+        return const EmptyLine(
+          icon: 'target',
+          text: 'Tetapkan batas belanja supaya uang tidak habis di awal bulan',
+        );
+      }
+      return const EmptyState(
         icon: 'target',
         title: 'Belum ada anggaran',
         subtitle: 'Tetapkan batas belanja harian, mingguan, atau bulanan',
-        action: OutlinedButton.icon(
-          onPressed: () => showPanel(context, (_) => const BudgetEditor()),
-          icon: const Icon(PhB.plus, size: 16),
-          label: const Text('Buat anggaran'),
-        ),
       );
     }
     return Column(
@@ -1151,13 +1147,9 @@ Future<void> openBudgets(BuildContext c) => showPanel(
       panelBody([
         const BudgetList(),
         const SizedBox(height: 16),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: FilledButton.icon(
-            onPressed: () => showPanel(ctx, (_) => const BudgetEditor()),
-            icon: const Icon(PhB.plus),
-            label: const Text('Anggaran baru'),
-          ),
+        SheetAction(
+          label: 'Anggaran baru',
+          onPressed: () => showPanel(ctx, (_) => const BudgetEditor()),
         ),
       ]),
     ],
@@ -1395,55 +1387,6 @@ List<RecurringRule> sortedRules(Iterable<RecurringRule> l) => [
   ...l.where((x) => x.active),
   ...l.where((x) => !x.active),
 ];
-
-Future<void> openRecurring(BuildContext c) => showPanel(c, (ctx) {
-  final r = ctx.repo;
-  final m = moneyOf(ctx);
-  return Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      const PanelHeader('Transaksi berulang'),
-      panelBody([
-        if (r.recurring.isEmpty)
-          Text(
-            'Belum ada. Sewa, tagihan, dan gaji bisa dicatat otomatis.',
-            style: TextStyle(color: ctx.c.mute),
-          ),
-        for (final x in sortedRules(r.recurring))
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: IconTile(
-              icon: r.category(x.categoryId)?.icon ?? 'dots',
-              color: r.category(x.categoryId)?.color ?? 0xFFE5E5E5,
-            ),
-            title: Text(
-              x.memo.isEmpty ? (r.category(x.categoryId)?.name ?? '') : x.memo,
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            subtitle: Text(ruleSchedule(x)),
-            trailing: Text(
-              m(x.amount),
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                color: x.active ? kindColor(ctx, x.kind) : ctx.c.mute,
-              ),
-            ),
-            onTap: () => showPanel(ctx, (_) => RecurringEditor(existing: x)),
-          ),
-        const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: FilledButton.icon(
-            onPressed: () => showPanel(ctx, (_) => const RecurringEditor()),
-            icon: const Icon(PhB.plus),
-            label: const Text('Aturan baru'),
-          ),
-        ),
-      ]),
-    ],
-  );
-});
 
 class RecurringEditor extends StatefulWidget {
   const RecurringEditor({super.key, this.existing, this.kind = TxKind.expense});

@@ -124,18 +124,21 @@ void main() {
     const tools = [
       'Reimburse', 'Patungan', 'Daftar keinginan', //
       'Cek kesehatan keuangan', 'Bagi gaji', 'Arisan', 'Daftar belanja',
-      'Rencana acara', 'Kas bersama', 'Pantau langganan', 'Bandingkan bulan',
+      'Rencana acara', 'Kas bersama', 'Bandingkan bulan',
       'Simulasi masa depan', 'Simulasi cicilan', 'Rencana lunas utang', 'Tag',
       'Riwayat', 'Struk bulanan', 'Kilas balik', 'Laporan PDF',
       'Rekap SPT Tahunan', 'Kalkulator zakat', 'Mode usaha', 'Target',
-      'Anggaran', 'Tagihan', 'Utang & piutang', 'Investasi', 'Perkiraan saldo',
+      'Anggaran', 'Utang & piutang', 'Investasi', 'Perkiraan saldo',
     ];
     // Baris yang jarang dipakai dilipat sejak v1.42.
     await t.tap(find.text('Bookmark, arsip, dan profil awal'));
     await t.pump();
     for (final x in [
       'Semua fitur', 'Kategori', 'Buku', 'Bookmark', 'Arsip', //
-      'Tempat sampah', 'Cadangkan ke berkas', 'Impor mutasi bank',
+      'Tempat sampah',
+      'Tagihan & langganan',
+      'Cadangkan ke berkas',
+      'Impor mutasi bank',
     ]) {
       expect(find.text(x), findsOneWidget, reason: x);
     }

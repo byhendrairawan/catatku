@@ -77,7 +77,7 @@ class _PlanScreenState extends State<PlanScreen> {
         icon: PhB.plus,
         onPressed: () => showPanel(context, (_) => const BudgetEditor()),
       ),
-      child: const BudgetList(),
+      child: const BudgetList(card: true),
     );
     final debts = SectionCard(
       title: 'Utang & piutang',
@@ -86,10 +86,15 @@ class _PlanScreenState extends State<PlanScreen> {
         icon: PhB.plus,
         onPressed: () => showPanel(context, (_) => const DebtEditor()),
       ),
-      child: const Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [DebtSummary(), SizedBox(height: 8), DebtList(max: 5)],
-      ),
+      child: r.debts.isEmpty
+          ? const EmptyLine(
+              icon: 'handcoins',
+              text: 'Catat pinjaman supaya jatuh temponya diingatkan',
+            )
+          : const Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [DebtSummary(), SizedBox(height: 8), DebtList(max: 5)],
+            ),
     );
     final vehicles = SectionCard(
       title: 'Kendaraan',
@@ -109,7 +114,7 @@ class _PlanScreenState extends State<PlanScreen> {
     const challenges = ChallengesCard();
     const achievements = AchievementsCard();
     final subs = SectionCard(
-      title: 'Langganan & tagihan',
+      title: 'Tagihan & langganan',
       trailing: LinkButton(
         'Tambah',
         icon: PhB.plus,

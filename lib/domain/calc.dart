@@ -387,7 +387,29 @@ class MonthInsight {
     required this.topCategoryId,
     required this.topAmount,
     this.reserved = 0,
+    this.cap = 0,
+    this.spentToday = 0,
+    this.todayQuota = 0,
   });
+
+  /// Acuan batas belanja periode ini: anggaran bulanan atau pemasukan.
+  final int cap;
+
+  /// Belanja hari ini di luar tagihan rutin dan cicilan, yang sudah lebih dulu
+  /// disisihkan lewat [reserved].
+  final int spentToday;
+
+  /// Jatah belanja hari ini sejak pagi; 0 bila tidak ada yang bisa dibagi.
+  final int todayQuota;
+
+  /// Jatah per hari mulai besok; 0 di hari terakhir atau bila uangnya habis.
+  int get tomorrowQuota {
+    final room = cap - spent - reserved;
+    return daysLeft < 2 || room <= 0 ? 0 : room ~/ (daysLeft - 1);
+  }
+
+  /// Sisa jatah hari ini; minus bila sudah lewat.
+  int get todayLeft => todayQuota - spentToday;
 
   /// Tagihan, cicilan, dan utang yang masih harus dibayar sampai akhir
   /// periode; sudah dikurangkan dari [safePerDay].
@@ -453,7 +475,22 @@ MonthInsight monthInsight(
   final cap = budget ?? income;
   final room = cap - spent - reserved;
   final safe = room <= 0 ? 0 : (room / daysLeft).floor();
+  // Tagihan dan cicilan yang dibayar hari ini bukan belanja harian: kemarin
+  // uangnya sudah disisihkan, jadi jatah hari ini tidak ikut termakan.
+  final spentToday = sumKind(
+    inCur.where(
+      (t) =>
+          dayOf(t.occurredAt) == today &&
+          t.recurringId == null &&
+          t.extra['debt_id'] == null,
+    ),
+    TxKind.expense,
+  );
+  final morning = room + spentToday;
   return MonthInsight(
+    cap: cap,
+    spentToday: spentToday,
+    todayQuota: morning <= 0 ? 0 : morning ~/ daysLeft,
     spent: spent,
     income: income,
     prevSpentToDate: prevSpent,

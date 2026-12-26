@@ -6,6 +6,7 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart' show newId, tEvents;
+import '../../data/seed.dart' show rootColors;
 import '../../domain/event_plan.dart';
 import '../../domain/subscriptions.dart' show daysBetween;
 import '../widgets/common.dart';
@@ -110,7 +111,11 @@ class EventList extends StatelessWidget {
             children: [
               for (final t in eventTemplates)
                 ActionChip(
-                  avatar: Glyph(t.$2, size: 18),
+                  avatar: IconTile(
+                    icon: t.$2,
+                    color: rootColors[t.$3] ?? 0xFFAE3EC9,
+                    size: 24,
+                  ),
                   label: Text(t.$1),
                   onPressed: () =>
                       showPanel(context, (_) => EventEditor(template: t)),

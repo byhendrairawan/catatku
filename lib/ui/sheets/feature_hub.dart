@@ -29,7 +29,6 @@ import 'salary_sheet.dart';
 import 'shop_sheet.dart';
 import 'statement_sheet.dart';
 import 'struk_sheet.dart';
-import 'subs_sheet.dart';
 import 'tax_sheet.dart';
 import 'txn_editor.dart';
 import 'wish_sheet.dart';
@@ -53,8 +52,7 @@ const _alias = {
   'Target': 'tabungan nabung',
   'Anggaran': 'budget batas belanja',
   'Keinginan': 'wishlist beli',
-  'Tagihan': 'rutin berulang listrik internet sewa jatuh tempo',
-  'Langganan': 'streaming rutin berulang',
+  'Tagihan': 'langganan rutin berulang listrik internet sewa streaming',
   'Acara': 'nikah mudik syukuran',
   'Simulasi cicilan': 'kpr kredit pinjaman bunga paylater',
   'Masa depan': 'pensiun dana sekolah',
@@ -116,7 +114,6 @@ class _FeatureHubState extends State<FeatureHub> {
         ('Anggaran', 'pie', 0xFF0F5C4D, openBudgets),
         ('Keinginan', 'bag', 0xFFE64980, openWishes),
         ('Tagihan', 'cal', 0xFF1C7ED6, openBills),
-        ('Langganan', 'repeat', 0xFF7822CE, openSubscriptions),
         ('Acara', 'party', 0xFFAE3EC9, openEvents),
         ('Arisan', 'arisan', 0xFFAE3EC9, openArisans),
         ('Simulasi cicilan', 'percent', 0xFFE8590C, openLoan),

@@ -706,53 +706,56 @@ class _StatsScreenState extends State<StatsScreen> {
           ),
         ),
     ];
+    // Tanpa catatan, kalender dan grafiknya cuma kotak kosong.
     final charts = [
-      if (per == PeriodType.month || per == PeriodType.week)
-        calendar(list, range),
-      if (per == PeriodType.month) weekly(list, range),
-      SectionCard(
-        title: per == PeriodType.year ? 'Tren per bulan' : 'Tren per hari',
-        trailing: kindToggle(curK, (v) => curK = v),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (line)
-              LineChart(
-                values: cur.values,
-                labels: cur.labels,
-                color: chartColor(context, curK),
-                format: m.short,
-              )
-            else
-              Histogram(
-                values: cur.values,
-                labels: cur.labels,
-                color: chartColor(context, curK),
-              ),
-            const SizedBox(height: 4),
-            Align(
-              alignment: Alignment.centerRight,
-              child: LinkButton(
-                line ? 'Tampilkan batang' : 'Tampilkan garis',
-                onPressed: () => setState(() => line = !line),
-              ),
-            ),
-          ],
-        ),
-      ),
-      SectionCard(
-        title: 'Daftar transaksi',
-        trailing: list.isEmpty
-            ? null
-            : LinkButton(
-                'Cari & saring',
-                onPressed: () => openHistory(
-                  context,
-                  filter: TxnFilter(query: q, range: range),
+      if (list.isNotEmpty) ...[
+        if (per == PeriodType.month || per == PeriodType.week)
+          calendar(list, range),
+        if (per == PeriodType.month) weekly(list, range),
+        SectionCard(
+          title: per == PeriodType.year ? 'Tren per bulan' : 'Tren per hari',
+          trailing: kindToggle(curK, (v) => curK = v),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (line)
+                LineChart(
+                  values: cur.values,
+                  labels: cur.labels,
+                  color: chartColor(context, curK),
+                  format: m.short,
+                )
+              else
+                Histogram(
+                  values: cur.values,
+                  labels: cur.labels,
+                  color: chartColor(context, curK),
+                ),
+              const SizedBox(height: 4),
+              Align(
+                alignment: Alignment.centerRight,
+                child: LinkButton(
+                  line ? 'Tampilkan batang' : 'Tampilkan garis',
+                  onPressed: () => setState(() => line = !line),
                 ),
               ),
-        child: TxnList(list, limit: 200, page: 12),
-      ),
+            ],
+          ),
+        ),
+        SectionCard(
+          title: 'Daftar transaksi',
+          trailing: list.isEmpty
+              ? null
+              : LinkButton(
+                  'Cari & saring',
+                  onPressed: () => openHistory(
+                    context,
+                    filter: TxnFilter(query: q, range: range),
+                  ),
+                ),
+          child: TxnList(list, limit: 200, page: 12),
+        ),
+      ],
     ];
 
     final pad = context.wide ? 28.0 : 16.0;
@@ -891,20 +894,26 @@ class _StatsScreenState extends State<StatsScreen> {
                   FadeIn(child: hero),
                   find,
                   ?recap,
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(flex: 23, child: Column(children: stack(cats))),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        flex: 20,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: stack(charts),
+                  if (charts.isEmpty)
+                    ...cats
+                  else
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          flex: 23,
+                          child: Column(children: stack(cats)),
                         ),
-                      ),
-                    ],
-                  ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          flex: 20,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: stack(charts),
+                          ),
+                        ),
+                      ],
+                    ),
                 ]),
               ],
             ),

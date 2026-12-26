@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
-import '../../core/ph.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
@@ -10,11 +9,8 @@ import '../../domain/calc.dart';
 import '../../domain/subscriptions.dart';
 import '../widgets/common.dart';
 import '../widgets/sum_row.dart';
-import 'managers.dart' show RecurringEditor, freqText, ruleSchedule, panelBody;
-
-/// Pantau langganan: total sebulan, setahun, dan yang belum tercatat rutin.
-Future<void> openSubscriptions(BuildContext c) =>
-    showPanel(c, (_) => const SubsSheet());
+import 'managers.dart' show RecurringEditor, panelBody, sortedRules;
+import 'plans.dart' show RuleRow;
 
 const _ignoredKey = 'subs_ignored';
 
@@ -22,6 +18,8 @@ Set<String> _ignored(Repository r) => {
   for (final x in (r.settings.extra[_ignoredKey] as List?) ?? const []) '$x',
 };
 
+/// Tagihan & langganan: semua yang berulang, biayanya per bulan atau per
+/// tahun, dan yang belum tercatat rutin.
 class SubsSheet extends StatefulWidget {
   const SubsSheet({super.key});
   @override
@@ -29,6 +27,8 @@ class SubsSheet extends StatefulWidget {
 }
 
 class _SubsSheetState extends State<SubsSheet> {
+  bool yearly = false;
+
   Future<void> ignore(FoundSubscription s) async {
     final r = context.repo;
     r.settings.extra[_ignoredKey] = [..._ignored(r), s.key];
@@ -51,37 +51,59 @@ class _SubsSheetState extends State<SubsSheet> {
     final c = context.c;
     final now = DateTime.now();
     final rules = [
-      for (final x in r.recurring)
+      for (final x in sortedRules(r.recurring))
         if (x.kind == TxKind.expense) x,
-    ]..sort((a, b) => monthlyCost(b).compareTo(monthlyCost(a)));
+    ];
+    if (yearly) {
+      rules.sort((a, b) => monthlyCost(b).compareTo(monthlyCost(a)));
+    }
+    final incomes = [
+      for (final x in sortedRules(r.recurring))
+        if (x.kind == TxKind.income) x,
+    ];
+    int sum(List<RecurringRule> l) =>
+        l.fold<int>(0, (a, x) => a + monthlyCost(x)) * (yearly ? 12 : 1);
     final found = findSubscriptions(
       r.allBetween(DateTime(now.year - 2, now.month, now.day), now),
       r.recurring,
       now,
       ignored: _ignored(r),
     );
-    final month = rules.fold<int>(0, (a, x) => a + monthlyCost(x));
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const PanelHeader(
-          'Pantau langganan',
-          subtitle: 'Biaya rutin yang jalan terus tanpa terasa',
+          'Tagihan & langganan',
+          subtitle: 'Dicatat otomatis saat jatuh tempo',
         ),
         panelBody([
-          if (rules.isEmpty && found.isEmpty)
+          if (rules.isEmpty && incomes.isEmpty && found.isEmpty)
             const EmptyState(
               icon: 'repeat',
               title: 'Belum ada yang rutin',
-              subtitle: 'Pembayaran yang sama tiap bulan akan dikenali sendiri',
+              subtitle:
+                  'Sewa, listrik, internet, atau gaji bisa dicatat otomatis',
             ),
-          if (rules.isNotEmpty)
+          if (rules.isNotEmpty || incomes.isNotEmpty) ...[
+            Segmented<bool>(
+              segments: const [
+                ButtonSegment(value: false, label: Text('Per bulan')),
+                ButtonSegment(value: true, label: Text('Per tahun')),
+              ],
+              selected: {yearly},
+              onSelectionChanged: (v) => setState(() => yearly = v.first),
+            ),
+            const SizedBox(height: 12),
             ResultBox(
-              label: 'Biaya rutin setahun',
-              value: m(month * 12),
-              rows: [SumRow('Rata-rata per bulan', m(month))],
+              label: yearly ? 'Biaya rutin setahun' : 'Biaya rutin per bulan',
+              value: m(sum(rules)),
+              rows: [
+                if (incomes.isNotEmpty)
+                  SumRow('Pemasukan rutin', m(sum(incomes))),
+              ],
             ),
+          ],
           if (found.isNotEmpty) ...[
             const SizedBox(height: 16),
             Text(
@@ -132,41 +154,20 @@ class _SubsSheetState extends State<SubsSheet> {
               const SizedBox(height: 12),
             ],
           ],
-          if (rules.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Text(
-              'Sudah tercatat rutin',
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-          ],
-          for (final x in rules)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: IconTile(
-                icon: r.category(x.categoryId)?.icon ?? 'dots',
-                color: r.category(x.categoryId)?.color ?? 0xFF64748B,
-              ),
-              title: Text(
-                x.memo.isEmpty
-                    ? (r.category(x.categoryId)?.name ?? 'Tanpa nama')
-                    : x.memo,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              subtitle: Text(
-                x.active
-                    ? '${freqText(x)}, ${m(monthlyCost(x) * 12)} setahun'
-                    : ruleSchedule(x),
-              ),
-              onTap: () =>
-                  showPanel(context, (_) => RecurringEditor(existing: x)),
-            ),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
+          for (final (title, list) in [
+            ('Pengeluaran rutin', rules),
+            ('Pemasukan rutin', incomes),
+          ])
+            if (list.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Text(title, style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 4),
+              for (final x in list) RuleRow(x, yearly: yearly),
+            ],
+          const SizedBox(height: 16),
+          SheetAction(
+            label: 'Tambah tagihan',
             onPressed: () => showPanel(context, (_) => const RecurringEditor()),
-            icon: const Icon(PhB.plus, size: 18),
-            label: const Text('Tambah langganan'),
           ),
         ]),
       ],

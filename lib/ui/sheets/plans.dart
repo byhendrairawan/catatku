@@ -15,6 +15,7 @@ import '../../domain/calc.dart';
 import '../../domain/vehicle.dart';
 import '../widgets/common.dart';
 import '../widgets/fx.dart';
+import 'subs_sheet.dart';
 import 'managers.dart';
 
 /// Format angka ribuan saat mengetik: 1500000 → 1.500.000.
@@ -107,15 +108,11 @@ Future<void> openGoals(BuildContext c) => showPanel(
         subtitle: 'Kumpulkan dana untuk tujuan penting',
       ),
       panelBody([
-        const GoalGrid(),
+        const GoalGrid(sheet: true),
         const SizedBox(height: 16),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: FilledButton.icon(
-            onPressed: () => showPanel(ctx, (_) => const GoalEditor()),
-            icon: const Icon(PhB.plus, size: 18),
-            label: const Text('Target baru'),
-          ),
+        SheetAction(
+          label: 'Target baru',
+          onPressed: () => showPanel(ctx, (_) => const GoalEditor()),
         ),
       ]),
     ],
@@ -123,8 +120,11 @@ Future<void> openGoals(BuildContext c) => showPanel(
 );
 
 class GoalGrid extends StatelessWidget {
-  const GoalGrid({super.key, this.max});
+  const GoalGrid({super.key, this.max, this.sheet = false});
   final int? max;
+
+  /// Di dalam lembar yang sudah punya tombol tambah sendiri.
+  final bool sheet;
   @override
   Widget build(BuildContext context) {
     final r = context.repo;
@@ -134,11 +134,13 @@ class GoalGrid extends StatelessWidget {
         icon: 'piggy',
         title: 'Belum ada target',
         subtitle: 'Misalnya dana darurat, liburan, atau gadget baru',
-        action: OutlinedButton.icon(
-          onPressed: () => showPanel(context, (_) => const GoalEditor()),
-          icon: const Icon(PhB.plus, size: 16),
-          label: const Text('Buat target'),
-        ),
+        action: sheet
+            ? null
+            : OutlinedButton.icon(
+                onPressed: () => showPanel(context, (_) => const GoalEditor()),
+                icon: const Icon(PhB.plus, size: 16),
+                label: const Text('Buat target'),
+              ),
       );
     }
     return LayoutBuilder(
@@ -561,7 +563,7 @@ class _GoalEditorState extends State<GoalEditor> {
             children: [
               for (final (n, icon, color) in goalIdeas)
                 ActionChip(
-                  avatar: Glyph(icon, size: 18),
+                  avatar: IconTile(icon: icon, color: color, size: 24),
                   label: Text(n),
                   onPressed: () => setState(() {
                     name.text = n;
@@ -656,13 +658,9 @@ Future<void> openDebts(BuildContext c) => showPanel(
         const SizedBox(height: 12),
         const DebtList(),
         const SizedBox(height: 16),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: FilledButton.icon(
-            onPressed: () => showPanel(ctx, (_) => const DebtEditor()),
-            icon: const Icon(PhB.plus, size: 18),
-            label: const Text('Catat baru'),
-          ),
+        SheetAction(
+          label: 'Catat baru',
+          onPressed: () => showPanel(ctx, (_) => const DebtEditor()),
         ),
       ]),
     ],
@@ -876,6 +874,131 @@ class DebtList extends StatelessWidget {
               onPressed: () => openDebts(context),
             ),
           ),
+      ],
+    );
+  }
+}
+
+/// Transaksi untuk satu pembayaran utang [d]. Tertaut ke utangnya: menghapus
+/// atau mengubah transaksi ini ikut menyesuaikan sisa utang.
+Txn debtPaymentTxn(Repository r, Debt d, int amount, String? accountId) {
+  final owe = d.kind == DebtKind.owe;
+  final cat = owe
+      ? r.byPath(TxKind.expense, 'Cicilan')
+      : r.byPath(TxKind.income, 'Lainnya');
+  return Txn(
+    id: newId(),
+    bookId: r.defaultBookId,
+    kind: owe ? TxKind.expense : TxKind.income,
+    amount: amount,
+    categoryId: cat?.id,
+    accountId: accountId,
+    occurredAt: DateTime.now(),
+    memo: owe
+        ? 'Bayar ${d.isInstallment ? 'cicilan' : 'utang'} ${d.person}'
+        : 'Pelunasan dari ${d.person}',
+    extra: {'debt_id': d.id},
+  );
+}
+
+/// Bayar satu cicilan atau utang tanpa membuka seluruh isiannya.
+Future<void> openDebtPay(BuildContext c, Debt d) =>
+    showPanel(c, (_) => DebtPaySheet(d));
+
+class DebtPaySheet extends StatefulWidget {
+  const DebtPaySheet(this.debt, {super.key});
+  final Debt debt;
+  @override
+  State<DebtPaySheet> createState() => _DebtPaySheetState();
+}
+
+class _DebtPaySheetState extends State<DebtPaySheet> {
+  late final amount = TextEditingController(
+    text: fmtInput(
+      widget.debt.isInstallment
+          ? min(widget.debt.installment, widget.debt.remaining)
+          : widget.debt.remaining,
+    ),
+  );
+  late String? account = context.repo.accounts.firstOrNull?.id;
+
+  @override
+  void dispose() {
+    amount.dispose();
+    super.dispose();
+  }
+
+  Future<void> save() async {
+    final r = context.repo;
+    // Bisa sudah berubah dari perangkat lain selama lembar ini terbuka.
+    final d = Debt.fromJson(r.live(widget.debt).toJson());
+    final v = parseAmount(amount.text).clamp(0, d.remaining);
+    if (v <= 0) {
+      return toast(context, d.settled ? 'Sudah lunas' : 'Isi jumlahnya');
+    }
+    d
+      ..paid += v
+      ..payments = [...d.payments, GoalDeposit(DateTime.now(), v)];
+    await r.upsertAll([d, debtPaymentTxn(r, d, v, account)]);
+    if (!mounted) return;
+    toast(context, d.settled ? 'Lunas' : 'Pembayaran tercatat');
+    Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = widget.debt;
+    final m = moneyOf(context);
+    final due = d.isInstallment ? nextInstallmentDue(d) : d.due;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PanelHeader(
+          d.isInstallment
+              ? 'Bayar cicilan ke-${d.paidCount + 1}'
+              : 'Bayar utang',
+          subtitle: [
+            d.person,
+            if (due != null) 'jatuh tempo ${fdate(due)}',
+          ].join(', '),
+        ),
+        panelBody([
+          moneyField(context, amount, 'Jumlah dibayar'),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            isExpanded: true,
+            icon: const Icon(PhB.caretDown, size: 16),
+            initialValue: account,
+            decoration: const InputDecoration(labelText: 'Dari dompet'),
+            items: [
+              for (final a in context.repo.accounts)
+                DropdownMenuItem(value: a.id, child: Text(a.name)),
+            ],
+            onChanged: (v) => account = v,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Sisa utang ${m(d.remaining)}. Pembayaran dicatat sebagai pengeluaran.',
+            style: TextStyle(color: context.c.mute, fontSize: 13),
+          ),
+          const SizedBox(height: 16),
+          SheetAction(
+            label: 'Bayar',
+            icon: PhB.check,
+            onPressed: () => once(this, save),
+          ),
+          Center(
+            child: LinkButton(
+              'Lihat rincian utang',
+              onPressed: () {
+                final nav = Navigator.of(context);
+                nav.pop();
+                showPanel(nav.context, (_) => DebtEditor(existing: d));
+              },
+            ),
+          ),
+        ]),
       ],
     );
   }
@@ -1208,28 +1331,8 @@ class _DebtEditorState extends State<DebtEditor> {
               d.paid = d.paid.clamp(0, d.amount);
               final out = <Entity>[d];
               if (recordTxn && pending.isNotEmpty) {
-                final owe = d.kind == DebtKind.owe;
-                final cat = owe
-                    ? r.byPath(TxKind.expense, 'Cicilan')
-                    : r.byPath(TxKind.income, 'Lainnya');
                 for (final p in pending) {
-                  out.add(
-                    Txn(
-                      id: newId(),
-                      bookId: r.defaultBookId,
-                      kind: owe ? TxKind.expense : TxKind.income,
-                      amount: p,
-                      categoryId: cat?.id,
-                      accountId: payAccount,
-                      occurredAt: DateTime.now(),
-                      memo: owe
-                          ? 'Bayar ${d.isInstallment ? 'cicilan' : 'utang'} ${d.person}'
-                          : 'Pelunasan dari ${d.person}',
-                      // Tertaut ke utangnya: menghapus/mengubah transaksi ini
-                      // ikut menyesuaikan sisa utang.
-                      extra: {'debt_id': d.id},
-                    ),
-                  );
+                  out.add(debtPaymentTxn(r, d, p, payAccount));
                 }
               }
               await r.upsertAll(out);
@@ -1250,32 +1353,10 @@ class _DebtEditorState extends State<DebtEditor> {
 
 // ================================================================ langganan & tagihan
 
-Future<void> openBills(BuildContext c) => showPanel(
-  c,
-  (ctx) => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      const PanelHeader(
-        'Langganan & tagihan',
-        subtitle: 'Dicatat otomatis saat jatuh tempo',
-      ),
-      panelBody([
-        const BillsView(),
-        const SizedBox(height: 16),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: FilledButton.icon(
-            onPressed: () => showPanel(ctx, (_) => const RecurringEditor()),
-            icon: const Icon(PhB.plus, size: 18),
-            label: const Text('Tambah tagihan'),
-          ),
-        ),
-      ]),
-    ],
-  ),
-);
+Future<void> openBills(BuildContext c) =>
+    showPanel(c, (_) => const SubsSheet());
 
+/// Tagihan terdekat di kartu Rencana; lengkapnya di [SubsSheet].
 class BillsView extends StatelessWidget {
   const BillsView({super.key, this.max});
   final int? max;
@@ -1291,15 +1372,9 @@ class BillsView extends StatelessWidget {
         .where((x) => x.kind == TxKind.income)
         .fold<int>(0, (a, x) => a + monthlyCost(x));
     if (rules.isEmpty) {
-      return EmptyState(
+      return const EmptyLine(
         icon: 'calcheck',
-        title: 'Belum ada tagihan rutin',
-        subtitle: 'Tambahkan sewa, listrik, internet, atau langganan streaming',
-        action: OutlinedButton.icon(
-          onPressed: () => showPanel(context, (_) => const RecurringEditor()),
-          icon: const Icon(PhB.plus, size: 16),
-          label: const Text('Tambah tagihan'),
-        ),
+        text: 'Sewa, listrik, atau internet bisa dicatat otomatis',
       );
     }
     final all = sortedRules(rules);
@@ -1356,58 +1431,64 @@ class BillsView extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        for (final x in list)
-          InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: () =>
-                showPanel(context, (_) => RecurringEditor(existing: x)),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
-              child: Row(
+        for (final x in list) RuleRow(x),
+        if (all.length > list.length)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: LinkButton(
+              'Lihat semua (${all.length})',
+              onPressed: () => openBills(context),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Satu aturan tagihan atau pemasukan rutin; diketuk untuk mengubahnya.
+class RuleRow extends StatelessWidget {
+  const RuleRow(this.x, {super.key, this.yearly = false});
+  final RecurringRule x;
+
+  /// Tampilkan biaya setahun, bukan nominal sekali bayar.
+  final bool yearly;
+  @override
+  Widget build(BuildContext context) {
+    final r = context.repo;
+    final money = moneyOf(context)(
+      yearly ? monthlyCost(x) * 12 : x.amount,
+      sign: x.kind == TxKind.income ? '+' : '',
+    );
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: () => showPanel(context, (_) => RecurringEditor(existing: x)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+        child: Row(
+          children: [
+            IconTile(
+              icon: r.category(x.categoryId)?.icon ?? 'receipt',
+              color: r.category(x.categoryId)?.color ?? 0xFF1C7ED6,
+              size: 42,
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  IconTile(
-                    icon: r.category(x.categoryId)?.icon ?? 'receipt',
-                    color: r.category(x.categoryId)?.color ?? 0xFF1C7ED6,
-                    size: 42,
+                  Text(
+                    x.memo.isNotEmpty
+                        ? x.memo
+                        : (r.category(x.categoryId)?.name ?? 'Tagihan'),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          x.memo.isNotEmpty
-                              ? x.memo
-                              : (r.category(x.categoryId)?.name ?? 'Tagihan'),
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        Text(
-                          ruleSchedule(x),
-                          style: TextStyle(color: context.c.mute, fontSize: 13),
-                        ),
-                        if (isBigText(context))
-                          Text(
-                            m(
-                              x.amount,
-                              sign: x.kind == TxKind.income ? '+' : '',
-                            ),
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              color: !x.active
-                                  ? context.c.mute
-                                  : x.kind == TxKind.income
-                                  ? context.c.income
-                                  : context.c.ink,
-                              fontFeatures: moneyFeatures,
-                            ),
-                          ),
-                      ],
-                    ),
+                  Text(
+                    ruleSchedule(x),
+                    style: TextStyle(color: context.c.mute, fontSize: 13),
                   ),
-                  if (!isBigText(context)) ...[
-                    const SizedBox(width: 12),
+                  if (isBigText(context))
                     Text(
-                      m(x.amount, sign: x.kind == TxKind.income ? '+' : ''),
+                      money,
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         color: !x.active
@@ -1418,20 +1499,27 @@ class BillsView extends StatelessWidget {
                         fontFeatures: moneyFeatures,
                       ),
                     ),
-                  ],
                 ],
               ),
             ),
-          ),
-        if (all.length > list.length)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: LinkButton(
-              'Lihat semua (${all.length})',
-              onPressed: () => openBills(context),
-            ),
-          ),
-      ],
+            if (!isBigText(context)) ...[
+              const SizedBox(width: 12),
+              Text(
+                money,
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: !x.active
+                      ? context.c.mute
+                      : x.kind == TxKind.income
+                      ? context.c.income
+                      : context.c.ink,
+                  fontFeatures: moneyFeatures,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

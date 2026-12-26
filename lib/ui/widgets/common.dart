@@ -769,15 +769,24 @@ class HeroCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (compact)
-            Row(
-              children: [
-                Expanded(child: _label),
-                if (top != null) ...[
-                  const SizedBox(width: 12),
-                  Flexible(flex: 2, child: top!),
+          if (compact && isBigText(context)) ...[
+            ?top,
+            _label,
+          ] else if (compact)
+            // Pilihan buku paling lebar separuh, supaya label cukup sebaris.
+            LayoutBuilder(
+              builder: (context, box) => Row(
+                children: [
+                  Expanded(child: _label),
+                  if (top != null) ...[
+                    const SizedBox(width: 8),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: box.maxWidth / 2),
+                      child: top,
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           if (compact)
             const SizedBox(height: 4)
@@ -1323,6 +1332,63 @@ class FadeIn extends StatelessWidget {
 }
 
 /// Layar kosong bergambar: maskot Cipi dengan lencana ikon kecil.
+/// Kartu yang masih kosong dalam satu baris, untuk layar dengan banyak kartu.
+/// Tombol tambahnya sudah ada di judul kartu.
+class EmptyLine extends StatelessWidget {
+  const EmptyLine({super.key, required this.icon, required this.text});
+  final String icon, text;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: context.c.soft,
+            borderRadius: BorderRadius.circular(13),
+          ),
+          child: ArtIcon(icon, size: 24, color: context.c.mute),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(color: context.c.mute, fontSize: 14),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Tombol utama di bawah lembar: selebar lembar di HP supaya mudah dijangkau
+/// ibu jari, secukupnya di layar lebar.
+class SheetAction extends StatelessWidget {
+  const SheetAction({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon = PhB.plus,
+  });
+  final String label;
+  final IconData icon;
+  final VoidCallback onPressed;
+  @override
+  Widget build(BuildContext context) {
+    final button = FilledButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon, size: 18),
+      label: Text(label),
+    );
+    return context.wide
+        ? Align(alignment: Alignment.centerLeft, child: button)
+        : SizedBox(width: double.infinity, child: button);
+  }
+}
+
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
