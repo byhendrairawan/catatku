@@ -1,6 +1,7 @@
 // Hitung sedekah dari pemasukan.
 import 'package:catatku/data/models.dart';
 import 'package:catatku/data/repository.dart';
+import 'package:catatku/domain/extras.dart' show nisabPenghasilan2026;
 import 'package:catatku/domain/sedekah.dart';
 import 'package:catatku/main.dart';
 import 'package:catatku/ui/shell.dart';
@@ -93,17 +94,57 @@ void main() {
         cat: 'Zakat & sedekah/Infak & sedekah',
       ),
     ]);
-    expect(sedekahMonth(r, now), (income: 5000000, given: 23450));
+    final x = sedekahMonth(r, now);
+    expect((x.income, x.given, x.yearIncome), (5000000, 23450, 5900000));
     // Bulan keuangan mengikuti tanggal gajian.
     r.settings.monthStart = 25;
     expect(sedekahMonth(r, now).income, 5900000);
+  });
+
+  test('yang wajib: 2,5% mulai dari nisab, atau dihitung setahun', () {
+    const n = nisabPenghasilan2026;
+    expect(n * 12, 91681728);
+    expect(incomeDuty(income: n, nisab: n), (duty: Duty.due, amount: 191004));
+    expect(incomeDuty(income: 10000000, nisab: n).amount, 250000);
+    expect(incomeDuty(income: n - 1, nisab: n), (duty: Duty.none, amount: 0));
+    expect(incomeDuty(income: 0, nisab: n, yearIncome: 100000000), (
+      duty: Duty.yearly,
+      amount: 2500000,
+    ));
+    expect(
+      incomeDuty(income: 0, nisab: n, yearIncome: 100000000, yearZakat: 1).duty,
+      Duty.none,
+    );
+    expect(
+      incomeDuty(income: 0, nisab: n, yearIncome: n * 12 - 1).duty,
+      Duty.none,
+    );
+    expect(incomeDuty(income: 5, nisab: 0, yearIncome: 9).duty, Duty.none);
+  });
+
+  test('zakat penghasilan yang sudah dibayar', () async {
+    final r = await _repo();
+    final now = DateTime(2026, 12, 20, 9);
+    Txn e(int v, String cat, [String memo = '']) =>
+        _t(r, TxKind.expense, v, at: now, cat: cat, memo: memo);
+    await r.upsertAll([
+      e(20000, 'Zakat & sedekah/Zakat'),
+      e(3000, 'Zakat & sedekah', 'Zakat gaji'),
+      // Tidak ikut:
+      e(1, 'Zakat & sedekah'),
+      e(1, 'Zakat & sedekah/Zakat', 'Zakat maal'),
+      e(1, 'Zakat & sedekah/Zakat fitrah'),
+      e(1, 'Zakat & sedekah/Infak & sedekah'),
+    ]);
+    final x = sedekahMonth(r, now);
+    expect((x.zakat, x.yearZakat), (23000, 23000));
   });
 
   Future<Repository> open(
     WidgetTester t, {
     Future<void> Function(Repository)? prepare,
   }) async {
-    t.view.physicalSize = const Size(400, 2000);
+    t.view.physicalSize = const Size(400, 2600);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final r = (await t.runAsync(() async {
@@ -164,6 +205,35 @@ void main() {
     expect(x.amount, 100000);
     expect(r.catLabel(x.categoryId), 'Zakat & sedekah › Infak & sedekah');
     expect(r.settings.extra['sedekah_rate'], 350);
+    expect(t.takeException(), isNull);
+    await t.pump(const Duration(seconds: 8));
+  });
+
+  testWidgets('wajib zakat: tercatat, lalu tertulis sudah ditunaikan', (
+    t,
+  ) async {
+    final r = await open(
+      t,
+      prepare: (r) => r.upsert(_t(r, TxKind.income, 10000000)),
+    );
+    expect(find.text('Wajib dikeluarkan'), findsOneWidget);
+    await t.tap(find.text('Dasar aturannya'));
+    await _settle(t);
+    expect(find.textContaining('SK Ketua BAZNAS'), findsOneWidget);
+    await t.tap(find.text('Catat zakat'));
+    await _settle(t);
+    await t.tap(find.text('Uang tunai').last);
+    await _settle(t);
+    final x = r.allTxns.firstWhere((x) => x.kind == TxKind.expense);
+    expect((x.amount, x.memo), (250000, 'Zakat penghasilan'));
+    expect(r.catLabel(x.categoryId), 'Zakat & sedekah › Zakat');
+    expect(find.text('Sudah ditunaikan'), findsOneWidget);
+    expect(find.text('Catat zakat'), findsNothing);
+    // Zakat tidak mengurangi niat sedekah.
+    expect(field(t, 'Sedekah sekarang'), '250.000');
+    await t.enterText(find.widgetWithText(TextField, 'Pemasukan'), '3000000');
+    await _settle(t);
+    expect(find.text('Belum wajib'), findsOneWidget);
     expect(t.takeException(), isNull);
     await t.pump(const Duration(seconds: 8));
   });
