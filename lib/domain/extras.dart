@@ -1232,6 +1232,32 @@ List<CardBill> cardBills(
 
 final _quoted = RegExp('"[^"]*"');
 
+/// Baris impor yang belum tercatat: hari, jenis, nominal, dompet, dan
+/// catatannya berbeda dari semua yang ada di [have]. Dua belanja kembar di
+/// berkas hanya dianggap sudah ada bila yang tercatat juga dua.
+List<Txn> notRecorded(List<Txn> incoming, Iterable<Txn> have) {
+  Object key(Txn t) => (
+    dayOf(t.occurredAt),
+    t.kind,
+    t.amount,
+    t.accountId,
+    t.memo.trim().toLowerCase(),
+  );
+  final want = {for (final t in incoming) key(t)};
+  final left = <Object, int>{};
+  for (final t in have) {
+    if (t.deleted) continue;
+    final k = key(t);
+    if (want.contains(k)) left[k] = (left[k] ?? 0) + 1;
+  }
+  return incoming.where((t) {
+    final k = key(t);
+    final n = left[k] ?? 0;
+    if (n > 0) left[k] = n - 1;
+    return n == 0;
+  }).toList();
+}
+
 /// Memecah CSV (koma, titik koma, atau tab). Sel berkutip boleh memuat pemisah
 /// dan baris baru, seperti hasil ekspor aplikasi ini sendiri.
 List<List<String>> parseCsv(String text) {

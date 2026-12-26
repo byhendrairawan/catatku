@@ -505,7 +505,9 @@ class InsightCard extends StatelessWidget {
         (
           ch > 0 ? 'chart' : 'trend',
           ch > 0 ? 0xFFE8590C : 0xFF0CA678,
-          ch > 0
+          (ch * 100).round() == 0
+              ? 'Belanja kurang lebih sama'
+              : ch > 0
               ? 'Belanja naik ${(ch * 100).round()}%'
               : 'Belanja turun ${(-ch * 100).round()}%',
           'dibanding periode lalu pada hari yang sama',

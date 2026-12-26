@@ -276,7 +276,6 @@ class _SedekahSheetState extends State<SedekahSheet> {
             style: note,
           ),
           const SizedBox(height: 8),
-          const SizedBox(height: 8),
           for (final v in sedekahRates)
             _RateRow(
               label: '${fmtQty(v / 100)}%',

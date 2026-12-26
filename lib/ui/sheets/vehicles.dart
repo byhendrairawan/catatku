@@ -589,6 +589,14 @@ class _VehicleEditorState extends State<VehicleEditor> {
     text: v.lastServiceKm == null ? '' : '${v.lastServiceKm}',
   );
 
+  @override
+  void dispose() {
+    for (final t in [name, plate, odo, sKm, sMonths, lastKm]) {
+      t.dispose();
+    }
+    super.dispose();
+  }
+
   void setKind(VehicleKind k) => setState(() {
     v.kind = k;
     sKm.text = k == VehicleKind.motor ? '2000' : '5000';
@@ -826,6 +834,8 @@ List<UrgentItem> urgentItems(BuildContext context) {
   final r = context.repo;
   final m = moneyOf(context);
   final now = DateTime.now();
+  final today = dayOf(now);
+  int daysTo(DateTime d) => dayOf(d).difference(today).inDays;
   final rows = <UrgentItem>[];
   for (final v in r.settings.simple ? const <Vehicle>[] : r.vehicles) {
     for (final a in vehicleAlerts(v, now).where((a) => a.soon)) {
@@ -843,7 +853,7 @@ List<UrgentItem> urgentItems(BuildContext context) {
   }
   for (final d in r.debts) {
     final due = nextInstallmentDue(d);
-    if (due == null || due.difference(now).inDays > 7) continue;
+    if (due == null || daysTo(due) > 7) continue;
     rows.add(
       UrgentItem(
         icon: 'credit',
@@ -851,14 +861,12 @@ List<UrgentItem> urgentItems(BuildContext context) {
         title: 'Cicilan ${d.person} ke-${d.paidCount + 1}',
         amount: m(min(d.installment, d.remaining)),
         status: dueLabel(due),
-        tone: due.isBefore(now) ? context.c.expense : context.c.gold,
+        tone: due.isBefore(today) ? context.c.expense : context.c.gold,
         open: () => showPanel(context, (_) => DebtEditor(existing: d)),
         pay: d.kind == DebtKind.owe ? () => openDebtPay(context, d) : null,
       ),
     );
   }
-  final today = dayOf(now);
-  int daysTo(DateTime d) => dayOf(d).difference(today).inDays;
   for (final d in r.debts) {
     if (d.settled || d.isInstallment || d.due == null) continue;
     if (daysTo(d.due!) > 7) continue;

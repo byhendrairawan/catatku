@@ -760,7 +760,10 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
   }
 
   Object? _builtFrom;
-  List<Txn> _built = const [];
+  List<Txn> _built = const [], _fresh = const [];
+
+  /// Baris yang sudah tercatat tidak ikut diimpor lagi.
+  bool skipKnown = true;
 
   /// Hasil baca CSV, dihitung ulang hanya bila isi atau pilihan kolom berubah.
   List<Txn> _preview() {
@@ -772,6 +775,7 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
     );
     if (from != _builtFrom) {
       _built = _build();
+      _fresh = notRecorded(_built, context.repo.allTxns);
       _builtFrom = from;
     }
     return _built;
@@ -873,7 +877,9 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
     final cols = rows.isEmpty
         ? 0
         : rows.map((e) => e.length).reduce((a, b) => a > b ? a : b);
-    final preview = rows.isEmpty ? <Txn>[] : _preview();
+    final all = rows.isEmpty ? <Txn>[] : _preview();
+    final known = rows.isEmpty ? 0 : all.length - _fresh.length;
+    final preview = known > 0 && skipKnown ? _fresh : all;
     Widget pick(
       String label,
       int? v,
@@ -979,6 +985,16 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
                 fontWeight: FontWeight.w600,
               ),
             ),
+            if (known > 0)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Lewati yang sudah tercatat'),
+                subtitle: Text(
+                  '$known baris sama dengan catatan yang sudah ada',
+                ),
+                value: skipKnown,
+                onChanged: (v) => setState(() => skipKnown = v),
+              ),
             for (final t in preview.take(4)) TxnTile(t),
           ],
           const SizedBox(height: 12),

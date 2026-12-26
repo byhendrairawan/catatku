@@ -20,30 +20,58 @@ int sedekahOf(int income, int rate) =>
 
 final _give = RegExp(r'sedekah|sedeqah|shadaqah|infa[kq]|wakaf');
 
-/// Apakah pengeluaran ini sedekah: kategorinya atau catatannya menyebut
-/// sedekah, infak, atau wakaf. Zakat tidak ikut, walau dicatat di kategori
-/// utama "Zakat & sedekah".
-bool isSedekah(Repository r, Txn t) {
-  if (t.kind != TxKind.expense || !t.personal) return false;
+String _name(Repository r, String? id) =>
+    r.category(id)?.name.toLowerCase() ?? '';
+
+/// Berapa dari pengeluaran ini yang sedekah: kategorinya atau catatannya
+/// menyebut sedekah, infak, atau wakaf. Zakat tidak ikut, walau dicatat di
+/// kategori utama "Zakat & sedekah". Transaksi yang dibagi ke beberapa
+/// kategori dihitung per bagian.
+int sedekahIn(Repository r, Txn t) {
+  if (t.kind != TxKind.expense || !t.personal) return 0;
   final memo = t.memo.toLowerCase();
-  if (memo.contains('zakat')) return false;
-  final cat = r.category(t.categoryId)?.name.toLowerCase() ?? '';
-  if (_give.hasMatch(cat)) return true;
-  return !cat.contains('zakat') && _give.hasMatch(memo);
+  final parts = t.parts;
+  if (parts.length > 1) {
+    final sum = parts
+        .where((p) => _give.hasMatch(_name(r, p.$1)))
+        .fold(0, (s, p) => s + p.$2);
+    if (sum > 0) return sum;
+    if (parts.any((p) => _name(r, p.$1).contains('zakat'))) return 0;
+  }
+  if (memo.contains('zakat')) return 0;
+  final cat = _name(r, parts.first.$1);
+  if (_give.hasMatch(cat)) return t.amount;
+  return !cat.contains('zakat') && _give.hasMatch(memo) ? t.amount : 0;
 }
 
-final _otherZakat = RegExp(r'fitrah|\bmaa?l\b|harta|emas|dagang|perniagaan');
+final _otherZakat = RegExp(
+  r'fitrah|\bmaa?l\b|\bharta\b|\bemas\b|\bdagang|perniagaan',
+);
 
-/// Apakah pengeluaran ini zakat penghasilan. Zakat fitrah dan zakat harta
-/// punya hitungan sendiri, jadi tidak mengurangi yang wajib di sini.
-bool isIncomeZakat(Repository r, Txn t) {
-  if (t.kind != TxKind.expense || !t.personal) return false;
-  final cat = r.category(t.categoryId)?.name.toLowerCase() ?? '';
+/// Berapa dari pengeluaran ini yang zakat penghasilan. Zakat fitrah dan zakat
+/// harta punya hitungan sendiri, jadi tidak mengurangi yang wajib di sini.
+int incomeZakatIn(Repository r, Txn t) {
+  if (t.kind != TxKind.expense || !t.personal) return 0;
   final memo = t.memo.toLowerCase();
-  if (_otherZakat.hasMatch('$cat $memo')) return false;
+  final parts = t.parts;
+  bool zakat(String cat) => cat.contains('zakat') && !_give.hasMatch(cat);
+  if (parts.length > 1) {
+    if (_otherZakat.hasMatch(memo)) return 0;
+    final sum = parts
+        .where((p) {
+          final cat = _name(r, p.$1);
+          return zakat(cat) && !_otherZakat.hasMatch(cat);
+        })
+        .fold(0, (s, p) => s + p.$2);
+    if (sum > 0) return sum;
+    // Semua bagiannya punya kategori lain: hanya catatan yang menyebut zakat.
+    if (parts.any((p) => _give.hasMatch(_name(r, p.$1)))) return 0;
+    return memo.contains('zakat') ? t.amount : 0;
+  }
+  final cat = _name(r, parts.first.$1);
+  if (_otherZakat.hasMatch('$cat $memo')) return 0;
   // Kategori utama "Zakat & sedekah" saja belum tentu zakat.
-  return memo.contains('zakat') ||
-      (cat.contains('zakat') && !_give.hasMatch(cat));
+  return memo.contains('zakat') || zakat(cat) ? t.amount : 0;
 }
 
 /// Catatan pribadi pada bulan keuangan yang memuat [now], serta pemasukan dan
@@ -68,12 +96,12 @@ SedekahMonth sedekahMonth(Repository r, DateTime now) {
   for (final t in r.allBetween(at(-11).start, x.end)) {
     if (!t.personal || biz.contains(t.bookId)) continue;
     if (t.kind == TxKind.income) year += t.amount;
-    final z = isIncomeZakat(r, t);
-    if (z) paid += t.amount;
+    final z = incomeZakatIn(r, t);
+    paid += z;
     if (!x.contains(t.occurredAt)) continue;
     if (t.kind == TxKind.income) income += t.amount;
-    if (isSedekah(r, t)) given += t.amount;
-    if (z) zakat += t.amount;
+    given += sedekahIn(r, t);
+    zakat += z;
   }
   return SedekahMonth(
     income: income,
