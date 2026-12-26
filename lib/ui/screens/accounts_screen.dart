@@ -6,6 +6,7 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../core/presets.dart';
+import '../../domain/asset.dart';
 import '../../domain/calc.dart';
 import '../../domain/invest.dart';
 import '../sheets/statement_sheet.dart';
@@ -13,8 +14,10 @@ import '../sheets/extras.dart';
 import '../sheets/managers.dart';
 import '../sheets/plans.dart' show openDebts;
 import '../sheets/txn_editor.dart';
+import '../sheets/wealth_sheet.dart';
 import '../widgets/common.dart';
 import '../widgets/money_card.dart';
+import 'assets_screen.dart';
 import 'invest_screen.dart';
 
 class AccountsScreen extends StatefulWidget {
@@ -35,11 +38,13 @@ class _AccountsScreenState extends State<AccountsScreen> {
     // kredit yang lebih bayar menambahnya. Selisihnya selalu sama dengan
     // jumlah seluruh saldo.
     final invest = portfolio(r.investments, DateTime.now()).value;
+    final goods = belongings(r.assets, DateTime.now());
     // Utang dan piutang yang dicatat di Rencana juga bagian dari kekayaan.
     final (:owe, :lent) = openDebtTotals(r.debts);
     final (:assets, :debts) = netWorthParts([
       ...bal.values,
       invest,
+      goods,
       lent,
       -owe,
     ]);
@@ -84,6 +89,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
       for (final e in bal.entries)
         if (e.value > 0) Slice(e.key.name, e.value, e.key.color),
       if (invest > 0) Slice('Investasi', invest, 0xFF0CA678),
+      if (goods > 0) Slice('Barang & properti', goods, 0xFF7048E8),
       if (lent > 0) Slice('Piutang', lent, 0xFFF08C1E),
     ]..sort((a, b) => b.value.compareTo(a.value));
     // Satu akun saja tidak punya komposisi untuk ditampilkan.
@@ -91,7 +97,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
         ? null
         : SectionCard(
             title: 'Komposisi aset',
-            subtitle: 'Di mana uangmu tersimpan',
+            subtitle: 'Di mana kekayaanmu tersimpan',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -271,6 +277,10 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 ),
                 const SizedBox(height: 12),
                 const FadeIn(delay: 2, child: InvestCard()),
+                const SizedBox(height: 12),
+                const FadeIn(delay: 2, child: AssetsCard()),
+                const SizedBox(height: 12),
+                const FadeIn(delay: 2, child: WealthCard()),
                 if (owe > 0 || lent > 0) ...[
                   const SizedBox(height: 12),
                   FadeIn(

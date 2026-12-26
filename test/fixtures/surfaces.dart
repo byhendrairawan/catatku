@@ -20,6 +20,9 @@ import 'package:catatku/ui/sheets/patungan_sheet.dart';
 import 'package:catatku/ui/sheets/reimburse_sheet.dart';
 import 'package:catatku/ui/sheets/struk_sheet.dart';
 import 'package:catatku/ui/sheets/tax_sheet.dart';
+import 'package:catatku/ui/screens/assets_screen.dart';
+import 'package:catatku/ui/sheets/asset_sheets.dart';
+import 'package:catatku/ui/sheets/wealth_sheet.dart';
 import 'package:catatku/ui/sheets/wish_sheet.dart';
 import 'package:catatku/ui/sheets/arisan_sheet.dart';
 import 'package:catatku/ui/sheets/compare_sheet.dart';
@@ -111,6 +114,12 @@ final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
       showPanel(c, (_) => RecapSheet(book: r.businessBooks.first)),
   'produk': (c, r) =>
       showPanel(c, (_) => ProductEditor(book: r.businessBooks.first)),
+  'neraca': (c, _) => openAssets(c),
+  'barang': (c, r) => openAsset(c, r.assets.first),
+  'barangbaru': (c, _) => openAssetEditor(c),
+  'barangubah': (c, r) => openAssetEditor(c, existing: r.assets.first),
+  'baranglepas': (c, r) => showPanel(c, (_) => ReleaseSheet(r.assets.first)),
+  'level': (c, _) => openWealth(c),
   'investasi': (c, _) => openInvestments(c),
   'aset': (c, r) => openInvestment(c, r.investments.first),
   'asetbaru': (c, _) => openInvestmentEditor(c),
@@ -196,6 +205,7 @@ bool surfaceReady(String k, Repository r) => switch (k) {
   'belanjaselesai' => r.shopLists.isNotEmpty,
   'acararinci' || 'acarapos' => r.events.isNotEmpty,
   'kasrinci' || 'kasubah' || 'kascatat' => r.kasList.isNotEmpty,
+  'barang' || 'barangubah' || 'baranglepas' => r.assets.isNotEmpty,
   'aset' || 'jual' => r.investments.isNotEmpty,
   'usaha' ||
   'kasir' ||
