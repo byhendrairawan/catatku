@@ -24,6 +24,7 @@ import 'package:catatku/ui/sheets/compare_sheet.dart';
 import 'package:catatku/ui/sheets/event_sheet.dart';
 import 'package:catatku/ui/sheets/future_sheet.dart';
 import 'package:catatku/ui/sheets/kas_sheet.dart';
+import 'package:catatku/ui/sheets/sedekah_sheet.dart';
 import 'package:catatku/ui/sheets/shop_sheet.dart';
 import 'package:catatku/ui/sheets/health_sheet.dart';
 import 'package:catatku/ui/sheets/loan_sheet.dart';
@@ -78,6 +79,7 @@ final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
   'kategori': (c, _) => openCategories(c),
   'reimburse': (c, _) => openReimburse(c),
   'tag': (c, _) => openTags(c),
+  'sedekah': (c, _) => openSedekah(c),
   'zakat': (c, _) => openZakat(c),
   'kendaraan': (c, r) => openVehicle(c, r.vehicles.first),
   'usaha': (c, _) => openBusiness(c),

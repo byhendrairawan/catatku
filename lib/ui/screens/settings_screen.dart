@@ -53,6 +53,7 @@ import '../sheets/compare_sheet.dart';
 import '../sheets/event_sheet.dart';
 import '../sheets/future_sheet.dart';
 import '../sheets/kas_sheet.dart';
+import '../sheets/sedekah_sheet.dart';
 import '../sheets/shop_sheet.dart';
 import '../sheets/health_sheet.dart';
 import '../sheets/loan_sheet.dart';
@@ -828,6 +829,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   'Rekap SPT Tahunan',
                   'Penghasilan, harta, dan utang untuk Coretax pajak',
                   onTap: () => openTaxRecap(context),
+                ),
+                item(
+                  'charity',
+                  0xFF7048E8,
+                  'Hitung sedekah',
+                  'Sisihkan sebagian pemasukan untuk infak dan sedekah',
+                  onTap: () => openSedekah(context),
                 ),
                 if (!s.simple)
                   item(
