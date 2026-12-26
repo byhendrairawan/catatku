@@ -39,7 +39,10 @@ class Segmented<T> extends StatelessWidget {
                   if (!on) onSelectionChanged!({s.value});
                 },
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            // Pilihan berisi ikon saja tetap selebar 48 px untuk jari.
+            padding: EdgeInsets.symmetric(
+              horizontal: s.label == null ? 16 : 12,
+            ),
             child: Center(
               child: FittedBox(
                 fit: BoxFit.scaleDown,

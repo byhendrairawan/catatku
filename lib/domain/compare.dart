@@ -85,3 +85,23 @@ MonthCompare compareMonths(
   ]..sort((x, y) => y.diff.abs().compareTo(x.diff.abs()));
   return MonthCompare(cur, days, rows, base.isNotEmpty);
 }
+
+/// Kategori yang paling mendorong perubahan total, searah dengan totalnya:
+/// saat total naik hanya yang naik, saat turun hanya yang turun. Kosong bila
+/// totalnya sama.
+List<CompareRow> topChanges(
+  Map<String?, int> now,
+  Map<String?, int> before, {
+  int max = 3,
+}) {
+  final rows = [
+    for (final k in {...now.keys, ...before.keys})
+      CompareRow(k, now[k] ?? 0, before[k] ?? 0),
+  ];
+  final total = rows.fold<int>(0, (a, r) => a + r.diff);
+  if (total == 0) return const [];
+  return (rows.where((r) => r.diff != 0 && (r.diff > 0) == (total > 0)).toList()
+        ..sort((a, b) => b.diff.abs().compareTo(a.diff.abs())))
+      .take(max)
+      .toList();
+}

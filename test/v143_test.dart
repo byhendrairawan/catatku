@@ -135,7 +135,7 @@ void main() {
     expect(find.byType(EmptyState), findsNothing);
     t.state<ShellState>(find.byType(Shell)).go(1);
     await settle(t);
-    expect(find.text('Per minggu'), findsNothing);
+    expect(find.text('Kapan uang keluar?'), findsNothing);
     expect(find.text('Daftar transaksi'), findsNothing);
     await t.pump(const Duration(seconds: 6));
   });

@@ -24,7 +24,7 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
   - **Grafik kekayaan bersih** 12 bulan.
   - **Investasi**: emas, reksa dana, saham, SBN, deposito, dan kripto, dengan modal rata-rata dan untung/rugi. Beli dan jual memindahkan saldo dompet tanpa dihitung sebagai belanja. Harga diisi sendiri.
   - Kartu kredit dengan limit, tanggal cetak tagihan, dan jatuh tempo.
-- **Statistik**: donut pengeluaran dan **pemasukan per sumber**, kalender, tren harian atau bulanan (batang atau garis), dan pencarian.
+- **Statistik**: donut pengeluaran dan **pemasukan per sumber**, tiga kategori penyebab naik atau turunnya belanja, satu grafik waktu (per hari, per minggu, atau kalender), dan pencarian.
 - **Usaha (opsional)**: nota, stok, piutang, laba rugi, dan PPh UMKM.
   - **Kasir**: ketuk barang atau pindai barcode (alat pindai USB/Bluetooth), diskon, tahan pesanan, hitung kembalian, bayar nanti.
   - **Struk** PDF 58/80 mm atau lewat WhatsApp, dan **rekap harian** untuk mencocokkan uang di laci.
