@@ -169,7 +169,9 @@ void main() {
         await stringMapStoreFactory.store('categories').record(c.id).delete(tx);
       }
     });
-    r.settings.extra.remove('catV6');
+    r.settings.extra
+      ..remove('catV6')
+      ..remove('catV7');
     await r.saveSettings();
     await db.close();
     r = await open();
@@ -183,6 +185,34 @@ void main() {
     expect(byName(r, 'TikTok Ads'), isNotNull);
   });
 
+  test('membuka data v1.49 menambah "Kasih teman" sekali saja', () async {
+    final f = newDatabaseFactoryMemory();
+    late Database db;
+    Future<Repository> open() =>
+        Repository.open(() async => db = await f.openDatabase('v6.db'));
+    var r = await open();
+    await r.removeSamples();
+    final id = byName(r, 'Kasih teman', parent: 'Sosial')!.id;
+    // Tiru data v1.49: kategorinya belum ada, penandanya baru catV6.
+    await stringMapStoreFactory.store('categories').record(id).delete(db);
+    r.settings.extra.remove('catV7');
+    // Kategori lama yang sudah diganti namanya tidak boleh muncul lagi.
+    await r.upsert(byName(r, 'Sumbangan')!..name = 'Donasi');
+    await r.saveSettings();
+    final before = r.categories.length - 1;
+    await db.close();
+    r = await open();
+    expect(byName(r, 'Kasih teman', parent: 'Sosial'), isNotNull);
+    expect(byName(r, 'Sumbangan'), isNull);
+    expect(r.categories.length, before + 1);
+    expect(r.settings.extra['catV7'], isTrue);
+    // Dihapus pengguna: tidak muncul lagi saat dibuka berikutnya.
+    await r.remove(byName(r, 'Kasih teman')!);
+    await db.close();
+    r = await open();
+    expect(byName(r, 'Kasih teman'), isNull);
+  });
+
   test('pencarian kategori memakai nama, induk, dan kata kunci', () {
     String? first(String q, [TxKind k = TxKind.expense]) => searchCategories(
       repo.categoriesOf(k),
@@ -194,6 +224,7 @@ void main() {
     expect(first('wifi'), 'WiFi rumah');
     expect(first('karcis'), 'Parkir');
     expect(first('gym'), 'Langganan gym');
+    expect(first('teman'), 'Kasih teman');
     expect(first('fee transfer'), 'Biaya transfer');
     expect(first('chatgpt'), 'Langganan AI');
     expect(first('sabun mandi'), 'Sabun mandi');
@@ -242,6 +273,20 @@ void main() {
     expect(cat('ads 50rb'), 'Iklan lainnya');
     expect(cat('iklan koran 75rb'), 'Iklan lainnya');
     expect(cat('promosi toko 75rb'), 'Iklan & promosi');
+    for (final s in [
+      'kasih teman 50rb',
+      'ngasih uang ke teman 100rb',
+      'transfer ke teman 200rb',
+      'bantu kawan 75rb',
+    ]) {
+      expect(cat(s), 'Kasih teman', reason: s);
+      expect(p(s).kind, TxKind.expense, reason: s);
+    }
+    // Meminjamkan, mentraktir, dan diberi bukan "Kasih teman".
+    expect(cat('pinjamin teman 50rb'), isNull);
+    expect(cat('kasih pinjam teman 50rb'), isNull);
+    expect(cat('dikasih teman 50rb'), isNull);
+    expect(cat('traktir teman 80rb'), 'Traktir');
     // Belanja dan penghasilan yang mirip tidak ikut pindah.
     expect(cat('shopee 50rb'), 'Online shop');
     expect(cat('tiktok shop 50rb'), 'Online shop');
