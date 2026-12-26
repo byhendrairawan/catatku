@@ -9,6 +9,7 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../domain/business.dart';
 import '../../domain/calc.dart';
+import '../../domain/tax_recap.dart' show umkmTurnover;
 import '../sheets/business_sheets.dart';
 import '../sheets/txn_editor.dart';
 import '../widgets/common.dart';
@@ -618,7 +619,12 @@ class _ReportsTabState extends State<ReportsTab> {
     final cf = cashFlow(txns, range);
     final bs = balanceSheet(inv, r.productsOf(widget.book.id), txns);
     final year = range.start.year;
-    final tax = umkmTax(monthlyOmzet(inv, txns, year), individual: individual);
+    final own = monthlyOmzet(inv, txns, year);
+    // Batas Rp500 juta berlaku per orang, jadi semua usahanya digabung.
+    final all = individual ? umkmTurnover(r, year, now) : own;
+    final merged = [for (final (i, v) in all.indexed) v != own[i]]
+        .contains(true);
+    final tax = umkmTax(all, individual: individual);
     final top = topProducts(inv, range).take(5).toList();
     Widget line(
       String l,
@@ -780,8 +786,10 @@ class _ReportsTabState extends State<ReportsTab> {
                 value: individual,
                 onChanged: (v) => setState(() => individual = v),
                 title: const Text('Wajib pajak orang pribadi'),
-                subtitle: const Text(
-                  'Omzet sampai Rp500 juta setahun bebas pajak',
+                subtitle: Text(
+                  merged
+                      ? 'Omzet sampai Rp500 juta setahun bebas pajak, dihitung gabungan dari semua usahamu'
+                      : 'Omzet sampai Rp500 juta setahun bebas pajak',
                 ),
               ),
               for (final t in tax.where((t) => t.omzet > 0))

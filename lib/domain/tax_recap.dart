@@ -438,6 +438,11 @@ TaxRecap taxRecap(Repository r, int year, DateTime now) {
   );
 }
 
+/// Omzet usaha per bulan dari semua buku usaha dan penjualan pribadi, angka
+/// yang sama dengan Rekap SPT.
+List<int> umkmTurnover(Repository r, int year, DateTime now) =>
+    r.memo('omzet:$year:${ymd(now)}', () => taxRecap(r, year, now).turnover);
+
 /// Hitungan pajak dari isian [t], dengan angka dari catatan untuk yang belum
 /// diisi.
 TaxResult taxResult(TaxRecap x, TaxYear t) {

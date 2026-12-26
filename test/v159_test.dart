@@ -14,6 +14,7 @@ import 'package:catatku/domain/tax_recap.dart';
 import 'package:catatku/main.dart';
 import 'package:catatku/platform/tax_pdf.dart';
 import 'package:catatku/platform/tax_xlsx.dart';
+import 'package:catatku/ui/screens/business_screen.dart';
 import 'package:catatku/ui/sheets/asset_sheets.dart';
 import 'package:catatku/ui/sheets/tax_sheet.dart';
 import 'package:catatku/ui/shell.dart';
@@ -425,6 +426,37 @@ void main() {
       await tap(t, 'Sudah lapor');
       expect(r.taxYear(y).done, {taxFiled});
       expect(find.text('SPT $y sudah dilaporkan'), findsOneWidget);
+    });
+
+    testWidgets('laporan usaha: batas Rp500 juta untuk semua usaha', (t) async {
+      final (r, c) = await app(t);
+      final now = DateTime.now();
+      final a = Book(id: 'a', name: 'Toko A')..business = true;
+      final b = Book(id: 'b', name: 'Toko B')..business = true;
+      await t.runAsync(
+        () => r.upsertAll([
+          a,
+          b,
+          for (final x in [a, b])
+            Invoice(
+              id: 'n${x.id}',
+              bookId: x.id,
+              number: '1',
+              date: DateTime(now.year, now.month),
+              lines: [InvoiceLine(name: 'A', price: 400000000)],
+            ),
+        ]),
+      );
+      showPanel(
+        c,
+        (_) => SingleChildScrollView(child: ReportsTab(book: a)),
+      ).ignore();
+      await settle(t);
+      // (800 - 500 juta) x 0,5%, padahal satu toko belum melewati batas.
+      expect(find.textContaining('1.500.000'), findsWidgets);
+      await tap(t, 'Wajib pajak orang pribadi');
+      expect(find.textContaining('1.500.000'), findsNothing);
+      expect(find.textContaining('2.000.000'), findsWidgets);
     });
 
     testWidgets('nilai per tanggal bisa ditambah dan dihapus', (t) async {
