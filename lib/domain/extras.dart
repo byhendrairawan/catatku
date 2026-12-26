@@ -4,6 +4,7 @@ library;
 
 import '../data/models.dart';
 import 'calc.dart';
+import 'asset.dart' show belongings;
 import 'invest.dart';
 
 // ---------------------------------------------------------------- catat cepat
@@ -989,6 +990,7 @@ List<(DateTime, int)> netWorthHistory(
   int months = 12,
   List<Investment> investments = const [],
   List<Debt> debts = const [],
+  List<OwnedAsset> assets = const [],
 }) {
   // Satu kali lewat semua transaksi: tiap transaksi masuk ke bulan pertama
   // yang akhirnya tidak mendahului transaksi itu, lalu dijumlah kumulatif.
@@ -1037,6 +1039,7 @@ List<(DateTime, int)> netWorthHistory(
         starts[i],
         (total += delta[i]) +
             held[i].$2 +
+            belongings(assets, ends[i]) +
             debts.fold(0, (a, d) {
               final left = debtLeftAt(d, ends[i]);
               return d.kind == DebtKind.lend ? a + left : a - left;

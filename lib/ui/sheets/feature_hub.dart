@@ -6,6 +6,7 @@ import '../../core/ph.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
+import '../screens/assets_screen.dart';
 import '../screens/business_screen.dart';
 import '../screens/history_screen.dart';
 import '../screens/invest_screen.dart';
@@ -33,6 +34,7 @@ import 'statement_sheet.dart';
 import 'struk_sheet.dart';
 import 'tax_sheet.dart';
 import 'txn_editor.dart';
+import 'wealth_sheet.dart';
 import 'wish_sheet.dart';
 import 'zakat_sheet.dart';
 
@@ -65,6 +67,8 @@ const _alias = {
   'Riwayat': 'cari transaksi catatan',
   'Asisten': 'ai tanya chat',
   'Laporan PDF': 'cetak ekspor',
+  'Aset & liabilitas': 'barang harta penyusutan hp laptop motor mobil rumah tanah neraca kekayaan bersih',
+  'Level kekayaan': 'desil dessil kelas menengah miskin kaya juragan sultan crazy rich peringkat',
   'Investasi': 'emas saham reksa dana deposito kripto',
   'Utang': 'hutang piutang pinjaman cicilan',
   'Rencana lunas': 'utang snowball',
@@ -147,11 +151,13 @@ class _FeatureHubState extends State<FeatureHub> {
             }
           },
         ),
+        ('Level kekayaan', 'crown', 0xFFF59F00, openWealth),
       ],
     ),
     (
       'Harta dan kewajiban',
       [
+        ('Aset & liabilitas', 'home', 0xFF7048E8, openAssets),
         ('Investasi', 'invest', 0xFF0CA678, openInvestments),
         ('Utang', 'handcoins', 0xFFE8590C, openDebts),
         ('Rencana lunas', 'target', 0xFF7048E8, openPayoff),

@@ -11,10 +11,12 @@ import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../domain/arisan.dart';
 import '../../domain/extras.dart' show cardBills;
+import '../../domain/asset.dart';
 import '../../domain/vehicle.dart';
 import '../widgets/common.dart';
 import '../widgets/txn_list.dart';
 import 'arisan_sheet.dart';
+import 'asset_sheets.dart';
 import 'managers.dart';
 import 'plans.dart';
 import 'txn_editor.dart' show openTxnEditor;
@@ -284,7 +286,27 @@ class VehicleDetail extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 14),
+          const SizedBox(height: 8),
+          Builder(
+            builder: (context) {
+              final own = r.assets
+                  .where((a) => a.vehicleId == v.id && a.endedAt == null)
+                  .firstOrNull;
+              return Align(
+                alignment: Alignment.centerLeft,
+                child: LinkButton(
+                  own == null
+                      ? 'Catat nilai dan penyusutannya'
+                      : 'Nilai sekarang ${m(assetValue(own, now))}',
+                  icon: own == null ? PhB.plus : PhB.caretRight,
+                  onPressed: () => own == null
+                      ? openAssetEditor(context, draft: assetFromVehicle(v))
+                      : openAsset(context, own),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 8),
           Row(
             children: [
               Expanded(child: _Box('Total biaya', m(sum.total))),

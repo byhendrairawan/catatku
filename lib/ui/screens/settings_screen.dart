@@ -30,6 +30,7 @@ import '../sheets/feature_hub.dart';
 import '../sheets/forecast_sheet.dart';
 import '../sheets/managers.dart';
 import '../sheets/plans.dart';
+import 'assets_screen.dart';
 import 'invest_screen.dart';
 import '../sheets/profile.dart';
 import '../sheets/user_profile_sheet.dart';
@@ -61,6 +62,7 @@ import '../sheets/health_sheet.dart';
 import '../sheets/level_sheet.dart';
 import '../sheets/loan_sheet.dart';
 import '../sheets/salary_sheet.dart';
+import '../sheets/wealth_sheet.dart';
 import '../sheets/zakat_sheet.dart';
 import '../sheets/restore_sheet.dart';
 import '../widgets/common.dart';
@@ -704,6 +706,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   'Utang & piutang',
                   'Pinjaman, cicilan, dan yang meminjam darimu',
                   onTap: () => openDebts(context),
+                ),
+                item(
+                  'home',
+                  0xFF7048E8,
+                  'Aset & liabilitas',
+                  'Barang, properti, penyusutan, dan utang',
+                  onTap: () => openAssets(context),
+                ),
+                item(
+                  'crown',
+                  0xFFF59F00,
+                  'Level kekayaan',
+                  'Julukan, perkiraan desil, dan kelas pengeluaran',
+                  onTap: () => openWealth(context),
                 ),
                 item(
                   'invest',

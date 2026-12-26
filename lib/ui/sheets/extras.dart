@@ -470,6 +470,7 @@ class NetWorthCard extends StatelessWidget {
         DateTime.now(),
         investments: r.investments,
         debts: r.debts,
+        assets: r.assets,
       ),
     );
     final first = h.first.$2, last = h.last.$2;

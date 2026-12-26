@@ -4,6 +4,7 @@ library;
 
 import '../data/models.dart';
 import '../data/repository.dart';
+import 'asset.dart';
 import 'calc.dart';
 import 'invest.dart';
 
@@ -119,7 +120,7 @@ FinanceHealth financeHealth(Repository r, DateTime now) {
     assets += v;
     if (const {'cash', 'bank', 'ewallet'}.contains(a.kind)) liquid += v;
   }
-  assets += portfolio(r.investments, now).value;
+  assets += portfolio(r.investments, now).value + belongings(r.assets, now);
   var due = 0;
   for (final d in r.debts) {
     if (d.settled || d.kind == DebtKind.lend) continue;

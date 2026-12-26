@@ -35,6 +35,7 @@ Future<void> applyFixture(Repository r, FixtureState s) async {
     tShopLists,
     tEvents,
     tKas,
+    tAssets,
   ]) {
     for (final e in r.all(t).toList()) {
       e.deleted = true;
@@ -351,6 +352,37 @@ Future<void> _worst(Repository r) async {
       price: 98765432109,
       status: WishStatus.skipped,
       decidedAt: _ago(1),
+    ),
+    OwnedAsset(
+      id: 'w-h1',
+      name: 'Laptop kerja 16 inci layar OLED edisi ulang tahun perusahaan',
+      kind: 'laptop',
+      cost: 123456789012345,
+      boughtAt: _ago(700),
+      residual: 12345678901234,
+      debtId: 'w-d1',
+      vehicleId: 'w-v1',
+      appraisals: [PricePoint(_ago(20), 98765432109876)],
+      note: 'Nomor seri C02XK1ABCDEF, garansi sampai akhir tahun depan',
+    ),
+    OwnedAsset(id: 'w-h2', name: 'X', kind: 'phone', cost: 1),
+    OwnedAsset(
+      id: 'w-h3',
+      name: 'Sawah warisan keluarga besar di Kecamatan Kalasan',
+      kind: 'land',
+      cost: 9876543210,
+      boughtAt: DateTime(1985),
+      trend: AssetTrend.rising,
+      growth: 7.25,
+    ),
+    OwnedAsset(
+      id: 'w-h4',
+      name: 'Sepeda motor lama peninggalan kakek dari kampung',
+      kind: 'motor',
+      cost: 15000000,
+      boughtAt: _ago(3000),
+      endedAt: _ago(30),
+      soldFor: 9876543210,
     ),
     Investment(
       id: 'w-n1',

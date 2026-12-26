@@ -80,7 +80,7 @@ Future<Uint8List> buildTaxPdf(TaxRecap x, Money m) async {
         ),
         pw.Text('Posisi harta dan utang per ${fdate(x.at)}', style: small),
         pw.Text(
-          'Alat bantu dari catatan pribadi, bukan dokumen pajak. Cocokkan dengan bukti potong dan dokumen aslinya. Tanah dan bangunan belum termasuk.',
+          'Alat bantu dari catatan pribadi, bukan dokumen pajak. Cocokkan dengan bukti potong dan dokumen aslinya. Rumah, tanah, dan barang lain hanya termasuk bila sudah dicatat di aplikasi.',
           style: small,
         ),
         ...section(x.income),
