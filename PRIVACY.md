@@ -24,6 +24,10 @@ Tanpa akun dan tanpa internet, Catatku menyimpan di perangkat:
 
 - transaksi, akun/dompet, kategori, anggaran, target, utang, tagihan,
   kendaraan, data usaha (produk, kontak, nota), dan pengaturan;
+- profil yang Anda isi sendiri: foto, nama, tanggal lahir, dan jenis
+  kelamin. Foto profil diperkecil dan keterangan di dalamnya (mis. lokasi) tidak
+  disimpan. Semuanya opsional, bisa dikosongkan kapan saja, dan tidak dikirim ke asisten
+  AI maupun bot Telegram;
 - foto struk yang Anda lampirkan;
 - cadangan otomatis harian (bila diaktifkan), maksimal 5 salinan, tanpa foto
   struk, dan satu salinan keadaan sebelum pemulihan terakhir supaya pemulihan
@@ -64,7 +68,7 @@ Sinkronisasi**. Server sinkron adalah layanan [Supabase](https://supabase.com)
 |---|---|---|
 | Alamat email | Teks biasa | Masuk akun, konfirmasi, atur ulang kata sandi |
 | Kata sandi akun | Hash (dikelola Supabase Auth) | Masuk akun |
-| Isi catatan keuangan | **Terenkripsi AES-256-GCM** di perangkat | Disalin ke perangkat lain |
+| Isi catatan keuangan dan profil | **Terenkripsi AES-256-GCM** di perangkat | Disalin ke perangkat lain |
 | Salt dan penanda pemeriksa brankas | Acak / terenkripsi | Memeriksa kata sandi sinkron |
 | Jenis tabel, id acak (UUID) tiap baris, waktu ubah | Teks biasa | Mengurutkan dan menggabungkan perubahan |
 | Alamat IP, jenis perangkat/browser, waktu masuk | Log teknis Supabase | Keamanan dan pencegahan penyalahgunaan |
@@ -75,14 +79,14 @@ Supabase **tidak bisa membaca** nominal, catatan, nama akun, atau isi lain.
 Yang masih terlihat oleh server hanyalah metadata di tabel di atas, misalnya
 berapa banyak baris transaksi yang Anda punya dan kapan diubah.
 
-Foto struk **tidak** ikut tersinkron.
+Foto struk **tidak** ikut tersinkron. Foto profil ikut, dalam bentuk terenkripsi.
 
 ### Cadangan Google Drive (opsional)
 
 Bila Anda menghubungkan Google Drive, salinan data (berkas `.json.gz`, tidak
 terenkripsi oleh Catatku) disimpan di folder **Catatku Cadangan** pada Drive
 Anda sendiri: 14 salinan terakhir, ditambah satu per hari (14 hari) dan satu
-per bulan (6 bulan) untuk yang lebih lama. Cadangan juga memuat pengaturan
+per bulan (6 bulan) untuk yang lebih lama. Cadangan juga memuat profil dan pengaturan
 tampilan, tetapi tidak pernah PIN, kunci, atau token. Izin yang diminta hanya `drive.file`:
 Catatku hanya bisa melihat berkas yang dibuatnya, bukan isi Drive lainnya.
 Foto struk ikut disimpan di folder **Catatku Foto Struk** selama pilihan
