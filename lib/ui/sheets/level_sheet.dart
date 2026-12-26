@@ -233,8 +233,10 @@ class _LevelSheetState extends State<LevelSheet> {
             if (x.changes.isNotEmpty) ...[
               const SizedBox(height: 24),
               Text(
-                '${x.spent > x.prevSpent ? 'Naik' : 'Turun'} '
-                '${m((x.spent - x.prevSpent).abs())} dari bulan sebelumnya',
+                x.spent == x.prevSpent
+                    ? 'Sama dengan bulan sebelumnya'
+                    : '${x.spent > x.prevSpent ? 'Naik' : 'Turun'} '
+                          '${m((x.spent - x.prevSpent).abs())} dari bulan sebelumnya',
                 style: text.titleSmall,
               ),
               const SizedBox(height: 4),

@@ -1449,6 +1449,7 @@ class EmptyState extends StatelessWidget {
                       child: Lottie.asset(
                         'assets/lottie/twinkle.json',
                         fit: BoxFit.contain,
+                        repeat: false,
                       ),
                     ),
                   ),
@@ -1456,7 +1457,7 @@ class EmptyState extends StatelessWidget {
                   Mascot(mood: mood, size: 100)
                 else
                   Mascot(mood: mood, size: 100)
-                      .animate(onPlay: (a) => a.repeat(reverse: true))
+                      .animate(onPlay: (a) => a.repeat(reverse: true, count: 6))
                       .moveY(
                         begin: 0,
                         end: -5,

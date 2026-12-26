@@ -1040,7 +1040,11 @@ class _DebtEditorState extends State<DebtEditor> {
   void initState() {
     super.initState();
     paidBefore = d.paid;
+    // Total di bawah cicilan ikut berubah selagi diketik.
+    inst.addListener(_typed);
   }
+
+  void _typed() => setState(() {});
 
   /// Mencatat pembayaran [v]; null = seluruh sisanya.
   void pay([int? v]) => setState(() {
@@ -1308,8 +1312,10 @@ class _DebtEditorState extends State<DebtEditor> {
                         isExpanded: true,
                         icon: const Icon(PhB.caretDown, size: 16),
                         initialValue: payAccount,
-                        decoration: const InputDecoration(
-                          labelText: 'Dari dompet',
+                        decoration: InputDecoration(
+                          labelText: d.kind == DebtKind.owe
+                              ? 'Dari dompet'
+                              : 'Ke dompet',
                         ),
                         items: [
                           for (final a in context.repo.accounts)

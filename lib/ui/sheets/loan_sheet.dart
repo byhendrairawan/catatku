@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
@@ -69,17 +70,25 @@ class _LoanSheetState extends State<LoanSheet> {
   Widget build(BuildContext context) {
     final m = moneyOf(context);
     final c = context.c;
-    Widget number(TextEditingController t, String label, String suffix) =>
-        TextField(
-          controller: t,
-          maxLength: 6,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(
-            labelText: label,
-            suffixText: suffix,
-            counterText: '',
-          ),
-        );
+    Widget number(
+      TextEditingController t,
+      String label,
+      String suffix, {
+      bool whole = false,
+    }) => TextField(
+      controller: t,
+      maxLength: 6,
+      keyboardType: TextInputType.numberWithOptions(decimal: !whole),
+      // Bulan dan tahun bulat: "1,5" jangan terbaca 15.
+      inputFormatters: [
+        if (whole) FilteringTextInputFormatter.allow(RegExp(r'^\d*')),
+      ],
+      decoration: InputDecoration(
+        labelText: label,
+        suffixText: suffix,
+        counterText: '',
+      ),
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -107,7 +116,7 @@ class _LoanSheetState extends State<LoanSheet> {
           else
             number(rate, 'Bunga per tahun', '%'),
           const SizedBox(height: 12),
-          number(tenor, 'Lama cicilan', 'bulan'),
+          number(tenor, 'Lama cicilan', 'bulan', whole: true),
           if (!check) ...[
             const SizedBox(height: 12),
             Segmented<LoanMethod>(

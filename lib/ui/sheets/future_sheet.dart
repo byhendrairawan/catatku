@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/ph.dart';
@@ -45,17 +46,25 @@ class _FutureSheetState extends State<FutureSheet> {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    Widget number(TextEditingController t, String label, String suffix) =>
-        TextField(
-          controller: t,
-          maxLength: 5,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(
-            labelText: label,
-            suffixText: suffix,
-            counterText: '',
-          ),
-        );
+    Widget number(
+      TextEditingController t,
+      String label,
+      String suffix, {
+      bool whole = false,
+    }) => TextField(
+      controller: t,
+      maxLength: 5,
+      keyboardType: TextInputType.numberWithOptions(decimal: !whole),
+      // Bulan dan tahun bulat: "1,5" jangan terbaca 15.
+      inputFormatters: [
+        if (whole) FilteringTextInputFormatter.allow(RegExp(r'^\d*')),
+      ],
+      decoration: InputDecoration(
+        labelText: label,
+        suffixText: suffix,
+        counterText: '',
+      ),
+    );
     const gap = SizedBox(height: 12);
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -88,10 +97,11 @@ class _FutureSheetState extends State<FutureSheet> {
             years,
             mode == _Mode.pension ? 'Pensiun dalam' : 'Jangka waktu',
             'tahun',
+            whole: true,
           ),
           if (mode == _Mode.pension) ...[
             gap,
-            number(span, 'Dana dipakai selama', 'tahun'),
+            number(span, 'Dana dipakai selama', 'tahun', whole: true),
           ],
           if (mode != _Mode.save) ...[
             gap,

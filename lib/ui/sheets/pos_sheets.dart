@@ -6,6 +6,7 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/business_ops.dart';
 import '../../data/models.dart';
+import '../../domain/loan.dart' show parseRate;
 import '../../domain/pos.dart';
 import '../../platform/invoice_pdf.dart';
 import '../widgets/common.dart';
@@ -113,7 +114,7 @@ class CartView extends StatelessWidget {
                       ? _amountRow(
                           context,
                           cart.percent
-                              ? 'Diskon ${cart.discount.clamp(0, 100)}%'
+                              ? 'Diskon ${fmtQty(cart.discount.clamp(0, 100))}%'
                               : 'Diskon',
                           m.plain(-cart.discountAmount),
                         )
@@ -345,7 +346,9 @@ class DiscountSheet extends StatefulWidget {
 class _DiscountSheetState extends State<DiscountSheet> {
   late bool percent = widget.cart.percent;
   late final value = TextEditingController(
-    text: fmtInput(widget.cart.discount),
+    text: widget.cart.percent
+        ? (widget.cart.discount == 0 ? '' : fmtQty(widget.cart.discount))
+        : fmtInput(widget.cart.discount.round()),
   );
   @override
   void dispose() {
@@ -353,7 +356,7 @@ class _DiscountSheetState extends State<DiscountSheet> {
     super.dispose();
   }
 
-  void save(int v) {
+  void save(num v) {
     widget.cart
       ..percent = percent
       ..discount = percent ? v.clamp(0, 100) : v;
@@ -383,7 +386,7 @@ class _DiscountSheetState extends State<DiscountSheet> {
           TextField(
             controller: value,
             autofocus: true,
-            keyboardType: TextInputType.number,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: const InputDecoration(
               labelText: 'Diskon',
               suffixText: '%',
@@ -403,7 +406,9 @@ class _DiscountSheetState extends State<DiscountSheet> {
             ],
             Expanded(
               child: FilledButton(
-                onPressed: () => save(parseAmount(value.text)),
+                onPressed: () => save(
+                  percent ? parseRate(value.text) : parseAmount(value.text),
+                ),
                 child: const Text('Pakai'),
               ),
             ),

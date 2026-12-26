@@ -42,6 +42,15 @@ class _ZakatSheetState extends State<ZakatSheet> {
   bool filled = false;
 
   @override
+  void initState() {
+    super.initState();
+    // Hasil di bawahnya ikut berubah selagi diketik.
+    other.addListener(_typed);
+  }
+
+  void _typed() => setState(() {});
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (filled) return;
@@ -52,6 +61,7 @@ class _ZakatSheetState extends State<ZakatSheet> {
     wage.text = fmtInput(monthlyAverage(r, DateTime.now()).income);
     nisab.text = fmtInput(saved('zakat_nisab', nisabPenghasilan2026));
     perHead.text = fmtInput(saved('zakat_fitrah', zakatFitrah2026));
+    gold.addListener(_typed);
   }
 
   @override
@@ -239,35 +249,27 @@ class _ZakatSheetState extends State<ZakatSheet> {
               style: TextStyle(color: context.c.faint, fontSize: 12),
             ),
             const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => once(context, () async {
-                      r.settings.goldPrice = parseAmount(gold.text);
-                      await r.saveSettings();
-                      if (context.mounted) {
-                        toast(context, 'Harga emas disimpan');
-                      }
-                    }),
-                    child: const Text('Simpan harga emas'),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: z.due <= 0
-                        ? null
-                        : () => once(
-                            this,
-                            () => pay(z.due, 'Zakat maal', const [
-                              'Zakat & sedekah/Zakat',
-                            ]),
-                          ),
-                    child: const Text('Catat pembayaran'),
-                  ),
-                ),
-              ],
+            FilledButton(
+              onPressed: z.due <= 0
+                  ? null
+                  : () => once(
+                      this,
+                      () => pay(z.due, 'Zakat maal', const [
+                        'Zakat & sedekah/Zakat',
+                      ]),
+                    ),
+              child: const Text('Catat pembayaran'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: () => once(context, () async {
+                r.settings.goldPrice = parseAmount(gold.text);
+                await r.saveSettings();
+                if (context.mounted) {
+                  toast(context, 'Harga emas disimpan');
+                }
+              }),
+              child: const Text('Simpan harga emas'),
             ),
           ],
         ]),

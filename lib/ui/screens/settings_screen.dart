@@ -535,6 +535,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               if (v &&
                   Notifier.supported &&
                   !await Notifier.requestPermission()) {
+                if (context.mounted) {
+                  toast(context, 'Izinkan notifikasi Catatku di pengaturan HP');
+                }
                 return;
               }
               set(() => s.remindBills = v);
@@ -551,6 +554,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               if (v &&
                   Notifier.supported &&
                   !await Notifier.requestPermission()) {
+                if (context.mounted) {
+                  toast(context, 'Izinkan notifikasi Catatku di pengaturan HP');
+                }
                 return;
               }
               set(() => s.remindLevel = v);

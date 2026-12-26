@@ -719,7 +719,6 @@ class _TxnEditorState extends State<TxnEditor> {
     if (v != null) setState(() => d.vehicleId = v.isEmpty ? null : v);
   }
 
-  /// Lembar "Lainnya": opsi yang jarang dipakai supaya layar utama tetap ringkas.
   Future<void> _reimburse() async {
     final a = await askReimbursePayer(
       context,
@@ -741,6 +740,7 @@ class _TxnEditorState extends State<TxnEditor> {
     });
   }
 
+  /// Lembar "Lainnya": opsi yang jarang dipakai supaya layar utama tetap ringkas.
   Future<void> _more() async {
     final r = context.repo;
     final book = r.book(d.bookId);
@@ -757,8 +757,6 @@ class _TxnEditorState extends State<TxnEditor> {
         d.bookmarked ? 'Ditandai' : null,
         d.bookmarked,
       ),
-      if (d.kind == TxKind.income)
-        ('reimb', PhR.briefcase, 'Reimburse', null, false),
       if (exp)
         (
           'split',
@@ -787,24 +785,23 @@ class _TxnEditorState extends State<TxnEditor> {
             mainAxisSize: MainAxisSize.min,
             children: [
               for (final it in items)
-                if (it.$1 != 'reimb')
-                  ListTile(
-                    leading: Icon(
-                      it.$5 && it.$1 == 'star' ? PhF.star : it.$2,
-                      color: it.$5 ? ctx.c.brand : null,
-                    ),
-                    title: Text(it.$3),
-                    trailing: it.$4 == null
-                        ? null
-                        : Text(
-                            it.$4!,
-                            style: TextStyle(
-                              color: ctx.c.mute,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                    onTap: () => Navigator.pop(ctx, it.$1),
+                ListTile(
+                  leading: Icon(
+                    it.$5 && it.$1 == 'star' ? PhF.star : it.$2,
+                    color: it.$5 ? ctx.c.brand : null,
                   ),
+                  title: Text(it.$3),
+                  trailing: it.$4 == null
+                      ? null
+                      : Text(
+                          it.$4!,
+                          style: TextStyle(
+                            color: ctx.c.mute,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                  onTap: () => Navigator.pop(ctx, it.$1),
+                ),
             ],
           ),
         ),

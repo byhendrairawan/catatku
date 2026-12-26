@@ -1109,7 +1109,7 @@ class _Bubble extends StatelessWidget {
     );
     if (calm) return bubble;
     return bubble
-        .animate(onPlay: (a) => a.repeat(reverse: true))
+        .animate(onPlay: (a) => a.repeat(reverse: true, count: 6))
         .moveY(begin: 0, end: -4, duration: 900.ms, curve: Curves.easeInOut);
   }
 }

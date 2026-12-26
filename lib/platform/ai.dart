@@ -121,6 +121,10 @@ class AiClient {
   final Repository repo;
   final http.Client _http;
 
+  /// Batas menunggu jawaban. Sinyal yang putus di tengah jalan jangan membuat
+  /// asisten "berpikir" selamanya; jawaban offline tetap ditampilkan.
+  static const timeout = Duration(seconds: 90);
+
   Settings get s => repo.settings;
 
   String _context(Assistant a) {
@@ -159,31 +163,33 @@ class AiClient {
   }
 
   Future<String> _claude(String context, List<ChatTurn> turns) async {
-    final r = await _http.post(
-      Uri.parse('https://api.anthropic.com/v1/messages'),
-      headers: {
-        'content-type': 'application/json',
-        'x-api-key': s.aiKey,
-        'anthropic-version': '2026-10-21',
-        // Bila model utama menolak karena pengaman, API mencoba model lain.
-        'anthropic-beta': 'server-side-fallback-2026-07-01',
-        if (kIsWeb) 'anthropic-dangerous-direct-browser-access': 'true',
-      },
-      body: jsonEncode({
-        'model': s.aiModel,
-        'max_tokens': 16000,
-        'fallbacks': 'default',
-        'system': '$_system\n\n$context',
-        'output_config': {
-          'effort': 'low',
-          'format': {'type': 'json_schema', 'schema': _schema},
-        },
-        'messages': [
-          for (final t in turns)
-            {'role': t.fromUser ? 'user' : 'assistant', 'content': t.text},
-        ],
-      }),
-    );
+    final r = await _http
+        .post(
+          Uri.parse('https://api.anthropic.com/v1/messages'),
+          headers: {
+            'content-type': 'application/json',
+            'x-api-key': s.aiKey,
+            'anthropic-version': '2026-10-21',
+            // Bila model utama menolak karena pengaman, API mencoba model lain.
+            'anthropic-beta': 'server-side-fallback-2026-07-01',
+            if (kIsWeb) 'anthropic-dangerous-direct-browser-access': 'true',
+          },
+          body: jsonEncode({
+            'model': s.aiModel,
+            'max_tokens': 16000,
+            'fallbacks': 'default',
+            'system': '$_system\n\n$context',
+            'output_config': {
+              'effort': 'low',
+              'format': {'type': 'json_schema', 'schema': _schema},
+            },
+            'messages': [
+              for (final t in turns)
+                {'role': t.fromUser ? 'user' : 'assistant', 'content': t.text},
+            ],
+          }),
+        )
+        .timeout(timeout);
     final j = _decode(r);
     if (r.statusCode != 200) {
       final err = (j['error'] as Map?)?['message'] ?? r.statusCode;
@@ -203,32 +209,37 @@ class AiClient {
   }
 
   Future<String> _gemini(String context, List<ChatTurn> turns) async {
-    final r = await _http.post(
-      Uri.parse(
-        'https://generativelanguage.googleapis.com/v1beta/models/${Uri.encodeComponent(s.aiModel)}:generateContent',
-      ),
-      headers: {'content-type': 'application/json', 'x-goog-api-key': s.aiKey},
-      body: jsonEncode({
-        'systemInstruction': {
-          'parts': [
-            {'text': '$_system\n\n$context'},
-          ],
-        },
-        'contents': [
-          for (final t in turns)
-            {
-              'role': t.fromUser ? 'user' : 'model',
+    final r = await _http
+        .post(
+          Uri.parse(
+            'https://generativelanguage.googleapis.com/v1beta/models/${Uri.encodeComponent(s.aiModel)}:generateContent',
+          ),
+          headers: {
+            'content-type': 'application/json',
+            'x-goog-api-key': s.aiKey,
+          },
+          body: jsonEncode({
+            'systemInstruction': {
               'parts': [
-                {'text': t.text},
+                {'text': '$_system\n\n$context'},
               ],
             },
-        ],
-        'generationConfig': {
-          'responseMimeType': 'application/json',
-          'responseSchema': _geminiSchema(_schema),
-        },
-      }),
-    );
+            'contents': [
+              for (final t in turns)
+                {
+                  'role': t.fromUser ? 'user' : 'model',
+                  'parts': [
+                    {'text': t.text},
+                  ],
+                },
+            ],
+            'generationConfig': {
+              'responseMimeType': 'application/json',
+              'responseSchema': _geminiSchema(_schema),
+            },
+          }),
+        )
+        .timeout(timeout);
     final j = _decode(r);
     if (r.statusCode != 200) {
       final err = (j['error'] as Map?)?['message'] ?? r.statusCode;

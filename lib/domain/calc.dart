@@ -288,13 +288,16 @@ int? overallMonthlyBudget(Iterable<Budget> budgets, String? bookId) {
 /// dibulatkan ke tanggal terakhir bulan itu, bukan meluap ke bulan berikutnya.
 DateTime addMonths(DateTime d, int n) => _addMonths(d, n, d.day);
 
-DateTime advance(DateTime d, Frequency f, {int? anchorDay, int every = 1}) =>
-    switch (f) {
-      Frequency.day => DateTime(d.year, d.month, d.day + every),
-      Frequency.week => DateTime(d.year, d.month, d.day + 7 * every),
-      Frequency.month => _addMonths(d, every, anchorDay ?? d.day),
-      Frequency.year => _addMonths(d, 12 * every, anchorDay ?? d.day),
-    };
+DateTime advance(DateTime d, Frequency f, {int? anchorDay, int every = 1}) {
+  // Nol atau minus membuat tanggalnya tidak pernah maju.
+  if (every < 1) every = 1;
+  return switch (f) {
+    Frequency.day => DateTime(d.year, d.month, d.day + every),
+    Frequency.week => DateTime(d.year, d.month, d.day + 7 * every),
+    Frequency.month => _addMonths(d, every, anchorDay ?? d.day),
+    Frequency.year => _addMonths(d, 12 * every, anchorDay ?? d.day),
+  };
+}
 
 DateTime _addMonths(DateTime d, int n, int day) {
   final first = DateTime(d.year, d.month + n, 1);
