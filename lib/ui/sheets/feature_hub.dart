@@ -73,7 +73,7 @@ const _alias = {
   'Utang': 'hutang piutang pinjaman cicilan',
   'Rencana lunas': 'utang snowball',
   'Reimburse': 'kantor ganti uang',
-  'Rekap SPT': 'pajak coretax',
+  'Rekap SPT': 'pajak coretax pph ptkp npwp harta lapor',
   'Sedekah': 'infak wakaf amal donasi persen',
   'Zakat': 'mal penghasilan fitrah nisab',
   'Usaha': 'bisnis nota stok kasir laba',

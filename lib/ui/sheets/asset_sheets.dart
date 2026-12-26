@@ -17,6 +17,7 @@ import '../widgets/common.dart';
 import 'invest_sheets.dart' show DecimalFormatter, gainColor;
 import 'managers.dart';
 import 'plans.dart';
+import 'tax_sheet.dart' show openTaxItem;
 import 'vehicles.dart' show openVehicle;
 
 Future<void> openAsset(BuildContext c, OwnedAsset a) =>
@@ -55,13 +56,15 @@ Widget _pastDate(
   DateTime d,
   ValueChanged<DateTime> on, {
   DateTime? first,
+  DateTime? last,
 }) => Align(
   alignment: Alignment.centerLeft,
+  widthFactor: 1,
   child: ActionChip(
     avatar: const Icon(PhR.calendarBlank, size: 18),
     label: Text('$label: ${fdate(d)}'),
     onPressed: () async {
-      final now = dayOf(DateTime.now());
+      final now = last ?? dayOf(DateTime.now());
       final p = await showDatePicker(
         context: context,
         initialDate: d.isAfter(now) ? now : d,
@@ -176,6 +179,7 @@ class _AssetEditorState extends State<AssetEditor> {
         ..growth = a.growth
         ..debtId = a.debtId
         ..vehicleId = a.vehicleId
+        ..warranty = a.warranty
         ..note = a.note;
     } else if (now > 0) {
       appraise(out, DateTime.now(), now);
@@ -219,6 +223,15 @@ class _AssetEditorState extends State<AssetEditor> {
     final loans = [
       for (final d in r.debts)
         if (d.kind == DebtKind.owe && (!d.settled || d.id == a.debtId)) d,
+    ];
+    // Satu kendaraan hanya untuk satu barang, supaya tidak dihitung ganda.
+    final taken = {
+      for (final x in r.assets)
+        if (x.id != a.id && x.endedAt == null) x.vehicleId,
+    };
+    final vehicles = [
+      for (final v in r.vehicles)
+        if (!taken.contains(v.id) || v.id == a.vehicleId) v,
     ];
     final wheels = k.key == 'motor' || k.key == 'car' || a.vehicleId != null;
     return Column(
@@ -270,6 +283,8 @@ class _AssetEditorState extends State<AssetEditor> {
             'Dibeli',
             a.boughtAt,
             (d) => setState(() => a.boughtAt = d),
+            // Barang yang sudah dijual tidak bisa dibeli setelahnya.
+            last: a.endedAt == null ? null : dayOf(a.endedAt!),
           ),
           const SizedBox(height: 16),
           Text(
@@ -358,12 +373,12 @@ class _AssetEditorState extends State<AssetEditor> {
             ], (v) => a.debtId = v),
             const SizedBox(height: 12),
           ],
-          if (wheels && r.vehicles.isNotEmpty) ...[
+          if (wheels && vehicles.isNotEmpty) ...[
             _pick(
               'Kendaraan di Rencana',
               a.vehicleId,
               'Tidak dihubungkan',
-              [for (final v in r.vehicles) (v.id, v.name)],
+              [for (final v in vehicles) (v.id, v.name)],
               (v) {
                 a.vehicleId = v;
                 a.debtId ??= r.vehicle(v)?.debtId;
@@ -379,9 +394,17 @@ class _AssetEditorState extends State<AssetEditor> {
             maxLength: 120,
             decoration: const InputDecoration(
               labelText: 'Keterangan (opsional)',
-              hintText: 'Nomor seri, garansi, atau tempat simpan',
+              hintText: 'Nomor seri atau tempat simpan',
               counterText: '',
             ),
+          ),
+          const SizedBox(height: 12),
+          dateChip(
+            context,
+            'Garansi sampai',
+            a.warranty,
+            (d) => setState(() => a.warranty = d),
+            clear: 'Tanpa garansi',
           ),
           if (isNew) ...[
             const SizedBox(height: 12),
@@ -525,6 +548,12 @@ class AssetDetail extends StatelessWidget {
           m(gain.abs()),
           gainColor(context, gain),
         ),
+      if (owned && a.warranty != null)
+        (
+          a.warranty!.isBefore(dayOf(now)) ? 'Garansi habis' : 'Garansi sampai',
+          fdate(a.warranty!),
+          null,
+        ),
       if (a.note.isNotEmpty) ('Keterangan', a.note, null),
     ];
     return Column(
@@ -573,7 +602,8 @@ class AssetDetail extends StatelessWidget {
               runSpacing: 8,
               children: [
                 FilledButton(
-                  onPressed: () => _askValue(context, a),
+                  onPressed: () =>
+                      showPanel(context, (_) => AppraiseSheet(a.id)),
                   child: const Text('Perbarui nilai'),
                 ),
                 OutlinedButton(
@@ -587,7 +617,7 @@ class AssetDetail extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: OutlinedButton(
                 onPressed: () => once(a.id, () async {
-                  final sold = a.saleTxnId != null;
+                  final sold = r.txn(a.saleTxnId ?? '')?.deleted == false;
                   await keepAsset(r, r.live(a));
                   if (context.mounted) {
                     toast(
@@ -640,6 +670,11 @@ class AssetDetail extends StatelessWidget {
               icon: PhB.caretRight,
               onPressed: () => openDebtPay(context, debt),
             ),
+          LinkButton(
+            'Data untuk SPT',
+            icon: PhB.caretRight,
+            onPressed: () => openTaxItem(context, a),
+          ),
           if (hist.length > 1) ...[
             const SizedBox(height: 16),
             const SectionTitle('Nilai tiap bulan'),
@@ -657,14 +692,115 @@ class AssetDetail extends StatelessWidget {
       ],
     );
   }
+}
 
-  Future<void> _askValue(BuildContext context, OwnedAsset a) async {
+// ================================================================ penilaian
+
+/// Mengisi nilai barang pada satu tanggal, beserta riwayatnya.
+class AppraiseSheet extends StatefulWidget {
+  const AppraiseSheet(this.id, {super.key});
+  final String id;
+  @override
+  State<AppraiseSheet> createState() => _AppraiseSheetState();
+}
+
+class _AppraiseSheetState extends State<AppraiseSheet> {
+  DateTime at = dayOf(DateTime.now());
+  final value = TextEditingController();
+
+  @override
+  void dispose() {
+    value.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save(OwnedAsset a) async {
+    final v = parseAmount(value.text);
+    if (v <= 0) return toast(context, 'Isi nilainya');
     final r = context.repo;
-    final v = await askAmount(context, 'Nilai ${a.name} sekarang');
-    if (v == null || v <= 0) return;
     final x = r.live(a);
-    appraise(x, DateTime.now(), v);
+    appraise(x, at, v);
     await r.upsert(x);
+    if (mounted) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = context.repo;
+    final m = moneyOf(context);
+    final a = r.asset(widget.id)!;
+    final today = dayOf(DateTime.now());
+    final close = DateTime(today.year - 1, 12, 31);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PanelHeader('Nilai ${a.name}'),
+        panelBody([
+          moneyField(context, value, 'Nilainya', autofocus: true),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _pastDate(
+                context,
+                'Per tanggal',
+                at,
+                (d) => setState(() => at = d),
+                first: dayOf(a.boughtAt),
+              ),
+              if (at != close && !close.isBefore(dayOf(a.boughtAt)))
+                ActionChip(
+                  label: Text(fdate(close)),
+                  onPressed: () => setState(() => at = close),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'SPT memakai nilai per 31 Desember. Cek harga bekasnya, NJKB di STNK, atau NJOP di SPPT PBB.',
+            style: TextStyle(color: context.c.mute, fontSize: 13),
+          ),
+          saveRow(context, onSave: () => _save(a)),
+          if (a.appraisals.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            const SectionTitle('Pernah dinilai'),
+            for (final p in a.appraisals.reversed)
+              Row(
+                children: [
+                  Expanded(child: Text(fdate(p.at))),
+                  const SizedBox(width: 12),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        m(p.price.round()),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontFeatures: moneyFeatures,
+                        ),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Hapus nilai ${fdate(p.at)}',
+                    icon: const Icon(PhR.trash, size: 18),
+                    onPressed: () => once(p.at, () async {
+                      final x = r.live(a);
+                      x.appraisals = [
+                        for (final q in x.appraisals)
+                          if (dayOf(q.at) != dayOf(p.at)) q,
+                      ];
+                      await r.upsert(x);
+                    }),
+                  ),
+                ],
+              ),
+          ],
+        ]),
+      ],
+    );
   }
 }
 

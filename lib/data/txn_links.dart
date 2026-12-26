@@ -392,9 +392,27 @@ Future<int> purgeTxns(Repository r, Iterable<Txn> list) async {
   return gone.length;
 }
 
-/// Menyelaraskan pasangan reimburse dan pembayaran utang setelah [t]
-/// disimpan dari layar ubah. [before] = isi catatan sebelum diubah.
+/// Barang yang uang jualnya dicatat di [t].
+OwnedAsset? assetSoldBy(Repository r, Txn t) =>
+    r.assets.where((a) => a.saleTxnId == t.id && a.endedAt != null).firstOrNull;
+
+/// Menyelaraskan pasangan reimburse, pembayaran utang, dan penjualan barang
+/// setelah [t] disimpan dari layar ubah. [before] = isi catatan sebelum diubah.
 Future<void> syncReimburseAfterEdit(Repository r, Txn t, {Txn? before}) async {
+  final sold = before == null ? null : assetSoldBy(r, t);
+  if (sold != null) {
+    // Jumlah atau tanggal uang jualnya diubah: harga jual barangnya ikut.
+    final day = dayOf(t.occurredAt);
+    if (t.kind != TxKind.income) {
+      await r.upsert(sold..saleTxnId = null);
+    } else if (sold.soldFor != t.amount || sold.endedAt != day) {
+      await r.upsert(
+        sold
+          ..soldFor = t.amount
+          ..endedAt = day.isBefore(dayOf(sold.boughtAt)) ? sold.endedAt : day,
+      );
+    }
+  }
   final debt = r.debt(debtIdOf(t));
   if (debt != null && !debt.deleted && before != null) {
     final delta = t.amount - before.amount;

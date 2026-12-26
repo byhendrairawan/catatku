@@ -147,6 +147,14 @@ final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
   'keinginanbaru': (c, _) => showPanel(c, (_) => const WishEditor()),
   'struk': (c, _) => openStruk(c),
   'spt': (c, _) => openTaxRecap(c),
+  'sptpajak': (c, _) => showPanel(c, (_) => const TaxSheet(tab: 1)),
+  'sptcek': (c, _) => showPanel(c, (_) => const TaxSheet(tab: 2)),
+  'sptdompet': (c, r) => openTaxItem(c, r.accounts.first),
+  'barangspt': (c, r) => openTaxItem(c, r.assets.first),
+  'barangnilai': (c, r) =>
+      showPanel(c, (_) => AppraiseSheet(r.assets.first.id)),
+  'utangubah': (c, r) =>
+      showPanel(c, (_) => DebtEditor(existing: r.debts.first)),
   'sehat': (c, _) => openHealth(c),
   'levelbelanja': (c, _) => openSpendLevel(c),
   'levellalu': (c, _) => openSpendLevel(c, offset: -1),
@@ -208,7 +216,13 @@ bool surfaceReady(String k, Repository r) => switch (k) {
   'belanjaselesai' => r.shopLists.isNotEmpty,
   'acararinci' || 'acarapos' => r.events.isNotEmpty,
   'kasrinci' || 'kasubah' || 'kascatat' => r.kasList.isNotEmpty,
-  'barang' || 'barangubah' || 'baranglepas' => r.assets.isNotEmpty,
+  'barang' ||
+  'barangubah' ||
+  'baranglepas' ||
+  'barangspt' ||
+  'barangnilai' => r.assets.isNotEmpty,
+  'utangubah' => r.debts.isNotEmpty,
+  'sptdompet' => r.accounts.isNotEmpty,
   'aset' || 'jual' => r.investments.isNotEmpty,
   'usaha' ||
   'kasir' ||

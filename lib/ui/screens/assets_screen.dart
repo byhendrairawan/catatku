@@ -11,6 +11,7 @@ import '../sheets/asset_sheets.dart';
 import '../sheets/extras.dart' show NetWorthCard;
 import '../sheets/managers.dart' show AccountEditor;
 import '../sheets/plans.dart' show DebtEditor, openDebts;
+import '../sheets/tax_sheet.dart' show openTaxRecap;
 import '../sheets/wealth_sheet.dart';
 import '../widgets/common.dart';
 import 'invest_screen.dart';
@@ -215,7 +216,16 @@ class AssetsScreen extends StatelessWidget {
     );
     final pad = context.wide ? 28.0 : 16.0;
     return Scaffold(
-      appBar: AppBar(title: const Text('Aset & liabilitas')),
+      appBar: AppBar(
+        title: const Text('Aset & liabilitas'),
+        actions: [
+          TextButton(
+            onPressed: () => openTaxRecap(context),
+            child: const Text('Rekap SPT'),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
       body: SafeArea(
         child: ListView(
           padding: EdgeInsets.fromLTRB(pad, 8, pad, 32),
@@ -227,7 +237,7 @@ class AssetsScreen extends StatelessWidget {
                     ? Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(child: col([hero, goods])),
+                          Expanded(child: col([hero, goods, _HealthCard(n)])),
                           const SizedBox(width: 16),
                           Expanded(
                             child: col([
@@ -245,12 +255,131 @@ class AssetsScreen extends StatelessWidget {
                         goods,
                         others,
                         debts,
+                        _HealthCard(n),
                         const NetWorthCard(),
                       ]),
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Seberapa aman neracanya, dan apa yang berubah sejak akhir tahun lalu.
+class _HealthCard extends StatelessWidget {
+  const _HealthCard(this.n);
+  final NetWorth n;
+  @override
+  Widget build(BuildContext context) {
+    final r = context.repo;
+    final m = moneyOf(context);
+    final c = context.c;
+    final now = DateTime.now();
+    final close = DateTime(now.year - 1, 12, 31);
+    // Tanpa catatan dari tahun lalu, saldonya belum bisa dibandingkan.
+    final old = r.allTxns.any((t) => !dayOf(t.occurredAt).isAfter(close))
+        ? r.memo('neraca:${ymd(now)}', () => (balanceAt(r, close, now),)).$1
+        : null;
+    if (n.assets == 0 && n.debts == 0) return const SizedBox.shrink();
+    final soon = n.liabilities
+        .where((l) => !l.long)
+        .fold<int>(0, (a, l) => a + l.value);
+    final share = n.assets > 0 ? n.debts / n.assets : null;
+
+    Widget line(String label, String value, {String? note, Color? color}) =>
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label),
+                    if (note != null)
+                      Text(note, style: TextStyle(color: c.mute, fontSize: 13)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 168),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    value,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: color,
+                      fontFeatures: moneyFeatures,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+
+    /// Liabilitas yang naik itu kabar buruk, jadi warnanya dibalik.
+    Widget change(String label, int before, int after, {bool owed = false}) {
+      final d = after - before;
+      return line(
+        label,
+        d == 0 ? 'Tetap' : '${d > 0 ? '+' : '-'}${m(d.abs())}',
+        color: d == 0
+            ? c.mute
+            : (d > 0) != owed
+            ? c.income
+            : c.spend,
+      );
+    }
+
+    return SectionCard(
+      title: 'Kesehatan neraca',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          line(
+            'Utang dibanding aset',
+            share == null ? 'Belum ada aset' : fmtPercent(share),
+            note: share == null
+                ? null
+                : share <= .35
+                ? 'Aman, masih di bawah 35%'
+                : share <= .5
+                ? 'Agak tinggi, usahakan di bawah 35%'
+                : 'Tinggi, lebih dari separuh asetmu dari utang',
+            color: share == null || share > .5 ? c.spend : null,
+          ),
+          if (soon > 0)
+            line(
+              'Uang untuk utang jangka pendek',
+              n.cash >= soon ? 'Cukup' : 'Kurang ${m(soon - n.cash)}',
+              note: '${m(n.cash)} di dompet, utangnya ${m(soon)}',
+              color: n.cash >= soon ? null : c.spend,
+            ),
+          if (old != null) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 12, bottom: 4),
+              child: Text(
+                'Sejak akhir ${close.year}',
+                style: TextStyle(
+                  color: c.mute,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+            change('Uang di dompet', old.cash, n.cash),
+            change('Investasi', old.invest, n.invest),
+            change('Piutang', old.lent, n.lent),
+            change('Barang & properti', old.goods, n.goods),
+            change('Liabilitas', old.debts, n.debts, owed: true),
+          ],
+        ],
       ),
     );
   }

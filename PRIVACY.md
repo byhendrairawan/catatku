@@ -28,6 +28,9 @@ Tanpa akun dan tanpa internet, Catatku menyimpan di perangkat:
   kelamin. Foto profil diperkecil dan keterangan di dalamnya (mis. lokasi) tidak
   disimpan. Semuanya opsional, bisa dikosongkan kapan saja, dan tidak dikirim ke asisten
   AI maupun bot Telegram;
+- isian SPT yang Anda tulis sendiri: status keluarga (PTKP), angka bukti potong,
+  dan keterangan harta atau utang, misalnya nomor rekening, alamat, atau NIK/NPWP
+  pihak lain. Semuanya opsional;
 - foto struk yang Anda lampirkan;
 - cadangan otomatis harian (bila diaktifkan), maksimal 5 salinan, tanpa foto
   struk, dan satu salinan keadaan sebelum pemulihan terakhir supaya pemulihan

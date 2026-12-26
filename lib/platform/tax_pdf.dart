@@ -5,10 +5,14 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../core/format.dart';
+import '../data/models.dart';
+import '../domain/tax_calc.dart';
+import '../domain/tax_codes.dart';
 import '../domain/tax_recap.dart';
 
 /// Rekap SPT dalam satu berkas PDF, untuk dibuka di samping Coretax.
-Future<Uint8List> buildTaxPdf(TaxRecap x, Money m) async {
+Future<Uint8List> buildTaxPdf(TaxRecap x, TaxYear t, Money m) async {
+  final y = taxResult(x, t);
   Future<pw.Font> font(int w) async =>
       pw.Font.ttf(await rootBundle.load('assets/fonts/PlusJakartaSans-$w.ttf'));
   final regular = await font(500), bold = await font(700);
@@ -31,7 +35,12 @@ Future<Uint8List> buildTaxPdf(TaxRecap x, Money m) async {
           for (final r in s.rows)
             [
               r.name,
-              r.note,
+              r.kind != null
+                  ? r.kind!.label
+                  : [
+                      '${r.code} ${taxCodes[r.code]}',
+                      if (r.year != null) '${r.year}',
+                    ].join(', '),
               r.cost == null ? '' : m.plain(r.cost!),
               r.value == null ? 'isi sendiri' : m.plain(r.value!),
             ],
@@ -85,13 +94,36 @@ Future<Uint8List> buildTaxPdf(TaxRecap x, Money m) async {
         ),
         ...section(x.income),
         if (x.business.rows.isNotEmpty) ...section(x.business),
-        if (x.zakat > 0) ...[
-          pw.SizedBox(height: 16),
-          pw.Text(
-            'Zakat yang tercatat: ${m.plain(x.zakat)}',
-            style: pw.TextStyle(font: bold, fontSize: 10),
-          ),
-        ],
+        pw.SizedBox(height: 16),
+        pw.Text('Perkiraan PPh', style: pw.TextStyle(font: bold, fontSize: 12)),
+        pw.Text(
+          'Tarif dan PTKP yang dicek terakhir untuk tahun pajak $taxCheckedYear. Hitungan resminya di Coretax.',
+          style: small,
+        ),
+        pw.SizedBox(height: 4),
+        for (final (label, v) in [
+          ('Gaji neto', y.jobNet),
+          ('Neto pekerjaan bebas', y.freeNet),
+          ('Neto lainnya', y.otherNet),
+          ('Zakat', -y.zakat),
+          ('PTKP ${t.ptkp}', -y.ptkp),
+          ('Penghasilan kena pajak', y.taxable),
+          ('PPh terutang', y.tax),
+          ('Sudah dipotong atau disetor', -y.credit),
+          (y.due < 0 ? 'Lebih bayar' : 'Kurang bayar', y.due.abs()),
+          if (y.turnover > 0) ('PPh final UMKM', y.umkmDue),
+        ])
+          if (v != 0 || label.startsWith('P'))
+            pw.Padding(
+              padding: const pw.EdgeInsets.symmetric(vertical: 2),
+              child: pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                children: [
+                  pw.Text(label, style: const pw.TextStyle(fontSize: 9)),
+                  pw.Text(m.plain(v), style: const pw.TextStyle(fontSize: 9)),
+                ],
+              ),
+            ),
         for (final s in x.assets) ...section(s),
         ...section(x.debts),
       ],

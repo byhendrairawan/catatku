@@ -11,6 +11,7 @@ import '../domain/calc.dart';
 import '../domain/extras.dart' show cardBills;
 import '../domain/month.dart';
 import '../domain/spend_level.dart';
+import '../domain/tax_recap.dart' show taxFiled;
 import 'attach.dart';
 import 'backup.dart';
 import 'files.dart';
@@ -95,6 +96,12 @@ Future<void> refreshHomeWidget(Repository r) async {
   );
 }
 
+/// Tahun pajak yang batas lapornya berikutnya, null bila sudah dilaporkan.
+int? _openTaxYear(Repository r, DateTime now) {
+  final y = now.month <= 3 ? now.year - 1 : now.year;
+  return r.taxYear(y).done.contains(taxFiled) ? null : y;
+}
+
 Future<void> rescheduleReminders(Repository r) async {
   try {
     final m = Money(r.settings);
@@ -118,6 +125,8 @@ Future<void> rescheduleReminders(Repository r) async {
               spendReport(r, 0, DateTime.now()).level != null
           ? spendReportDays(DateTime.now(), monthStart: r.settings.monthStart)
           : const [],
+      assets: r.assets,
+      taxYear: r.settings.remindTax ? _openTaxYear(r, DateTime.now()) : null,
       money: m.plain,
       shown: shown,
       onShown: (key) async {

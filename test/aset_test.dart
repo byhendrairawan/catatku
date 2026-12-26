@@ -287,9 +287,10 @@ void main() {
         TaxSection s(String t) => x.assets.firstWhere((s) => s.title == t);
         final move = s('Harta bergerak').rows;
         expect([for (final m in move) m.name], ['HP', 'Beat']);
-        expect((move[0].cost, move[0].note), (12000000, 'Motor, AB 1, 2025'));
+        expect((move[0].cost, move[0].year), (12000000, 2025));
+        expect(move[0].info, {'Nomor polisi/registrasi': 'AB 1'});
         expect(move[1].value, isNull);
-        expect(s('Tanah dan bangunan').rows.single.value, 5);
+        expect(s('Harta tidak bergerak').rows.single.value, 5);
       },
     );
   });

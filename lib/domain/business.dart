@@ -226,6 +226,9 @@ BalanceSheet balanceSheet(
 const umkmRate = 0.005;
 const umkmFreeOmzet = 500000000;
 
+/// Omzet setahun tertinggi untuk memakai PPh final UMKM.
+const umkmTurnoverLimit = 4800000000;
+
 class UmkmMonth {
   UmkmMonth(this.month, this.omzet, this.taxable, this.tax);
   final int month, omzet, taxable, tax;
