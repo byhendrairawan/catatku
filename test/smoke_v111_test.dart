@@ -74,7 +74,16 @@ void main() {
       final shell = t.state<ShellState>(find.byType(Shell));
       shell.go(2);
       await t.pump(const Duration(seconds: 2));
-      // Kartu di bawah layar baru dibangun saat digulir.
+      // Di Rencana keduanya satu baris yang dibuka dengan ketukan.
+      await t.scrollUntilVisible(
+        find.text('Tantangan & lencana'),
+        200,
+        scrollable: find.byType(Scrollable).hitTestable().first,
+      );
+      await t.ensureVisible(find.text('Tantangan & lencana'));
+      await t.pump();
+      await t.tap(find.text('Tantangan & lencana'));
+      await t.pump(const Duration(seconds: 1));
       for (final s in ['Tantangan hemat', 'Pencapaian']) {
         if (find.text(s).evaluate().isEmpty) {
           await t.scrollUntilVisible(

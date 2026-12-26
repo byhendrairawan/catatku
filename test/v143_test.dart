@@ -131,9 +131,8 @@ void main() {
     expect(find.text('Ketuk + untuk mencatat'), findsNothing);
     t.state<ShellState>(find.byType(Shell)).go(2);
     await settle(t);
-    // Satu ajakan besar saja, sisanya sebaris.
-    expect(find.byType(EmptyState), findsOneWidget);
-    expect(find.byType(EmptyLine), findsWidgets);
+    // Tidak ada ajakan besar yang berulang di tiap bagian.
+    expect(find.byType(EmptyState), findsNothing);
     t.state<ShellState>(find.byType(Shell)).go(1);
     await settle(t);
     expect(find.text('Per minggu'), findsNothing);
