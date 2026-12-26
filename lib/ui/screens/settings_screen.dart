@@ -31,6 +31,7 @@ import '../sheets/managers.dart';
 import '../sheets/plans.dart';
 import 'invest_screen.dart';
 import '../sheets/profile.dart';
+import '../sheets/user_profile_sheet.dart';
 import 'business_screen.dart';
 import '../sheets/privacy_sheet.dart';
 import '../sheets/sync_sheet.dart';
@@ -658,6 +659,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Column(
               children: [
                 item(
+                  'user',
+                  0xFF0F5C4D,
+                  'Profil saya',
+                  'Nama, tanggal lahir, umur, dan jenis kelamin',
+                  onTap: () => openUserProfile(context),
+                ),
+                item(
                   'piggy',
                   0xFF0CA678,
                   'Target',
@@ -1096,18 +1104,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ],
     );
     final pad = context.wide ? 28.0 : 16.0;
+    final me = r.profile;
+    final line = me == null ? '' : profileLine(me, DateTime.now());
     final profile = AppCard(
       padding: const EdgeInsets.all(18),
+      onTap: () => openUserProfile(context),
       child: Row(
         children: [
-          const BrandMark(size: 52),
+          ProfileAvatar(me?.name ?? '', size: 52),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Catatku', style: Theme.of(context).textTheme.titleLarge),
+                Text(
+                  me == null || me.name.isEmpty ? 'Profil saya' : me.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
                 const SizedBox(height: 2),
+                Text(
+                  line.isNotEmpty
+                      ? line
+                      : me == null || me.isBlank
+                      ? 'Isi nama dan tanggal lahirmu'
+                      : 'Lengkapi profilmu',
+                  style: TextStyle(color: context.c.mute, fontSize: 14),
+                ),
+                const SizedBox(height: 4),
                 Row(
                   children: [
                     Icon(PhF.shieldCheck, size: 15, color: context.c.brand),
@@ -1127,6 +1152,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ),
+          Icon(PhB.caretRight, size: 16, color: context.c.faint),
         ],
       ),
     );

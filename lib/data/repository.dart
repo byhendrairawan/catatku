@@ -26,7 +26,8 @@ const tBooks = 'books',
     tArisans = 'arisans',
     tShopLists = 'shop_lists',
     tEvents = 'events',
-    tKas = 'kas';
+    tKas = 'kas',
+    tProfile = 'profil';
 
 /// Semua tabel lokal (dipakai saat memuat, mencadangkan, dan memulihkan).
 const dataTables = [
@@ -49,6 +50,7 @@ const dataTables = [
   tShopLists,
   tEvents,
   tKas,
+  tProfile,
 ];
 
 Entity entityFromJson(String table, Json j) => switch (table) {
@@ -71,6 +73,7 @@ Entity entityFromJson(String table, Json j) => switch (table) {
   tShopLists => ShopList.fromJson(j),
   tEvents => EventPlan.fromJson(j),
   tKas => Kas.fromJson(j),
+  tProfile => UserProfile.fromJson(j),
   _ => throw ArgumentError(table),
 };
 
@@ -94,6 +97,7 @@ String tableOf(Entity e) => switch (e) {
   ShopList() => tShopLists,
   EventPlan() => tEvents,
   Kas() => tKas,
+  UserProfile() => tProfile,
   _ => throw ArgumentError(e.runtimeType.toString()),
 };
 
@@ -417,6 +421,9 @@ class Repository extends ChangeNotifier {
     () => _live<Kas>(tKas).toList()
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())),
   );
+
+  /// Profil pemilik catatan, atau null bila belum pernah diisi.
+  UserProfile? get profile => _live<UserProfile>(tProfile).firstOrNull;
   Investment? investment(String? id) => _data[tInvestments]![id] as Investment?;
   Vehicle? vehicle(String? id) => _data[tVehicles]![id] as Vehicle?;
   Debt? debt(String? id) => _data[tDebts]![id] as Debt?;
@@ -696,6 +703,10 @@ class Repository extends ChangeNotifier {
       _keepAttachment(e, null);
       next['$table/${e.id}'] = (table, e);
     }
+    // Profil yang sudah diisi di sini tidak hilang bila akunnya belum punya.
+    if (profile case final p? when !next.containsKey('$tProfile/${p.id}')) {
+      next['$tProfile/${p.id}'] = (tProfile, p..dirty = true);
+    }
     for (final t in dataTables) {
       _data[t]!.clear();
     }
@@ -925,8 +936,10 @@ class Repository extends ChangeNotifier {
     final old = <Entity>[
       if (list.whereType<Book>().any((b) => !b.deleted) && isPristine)
         for (final t in dataTables)
-          for (final e in all(t).toList())
-            if (!ids.contains('$t/${e.id}')) e..deleted = true,
+          // Profil bukan data bawaan: tetap ada bila cadangannya tidak memuatnya.
+          if (t != tProfile)
+            for (final e in all(t).toList())
+              if (!ids.contains('$t/${e.id}')) e..deleted = true,
       for (final (t, id) in drop)
         if (!ids.contains('$t/$id'))
           if (_data[t]?[id] case final e? when !e.deleted) e..deleted = true,

@@ -35,6 +35,7 @@ import 'package:catatku/ui/sheets/plans.dart';
 import 'package:catatku/ui/sheets/trash_sheet.dart';
 import 'package:catatku/ui/sheets/txn_detail.dart';
 import 'package:catatku/ui/sheets/txn_editor.dart';
+import 'package:catatku/ui/sheets/user_profile_sheet.dart';
 import 'package:catatku/ui/sheets/vehicles.dart';
 import 'package:catatku/data/models.dart';
 import 'package:catatku/data/repository.dart';
@@ -170,6 +171,7 @@ final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
   'targetbaru': (c, _) => showPanel(c, (_) => const GoalEditor()),
   'riwayat': (c, _) => openHistory(c),
   'sampah': (c, _) => openTrash(c),
+  'profil': (c, _) => openUserProfile(c),
   'perkiraan': (c, _) => openForecast(c),
   'kilas': (c, r) => openRecap(c, year: r.txns.first.occurredAt.year),
 };

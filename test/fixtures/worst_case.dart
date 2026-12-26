@@ -308,6 +308,11 @@ Future<void> _worst(Repository r) async {
         EventItem('2', 'Rias & busana', 0),
       ],
     ),
+    UserProfile(
+      name: 'Raden Mas Wiryohadikusumo Sastronegoro W',
+      birth: DateTime(1900),
+      gender: Gender.female,
+    ),
     Kas(
       id: 'w-k1',
       name: 'Kas paguyuban warga RT 05 RW 12 Perumahan Griya Asri Sejahtera',
