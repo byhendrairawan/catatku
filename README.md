@@ -13,7 +13,7 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
   - **Catat cepat** dari teks ("makan siang 25rb", "gaji 8jt"). Tekan lama tombol +, atau tombol Q di desktop.
   - **Split** satu transaksi ke beberapa kategori, **#tag** di catatan, **mata uang asing** dengan kurs, dan **foto struk**.
 - **Riwayat**: cari di semua waktu, saring menurut jenis, kategori, dompet, tanggal, dan jumlah, lalu **pilih banyak** untuk mengganti kategori atau dompet, memberi tag, atau menghapus sekaligus.
-  - **Tempat sampah**: catatan terhapus bisa dikembalikan selama 90 hari.
+  - **Tempat sampah**: catatan terhapus bisa dikembalikan selama 90 hari, dihapus permanen satu per satu, atau dikosongkan sekaligus.
 - **Kilas balik**: cerita keuangan setahun dengan gambar yang bisa dibagikan (nominal disembunyikan kecuali diminta).
 - **Rencana**: target tabungan, utang & piutang, tagihan & langganan, anggaran (bisa **bergulir**), dan **reimburse**.
   - **Tantangan hemat** (hari tanpa belanja, batas kategori, batas harian, sisihkan uang), **rangkaian hari mencatat**, dan 12 **lencana**.

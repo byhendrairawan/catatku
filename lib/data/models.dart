@@ -357,6 +357,10 @@ class Txn extends Entity {
   set eventItem(String? v) =>
       v == null ? extra.remove('event_item') : extra['event_item'] = v;
 
+  /// Dihapus permanen dari Tempat sampah: isinya sudah kosong, tinggal penanda
+  /// supaya perangkat lain ikut menghapusnya (lihat purgeTxns).
+  bool get purged => deleted && extra['purged'] == true;
+
   /// Pasangan (kategori, jumlah) yang membentuk transaksi ini.
   List<(String?, int)> get parts {
     final sp = splits;
