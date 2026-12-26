@@ -44,7 +44,7 @@ class _PlanScreenState extends State<PlanScreen> {
       caption: Text(
         target == 0
             ? 'Buat target pertama untuk mulai menabung terarah'
-            : '${(saved / target * 100).round()}% dari total target ${m(target)}',
+            : '${(saved / target * 100).floor()}% dari total target ${m(target)}',
       ),
       stats: [
         HeroStat(
@@ -115,7 +115,7 @@ class _PlanScreenState extends State<PlanScreen> {
         icon: PhB.plus,
         onPressed: () => showPanel(context, (_) => const RecurringEditor()),
       ),
-      child: const BillsView(max: 6),
+      child: const BillsView(max: 5),
     );
 
     const title = PageTitle('Rencana');

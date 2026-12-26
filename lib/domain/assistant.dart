@@ -377,7 +377,7 @@ class Assistant {
       );
     }
     final subs = r.recurring.where(
-      (x) => !x.deleted && x.kind == TxKind.expense,
+      (x) => !x.deleted && x.active && x.kind == TxKind.expense,
     );
     final subCost = subs.fold(0, (s, x) => s + monthlyCost(x));
     if (subCost > 0) {

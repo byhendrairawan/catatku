@@ -130,6 +130,9 @@ void main() {
       'Rekap SPT Tahunan', 'Kalkulator zakat', 'Mode usaha', 'Target',
       'Anggaran', 'Tagihan', 'Utang & piutang', 'Investasi', 'Perkiraan saldo',
     ];
+    // Baris yang jarang dipakai dilipat sejak v1.42.
+    await t.tap(find.text('Bookmark, arsip, dan profil awal'));
+    await t.pump();
     for (final x in [
       'Semua fitur', 'Kategori', 'Buku', 'Bookmark', 'Arsip', //
       'Tempat sampah', 'Cadangkan ke berkas', 'Impor mutasi bank',

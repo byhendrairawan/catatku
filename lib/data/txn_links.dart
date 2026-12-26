@@ -70,11 +70,21 @@ typedef TxnSnapshot = List<(String, Json)>;
 /// Utang/cicilan yang dibayar oleh transaksi ini (dibuat dari layar utang).
 String? debtIdOf(Txn t) => t.extra['debt_id'] as String?;
 
-/// Mengurangi pembayaran utang sebesar [amount] (pembayaran terakhir yang
-/// cocok dihapus dari riwayat).
-void _unpay(Debt d, int amount) {
-  d.paid = (d.paid - amount).clamp(0, 1 << 52);
-  final i = d.payments.lastIndexWhere((p) => p.amount == amount);
+/// Pembayaran di riwayat utang yang berasal dari transaksi sebesar [amount]
+/// pada [at]: yang di hari yang sama dulu, lalu yang jumlahnya sama. Cicilan
+/// tiap bulan jumlahnya sama, jadi jumlah saja tidak cukup. -1 bila tidak ada.
+int _paymentIndex(Debt d, int amount, DateTime at) {
+  final day = dayOf(at);
+  final i = d.payments.lastIndexWhere(
+    (p) => p.amount == amount && dayOf(p.at) == day,
+  );
+  return i >= 0 ? i : d.payments.lastIndexWhere((p) => p.amount == amount);
+}
+
+/// Membatalkan pembayaran utang yang dicatat oleh [t].
+void _unpay(Debt d, Txn t) {
+  d.paid = (d.paid - t.amount).clamp(0, 1 << 52);
+  final i = _paymentIndex(d, t.amount, t.occurredAt);
   if (i >= 0) d.payments.removeAt(i);
 }
 
@@ -128,7 +138,7 @@ Future<TxnSnapshot> deleteTxnsLinked(Repository r, Iterable<Txn> list) async {
     if (debt != null && !debt.deleted) {
       // Pembayaran utang dihapus: sisa utangnya kembali bertambah.
       touch(tDebts, debt);
-      _unpay(debt, t.amount);
+      _unpay(debt, t);
     }
   }
   if (out.isEmpty) return const [];
@@ -276,17 +286,10 @@ Future<void> syncReimburseAfterEdit(Repository r, Txn t, {Txn? before}) async {
   final debt = r.debt(debtIdOf(t));
   if (debt != null && !debt.deleted && before != null) {
     final delta = t.amount - before.amount;
-    final day = dayOf(before.occurredAt);
-    final moved = dayOf(t.occurredAt) != day;
+    final moved = dayOf(t.occurredAt) != dayOf(before.occurredAt);
     if (delta != 0 || moved) {
       debt.paid = (debt.paid + delta).clamp(0, 1 << 52);
-      // Pembayaran di hari yang sama dulu; bila tidak ada, yang jumlahnya sama.
-      var i = debt.payments.lastIndexWhere(
-        (p) => p.amount == before.amount && dayOf(p.at) == day,
-      );
-      if (i < 0) {
-        i = debt.payments.lastIndexWhere((p) => p.amount == before.amount);
-      }
+      final i = _paymentIndex(debt, before.amount, before.occurredAt);
       if (i >= 0) {
         debt.payments[i] = GoalDeposit(
           moved ? t.occurredAt : debt.payments[i].at,

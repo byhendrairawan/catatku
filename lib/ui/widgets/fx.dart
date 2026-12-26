@@ -183,7 +183,7 @@ void showCelebration(BuildContext context, String title, {String? subtitle}) {
                                 title,
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  fontSize: 19,
+                                  fontSize: 20,
                                   fontWeight: FontWeight.w800,
                                   color: c.ink,
                                 ),
@@ -194,7 +194,7 @@ void showCelebration(BuildContext context, String title, {String? subtitle}) {
                                   subtitle,
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
-                                    fontSize: 13.5,
+                                    fontSize: 14,
                                     color: c.mute,
                                     fontWeight: FontWeight.w500,
                                   ),

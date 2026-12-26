@@ -259,7 +259,7 @@ class GoalCard extends StatelessWidget {
                                   ? '${m.short(need)}/bln · ${fshort(g.deadline!)}'
                                   : 'Tanpa tenggat'),
                         style: TextStyle(
-                          fontSize: 12.5,
+                          fontSize: 13,
                           color: g.done ? context.c.income : context.c.mute,
                           fontWeight: FontWeight.w500,
                         ),
@@ -355,7 +355,7 @@ class GoalDetail extends StatelessWidget {
                       'Sisihkan ${m(need)} per bulan agar tercapai pada ${fdate(g.deadline!)}.',
                       style: const TextStyle(
                         fontWeight: FontWeight.w500,
-                        fontSize: 13.5,
+                        fontSize: 14,
                       ),
                     ),
                   ),
@@ -407,7 +407,7 @@ class GoalDetail extends StatelessWidget {
                     ),
                     Text(
                       fdate(d.at),
-                      style: TextStyle(color: context.c.mute, fontSize: 12.5),
+                      style: TextStyle(color: context.c.mute, fontSize: 13),
                     ),
                     const SizedBox(width: 12),
                     Text(
@@ -703,7 +703,7 @@ class DebtSummary extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
-                      fontSize: 12.5,
+                      fontSize: 13,
                       color: col,
                     ),
                   ),
@@ -852,10 +852,7 @@ class DebtList extends StatelessWidget {
                           ].join(' · '),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: context.c.mute,
-                            fontSize: 12.5,
-                          ),
+                          style: TextStyle(color: context.c.mute, fontSize: 13),
                         ),
                         const SizedBox(height: 6),
                         ProgressBar(
@@ -869,6 +866,14 @@ class DebtList extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+          ),
+        if (max != null && list.length > max!)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: LinkButton(
+              'Lihat semua (${list.length})',
+              onPressed: () => openDebts(context),
             ),
           ),
       ],
@@ -1164,7 +1169,7 @@ class _DebtEditorState extends State<DebtEditor> {
                         icon: const Icon(PhB.caretDown, size: 16),
                         initialValue: payAccount,
                         decoration: const InputDecoration(
-                          labelText: 'Dari akun',
+                          labelText: 'Dari dompet',
                         ),
                         items: [
                           for (final a in context.repo.accounts)
@@ -1297,7 +1302,8 @@ class BillsView extends StatelessWidget {
         ),
       );
     }
-    final list = max == null ? rules : rules.take(max!).toList();
+    final all = sortedRules(rules);
+    final list = max == null ? all : all.take(max!).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1376,11 +1382,8 @@ class BillsView extends StatelessWidget {
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         Text(
-                          '${freqText(x)} · berikutnya ${fshort(x.nextDate)} (${dueLabel(x.nextDate)})',
-                          style: TextStyle(
-                            color: context.c.mute,
-                            fontSize: 12.5,
-                          ),
+                          ruleSchedule(x),
+                          style: TextStyle(color: context.c.mute, fontSize: 13),
                         ),
                         if (isBigText(context))
                           Text(
@@ -1390,7 +1393,9 @@ class BillsView extends StatelessWidget {
                             ),
                             style: TextStyle(
                               fontWeight: FontWeight.w700,
-                              color: x.kind == TxKind.income
+                              color: !x.active
+                                  ? context.c.mute
+                                  : x.kind == TxKind.income
                                   ? context.c.income
                                   : context.c.ink,
                               fontFeatures: moneyFeatures,
@@ -1405,7 +1410,9 @@ class BillsView extends StatelessWidget {
                       m(x.amount, sign: x.kind == TxKind.income ? '+' : ''),
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: x.kind == TxKind.income
+                        color: !x.active
+                            ? context.c.mute
+                            : x.kind == TxKind.income
                             ? context.c.income
                             : context.c.ink,
                         fontFeatures: moneyFeatures,
@@ -1414,6 +1421,14 @@ class BillsView extends StatelessWidget {
                   ],
                 ],
               ),
+            ),
+          ),
+        if (all.length > list.length)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: LinkButton(
+              'Lihat semua (${all.length})',
+              onPressed: () => openBills(context),
             ),
           ),
       ],

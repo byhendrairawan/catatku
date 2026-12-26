@@ -8,11 +8,15 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart';
+import '../../domain/arisan.dart';
+import '../../domain/extras.dart' show cardBills;
 import '../../domain/vehicle.dart';
 import '../widgets/common.dart';
 import '../widgets/txn_list.dart';
+import 'arisan_sheet.dart';
 import 'managers.dart';
 import 'plans.dart';
+import 'txn_editor.dart' show openTxnEditor;
 
 String vehicleIcon(Vehicle v) => v.kind == VehicleKind.motor ? 'motor' : 'car';
 
@@ -109,7 +113,7 @@ class VehicleList extends StatelessWidget {
                               ].join(' · '),
                               style: TextStyle(
                                 color: context.c.mute,
-                                fontSize: 12.5,
+                                fontSize: 13,
                               ),
                             ),
                             if (alerts.isNotEmpty) ...[
@@ -346,7 +350,7 @@ class _Box extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(color: context.c.mute, fontSize: 12.5)),
+        Text(label, style: TextStyle(color: context.c.mute, fontSize: 13)),
         const SizedBox(height: 2),
         Text(
           value,
@@ -506,7 +510,7 @@ class _VehicleCostSheetState extends State<VehicleCostSheet> {
                 ],
                 child: Chip(
                   avatar: Glyph(acc?.icon ?? 'wallet', size: 16),
-                  label: Text(acc?.name ?? 'Pilih akun'),
+                  label: Text(acc?.name ?? 'Pilih dompet'),
                 ),
               ),
             ],
@@ -811,6 +815,53 @@ class _DueSoonCardState extends State<DueSoonCard> {
         () => showPanel(context, (_) => DebtEditor(existing: d)),
       ));
     }
+    final today = dayOf(now);
+    int daysTo(DateTime d) => dayOf(d).difference(today).inDays;
+    for (final d in r.debts) {
+      if (d.settled || d.isInstallment || d.due == null) continue;
+      if (daysTo(d.due!) > 7) continue;
+      rows.add((
+        'handcoins',
+        0xFFE8590C,
+        d.kind == DebtKind.owe
+            ? 'Bayar utang ke ${d.person}'
+            : '${d.person} janji melunasi',
+        '${m(d.remaining)} · ${dueLabel(d.due!)}',
+        d.due!.isBefore(today) ? context.c.expense : context.c.gold,
+        () => showPanel(context, (_) => DebtEditor(existing: d)),
+      ));
+    }
+    // Menghitungnya melewati semua catatan, jadi disimpan sampai data berubah.
+    for (final b in r.memo(
+      'cardBills:${ymd(today)}',
+      () => cardBills(r.accounts, r.allTxns, now),
+    )) {
+      if (daysTo(b.due) > 7) continue;
+      rows.add((
+        'credit',
+        0xFFD6336C,
+        'Tagihan ${b.account.name}',
+        '${m(b.amount)} · ${dueLabel(b.due)}',
+        context.c.gold,
+        () => openTxnEditor(
+          context,
+          kind: TxKind.transfer,
+          toAccountId: b.account.id,
+          amount: b.amount,
+        ),
+      ));
+    }
+    for (final a in arisanDues(r, now)) {
+      if (daysTo(a.date) > 3) continue;
+      rows.add((
+        'arisan',
+        0xFFAE3EC9,
+        'Arisan ${a.arisan.name} putaran ${a.round + 1}',
+        '${m(a.arisan.amount)} · ${dueLabel(a.date)}',
+        context.c.gold,
+        () => openArisans(context),
+      ));
+    }
     if (rows.isEmpty) return const SizedBox.shrink();
     // Yang sudah lewat didahulukan.
     final late = context.c.expense;
@@ -859,7 +910,7 @@ class _DueSoonCardState extends State<DueSoonCard> {
                               style: TextStyle(
                                 color: x.$5,
                                 fontWeight: FontWeight.w500,
-                                fontSize: 12.5,
+                                fontSize: 13,
                               ),
                             ),
                           ],

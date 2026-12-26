@@ -168,7 +168,7 @@ class TxnTile extends StatelessWidget {
                         sub,
                         maxLines: tight ? 2 : 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12.5, color: context.c.mute),
+                        style: TextStyle(fontSize: 13, color: context.c.mute),
                       ),
                       if (big) ...[const SizedBox(height: 2), amount],
                     ],
@@ -314,7 +314,7 @@ class _TxnListState extends State<TxnList> {
                             ftime(t.occurredAt),
                             textAlign: TextAlign.right,
                             style: TextStyle(
-                              fontSize: 11.5,
+                              fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: c.faint,
                               fontFeatures: moneyFeatures,
@@ -400,7 +400,7 @@ Widget dayTotals(BuildContext c, int income, int expense) {
   final m = moneyOf(c);
   final st = TextStyle(
     fontWeight: FontWeight.w600,
-    fontSize: 12.5,
+    fontSize: 13,
     color: c.c.mute,
     fontFeatures: moneyFeatures,
   );
@@ -454,7 +454,7 @@ class DayHeader extends StatelessWidget {
                 title,
                 style: const TextStyle(
                   fontWeight: FontWeight.w600,
-                  fontSize: 14.5,
+                  fontSize: 15,
                 ),
               ),
               Text(
@@ -506,7 +506,7 @@ class _DayLeaf extends StatelessWidget {
               child: Text(
                 bulan[day.month - 1],
                 style: TextStyle(
-                  fontSize: 10.5,
+                  fontSize: 12,
                   height: 1.2,
                   fontWeight: FontWeight.w600,
                   color: today ? c.onBrand : c.brand,
@@ -520,7 +520,7 @@ class _DayLeaf extends StatelessWidget {
               child: Text(
                 '${day.day}',
                 style: TextStyle(
-                  fontSize: 17,
+                  fontSize: 18,
                   fontWeight: FontWeight.w700,
                   color: c.ink,
                   fontFeatures: moneyFeatures,

@@ -169,7 +169,7 @@ class _ShopEditorState extends State<ShopEditor> {
         ),
         Text(
           '"Hapus" di sini hanya mematikan mode usaha untuk buku ini; catatannya tetap ada.',
-          style: TextStyle(color: context.c.mute, fontSize: 12.5),
+          style: TextStyle(color: context.c.mute, fontSize: 13),
         ),
       ]),
     ],
@@ -205,7 +205,7 @@ Future<void> openEquity(
               isExpanded: true,
               icon: const Icon(PhB.caretDown, size: 16),
               initialValue: acc,
-              decoration: const InputDecoration(labelText: 'Akun'),
+              decoration: const InputDecoration(labelText: 'Dompet'),
               items: [
                 for (final a in ctx.repo.accounts)
                   DropdownMenuItem(value: a.id, child: Text(a.name)),
@@ -220,7 +220,7 @@ Future<void> openEquity(
             const SizedBox(height: 6),
             Text(
               'Tidak dihitung sebagai pendapatan atau biaya di laba rugi.',
-              style: TextStyle(color: ctx.c.mute, fontSize: 12.5),
+              style: TextStyle(color: ctx.c.mute, fontSize: 13),
             ),
             const SizedBox(height: 14),
             FilledButton(
@@ -291,10 +291,7 @@ class InvoiceList extends StatelessWidget {
                         ),
                         Text(
                           '${i.number} · ${fshort(i.date)}',
-                          style: TextStyle(
-                            color: context.c.mute,
-                            fontSize: 12.5,
-                          ),
+                          style: TextStyle(color: context.c.mute, fontSize: 13),
                         ),
                       ],
                     ),
@@ -413,10 +410,7 @@ class InvoiceDetail extends StatelessWidget {
                         ),
                         Text(
                           '${fmtQty(l.qty)} × ${m(l.price)}',
-                          style: TextStyle(
-                            color: context.c.mute,
-                            fontSize: 12.5,
-                          ),
+                          style: TextStyle(color: context.c.mute, fontSize: 13),
                         ),
                       ],
                     ),
@@ -583,7 +577,7 @@ class InvoiceDetail extends StatelessWidget {
               isExpanded: true,
               icon: const Icon(PhB.caretDown, size: 16),
               initialValue: acc,
-              decoration: const InputDecoration(labelText: 'Akun'),
+              decoration: const InputDecoration(labelText: 'Dompet'),
               items: [
                 for (final a in r.accounts)
                   DropdownMenuItem(value: a.id, child: Text(a.name)),
@@ -962,7 +956,7 @@ class _InvoiceEditorState extends State<InvoiceEditor> {
               ),
               subtitle: Text(
                 payFull
-                    ? 'Uang tercatat masuk ke akun'
+                    ? 'Uang tercatat masuk ke dompet'
                     : 'Sisanya jadi ${sale ? 'piutang' : 'utang usaha'}',
               ),
             ),
@@ -974,7 +968,7 @@ class _InvoiceEditorState extends State<InvoiceEditor> {
               icon: const Icon(PhB.caretDown, size: 16),
               initialValue: acc,
               decoration: InputDecoration(
-                labelText: sale ? 'Masuk ke akun' : 'Dibayar dari akun',
+                labelText: sale ? 'Masuk ke dompet' : 'Dibayar dari dompet',
               ),
               items: [
                 for (final a in r.accounts)

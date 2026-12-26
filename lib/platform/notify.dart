@@ -6,6 +6,8 @@ import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../data/models.dart';
+import '../domain/arisan.dart' show ArisanDue;
+import '../domain/extras.dart' show CardBill;
 import '../domain/reminders.dart';
 
 /// Pengingat lokal (tanpa server): catat harian, tagihan H-1, utang jatuh tempo.
@@ -132,6 +134,8 @@ class Notifier {
     required List<Debt> debts,
     List<Vehicle> vehicles = const [],
     List<Investment> investments = const [],
+    List<CardBill> cards = const [],
+    List<ArisanDue> arisans = const [],
     required String Function(int) money,
     Set<String> shown = const {},
     Future<void> Function(String key)? onShown,
@@ -146,6 +150,8 @@ class Notifier {
         debts: debts,
         vehicles: vehicles,
         investments: investments,
+        cards: cards,
+        arisans: arisans,
         money: money,
         shown: shown,
         onShown: onShown,
@@ -162,6 +168,8 @@ class Notifier {
     required List<Debt> debts,
     required List<Vehicle> vehicles,
     required List<Investment> investments,
+    required List<CardBill> cards,
+    required List<ArisanDue> arisans,
     required String Function(int) money,
     required Set<String> shown,
     Future<void> Function(String key)? onShown,
@@ -173,6 +181,8 @@ class Notifier {
       debts: debts,
       vehicles: vehicles,
       investments: investments,
+      cards: cards,
+      arisans: arisans,
       money: money,
       now: DateTime.now(),
       includePastToday: pastToday,

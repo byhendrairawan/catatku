@@ -20,7 +20,7 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
   - Reimburse tidak dihitung ke statistik pribadi.
   - Saat ditandai diganti, uang masuknya tercatat otomatis.
 - **Dompet**:
-  - Jenis akun: tunai, bank, e-wallet, investasi, kartu kredit, dan paylater, dengan pilihan cepat bank/e-wallet Indonesia.
+  - Jenis dompet: tunai, bank, e-wallet, investasi, kartu kredit, dan paylater, dengan pilihan cepat bank/e-wallet Indonesia.
   - **Grafik kekayaan bersih** 12 bulan.
   - **Investasi**: emas, reksa dana, saham, SBN, deposito, dan kripto, dengan modal rata-rata dan untung/rugi. Beli dan jual memindahkan saldo dompet tanpa dihitung sebagai belanja. Harga diisi sendiri.
   - Kartu kredit dengan limit, tanggal cetak tagihan, dan jatuh tempo.
@@ -48,7 +48,7 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
   - **Database terenkripsi AES-256** di HP dan desktop (kunci di Keystore/Keychain/keyring/Windows); data lama dipindahkan otomatis.
   - **Konfirmasi PIN** sebelum ekspor, pulihkan, hapus semua data, dan ganti kata sandi sinkron.
   - **Peringatan** bila catatan berisi PIN, kata sandi, atau nomor kartu.
-  - **Notifikasi** pengingat mencatat harian, serta pengingat H-1 untuk tagihan dan utang (Android, iOS, macOS, Windows; di Linux selama aplikasi terbuka).
+  - **Notifikasi** pengingat mencatat harian, serta pengingat H-1 untuk tagihan, utang, kartu kredit, paylater, dan arisan (Android, iOS, macOS, Windows; di Linux selama aplikasi terbuka).
 - **Pembaruan**: aplikasi memberi tahu bila ada rilis baru dan memilihkan file yang cocok (APK per arsitektur HP, .deb/.tar.gz, pemasang Windows).
 - **Responsif**: bilah bawah di HP; sidebar dan pintasan keyboard (N = catat, Q = catat cepat, 1–5 = pindah tab) di tablet, desktop, dan web.
 

@@ -209,7 +209,7 @@ class RecoveryCodeSheet extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             'Kode berubah bila kata sandi sinkron diganti.',
-            style: TextStyle(color: context.c.mute, fontSize: 12.5),
+            style: TextStyle(color: context.c.mute, fontSize: 13),
           ),
         ]),
       ],

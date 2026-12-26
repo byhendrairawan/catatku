@@ -53,6 +53,12 @@ class _StatsScreenState extends State<StatsScreen> {
   bool line = false;
   final Set<String> expanded = {};
 
+  /// Jenis yang semua kategorinya sedang ditampilkan.
+  final Set<TxKind> allCats = {};
+
+  /// Banyaknya kategori yang tampil sebelum dibuka semua.
+  static const topCats = 5;
+
   String label(DateRange r) {
     if (per == PeriodType.month && context.repo.settings.monthStart == 1) {
       return '${bulan[r.start.month - 1]} ${r.start.year}';
@@ -124,6 +130,11 @@ class _StatsScreenState extends State<StatsScreen> {
         ),
     ]..sort((a, b) => b.value.compareTo(a.value));
     final colors = sliceColors(slices, dark: context.c.dark);
+    // Satu baris yang tersisa tidak perlu disembunyikan.
+    final fold = slices.length > topCats + 1;
+    final shown = fold && !allCats.contains(kind)
+        ? slices.take(topCats).toList()
+        : slices;
     // Huruf besar: nominal turun ke bawah nama supaya batang tetap lebar.
     final big = isBigText(context);
     Widget amountOf(Slice s) => Column(
@@ -170,7 +181,7 @@ class _StatsScreenState extends State<StatsScreen> {
             ],
           ),
           const SizedBox(height: 12),
-          for (final (i, s) in slices.indexed) ...[
+          for (final (i, s) in shown.indexed) ...[
             InkWell(
               borderRadius: BorderRadius.circular(14),
               onTap: () => openTxnSheet(
@@ -305,6 +316,20 @@ class _StatsScreenState extends State<StatsScreen> {
                   ),
                 ),
           ],
+          if (fold)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: LinkButton(
+                allCats.contains(kind)
+                    ? 'Ringkas'
+                    : 'Tampilkan ${slices.length - topCats} kategori lain',
+                onPressed: () => setState(
+                  () => allCats.contains(kind)
+                      ? allCats.remove(kind)
+                      : allCats.add(kind),
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -380,7 +405,7 @@ class _StatsScreenState extends State<StatsScreen> {
             children: [
               Text(
                 'Sedikit',
-                style: TextStyle(fontSize: 11.5, color: context.c.mute),
+                style: TextStyle(fontSize: 12, color: context.c.mute),
               ),
               const SizedBox(width: 6),
               for (final h in [0.0, .3, .55, .8, 1.0])
@@ -398,7 +423,7 @@ class _StatsScreenState extends State<StatsScreen> {
               const SizedBox(width: 6),
               Text(
                 'Banyak',
-                style: TextStyle(fontSize: 11.5, color: context.c.mute),
+                style: TextStyle(fontSize: 12, color: context.c.mute),
               ),
             ],
           ),
@@ -496,7 +521,7 @@ class _StatsScreenState extends State<StatsScreen> {
                           maxLines: 1,
                           overflow: TextOverflow.clip,
                           style: TextStyle(
-                            fontSize: 10.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: fg ?? context.c.ink,
                           ),
@@ -558,7 +583,7 @@ class _StatsScreenState extends State<StatsScreen> {
                           textScaler: MediaQuery.textScalerOf(context)
                               .clamp(maxScaleFactor: 1.2),
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: i == cur ? col : context.c.mute,
                           ),
@@ -592,7 +617,7 @@ class _StatsScreenState extends State<StatsScreen> {
                           textScaler: MediaQuery.textScalerOf(context)
                               .clamp(maxScaleFactor: 1.2),
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 12,
                             fontWeight: i == cur
                                 ? FontWeight.w800
                                 : FontWeight.w600,

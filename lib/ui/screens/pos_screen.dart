@@ -468,7 +468,7 @@ class ProductTile extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: 13,
                   color: p.trackStock && left <= p.minStock
                       ? c.expense
                       : c.mute,

@@ -142,11 +142,13 @@ Forecast forecastBalance({
   }
 
   for (final r in rules) {
-    if (r.deleted || r.kind == TxKind.transfer) continue;
+    if (r.deleted || r.kind == TxKind.transfer || !r.active) continue;
     // Dibayar dengan kartu kredit/paylater: masuk lewat tagihan kartunya.
     if (r.accountId != null && !ids.contains(r.accountId)) continue;
     var d = dayOf(r.nextDate);
+    final last = r.until;
     for (var guard = 0; !d.isAfter(until) && guard < 400; guard++) {
+      if (last != null && d.isAfter(last)) break;
       if (d.isAfter(today)) {
         events.add(
           ForecastEvent(

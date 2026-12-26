@@ -31,6 +31,34 @@ const palette = [
   0xFFCE228F,
 ];
 
+/// Nama warna [palette] untuk pembaca layar, urutannya sama.
+const paletteNames = [
+  'Oranye tua',
+  'Merah muda',
+  'Hijau zamrud',
+  'Biru',
+  'Ungu',
+  'Kuning emas',
+  'Ungu anggrek',
+  'Hijau lumut',
+  'Biru laut',
+  'Merah marun',
+  'Biru nila',
+  'Abu-abu',
+  'Merah',
+  'Merah bata',
+  'Kuning',
+  'Hijau limau',
+  'Hijau terang',
+  'Hijau daun',
+  'Hijau mint',
+  'Toska',
+  'Biru tua',
+  'Ungu tua',
+  'Magenta',
+  'Merah jambu',
+];
+
 /// Isi tiap baris: nama, ikon, dan (bila ada) versi migrasi yang menambahkannya.
 /// Kategori utama pengeluaran, urut dari yang paling sering dipakai.
 /// Nama lama jangan diganti: dipakai untuk mencocokkan data pengguna lama.

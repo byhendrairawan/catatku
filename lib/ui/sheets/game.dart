@@ -132,7 +132,7 @@ class StreakBanner extends StatelessWidget {
                 Text(
                   on ? '${s.current} hari berturut-turut' : 'Mulai rangkaianmu',
                   style: TextStyle(
-                    fontSize: 17,
+                    fontSize: 18,
                     fontWeight: FontWeight.w800,
                     color: on ? Colors.white : c.ink,
                   ),
@@ -145,7 +145,7 @@ class StreakBanner extends StatelessWidget {
                       ? 'Catat satu transaksi hari ini supaya tidak putus.'
                       : 'Catat setiap hari untuk menyalakan api.',
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 13,
                     color: on ? Colors.white.withValues(alpha: .92) : c.mute,
                   ),
                 ),
@@ -187,7 +187,7 @@ class BadgeTile extends StatelessWidget {
               textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: 12,
                 height: 1.2,
                 fontWeight: FontWeight.w600,
                 color: got ? context.c.ink : context.c.faint,
@@ -235,7 +235,7 @@ class BadgeDetail extends StatelessWidget {
             Text(
               '${p.$1.clamp(0, p.$2)} / ${p.$2}',
               textAlign: TextAlign.center,
-              style: TextStyle(color: context.c.mute, fontSize: 12.5),
+              style: TextStyle(color: context.c.mute, fontSize: 13),
             ),
           ],
         ]),
@@ -592,7 +592,7 @@ class _ChallengeSetupState extends State<ChallengeSetup> {
             }),
             const SizedBox(height: 6),
           ],
-          Text(hint, style: TextStyle(color: context.c.mute, fontSize: 12.5)),
+          Text(hint, style: TextStyle(color: context.c.mute, fontSize: 13)),
           if (kind != ChallengeKind.nospend) ...[
             const SizedBox(height: 14),
             Text('Lama', style: TextStyle(color: context.c.mute, fontSize: 13)),

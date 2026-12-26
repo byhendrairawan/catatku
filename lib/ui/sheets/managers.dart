@@ -11,12 +11,13 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../data/seed.dart';
+import '../../domain/calc.dart';
 import '../../domain/category_search.dart';
 import '../widgets/common.dart';
 import '../widgets/money_card.dart' show moneyCardColors;
 import '../widgets/txn_list.dart';
 import 'extras.dart' show markReimbursed;
-import 'plans.dart' show moneyField, fmtInput;
+import 'plans.dart' show ThousandsFormatter, fmtInput, moneyField;
 
 // ---------------------------------------------------------------- pemilih ikon & warna
 class IconColorPicker extends StatelessWidget {
@@ -42,21 +43,31 @@ class IconColorPicker extends StatelessWidget {
     runSpacing: 6,
     children: [
       for (final k in keys)
-        InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: () => onIcon(k),
-          child: Container(
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: k == icon
-                    ? toneOf(color, dark: context.c.dark)
-                    : Colors.transparent,
-                width: 2,
+        Semantics(
+          label: iconLabels[k] ?? k,
+          selected: k == icon,
+          button: true,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () => onIcon(k),
+            child: Container(
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: k == icon
+                      ? toneOf(color, dark: context.c.dark)
+                      : Colors.transparent,
+                  width: 2,
+                ),
+              ),
+              child: IconTile(
+                icon: k,
+                color: color,
+                size: 40,
+                filled: k == icon,
               ),
             ),
-            child: IconTile(icon: k, color: color, size: 40, filled: k == icon),
           ),
         ),
     ],
@@ -93,9 +104,9 @@ class IconColorPicker extends StatelessWidget {
         spacing: 8,
         runSpacing: 8,
         children: [
-          for (final c in palette)
+          for (final (i, c) in palette.indexed)
             Semantics(
-              label: 'Warna',
+              label: paletteNames[i],
               selected: c == color,
               button: true,
               child: InkWell(
@@ -795,7 +806,7 @@ class _AccountEditorState extends State<AccountEditor> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PanelHeader(widget.existing == null ? 'Akun baru' : 'Ubah akun'),
+        PanelHeader(widget.existing == null ? 'Dompet baru' : 'Ubah dompet'),
         panelBody([
           Text(
             'Jenis',
@@ -829,7 +840,7 @@ class _AccountEditorState extends State<AccountEditor> {
             controller: name,
             maxLength: 30,
             decoration: InputDecoration(
-              labelText: 'Nama akun',
+              labelText: 'Nama dompet',
               hintText: presets.isEmpty
                   ? 'Contoh: Dompet harian'
                   : 'Contoh: ${presets.first.$1}',
@@ -906,7 +917,7 @@ class _AccountEditorState extends State<AccountEditor> {
             context,
             onSave: () async {
               if (name.text.trim().isEmpty) {
-                return toast(context, 'Isi nama akun');
+                return toast(context, 'Isi nama dompet');
               }
               final v = parseAmount(init.text);
               final old = widget.existing;
@@ -942,7 +953,7 @@ class _AccountEditorState extends State<AccountEditor> {
                         r.recurring.any((x) => x.accountId == a.id)) {
                       return toast(
                         context,
-                        'Akun dipakai catatan atau tagihan berulang, tidak bisa dihapus',
+                        'Dompet dipakai catatan atau tagihan berulang, tidak bisa dihapus',
                       );
                     }
                     await r.remove(widget.existing!);
@@ -1040,7 +1051,7 @@ class BudgetList extends StatelessWidget {
                               : '${m(-left)} lewat',
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
-                            fontSize: 13.5,
+                            fontSize: 14,
                             color: left >= 0
                                 ? context.c.ink
                                 : context.c.expense,
@@ -1056,7 +1067,7 @@ class BudgetList extends StatelessWidget {
                           Text(
                             '${cycleLabel[b.cycle]} · ${fshort(u.range.start)} – ${fshort(u.range.end)}',
                             style: TextStyle(
-                              fontSize: 12.5,
+                              fontSize: 13,
                               color: context.c.mute,
                             ),
                           ),
@@ -1101,13 +1112,13 @@ class BudgetList extends StatelessWidget {
                                               c.name,
                                               style: const TextStyle(
                                                 fontWeight: FontWeight.w600,
-                                                fontSize: 12.5,
+                                                fontSize: 13,
                                               ),
                                             ),
                                             Text(
                                               '${m.short(u.items[it.categoryId] ?? 0)} / ${m.short(it.limit)}',
                                               style: TextStyle(
-                                                fontSize: 11.5,
+                                                fontSize: 12,
                                                 color: context.c.mute,
                                               ),
                                             ),
@@ -1165,12 +1176,10 @@ class _BudgetEditorState extends State<BudgetEditor> {
       ? Budget(id: newId(), name: '', limit: 0)
       : Budget.fromJson(widget.existing!.toJson());
   late final name = TextEditingController(text: b.name);
-  late final limit = TextEditingController(
-    text: b.limit == 0 ? '' : '${b.limit}',
-  );
+  late final limit = TextEditingController(text: fmtInput(b.limit));
   late final Map<String, TextEditingController> itemLimits = {
     for (final it in b.items)
-      it.categoryId: TextEditingController(text: '${it.limit}'),
+      it.categoryId: TextEditingController(text: fmtInput(it.limit)),
   };
 
   @override
@@ -1221,6 +1230,7 @@ class _BudgetEditorState extends State<BudgetEditor> {
                 child: TextField(
                   controller: limit,
                   keyboardType: TextInputType.number,
+                  inputFormatters: [ThousandsFormatter()],
                   decoration: const InputDecoration(labelText: 'Batas total'),
                 ),
               ),
@@ -1299,6 +1309,7 @@ class _BudgetEditorState extends State<BudgetEditor> {
                       child: TextField(
                         controller: itemLimits[c.id],
                         keyboardType: TextInputType.number,
+                        inputFormatters: [ThousandsFormatter()],
                         decoration: const InputDecoration(
                           hintText: 'Batas',
                           isDense: true,
@@ -1371,6 +1382,20 @@ String freqText(RecurringRule r) => r.every <= 1
     ? freqLabel[r.frequency]!
     : 'Setiap ${r.every} ${_unit[r.frequency]}';
 
+/// Jadwal satu aturan dalam satu baris.
+String ruleSchedule(RecurringRule r) => r.paused
+    ? '${freqText(r)} · dijeda'
+    : r.ended
+    ? '${freqText(r)} · selesai ${fdate(r.until!)}'
+    : '${freqText(r)} · berikutnya ${fshort(r.nextDate)} (${dueLabel(r.nextDate)})'
+          '${r.until == null ? '' : ' · sampai ${fdate(r.until!)}'}';
+
+/// Yang masih berjalan dulu, lalu yang dijeda atau sudah selesai.
+List<RecurringRule> sortedRules(Iterable<RecurringRule> l) => [
+  ...l.where((x) => x.active),
+  ...l.where((x) => !x.active),
+];
+
 Future<void> openRecurring(BuildContext c) => showPanel(c, (ctx) {
   final r = ctx.repo;
   final m = moneyOf(ctx);
@@ -1385,7 +1410,7 @@ Future<void> openRecurring(BuildContext c) => showPanel(c, (ctx) {
             'Belum ada. Sewa, tagihan, dan gaji bisa dicatat otomatis.',
             style: TextStyle(color: ctx.c.mute),
           ),
-        for (final x in r.recurring)
+        for (final x in sortedRules(r.recurring))
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: IconTile(
@@ -1396,12 +1421,12 @@ Future<void> openRecurring(BuildContext c) => showPanel(c, (ctx) {
               x.memo.isEmpty ? (r.category(x.categoryId)?.name ?? '') : x.memo,
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
-            subtitle: Text('${freqText(x)} · berikutnya ${fdate(x.nextDate)}'),
+            subtitle: Text(ruleSchedule(x)),
             trailing: Text(
               m(x.amount),
               style: TextStyle(
                 fontWeight: FontWeight.w700,
-                color: kindColor(ctx, x.kind),
+                color: x.active ? kindColor(ctx, x.kind) : ctx.c.mute,
               ),
             ),
             onTap: () => showPanel(ctx, (_) => RecurringEditor(existing: x)),
@@ -1445,10 +1470,42 @@ class _RecurringEditorState extends State<RecurringEditor> {
             return DateTime(n.year, n.month, n.day + 1);
           }(),
         );
-  late final amount = TextEditingController(
-    text: x.amount == 0 ? '' : '${x.amount}',
-  );
+  late final amount = TextEditingController(text: fmtInput(x.amount));
   late final memo = TextEditingController(text: x.memo);
+
+  /// Tanggal awal yang sudah lewat: catat semuanya, atau mulai dari jadwal
+  /// berikutnya? Tanpa bertanya, tanggal yang salah pilih bisa membuat ratusan
+  /// catatan sekaligus. False bila batal.
+  Future<bool> _confirmPast() async {
+    final now = DateTime.now();
+    final past = dueRecurring(RecurringRule.fromJson(x.toJson()), now);
+    if (past.length < 2) return true;
+    final more = past.length >= 400 ? 'Lebih dari ' : '';
+    final all = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Catat yang sudah lewat?'),
+        content: Text(
+          '$more${past.length} catatan dari ${fdate(past.first.occurredAt)} '
+          'sampai ${fdate(past.last.occurredAt)} akan dibuat dan mengubah '
+          'saldo dompet.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Catat semua'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Mulai berikutnya'),
+          ),
+        ],
+      ),
+    );
+    if (all == false) skipMissed(x, now);
+    return all != null;
+  }
+
   late final every = TextEditingController(text: '${x.every}');
   @override
   Widget build(BuildContext context) {
@@ -1473,11 +1530,7 @@ class _RecurringEditorState extends State<RecurringEditor> {
             }),
           ),
           const SizedBox(height: 10),
-          TextField(
-            controller: amount,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Jumlah'),
-          ),
+          moneyField(context, amount, 'Jumlah'),
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
             isExpanded: true,
@@ -1504,7 +1557,7 @@ class _RecurringEditorState extends State<RecurringEditor> {
             initialValue: r.accounts.any((a) => a.id == x.accountId)
                 ? x.accountId
                 : null,
-            decoration: const InputDecoration(labelText: 'Akun'),
+            decoration: const InputDecoration(labelText: 'Dompet'),
             items: [
               for (final a in r.accounts)
                 DropdownMenuItem(value: a.id, child: Text(a.name)),
@@ -1571,27 +1624,62 @@ class _RecurringEditorState extends State<RecurringEditor> {
             style: TextStyle(fontSize: 13, color: context.c.mute),
           ),
           const SizedBox(height: 10),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: ActionChip(
-              avatar: const Icon(PhR.calendarBlank, size: 18),
-              label: Text('Mulai / berikutnya: ${fdate(x.nextDate)}'),
-              onPressed: () async {
-                final p = await showDatePicker(
-                  context: context,
-                  initialDate: x.nextDate,
-                  firstDate: DateTime(2000),
-                  lastDate: DateTime(2100),
-                );
-                if (p != null) {
-                  setState(() {
-                    x.nextDate = p;
-                    x.anchorDay = p.day;
-                  });
-                }
-              },
-            ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ActionChip(
+                avatar: const Icon(PhR.calendarBlank, size: 18),
+                label: Text('Mulai / berikutnya: ${fdate(x.nextDate)}'),
+                onPressed: () async {
+                  final p = await showDatePicker(
+                    context: context,
+                    initialDate: x.nextDate,
+                    firstDate: DateTime(2000),
+                    lastDate: DateTime(2100),
+                  );
+                  if (p != null) {
+                    setState(() {
+                      x.nextDate = p;
+                      x.anchorDay = p.day;
+                    });
+                  }
+                },
+              ),
+              InputChip(
+                avatar: const Icon(PhR.calendarBlank, size: 18),
+                label: Text(
+                  x.until == null
+                      ? 'Sampai: tanpa batas'
+                      : 'Sampai: ${fdate(x.until!)}',
+                ),
+                onPressed: () async {
+                  final p = await showDatePicker(
+                    context: context,
+                    initialDate: x.until ?? x.nextDate,
+                    firstDate: DateTime(2000),
+                    lastDate: DateTime(2100),
+                  );
+                  if (p != null) setState(() => x.until = p);
+                },
+                onDeleted: x.until == null
+                    ? null
+                    : () => setState(() => x.until = null),
+                deleteIcon: const Icon(PhB.x, size: 14),
+                deleteButtonTooltipMessage: 'Hapus batas tanggal',
+              ),
+            ],
           ),
+          if (widget.existing != null)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Jeda sementara'),
+              subtitle: const Text(
+                'Tidak dicatat sampai dilanjutkan. Yang terlewat tidak ikut dicatat',
+              ),
+              value: x.paused,
+              onChanged: (v) => setState(() => x.paused = v),
+            ),
           const SizedBox(height: 10),
           TextField(
             controller: memo,
@@ -1613,6 +1701,14 @@ class _RecurringEditorState extends State<RecurringEditor> {
                 ..amount = parseAmount(amount.text)
                 ..memo = memo.text.trim();
               if (x.amount <= 0) return toast(context, 'Isi jumlah');
+              if (widget.existing?.paused == true && !x.paused) {
+                skipMissed(x, DateTime.now());
+              }
+              // Pada aturan lama, berhentinya aturan tidak perlu ditahan.
+              if (x.ended && widget.existing == null) {
+                return toast(context, 'Batas tanggal harus setelah mulai');
+              }
+              if (!await _confirmPast()) return;
               await r.upsert(x);
               final n = r.runRecurring();
               if (context.mounted) {

@@ -294,7 +294,7 @@ class _Sidebar extends StatelessWidget {
                               t.label,
                               maxLines: 1,
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: on
                                     ? FontWeight.w700
                                     : FontWeight.w500,
@@ -326,7 +326,7 @@ class _Sidebar extends StatelessWidget {
                                     ? FontWeight.w700
                                     : FontWeight.w500,
                                 color: on ? c.ink : c.mute,
-                                fontSize: 14.5,
+                                fontSize: 15,
                               ),
                             ),
                           ),
@@ -566,7 +566,7 @@ class _BottomBarState extends State<_BottomBar>
                   duration: Duration(milliseconds: calm ? 0 : 200),
                   style: TextStyle(
                     fontFamily: DefaultTextStyle.of(context).style.fontFamily,
-                    fontSize: 11.5,
+                    fontSize: 12,
                     height: 1.2,
                     fontWeight: on ? FontWeight.w800 : FontWeight.w500,
                     color: on ? c.ink : c.mute,
@@ -944,7 +944,7 @@ class _FanAction extends StatelessWidget {
               label,
               maxLines: 1,
               style: const TextStyle(
-                fontSize: 12.5,
+                fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: Colors.white,
                 shadows: [Shadow(color: Colors.black54, blurRadius: 6)],
@@ -1019,7 +1019,7 @@ class _Kbd extends StatelessWidget {
     child: Text(
       k,
       style: TextStyle(
-        fontSize: 11.5,
+        fontSize: 12,
         fontWeight: FontWeight.w600,
         color: light ? Colors.white : context.c.faint,
       ),
@@ -1046,7 +1046,7 @@ class _Bubble extends StatelessWidget {
           text,
           style: TextStyle(
             color: c.bg,
-            fontSize: 12.5,
+            fontSize: 13,
             fontWeight: FontWeight.w600,
           ),
         ),

@@ -896,7 +896,7 @@ class _RecapSheetState extends State<RecapSheet> {
     final expected = parseAmount(float.text) + x.cashFlow;
     final physical = parseAmount(counted.text);
     final diff = physical - expected;
-    String accName(String? a) => r.account(a)?.name ?? 'Tanpa akun';
+    String accName(String? a) => r.account(a)?.name ?? 'Tanpa dompet';
 
     String text() => [
       '*Rekap ${widget.book.shopName}*',

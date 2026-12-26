@@ -208,7 +208,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                   'Dompet',
                   actions: [
                     LinkButton(
-                      'Tambah akun',
+                      'Tambah dompet',
                       icon: PhB.plus,
                       onPressed: () =>
                           showPanel(context, (_) => const AccountEditor()),
@@ -236,7 +236,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          'Akun',
+                          'Semua dompet',
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                       ),

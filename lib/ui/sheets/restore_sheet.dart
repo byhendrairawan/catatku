@@ -221,7 +221,7 @@ class _RestoreSheetState extends State<RestoreSheet> {
     const SizedBox(height: 4),
     Text(
       'Berkas .zip, .json, atau .json.gz${kIsWeb ? '' : ' dari Google Drive'}',
-      style: TextStyle(color: context.c.mute, fontSize: 12.5),
+      style: TextStyle(color: context.c.mute, fontSize: 13),
     ),
     const SizedBox(height: 12),
     TextField(

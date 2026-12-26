@@ -112,7 +112,7 @@ class ReimburseView extends StatelessWidget {
                       'Menunggu diganti',
                       style: TextStyle(
                         color: context.c.mute,
-                        fontSize: 12.5,
+                        fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -323,7 +323,7 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
                                 '${p.kind == TxKind.income ? 'Pemasukan' : 'Pengeluaran'} · ${cat?.name ?? 'kategori Lainnya'}',
                                 style: TextStyle(
                                   color: context.c.mute,
-                                  fontSize: 12.5,
+                                  fontSize: 13,
                                 ),
                               ),
                             ],
@@ -356,7 +356,7 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
             isExpanded: true,
             icon: const Icon(PhB.caretDown, size: 16),
             initialValue: accountId,
-            decoration: const InputDecoration(labelText: 'Dari / ke akun'),
+            decoration: const InputDecoration(labelText: 'Dari / ke dompet'),
             items: [
               for (final a in r.accounts)
                 DropdownMenuItem(value: a.id, child: Text(a.name)),
@@ -422,10 +422,7 @@ class NoSpendCard extends StatelessWidget {
             '${ns.daysThisMonth}',
             style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
           ),
-          Text(
-            ' hari',
-            style: TextStyle(color: context.c.mute, fontSize: 12.5),
-          ),
+          Text(' hari', style: TextStyle(color: context.c.mute, fontSize: 13)),
         ],
       ),
       child: Wrap(
@@ -451,7 +448,7 @@ class NoSpendCard extends StatelessWidget {
               child: Text(
                 '$d',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: d > now.day
                       ? context.c.faint
@@ -563,11 +560,11 @@ class CreditCards extends StatelessWidget {
                                         ]
                                         .join(' · ')
                                         .ifEmpty(
-                                          'Atur tanggal tagihan di pengaturan akun',
+                                          'Atur tanggal tagihan di pengaturan dompet',
                                         ),
                                     style: TextStyle(
                                       color: context.c.mute,
-                                      fontSize: 12.5,
+                                      fontSize: 13,
                                     ),
                                   ),
                                 ],
@@ -973,7 +970,9 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
               isExpanded: true,
               icon: const Icon(PhB.caretDown, size: 16),
               initialValue: accountId,
-              decoration: const InputDecoration(labelText: 'Masukkan ke akun'),
+              decoration: const InputDecoration(
+                labelText: 'Masukkan ke dompet',
+              ),
               items: [
                 for (final a in r.accounts)
                   DropdownMenuItem(value: a.id, child: Text(a.name)),
@@ -985,7 +984,7 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
               '${preview.length} transaksi terbaca · keluar ${m(sumKind(preview, TxKind.expense))} · masuk ${m(sumKind(preview, TxKind.income))}',
               style: TextStyle(
                 color: context.c.mute,
-                fontSize: 12.5,
+                fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),
             ),

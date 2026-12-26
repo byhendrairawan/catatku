@@ -10,7 +10,7 @@ import '../../domain/calc.dart';
 import '../../domain/subscriptions.dart';
 import '../widgets/common.dart';
 import '../widgets/sum_row.dart';
-import 'managers.dart' show RecurringEditor, freqText, panelBody;
+import 'managers.dart' show RecurringEditor, freqText, ruleSchedule, panelBody;
 
 /// Pantau langganan: total sebulan, setahun, dan yang belum tercatat rutin.
 Future<void> openSubscriptions(BuildContext c) =>
@@ -155,7 +155,9 @@ class _SubsSheetState extends State<SubsSheet> {
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               subtitle: Text(
-                '${freqText(x)}, ${m(monthlyCost(x) * 12)} setahun',
+                x.active
+                    ? '${freqText(x)}, ${m(monthlyCost(x) * 12)} setahun'
+                    : ruleSchedule(x),
               ),
               onTap: () =>
                   showPanel(context, (_) => RecurringEditor(existing: x)),

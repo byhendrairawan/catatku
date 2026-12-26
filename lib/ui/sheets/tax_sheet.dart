@@ -87,7 +87,7 @@ class _TaxSheetState extends State<TaxSheet> {
                         if (t.note.isNotEmpty) t.note,
                         if (t.cost != null) 'beli ${m(t.cost!)}',
                       ].join(' · '),
-                      style: TextStyle(color: c.mute, fontSize: 12.5),
+                      style: TextStyle(color: c.mute, fontSize: 13),
                     ),
                 ],
               ),

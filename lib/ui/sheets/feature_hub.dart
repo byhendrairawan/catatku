@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/ph.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
@@ -40,8 +41,55 @@ Future<void> openFeatures(BuildContext c) =>
 
 typedef _Tool = (String, String, int, void Function(BuildContext));
 
-class FeatureHub extends StatelessWidget {
+/// Kata lain yang mungkin dicari untuk satu alat.
+const _alias = {
+  'Catat cepat': 'suara kalimat tempel',
+  'Transfer': 'pindah saldo top up tarik tunai',
+  'Patungan': 'split bill bagi tagihan',
+  'Daftar belanja': 'pasar warung',
+  'Kas bersama': 'iuran rt kelas komunitas',
+  'Impor mutasi': 'bank e-statement rekening koran pdf csv',
+  'Bagi gaji': '50/30/20 alokasi',
+  'Target': 'tabungan nabung',
+  'Anggaran': 'budget batas belanja',
+  'Keinginan': 'wishlist beli',
+  'Tagihan': 'rutin berulang listrik internet sewa jatuh tempo',
+  'Langganan': 'streaming rutin berulang',
+  'Acara': 'nikah mudik syukuran',
+  'Simulasi cicilan': 'kpr kredit pinjaman bunga paylater',
+  'Masa depan': 'pensiun dana sekolah',
+  'Cek kesehatan': 'skor keuangan dana darurat',
+  'Kilas balik': 'rekap tahunan',
+  'Perkiraan': 'saldo prediksi',
+  'Riwayat': 'cari transaksi catatan',
+  'Asisten': 'ai tanya chat',
+  'Laporan PDF': 'cetak ekspor',
+  'Investasi': 'emas saham reksa dana deposito kripto',
+  'Utang': 'hutang piutang pinjaman cicilan',
+  'Rencana lunas': 'utang snowball',
+  'Reimburse': 'kantor ganti uang',
+  'Rekap SPT': 'pajak coretax',
+  'Usaha': 'bisnis nota stok kasir laba',
+};
+
+class FeatureHub extends StatefulWidget {
   const FeatureHub({super.key});
+  @override
+  State<FeatureHub> createState() => _FeatureHubState();
+}
+
+class _FeatureHubState extends State<FeatureHub> {
+  String q = '';
+
+  /// Semua kata yang dicari ada di nama alat, kelompok, atau kata lainnya.
+  bool _match(String group, String name) {
+    final hay = '$name $group ${_alias[name] ?? ''}'.toLowerCase();
+    return q
+        .toLowerCase()
+        .split(' ')
+        .where((w) => w.isNotEmpty)
+        .every(hay.contains);
+  }
 
   List<(String, List<_Tool>)> _groups(bool simple) => [
     (
@@ -115,15 +163,38 @@ class FeatureHub extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final big = isBigText(context);
+    final groups = [
+      for (final (title, tools) in _groups(context.repo.settings.simple))
+        if ([
+              for (final t in tools)
+                if (_match(title, t.$1)) t,
+            ]
+            case final found when found.isNotEmpty)
+          (title, found),
+    ];
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const PanelHeader('Semua fitur'),
         panelBody([
-          for (final (i, g) in _groups(
-            context.repo.settings.simple,
-          ).indexed) ...[
+          TextField(
+            textInputAction: TextInputAction.search,
+            decoration: const InputDecoration(
+              prefixIcon: Icon(PhR.magnifyingGlass),
+              hintText: 'Cari alat, mis. "utang" atau "pajak"',
+            ),
+            onChanged: (v) => setState(() => q = v),
+          ),
+          const SizedBox(height: 16),
+          if (groups.isEmpty)
+            const EmptyState(
+              icon: 'scan',
+              mood: Mood.think,
+              title: 'Alat tidak ditemukan',
+              subtitle: 'Coba kata lain yang lebih umum',
+            ),
+          for (final (i, g) in groups.indexed) ...[
             if (i > 0) const SizedBox(height: 20),
             Text(g.$1, style: Theme.of(context).textTheme.titleSmall),
             const SizedBox(height: 12),

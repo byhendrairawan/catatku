@@ -38,6 +38,8 @@ Future<void> openTxnEditor(
   TxKind? kind,
   DateTime? date,
   String? bookId,
+  String? toAccountId,
+  int amount = 0,
 }) {
   // Uang investasi diubah lewat catatan jual/belinya supaya tetap cocok.
   final inv = context.repo.investment(existing?.investId);
@@ -52,6 +54,8 @@ Future<void> openTxnEditor(
       presetKind: kind,
       presetDate: date,
       presetBook: bookId,
+      presetTo: toAccountId,
+      presetAmount: amount,
     ),
   );
 }
@@ -63,9 +67,15 @@ class TxnEditor extends StatefulWidget {
     this.presetKind,
     this.presetDate,
     this.presetBook,
+    this.presetTo,
+    this.presetAmount = 0,
   });
   final Txn? existing;
   final String? presetBook;
+
+  /// Transfer yang sudah terisi, mis. membayar tagihan kartu kredit.
+  final String? presetTo;
+  final int presetAmount;
   final TxKind? presetKind;
   final DateTime? presetDate;
   @override
@@ -231,6 +241,16 @@ class _TxnEditorState extends State<TxnEditor> {
             ? now
             : DateTime(pd.year, pd.month, pd.day, now.hour, now.minute),
       );
+      final to = r.account(widget.presetTo);
+      if (to != null) {
+        d
+          ..toAccountId = to.id
+          ..accountId = r.accounts
+              .where((a) => a.id != to.id && a.type == AccountType.asset)
+              .firstOrNull
+              ?.id;
+      }
+      if (widget.presetAmount > 0) expr = '${widget.presetAmount}';
     }
     final draft = r.settings.txnDraft;
     if (draft != null && draft.fits(e)) offer = draft;
@@ -396,10 +416,10 @@ class _TxnEditorState extends State<TxnEditor> {
     }
     if (d.kind == TxKind.transfer &&
         (r.account(d.accountId) == null || r.account(d.toAccountId) == null)) {
-      return toast(context, 'Pilih akun asal dan akun tujuan transfer');
+      return toast(context, 'Pilih dompet asal dan dompet tujuan transfer');
     }
     if (d.kind == TxKind.transfer && d.accountId == d.toAccountId) {
-      return toast(context, 'Akun asal dan tujuan harus berbeda');
+      return toast(context, 'Dompet asal dan tujuan harus berbeda');
     }
     if (secret != null) {
       final keep = await showDialog<bool>(
@@ -950,7 +970,7 @@ class _TxnEditorState extends State<TxnEditor> {
             children: [
               Expanded(
                 child: accountPicker(
-                  'Dari akun',
+                  'Dari dompet',
                   d.accountId,
                   (v) => setState(() => d.accountId = v),
                 ),
@@ -958,7 +978,7 @@ class _TxnEditorState extends State<TxnEditor> {
               const SizedBox(width: 8),
               Expanded(
                 child: accountPicker(
-                  'Ke akun',
+                  'Ke dompet',
                   d.toAccountId,
                   (v) => setState(() => d.toAccountId = v),
                 ),
@@ -1276,7 +1296,7 @@ class _TxnEditorState extends State<TxnEditor> {
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       color: context.c.faint,
-                                      fontSize: 11.5,
+                                      fontSize: 12,
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
@@ -1521,7 +1541,7 @@ class _CategoryCard extends StatelessWidget {
                     textAlign: TextAlign.center,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 11.5,
+                      fontSize: 12,
                       height: 1.2,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                       color: selected ? onTone : context.c.ink,

@@ -724,7 +724,7 @@ class _PricesSheetState extends State<PricesSheet> {
                             'Terakhir ${k.byValue ? m(s.value) : priceText(m, p)}, ${fdate(pricedOn(i) ?? now)}',
                             style: TextStyle(
                               color: context.c.mute,
-                              fontSize: 12.5,
+                              fontSize: 13,
                             ),
                           ),
                         ),
@@ -988,7 +988,7 @@ class _TradeRow extends StatelessWidget {
                     sub,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: context.c.mute, fontSize: 12.5),
+                    style: TextStyle(color: context.c.mute, fontSize: 13),
                   ),
                   if (big) amount,
                 ],
