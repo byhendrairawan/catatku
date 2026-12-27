@@ -288,6 +288,9 @@ int? overallMonthlyBudget(Iterable<Budget> budgets, String? bookId) {
     if (b.limit > (perBook[k] ?? 0)) perBook[k] = b.limit;
   }
   if (perBook.isEmpty) return null;
+  // Buku yang punya anggaran sendiri memakai itu, bukan ditambah anggaran
+  // semua buku.
+  if (bookId != null) return perBook[bookId] ?? perBook[null];
   return perBook.values.fold<int>(0, (a, v) => a + v);
 }
 

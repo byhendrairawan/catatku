@@ -577,6 +577,9 @@ class _VehicleEditorState extends State<VehicleEditor> {
   late final Vehicle v = widget.existing != null
       ? Vehicle.fromJson(widget.existing!.toJson())
       : Vehicle(id: newId(), name: '', sort: context.repo.vehicles.length);
+
+  /// Isi saat lembar dibuka, untuk tahu apa saja yang diubah di sini.
+  late final Json? opened = widget.existing?.toJson();
   late final name = TextEditingController(text: v.name);
   late final plate = TextEditingController(text: v.plate);
   late final odo = TextEditingController(
@@ -587,6 +590,12 @@ class _VehicleEditorState extends State<VehicleEditor> {
   late final lastKm = TextEditingController(
     text: v.lastServiceKm == null ? '' : '${v.lastServiceKm}',
   );
+
+  @override
+  void initState() {
+    super.initState();
+    opened;
+  }
 
   @override
   void dispose() {
@@ -779,7 +788,18 @@ class _VehicleEditorState extends State<VehicleEditor> {
                     ? null
                     : parseAmount(lastKm.text);
               if (v.name.isEmpty) return toast(context, 'Isi nama kendaraan');
-              await r.upsert(v);
+              final base = opened;
+              await r.upsert(
+                base == null
+                    ? v
+                    : Vehicle.fromJson(
+                        mergeEdits(
+                          base,
+                          v.toJson(),
+                          r.live(widget.existing!).toJson(),
+                        ),
+                      ),
+              );
               if (context.mounted) Navigator.pop(context);
             },
             onDelete: isNew
@@ -909,8 +929,11 @@ List<UrgentItem> urgentItems(BuildContext context) {
       ),
     );
   }
-  for (final a in arisanDues(r, now)) {
-    if (daysTo(a.date) > 3) continue;
+  for (final a in arisanUnpaid(
+    r,
+    now,
+    DateTime(today.year, today.month, today.day + 3),
+  )) {
     rows.add(
       UrgentItem(
         icon: 'arisan',

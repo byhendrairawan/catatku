@@ -75,9 +75,53 @@ final _asksRe = RegExp(
 bool _has(String s, List<String> words) =>
     words.any((w) => RegExp('\\b$w', caseSensitive: false).hasMatch(s));
 
-/// Periode yang disebut di pesan; bawaan bulan berjalan.
-(PeriodType, int, String) periodOf(String msg) {
+const _monthRe =
+    'januari|jan|februari|feb|maret|april|apr|mei|juni|jun|juli|jul|agustus|'
+    'agu|agt|september|sept|sep|oktober|okt|november|nov|desember|des';
+const _monthKeys = [
+  'jan', 'feb', 'mar', 'apr', 'mei', 'jun', //
+  'jul', 'agu', 'sep', 'okt', 'nov', 'des',
+];
+
+/// "november 2025" atau "tahun 2025": angkanya tahun, bukan nominal.
+final _yearRe = RegExp('\\b(?:tahun|$_monthRe) 20\\d\\d\\b');
+
+/// Periode yang disebut di pesan; bawaan bulan berjalan. Nama bulan tanpa
+/// tahun berarti yang terakhir sudah dimulai.
+(PeriodType, int, String) periodOf(
+  String msg, {
+  DateTime? now,
+  int monthStart = 1,
+}) {
   final s = msg.toLowerCase();
+  final today = now ?? DateTime.now();
+  final year = RegExp(r'\b20\d\d\b').firstMatch(s)?[0];
+  final name = RegExp('\\b($_monthRe)\\b').firstMatch(s)?[1];
+  if (name != null) {
+    final key = name == 'agt' ? 'agu' : name.substring(0, 3);
+    final month = _monthKeys.indexOf(key) + 1;
+    final cur = periodRange(
+      PeriodType.month,
+      0,
+      today,
+      monthStart: monthStart,
+    ).start;
+    final y = year != null
+        ? int.parse(year)
+        : RegExp('tahun (lalu|kemarin)').hasMatch(s)
+        ? today.year - 1
+        : month > cur.month
+        ? cur.year - 1
+        : cur.year;
+    return (
+      PeriodType.month,
+      (y - cur.year) * 12 + month - cur.month,
+      '${bulanPanjang[month - 1]} $y',
+    );
+  }
+  if (year != null) {
+    return (PeriodType.year, int.parse(year) - today.year, 'tahun $year');
+  }
   // "bulan/minggu/tahun kemarin" = periode lalu, jadi dicek sebelum "kemarin".
   bool last(String unit) => RegExp('$unit (lalu|kemarin)').hasMatch(s);
   if (last('(minggu|pekan)')) return (PeriodType.week, -1, 'minggu lalu');
@@ -113,6 +157,12 @@ class Assistant {
   Iterable<Txn> inRange(DateRange d) =>
       r.txns.where((t) => d.contains(t.occurredAt));
 
+  /// Catatan periode [d] sampai hari ini, tanpa yang bertanggal nanti.
+  List<Txn> _soFar(DateRange d) => [
+    for (final t in inRange(d))
+      if (!dayOf(t.occurredAt).isAfter(dayOf(now))) t,
+  ];
+
   String catName(String? id) => r.category(id)?.name ?? 'Tanpa kategori';
 
   /// Total per kategori utama (subkategori digabung ke induknya).
@@ -146,7 +196,12 @@ class Assistant {
     if (text.isEmpty) return help();
     final drafts = parseQuickMany(text, r.categories);
     // "makan paket hemat 25rb" itu catatan walau ada kata "hemat".
+    // "pengeluaran november 2025" bertanya, bukan mencatat Rp2.025.
+    final onlyYear =
+        _yearRe.hasMatch(text.toLowerCase()) &&
+        !RegExp(r'\d').hasMatch(text.toLowerCase().replaceAll(_yearRe, ''));
     if (drafts.isNotEmpty &&
+        !onlyYear &&
         (!_questionRe.hasMatch(text) ||
             _moneyRe.hasMatch(text) && !_asksRe.hasMatch(text))) {
       return AssistantReply(
@@ -181,7 +236,7 @@ class Assistant {
       return balances();
     }
     if (_has(l, ['anggaran', 'budget', 'sisa'])) return budgets();
-    final (pt, off, label) = periodOf(l);
+    final (pt, off, label) = periodOf(l, now: now, monthStart: s.monthStart);
     final d = range(pt, off);
     if (_has(l, ['terbesar', 'paling', 'boros', 'kategori'])) {
       final tops = topCats(inRange(d), 5);
@@ -193,7 +248,14 @@ class Assistant {
     }
     if (_has(l, ['pemasukan', 'pendapatan', 'penghasilan', 'masuk', 'gaji'])) {
       final inc = sumKind(inRange(d), TxKind.income);
-      return AssistantReply('Pemasukan $label: ${m(inc)}.');
+      if (!_has(l, ['pengeluaran', 'keluar'])) {
+        return AssistantReply('Pemasukan $label: ${m(inc)}.');
+      }
+      final out = sumKind(inRange(d), TxKind.expense);
+      return AssistantReply(
+        'Pemasukan $label: ${m(inc)}. Pengeluaran: ${m(out)}. '
+        '${inc >= out ? 'Sisa' : 'Kurang'} ${m((inc - out).abs())}.',
+      );
     }
     if (_has(l, [
       'pengeluaran',
@@ -292,28 +354,30 @@ class Assistant {
     final cur = range(PeriodType.month, 0);
     final prev = range(PeriodType.month, -1);
     final ins = currentMonthInsight(r, now);
-    final txns = inRange(cur).toList();
+    final txns = _soFar(cur);
+    final spent = ins.spentToDate;
     final out = <String>[];
     if (ins.spent == 0 && ins.income == 0) {
       return ['Belum ada catatan bulan ini. Coba ketik "makan siang 25rb".'];
     }
     final ch = ins.changePct;
     out.add(
-      'Bulan ini kamu belanja ${m(ins.spent)}'
+      'Bulan ini kamu belanja ${m(spent)}'
       '${ch == null ? '.' : ', ${ch >= 0 ? 'naik' : 'turun'} ${_pct(ch)} dibanding bulan lalu di tanggal yang sama.'}',
     );
-    if (ins.income > 0) {
-      final rate = (ins.income - ins.spent) / ins.income;
+    final income = sumKind(txns, TxKind.income);
+    if (income > 0) {
+      final rate = (income - spent) / income;
       out.add(
         rate >= 0
-            ? 'Pemasukan ${m(ins.income)}, tersisa ${m(ins.income - ins.spent)} (${_pct(rate)} ditabung).'
-            : 'Pengeluaran sudah melebihi pemasukan ${m(ins.income)} sebesar ${m(ins.spent - ins.income)}.',
+            ? 'Pemasukan ${m(income)}, tersisa ${m(income - spent)} (${_pct(rate)} ditabung).'
+            : 'Pengeluaran sudah melebihi pemasukan ${m(income)} sebesar ${m(spent - income)}.',
       );
     }
     final tops = topCats(txns);
-    if (tops.isNotEmpty && ins.spent > 0) {
+    if (tops.isNotEmpty && spent > 0) {
       out.add(
-        'Terbesar: ${tops.map((e) => '${catName(e.key)} ${_pct(e.value / ins.spent)}').join(', ')}.',
+        'Terbesar: ${tops.map((e) => '${catName(e.key)} ${_pct(e.value / spent)}').join(', ')}.',
       );
     }
     // Kategori yang paling melonjak dibanding bulan lalu (pada titik yang sama).
@@ -333,7 +397,7 @@ class Assistant {
       final d = e.value - (before[e.key] ?? 0);
       if (d > 0 && (jump == null || d > jump.value)) jump = MapEntry(e.key, d);
     }
-    if (jump != null && jump.value >= ins.spent * .1 && before.isNotEmpty) {
+    if (jump != null && jump.value >= spent * .1 && before.isNotEmpty) {
       out.add(
         '${catName(jump.key)} naik paling banyak: +${m(jump.value)} dari bulan lalu.',
       );
@@ -350,9 +414,12 @@ class Assistant {
       for (final t in txns)
         if (t.kind == TxKind.expense && t.personal) ymd(t.occurredAt),
     };
-    final passed = elapsed + 1;
-    final free =
-        passed - spentDays.where((d) => d.compareTo(ymd(now)) <= 0).length;
+    // Hari sebelum catatan pertama belum tentu tanpa belanja.
+    final first = r.txns.lastOrNull?.occurredAt;
+    final skipped = first == null || !dayOf(first).isAfter(cur.start)
+        ? 0
+        : DateRange(cur.start, dayOf(first)).days.length - 1;
+    final free = elapsed + 1 - skipped - spentDays.length;
     if (free > 0) out.add('$free hari tanpa belanja bulan ini. Mantap!');
     out.add(
       'Rata-rata ${m(ins.dailyAvg)}/hari; kalau begini terus, akhir bulan sekitar ${m(ins.projected)}.',
@@ -366,15 +433,15 @@ class Assistant {
   }
 
   List<String> tips() {
-    final cur = range(PeriodType.month, 0);
-    final txns = inRange(cur).toList();
+    final txns = _soFar(range(PeriodType.month, 0));
     final ins = currentMonthInsight(r, now);
+    final spent = ins.spentToDate;
     final out = <String>[];
     final tops = topCats(txns, 1);
-    if (tops.isNotEmpty && ins.spent > 0 && tops.first.value / ins.spent > .3) {
+    if (tops.isNotEmpty && spent > 0 && tops.first.value / spent > .3) {
       final c = tops.first;
       out.add(
-        '${catName(c.key)} memakan ${_pct(c.value / ins.spent)} pengeluaran. Pasang anggaran khusus untuknya di tab Rencana.',
+        '${catName(c.key)} memakan ${_pct(c.value / spent)} pengeluaran. Pasang anggaran khusus untuknya di tab Rencana.',
       );
     }
     if (ins.income > 0 && ins.projected > ins.income) {

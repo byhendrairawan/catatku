@@ -50,9 +50,8 @@ List<DueItem> moneySchedule(Repository r, DateTime now, {int days = 30}) {
       if (inside(u.date)) BillDue(u.rule, u.date, u.rule.amount),
     for (final c in cardBills(r.accounts, r.allTxns, now))
       if (inside(c.due)) CardDue(c.account, c.due, c.amount),
-    for (final a in arisanDues(r, now))
-      if (inside(a.date))
-        ArisanPayDue(a.arisan, a.round, a.date, a.arisan.amount),
+    for (final a in arisanUnpaid(r, now, end))
+      ArisanPayDue(a.arisan, a.round, a.date, a.arisan.amount),
   ];
   for (final d in r.debts) {
     if (d.kind != DebtKind.owe || d.settled) continue;

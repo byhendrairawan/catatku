@@ -265,8 +265,17 @@ class _WishEditorState extends State<WishEditor> {
   late final Wish w = widget.existing != null
       ? Wish.fromJson(widget.existing!.toJson())
       : Wish(id: newId(), name: '', price: 0);
+
+  /// Isi saat lembar dibuka, untuk tahu apa saja yang diubah di sini.
+  late final Json? opened = widget.existing?.toJson();
   late final name = TextEditingController(text: w.name);
   late final price = TextEditingController(text: fmtInput(w.price));
+
+  @override
+  void initState() {
+    super.initState();
+    opened;
+  }
 
   @override
   void dispose() {
@@ -287,7 +296,14 @@ class _WishEditorState extends State<WishEditor> {
     }
     final guess = parseQuick('${w.name} 1', r.categories);
     if (guess?.kind == TxKind.expense) w.categoryId = guess?.categoryId;
-    await r.upsert(w);
+    final base = opened;
+    await r.upsert(
+      base == null
+          ? w
+          : Wish.fromJson(
+              mergeEdits(base, w.toJson(), r.live(widget.existing!).toJson()),
+            ),
+    );
     if (mounted) Navigator.pop(context);
   }
 

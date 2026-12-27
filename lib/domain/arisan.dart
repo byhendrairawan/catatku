@@ -39,6 +39,12 @@ bool _live(Repository r, String id) {
   return t != null && !t.deleted;
 }
 
+/// Id semua catatan iuran arisan, untuk memisahkannya dari belanja biasa.
+Set<String> arisanPayIds(Repository r) => {
+  for (final a in r.arisans)
+    for (var i = 0; i < a.members.length; i++) arisanPayId(a.id, i),
+};
+
 /// Putaran yang iurannya sudah dicatat.
 Set<int> arisanPaid(Repository r, Arisan a) => {
   for (var i = 0; i < a.members.length; i++)
@@ -46,24 +52,8 @@ Set<int> arisanPaid(Repository r, Arisan a) => {
 };
 bool arisanCashed(Repository r, Arisan a) => _live(r, arisanWinId(a.id));
 
-/// Putaran arisan berikutnya yang iurannya belum dicatat.
+/// Satu putaran arisan yang iurannya belum dicatat.
 typedef ArisanDue = ({Arisan arisan, int round, DateTime date});
-
-/// Satu per arisan, urut tanggal. Putaran yang sudah lewat tidak ikut.
-List<ArisanDue> arisanDues(Repository r, DateTime now) {
-  final today = dayOf(now);
-  final out = <ArisanDue>[];
-  for (final a in r.arisans) {
-    final paid = arisanPaid(r, a);
-    for (var i = 0; i < a.members.length; i++) {
-      final d = dayOf(arisanDate(a, i));
-      if (d.isBefore(today)) continue;
-      if (!paid.contains(i)) out.add((arisan: a, round: i, date: d));
-      break;
-    }
-  }
-  return out..sort((a, b) => a.date.compareTo(b.date));
-}
 
 /// Semua iuran yang belum dicatat dari [from] sampai [until].
 Iterable<ArisanDue> arisanUnpaid(

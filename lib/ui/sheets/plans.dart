@@ -621,9 +621,12 @@ class _GoalEditorState extends State<GoalEditor> {
             final now = widget.existing == null
                 ? null
                 : context.repo.live(widget.existing!);
-            final diff = parseAmount(saved.text) - savedBefore;
+            final had = now?.saved ?? savedBefore;
+            // Tidak sampai minus bila sementara itu sudah berkurang di sana.
+            final left = had + parseAmount(saved.text) - savedBefore;
+            final diff = (left < 0 ? 0 : left) - had;
             g
-              ..saved = (now?.saved ?? savedBefore) + diff
+              ..saved = had + diff
               ..deposits = [
                 ...?now?.deposits,
                 if (diff != 0) GoalDeposit(DateTime.now(), diff),

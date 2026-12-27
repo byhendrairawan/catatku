@@ -293,8 +293,18 @@ String gameSummary(Repository r, DateTime now) {
   final streak = streakOf(r).current;
   final prog = badgeProgressOf(r);
   final got = prog.values.where((p) => p.$1 >= p.$2).length;
+  final txns = challengeTxns(r);
   final running = r.challenges
-      .where((c) => !now.isBefore(c.start) && !dayOf(now).isAfter(c.end))
+      .where(
+        (c) =>
+            evaluateChallenge(
+              c,
+              txns,
+              now,
+              categoryIds: challengeCats(r, c),
+            ).status ==
+            ChallengeStatus.active,
+      )
       .length;
   return [
     if (running > 0) '$running tantangan berjalan',
@@ -534,20 +544,7 @@ class _ChallengeSetupState extends State<ChallengeSetup> {
         now,
       ),
       ChallengeKind.dailycap => suggestCap(challengeTxns(r), null, 1, now),
-      ChallengeKind.save => () {
-        // 10% dari pemasukan rata-rata per periode, minimal Rp100.000.
-        final from = now.subtract(Duration(days: days * 3));
-        final inc = challengeTxns(r)
-            .where(
-              (t) =>
-                  t.kind == TxKind.income &&
-                  t.personal &&
-                  t.occurredAt.isAfter(from),
-            )
-            .fold<int>(0, (a, t) => a + t.amount);
-        final v = (inc / 3 * .1 / 10000).round() * 10000;
-        return v < 100000 ? 100000 : v;
-      }(),
+      ChallengeKind.save => suggestSave(challengeTxns(r), days, now),
       ChallengeKind.nospend => 0,
     };
     amount.text = fmtInput(v);
