@@ -114,11 +114,17 @@ class _AccountsScreenState extends State<AccountsScreen> {
     final pad = context.wide ? 28.0 : 16.0;
     final cols = context.twoCol ? 4 : (context.wide ? 3 : 2);
 
-    Widget accountCard(Account a, int v, double width) => SizedBox(
+    final ordered = [
+      for (final k in accountKinds)
+        ...bal.entries.where((e) => e.key.kind == k.key),
+    ];
+
+    Widget accountCard(Account a, int v, int variant, double width) => SizedBox(
       width: width,
       child: MoneyCard(
         account: a,
         balance: v,
+        variant: variant,
         onTap: () => showPanel(context, (_) => AccountEditor(existing: a)),
       ),
     );
@@ -282,16 +288,16 @@ class _AccountsScreenState extends State<AccountsScreen> {
                       spacing: 12,
                       runSpacing: 12,
                       children: [
-                        for (final k in accountKinds)
-                          for (final e in bal.entries.where(
-                            (e) => e.key.kind == k.key,
-                          ))
-                            accountCard(
-                              e.key,
-                              e.value,
-                              ((box.maxWidth - (cols - 1) * 12) / cols)
-                                  .floorToDouble(),
-                            ),
+                        for (final (i, e) in ordered.indexed)
+                          accountCard(
+                            e.key,
+                            e.value,
+                            // Bergeser tiap baris supaya kartu yang bersusun
+                            // juga berbeda.
+                            i + i ~/ cols,
+                            ((box.maxWidth - (cols - 1) * 12) / cols)
+                                .floorToDouble(),
+                          ),
                       ],
                     ),
                   ),
