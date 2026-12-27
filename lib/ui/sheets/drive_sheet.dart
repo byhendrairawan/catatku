@@ -98,12 +98,17 @@ class _DriveSheetState extends State<DriveSheet> {
     await _run(() async {
       code = await client.startDeviceFlow();
       if (mounted) setState(() => waiting = true);
-      final ok = await client.waitForApproval(
-        code!,
-        cancelled: () => disposed || !waiting,
-      );
-      waiting = false;
-      code = null;
+      final bool ok;
+      try {
+        ok = await client.waitForApproval(
+          code!,
+          cancelled: () => disposed || !waiting,
+        );
+      } finally {
+        // Ditolak atau kedaluwarsa pun kodenya hilang, supaya bisa diulang.
+        waiting = false;
+        code = null;
+      }
       if (!ok || !mounted) return;
       // Langsung buat cadangan pertama supaya pengguna yakin sudah jalan.
       // Di HP baru yang masih kosong tidak: orang menghubungkan Drive justru

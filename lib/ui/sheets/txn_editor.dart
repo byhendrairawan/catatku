@@ -666,7 +666,12 @@ class _TxnEditorState extends State<TxnEditor> {
       initial: d.splits,
       fallbackCategory: d.categoryId,
     );
-    if (res != null) setState(() => d.splits = res.length < 2 ? [] : res);
+    if (res == null || !mounted) return;
+    setState(() {
+      // Tinggal satu bagian: seluruhnya masuk kategori itu.
+      if (res.length == 1) d.categoryId = res.single.categoryId;
+      d.splits = res.length < 2 ? [] : res;
+    });
   }
 
   Future<void> _foreign() async {
@@ -678,7 +683,8 @@ class _TxnEditorState extends State<TxnEditor> {
           ? null
           : evalExpression(expr) / d.fxAmount!,
     );
-    if (res == null) return;
+    if (res == null || !mounted) return;
+    if (res.$1.isEmpty) return setState(() => d.setFx(null, null));
     setState(() {
       d.setFx(res.$1, res.$2);
       expr = '${(res.$2 * res.$3).round()}';
@@ -961,11 +967,12 @@ class _TxnEditorState extends State<TxnEditor> {
     final active = <(IconData, String, VoidCallback)>[
       if (r.books.length > 1 && r.book(d.bookId) != null)
         (PhR.notebook, r.book(d.bookId)!.name, _pickBook),
-      if (d.splits.isNotEmpty)
+      if (d.splits.isNotEmpty && d.kind == TxKind.expense)
         (PhR.arrowsSplit, 'Split ${d.splits.length} kategori', _split),
-      if (d.fxCurrency != null)
+      if (d.fxCurrency != null && d.kind != TxKind.transfer)
         (PhR.currencyCircleDollar, '${d.fxCurrency} ${d.fxAmount}', _foreign),
-      if (veh != null) (PhR.car, veh.name, _pickVehicle),
+      if (veh != null && d.kind == TxKind.expense)
+        (PhR.car, veh.name, _pickVehicle),
     ];
 
     final top = d.kind == TxKind.transfer

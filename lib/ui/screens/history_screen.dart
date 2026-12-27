@@ -108,7 +108,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
       (TxKind.income, 'Pemasukan'),
       (TxKind.transfer, 'Transfer'),
     ], f.kind);
-    if (v != null) setState(() => f = f.copyWith(kind: () => v));
+    if (v != null && mounted) {
+      setState(() => f = f.copyWith(kind: () => v));
+    }
   }
 
   Future<void> _pickCategory() async {
@@ -117,7 +119,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
       'Saring kategori',
       kind: f.kind == TxKind.transfer ? null : f.kind,
     );
-    if (c != null) setState(() => f = f.copyWith(categoryId: () => c.id));
+    if (c != null && mounted) {
+      setState(() => f = f.copyWith(categoryId: () => c.id));
+    }
   }
 
   Future<void> _pickAccount() async {
@@ -126,7 +130,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
       'Saring dompet',
       context.repo.accounts,
     );
-    if (a != null) setState(() => f = f.copyWith(accountId: () => a.id));
+    if (a != null && mounted) {
+      setState(() => f = f.copyWith(accountId: () => a.id));
+    }
   }
 
   Future<void> _pickRange() async {
@@ -177,7 +183,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       maxWidth: 420,
       (_) => _AmountRange(min: f.min ?? 0, max: f.max ?? 0),
     );
-    if (v == null) return;
+    if (v == null || !mounted) return;
     // Terbalik (terkecil lebih besar dari terbesar) diluruskan.
     var (lo, hi) = v;
     if (hi > 0 && lo > hi) (lo, hi) = (hi, lo);

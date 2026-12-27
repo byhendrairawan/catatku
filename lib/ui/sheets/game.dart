@@ -554,7 +554,8 @@ class _ChallengeSetupState extends State<ChallengeSetup> {
   }
 
   String get title {
-    final m = moneyOf(context);
+    // Judul ikut tersimpan, jadi nominalnya tidak boleh ikut disembunyikan.
+    final m = moneyOf(context).plain;
     final a = parseAmount(amount.text);
     return switch (kind) {
       ChallengeKind.nospend => widget.t.title,

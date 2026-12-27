@@ -105,12 +105,23 @@ VehicleSummary vehicleSummary(Vehicle v, List<Txn> txns, DateTime now) {
   final mine = txns.where((t) => !t.deleted && t.vehicleId == v.id).toList();
   final since = DateTime(now.year - 1, now.month, now.day);
   final year = mine.where((t) => t.occurredAt.isAfter(since));
+  // Kendaraan yang baru dicatat dibagi bulan berjalannya, bukan setahun penuh.
+  final first = mine.fold<DateTime?>(
+    null,
+    (a, t) => a == null || t.occurredAt.isBefore(a) ? t.occurredAt : a,
+  );
+  final months = first == null
+      ? 12
+      : ((now.year - first.year) * 12 + now.month - first.month + 1).clamp(
+          1,
+          12,
+        );
   final total = mine.fold(0, (a, t) => a + t.amount);
   final yearTotal = year.fold(0, (a, t) => a + t.amount);
   return VehicleSummary(
     total,
     byCategory(mine, TxKind.expense),
-    (yearTotal / 12).round(),
+    (yearTotal / months).round(),
     mine.length,
   );
 }

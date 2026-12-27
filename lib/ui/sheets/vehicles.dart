@@ -458,7 +458,7 @@ class _VehicleCostSheetState extends State<VehicleCostSheet> {
                 : memo.text.trim(),
           )
           ..vehicleId = v.id
-          ..km = k;
+          ..km = k > 0 ? k : null;
     applyVehicleCost(v, kind, at, k > 0 ? k : null);
     final nav = Navigator.of(context);
     await r.upsertAll([t, v]);

@@ -897,7 +897,8 @@ Txn debtPaymentTxn(Repository r, Debt d, int amount, String? accountId) {
     bookId: r.defaultBookId,
     kind: owe ? TxKind.expense : TxKind.income,
     amount: amount,
-    categoryId: cat?.id,
+    categoryId:
+        (cat ?? r.fallbackCategory(owe ? TxKind.expense : TxKind.income))?.id,
     accountId: accountId,
     occurredAt: DateTime.now(),
     memo: owe

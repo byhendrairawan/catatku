@@ -217,16 +217,26 @@ Future<Uint8List> buildReport(
           ),
           pw.SizedBox(height: 6),
           pw.TableHelper.fromTextArray(
-            headers: ['Tanggal', 'Kategori', 'Catatan', 'Akun', 'Jumlah'],
+            headers: ['Tanggal', 'Kategori', 'Catatan', 'Dompet', 'Jumlah'],
             data: [
               for (final t in txns)
                 [
                   fshort(t.occurredAt),
                   t.kind == TxKind.transfer
                       ? (t.investId == null ? 'Transfer' : 'Investasi')
-                      : (r.category(t.categoryId)?.name ?? '-'),
+                      : t.splits.isEmpty
+                      ? (r.category(t.categoryId)?.name ?? '-')
+                      : {
+                          for (final s in t.splits)
+                            r.category(s.categoryId)?.name ?? '-',
+                        }.join(', '),
                   t.memo,
-                  r.account(t.accountId ?? t.toAccountId)?.name ?? '-',
+                  t.kind == TxKind.transfer
+                      ? [
+                          ?r.account(t.accountId)?.name,
+                          ?r.account(t.toAccountId)?.name,
+                        ].join(' ke ')
+                      : r.account(t.accountId)?.name ?? '-',
                   '${t.kind == TxKind.expense
                       ? '-'
                       : t.kind == TxKind.income

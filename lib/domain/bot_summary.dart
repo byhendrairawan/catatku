@@ -10,6 +10,7 @@ import 'dart:math' show min;
 import '../core/format.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
+import 'arisan.dart' show arisanUnpaid;
 import 'assistant.dart';
 import 'calc.dart';
 import 'extras.dart' show cardBills;
@@ -77,6 +78,18 @@ Map<String, dynamic> buildBotSummary(Repository r, DateTime now) {
             'd': ymd(d.due!),
             'k': 'utang',
           },
+    for (final x in arisanUnpaid(
+      r,
+      today,
+      DateTime(today.year, today.month, today.day + 35),
+    ))
+      {
+        'id': 'arisan:${x.arisan.id}:${x.round}',
+        'n': 'Arisan ${x.arisan.name}',
+        'amt': x.arisan.amount,
+        'd': ymd(x.date),
+        'k': 'arisan',
+      },
     for (final c in cardBills(r.accounts, r.allTxns, now))
       {
         'id': 'kartu:${c.account.id}',

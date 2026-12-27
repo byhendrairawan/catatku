@@ -143,7 +143,10 @@ String fmtPercent(double ratio) =>
 /// di belakang koma ("12,5").
 String fmtQty(num q) => q == q.roundToDouble()
     ? '${q.round()}'
-    : q.toStringAsFixed(2).replaceAll(RegExp(r'0+$'), '').replaceAll('.', ',');
+    : q
+          .toStringAsFixed(2)
+          .replaceAll(RegExp(r'\.?0+$'), '')
+          .replaceAll('.', ',');
 
 /// Kebalikan [fmtQty]: "1,5", "0.5", dan "1.000" (seribu). Nol bila kosong.
 num parseQty(String s) {

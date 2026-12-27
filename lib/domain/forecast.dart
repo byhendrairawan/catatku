@@ -4,6 +4,7 @@
 library;
 
 import '../data/models.dart';
+import 'arisan.dart' show ArisanDue;
 import 'calc.dart';
 import 'extras.dart';
 import 'vehicle.dart';
@@ -109,6 +110,7 @@ Forecast forecastBalance({
   required String Function(String? categoryId) categoryName,
   int days = 30,
   bool withDaily = true,
+  Iterable<ArisanDue> arisans = const [],
 }) {
   final today = DateTime(now.year, now.month, now.day);
   final tomorrow = DateTime(now.year, now.month, now.day + 1);
@@ -194,15 +196,25 @@ Forecast forecastBalance({
     }
   }
 
-  for (final a in accounts.where((a) => a.type == AccountType.liability)) {
-    final ci = creditInfo(a, txns, now);
-    final due = ci.nextDue;
-    if (due == null || ci.used <= 0 || dayOf(due).isAfter(until)) continue;
+  // Hanya yang sudah dicetak: belanja setelahnya masuk tagihan berikutnya.
+  for (final c in cardBills(accounts, txns, now)) {
+    if (c.due.isAfter(until)) continue;
     events.add(
       ForecastEvent(
-        dayOf(due).isAfter(today) ? dayOf(due) : tomorrow,
-        'Tagihan ${a.name}',
-        -ci.used,
+        c.due.isAfter(today) ? c.due : tomorrow,
+        'Tagihan ${c.account.name}',
+        -c.amount,
+      ),
+    );
+  }
+
+  for (final x in arisans) {
+    if (x.date.isAfter(until)) continue;
+    events.add(
+      ForecastEvent(
+        x.date.isAfter(today) ? x.date : tomorrow,
+        'Arisan ${x.arisan.name} putaran ${x.round + 1}',
+        -x.arisan.amount,
       ),
     );
   }
