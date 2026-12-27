@@ -7,6 +7,7 @@ import 'package:animations/animations.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/icon_paint.dart';
 import '../core/look.dart';
 import '../core/ph.dart';
 import '../core/scope.dart';
@@ -27,6 +28,7 @@ import 'sheets/game.dart';
 import 'sheets/txn_editor.dart';
 import 'widgets/common.dart';
 import 'widgets/lock_gate.dart';
+import 'widgets/painting.dart';
 import 'widgets/scene.dart';
 
 class _Tab {
@@ -195,19 +197,21 @@ class ShellState extends State<Shell> {
       onKeyEvent: _onKey,
       child: wide
           ? Scaffold(
-              body: Row(
-                children: [
-                  Theme(
-                    data: _themeOf(context, tab, dock: true),
-                    child: _Sidebar(tab: tab, onTab: go),
-                  ),
-                  Expanded(child: body),
-                ],
+              body: PaintedPage(
+                child: Row(
+                  children: [
+                    Theme(
+                      data: _themeOf(context, tab, dock: true),
+                      child: _Sidebar(tab: tab, onTab: go),
+                    ),
+                    Expanded(child: body),
+                  ],
+                ),
               ),
             )
           : Scaffold(
               extendBody: true,
-              body: body,
+              body: PaintedPage(child: body),
               bottomNavigationBar: Theme(
                 data: _tabTheme(context, tab),
                 child: _BottomBar(
@@ -268,6 +272,10 @@ class _TabWorld extends StatelessWidget {
     child: Builder(
       builder: (context) {
         final c = context.c;
+        final page = SceneBackdrop(
+          child: SafeArea(bottom: context.wide, child: child),
+        );
+        if (c.look.painted) return page;
         return DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -276,9 +284,7 @@ class _TabWorld extends StatelessWidget {
               end: const Alignment(0, -.1),
             ),
           ),
-          child: SceneBackdrop(
-            child: SafeArea(bottom: context.wide, child: child),
-          ),
+          child: page,
         );
       },
     ),
@@ -293,6 +299,10 @@ class _Sidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     final rail = context.rail;
     final c = context.c;
+    // Tema lukisan: pilihan berupa kertas emas, ikonnya satu warna.
+    final painted = c.look.painted;
+    const onGold = Color(0xFF1E2A30);
+    final picked = painted ? onGold : c.ink;
     Widget item(int i) {
       final t = _tabs[i];
       final on = i == tab;
@@ -302,7 +312,11 @@ class _Sidebar extends StatelessWidget {
         child: Tooltip(
           message: rail ? '${t.label}  (${i + 1})' : '',
           child: Material(
-            color: on ? c.brandSoft : Colors.transparent,
+            color: !on
+                ? Colors.transparent
+                : painted
+                ? paintedGold
+                : c.brandSoft,
             borderRadius: context.look.small,
             child: InkWell(
               borderRadius: context.look.small,
@@ -315,7 +329,9 @@ class _Sidebar extends StatelessWidget {
                 child: rail
                     ? Column(
                         children: [
-                          on
+                          on && painted
+                              ? ArtIcon(t.art, size: 30, color: onGold)
+                              : on
                               ? IconTile(
                                   icon: t.art,
                                   color: _tabTint(context, i),
@@ -333,7 +349,7 @@ class _Sidebar extends StatelessWidget {
                                 fontWeight: on
                                     ? FontWeight.w700
                                     : FontWeight.w500,
-                                color: on ? c.ink : c.mute,
+                                color: on ? picked : c.mute,
                               ),
                             ),
                           ),
@@ -344,7 +360,9 @@ class _Sidebar extends StatelessWidget {
                           SizedBox(
                             width: 28,
                             height: 28,
-                            child: on
+                            child: on && painted
+                                ? ArtIcon(t.art, size: 26, color: onGold)
+                                : on
                                 ? IconTile(
                                     icon: t.art,
                                     color: _tabTint(context, i),
@@ -360,12 +378,15 @@ class _Sidebar extends StatelessWidget {
                                 fontWeight: on
                                     ? FontWeight.w700
                                     : FontWeight.w500,
-                                color: on ? c.ink : c.mute,
+                                color: on ? picked : c.mute,
                                 fontSize: 15,
                               ),
                             ),
                           ),
-                          _Kbd('${i + 1}'),
+                          _Kbd(
+                            '${i + 1}',
+                            color: on && painted ? onGold : null,
+                          ),
                         ],
                       ),
               ),
@@ -398,12 +419,12 @@ class _Sidebar extends StatelessWidget {
               minimumSize: const Size.fromHeight(50),
             ),
             onPressed: () => openTxnEditor(context),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(PhB.plus, size: 18),
-                SizedBox(width: 10),
-                Expanded(child: Text('Catat transaksi')),
-                _Kbd('N', light: true),
+                const Icon(PhB.plus, size: 18),
+                const SizedBox(width: 10),
+                const Expanded(child: Text('Catat transaksi')),
+                _Kbd('N', light: true, color: painted ? c.onBrand : null),
               ],
             ),
           );
@@ -411,7 +432,12 @@ class _Sidebar extends StatelessWidget {
       width: rail ? 92 : 256,
       decoration: BoxDecoration(
         color: c.surface,
-        border: Border(right: BorderSide(color: c.line)),
+        borderRadius: painted
+            ? const BorderRadius.horizontal(right: Radius.circular(24))
+            : null,
+        border: painted
+            ? Border.all(color: c.look.edge(c))
+            : Border(right: BorderSide(color: c.line)),
       ),
       child: SafeArea(
         right: false,
@@ -596,7 +622,13 @@ class _BottomBarState extends State<_BottomBar>
                     ),
                     child: FadeTransition(opacity: a, child: ch),
                   ),
-                  child: on
+                  child: on && c.look.painted
+                      ? SizedBox.square(
+                          key: const ValueKey(true),
+                          dimension: 29,
+                          child: ArtIcon(t.art, size: 28, color: paintedGold),
+                        )
+                      : on
                       ? IconTile(
                           key: const ValueKey(true),
                           icon: t.art,
@@ -1064,7 +1096,10 @@ class _DockPainter extends CustomPainter {
 }
 
 class _Kbd extends StatelessWidget {
-  const _Kbd(this.k, {this.light = false});
+  const _Kbd(this.k, {this.light = false, this.color});
+
+  /// Warna di atas kotak emas (tema lukisan).
+  final Color? color;
   final String k;
   final bool light;
   @override
@@ -1072,14 +1107,18 @@ class _Kbd extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(6),
-      border: Border.all(color: light ? Colors.white54 : context.c.line),
+      border: Border.all(
+        color:
+            color?.withValues(alpha: .5) ??
+            (light ? Colors.white54 : context.c.line),
+      ),
     ),
     child: Text(
       k,
       style: TextStyle(
         fontSize: 12,
         fontWeight: FontWeight.w600,
-        color: light ? Colors.white : context.c.faint,
+        color: color ?? (light ? Colors.white : context.c.faint),
       ),
     ),
   );

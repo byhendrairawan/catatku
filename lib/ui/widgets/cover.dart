@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/look.dart';
 import '../../core/theme.dart';
+import 'painting.dart';
 import 'scene.dart';
 
 /// Motif batik di sampul kartu utama. Tiap tab punya motif sendiri yang
@@ -32,7 +33,12 @@ class NotebookCover extends StatelessWidget {
     this.motif = Motif.kawung,
     this.padding = const EdgeInsets.all(20),
     this.colors,
+    this.vivid = false,
   });
+
+  /// Tema lukisan: tampilkan pemandangannya utuh di sisi kanan. Hanya untuk
+  /// sampul yang teksnya berhenti sebelum sana.
+  final bool vivid;
   final Widget child;
   final Motif motif;
   final EdgeInsets padding;
@@ -50,6 +56,8 @@ class NotebookCover extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final look = c.look;
+    // Buku berwarna pilihan pengguna tetap memakai warnanya dan batik.
+    final art = colors == null ? c.coverArt : null;
     Widget page(double inset, double bottom, Color color) => Positioned(
       left: inset,
       right: inset,
@@ -98,7 +106,11 @@ class NotebookCover extends StatelessWidget {
                   ),
                 ),
               ),
-              if (look.scene != Scene.none)
+              if (art != null)
+                Positioned.fill(
+                  child: RepaintBoundary(child: CoverArt(art, vivid: vivid)),
+                )
+              else if (look.scene != Scene.none)
                 Positioned.fill(
                   child: RepaintBoundary(
                     child: CustomPaint(
@@ -110,11 +122,12 @@ class NotebookCover extends StatelessWidget {
                     ),
                   ),
                 ),
-              Positioned.fill(
-                child: RepaintBoundary(
-                  child: CustomPaint(painter: painterOf(motif)),
+              if (art == null)
+                Positioned.fill(
+                  child: RepaintBoundary(
+                    child: CustomPaint(painter: painterOf(motif)),
+                  ),
                 ),
-              ),
               Padding(
                 padding: padding.copyWith(top: padding.top + 12),
                 child: child,
@@ -130,9 +143,11 @@ class NotebookCover extends StatelessWidget {
           child: IgnorePointer(
             child: RepaintBoundary(
               child: CustomPaint(
-                painter: look.binding == Binding.spiral
-                    ? const SpiralPainter()
-                    : BindingPainter(look.binding, c.hero[1]),
+                painter: switch (look.binding) {
+                  Binding.spiral => const SpiralPainter(),
+                  Binding.gold => const SpiralPainter(gold: true),
+                  final b => BindingPainter(b, c.hero[1]),
+                },
               ),
             ),
           ),
@@ -151,7 +166,8 @@ CustomPainter painterOf(Motif m) => switch (m) {
 
 /// Kawat jilid: pasangan lubang dan cincin yang jaraknya rata selebar sampul.
 class SpiralPainter extends CustomPainter {
-  const SpiralPainter();
+  const SpiralPainter({this.gold = false});
+  final bool gold;
   @override
   void paint(Canvas canvas, Size size) {
     const side = 30.0, gap = 24.0, w = 5.0, holeY = 21.0;
@@ -173,9 +189,19 @@ class SpiralPainter extends CustomPainter {
         ..drawRRect(
           ring,
           Paint()
-            ..shader = const LinearGradient(
-              colors: [Color(0xFFAAB4BE), Color(0xFFFFFFFF), Color(0xFF98A3AF)],
-              stops: [0, .4, 1],
+            ..shader = LinearGradient(
+              colors: gold
+                  ? const [
+                      Color(0xFFC08A3E),
+                      Color(0xFFFFEBC2),
+                      Color(0xFFB07A32),
+                    ]
+                  : const [
+                      Color(0xFFAAB4BE),
+                      Color(0xFFFFFFFF),
+                      Color(0xFF98A3AF),
+                    ],
+              stops: const [0, .4, 1],
             ).createShader(ring.outerRect),
         )
         ..drawRRect(ring, edge);
@@ -183,7 +209,7 @@ class SpiralPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant SpiralPainter o) => false;
+  bool shouldRepaint(covariant SpiralPainter o) => o.gold != gold;
 }
 
 /// Koin emas dari logo Catatku.

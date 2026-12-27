@@ -21,6 +21,7 @@ import '../../data/models.dart';
 import '../../platform/sfx.dart';
 import 'cover.dart';
 import 'mascot.dart';
+import 'painting.dart';
 
 export '../../platform/sfx.dart' show Sfx;
 
@@ -192,8 +193,17 @@ class IconTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = context.c.dark;
-    final style = AppScope.maybeRepo(context)?.settings.iconStyle ?? 'illus';
-    final tone = toneOf(color, dark: dark);
+    final saved = AppScope.maybeRepo(context)?.settings.iconStyle ?? 'illus';
+    // Di tema lukisan ikon bawaan dibuat kalem supaya menyatu dengan
+    // latarnya; pilihan emoji dan garis tetap dihormati.
+    final calm = context.look.painted && saved == 'illus';
+    final style = calm ? 'line' : saved;
+    final hue = toneOf(color, dark: dark);
+    final tone = !calm
+        ? hue
+        : dark
+        ? Color.lerp(hue, const Color(0xFFF0C987), .5)!
+        : Color.lerp(hue, const Color(0xFF17464F), .4)!;
     if (style == 'emoji') {
       return AnimatedContainer(
         duration: const Duration(milliseconds: 180),
@@ -774,7 +784,11 @@ class HeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = moneyOf(context);
     final big = large || context.wide ? 40.0 : 32.0;
+    // Beranda: pemandangan utuh di kanan, jadi angkanya berhenti sebelum itu.
+    final vivid =
+        large && context.look.painted && stats.isEmpty && !isBigText(context);
     return NotebookCover(
+      vivid: vivid,
       motif: motif,
       padding: compact
           ? const EdgeInsets.fromLTRB(20, 14, 20, 14)
@@ -815,20 +829,24 @@ class HeroCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (!compact) ...[_label, const SizedBox(height: 6)],
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: AnimatedAmount(
-                        amount,
-                        format: (v) => m(v),
-                        style: TextStyle(
-                          fontFamily: context.look.font,
-                          color: amountColor ?? Colors.white,
-                          fontSize: big * context.look.scale,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: context.look.spacing,
-                          height: 1.1,
-                          fontFeatures: moneyFeatures,
+                    _Clear(
+                      on: vivid,
+
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: AnimatedAmount(
+                          amount,
+                          format: (v) => m(v),
+                          style: TextStyle(
+                            fontFamily: context.look.font,
+                            color: amountColor ?? Colors.white,
+                            fontSize: big * context.look.scale,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: context.look.spacing,
+                            height: 1.1,
+                            fontFeatures: moneyFeatures,
+                          ),
                         ),
                       ),
                     ),
@@ -869,12 +887,12 @@ class HeroCard extends StatelessWidget {
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
               ),
-              child: caption!,
+              child: _Clear(on: vivid, child: caption!),
             ),
           ],
           if (progress != null) ...[
             SizedBox(height: compact ? 8 : 16),
-            _HeroProgress(value: progress!, label: progressLabel),
+            _HeroProgress(value: progress!, label: progressLabel, clear: vivid),
           ],
           if (stats.isNotEmpty) ...[
             SizedBox(height: compact ? 10 : 16),
@@ -895,8 +913,33 @@ class HeroCard extends StatelessWidget {
   }
 }
 
+/// Menahan teks supaya tidak menimpa pemandangan di sisi kanan sampul.
+class _Clear extends StatelessWidget {
+  const _Clear({required this.on, required this.child, this.share = .64});
+  final bool on;
+  final double share;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => !on
+      ? child
+      : FractionallySizedBox(
+          widthFactor: share,
+          alignment: Alignment.centerLeft,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            heightFactor: 1,
+            child: child,
+          ),
+        );
+}
+
 class _HeroProgress extends StatelessWidget {
-  const _HeroProgress({required this.value, required this.label});
+  const _HeroProgress({
+    required this.value,
+    required this.label,
+    this.clear = false,
+  });
+  final bool clear;
   final double value;
   final String label;
   static const _coin = 24.0;
@@ -958,12 +1001,16 @@ class _HeroProgress extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 6),
-      Text(
-        label,
-        style: const TextStyle(
-          color: Color(0xCCFFFFFF),
-          fontSize: 12,
-          fontWeight: FontWeight.w500,
+      _Clear(
+        on: clear,
+        share: .82,
+        child: Text(
+          label,
+          style: const TextStyle(
+            color: Color(0xCCFFFFFF),
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+          ),
         ),
       ),
     ],
@@ -1088,7 +1135,9 @@ class HeroStat extends StatelessWidget {
     child: Row(
       children: [
         if (icon != null) ...[
-          IconTile(icon: icon!, color: color, size: 29),
+          context.look.painted
+              ? ArtIcon(icon!, size: 25, color: paintedGold)
+              : IconTile(icon: icon!, color: color, size: 29),
           const SizedBox(width: 10),
         ],
         Expanded(
@@ -1141,7 +1190,10 @@ class GlassButton extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white.withValues(alpha: .12),
+    // Di atas pemandangan butuh alas yang pekat.
+    color: context.look.painted
+        ? context.c.hero[1].withValues(alpha: .9)
+        : Colors.white.withValues(alpha: .12),
     shape: StadiumBorder(
       side: BorderSide(color: Colors.white.withValues(alpha: .14)),
     ),

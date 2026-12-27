@@ -13,7 +13,8 @@ class SceneBackdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    if (c.look.scene == Scene.none) return child;
+    // Lukisan dipasang sekali di belakang semua tab (PaintedPage).
+    if (c.look.scene == Scene.none || c.look.painted) return child;
     return Stack(
       fit: StackFit.passthrough,
       children: [
@@ -54,7 +55,7 @@ class ScenePainter extends CustomPainter {
       ..save()
       ..clipRect(Offset.zero & size);
     switch (scene) {
-      case Scene.none:
+      case Scene.none || Scene.painting:
         break;
       case Scene.paper:
         _paper(canvas, size);
@@ -282,7 +283,7 @@ class BindingPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     switch (binding) {
-      case Binding.spiral:
+      case Binding.spiral || Binding.gold:
         break;
       case Binding.stitch:
         _stitch(canvas, size);

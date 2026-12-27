@@ -66,6 +66,7 @@ import '../sheets/wealth_sheet.dart';
 import '../sheets/zakat_sheet.dart';
 import '../sheets/restore_sheet.dart';
 import '../widgets/common.dart';
+import '../widgets/painting.dart';
 import '../widgets/scene.dart';
 import '../widgets/guard.dart';
 import '../sheets/trash_sheet.dart';
@@ -1732,6 +1733,16 @@ class PalettePicker extends StatelessWidget {
   }
 }
 
+/// Latar contoh: lukisan atau gambar khas temanya.
+class _SampleScene extends StatelessWidget {
+  const _SampleScene({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => context.look.painted
+      ? PaintedPage(child: child)
+      : SceneBackdrop(child: child);
+}
+
 /// Contoh kecil satu tema: latar, sampul dengan jilidnya, kartu, dan huruf
 /// judulnya, digambar dengan bagian yang sama dengan aplikasinya.
 class _ThemeSample extends StatelessWidget {
@@ -1777,7 +1788,7 @@ class _ThemeSample extends StatelessWidget {
           ),
           child: Theme(
             data: Theme.of(context).copyWith(extensions: [ac]),
-            child: SceneBackdrop(
+            child: _SampleScene(
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Column(
@@ -1794,6 +1805,7 @@ class _ThemeSample extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 NotebookCover(
+                                  vivid: true,
                                   child: SizedBox(
                                     width: double.infinity,
                                     child: Text(
