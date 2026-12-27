@@ -219,7 +219,8 @@ class _ItemCard extends StatelessWidget {
                 ),
                 if (!na)
                   Text(tip, style: TextStyle(color: c.mute, fontSize: 13)),
-                if (action != null) LinkButton(action.$1, onPressed: action.$2),
+                if (action != null)
+                  LinkRow(child: LinkButton(action.$1, onPressed: action.$2)),
               ],
             ),
           ),

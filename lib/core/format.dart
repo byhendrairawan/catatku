@@ -66,6 +66,10 @@ class Money {
     return '$sg$p${num(v)}';
   }
 
+  /// Untuk nominal di tengah kalimat: "Rp" tidak terpisah baris dari angkanya.
+  String tight(int v, {String sign = ''}) =>
+      call(v, sign: sign).replaceAll(' ', '\u00A0');
+
   /// Selalu tampil (untuk laporan/ekspor), mengabaikan "sembunyikan jumlah".
   String plain(int v) =>
       '${v < 0 ? '-' : ''}${s.currencySymbol} ${_sep.format(v.abs())}';

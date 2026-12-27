@@ -474,8 +474,7 @@ class _TaxSheetState extends State<TaxSheet> {
                 Text(i.text, style: TextStyle(color: c.mute, fontSize: 13)),
                 for (final row in i.rows.take(5))
                   if (row.ref != null)
-                    Align(
-                      alignment: Alignment.centerLeft,
+                    LinkRow(
                       child: LinkButton(
                         row.name,
                         icon: PhB.caretRight,
@@ -796,8 +795,7 @@ class _FigureSheetState extends State<_FigureSheet> {
             moneyField(context, text, 'Jumlah', autofocus: true),
           if (own) ...[
             const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
+            LinkRow(
               child: LinkButton(
                 plain ? 'Kembalikan ke awal' : 'Pakai angka dari catatan',
                 onPressed: () => once(this, () => _keep(null)),
@@ -963,8 +961,7 @@ class _TaxItemSheetState extends State<TaxItemSheet> {
             ),
             const SizedBox(height: 12),
           ],
-          Align(
-            alignment: Alignment.centerLeft,
+          LinkRow(
             child: LinkButton(
               e is Vehicle ? 'Catat harga dan nilainya' : 'Buka catatannya',
               icon: PhB.caretRight,
@@ -975,8 +972,7 @@ class _TaxItemSheetState extends State<TaxItemSheet> {
             ),
           ),
           if (e is Vehicle)
-            Align(
-              alignment: Alignment.centerLeft,
+            LinkRow(
               child: LinkButton(
                 'Pajak dan servis',
                 icon: PhB.caretRight,

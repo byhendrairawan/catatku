@@ -212,8 +212,7 @@ class _StatementSheetState extends State<StatementSheet> {
               ],
             ),
             if (manual != null)
-              Align(
-                alignment: Alignment.centerLeft,
+              LinkRow(
                 child: LinkButton(
                   'Pilih kolom',
                   onPressed: () => _columns(manual!),

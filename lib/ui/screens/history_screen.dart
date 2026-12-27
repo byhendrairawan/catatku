@@ -2,6 +2,7 @@ import 'package:animations/animations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
+import '../../core/look.dart';
 import '../../core/ph.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
@@ -585,7 +586,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 itemBuilder: (context, i) => switch (rows[i]) {
                   final _Day d => center(
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+                      // Total hari sejajar dengan kolom nominal di kartunya.
+                      padding: const EdgeInsets.fromLTRB(4, 20, 16, 8),
                       child: DayHeader(
                         day: d.date,
                         count: d.count,
@@ -636,12 +638,14 @@ class _CardRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    const r = Radius.circular(20);
+    final r = context.look.card;
     return Material(
       color: selected ? c.brandSoft : c.surface,
-      borderRadius: BorderRadius.vertical(
-        top: first ? r : Radius.zero,
-        bottom: last ? r : Radius.zero,
+      borderRadius: BorderRadius.only(
+        topLeft: first ? r.topLeft : Radius.zero,
+        topRight: first ? r.topRight : Radius.zero,
+        bottomLeft: last ? r.bottomLeft : Radius.zero,
+        bottomRight: last ? r.bottomRight : Radius.zero,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -675,33 +679,45 @@ class _Summary extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = moneyOf(context);
     final c = context.c;
-    Widget num(String label, String v, Color col) => Text.rich(
-      TextSpan(
-        text: '$label ',
-        style: TextStyle(color: c.mute, fontSize: 13),
-        children: [
-          TextSpan(
-            text: v,
+    Widget num(String label, String v, Color col) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: TextStyle(color: c.mute, fontSize: 13)),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            v,
             style: TextStyle(
               color: col,
+              fontSize: 15,
               fontWeight: FontWeight.w600,
               fontFeatures: moneyFeatures,
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
+    final cells = [
+      (2, num('Catatan', fmtQty(count), c.ink)),
+      if (income > 0) (3, num('Masuk', m(income), c.income)),
+      if (expense > 0) (3, num('Keluar', m(expense), c.ink)),
+    ];
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Wrap(
-        spacing: 16,
-        runSpacing: 4,
-        children: [
-          num('Catatan', fmtQty(count), c.ink),
-          if (income > 0) num('Masuk', m(income), c.income),
-          if (expense > 0) num('Keluar', m(expense), c.ink),
-        ],
-      ),
+      padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+      child: isBigText(context)
+          ? Wrap(
+              spacing: 16,
+              runSpacing: 4,
+              children: [for (final (_, w) in cells) w],
+            )
+          : Row(
+              children: [
+                for (final (i, (n, w)) in cells.indexed) ...[
+                  if (i > 0) const SizedBox(width: 12),
+                  Expanded(flex: n, child: w),
+                ],
+              ],
+            ),
     );
   }
 }

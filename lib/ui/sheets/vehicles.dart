@@ -292,8 +292,7 @@ class VehicleDetail extends StatelessWidget {
               final own = r.assets
                   .where((a) => a.vehicleId == v.id && a.endedAt == null)
                   .firstOrNull;
-              return Align(
-                alignment: Alignment.centerLeft,
+              return LinkRow(
                 child: LinkButton(
                   own == null
                       ? 'Catat nilai dan penyusutannya'

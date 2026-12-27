@@ -329,8 +329,7 @@ class _WishEditorState extends State<WishEditor> {
         ),
         if (w.status != WishStatus.waiting) ...[
           const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerLeft,
+          LinkRow(
             child: LinkButton(
               'Tahan lagi',
               icon: PhB.arrowsClockwise,

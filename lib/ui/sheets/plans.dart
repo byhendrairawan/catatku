@@ -873,8 +873,7 @@ class DebtList extends StatelessWidget {
             ),
           ),
         if (max != null && list.length > max!)
-          Align(
-            alignment: Alignment.centerLeft,
+          LinkRow(
             child: LinkButton(
               'Lihat semua (${list.length})',
               onPressed: () => openDebts(context),

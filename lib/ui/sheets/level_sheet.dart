@@ -245,8 +245,7 @@ class _LevelSheetState extends State<LevelSheet> {
                   cat(e.categoryId),
                   '${e.diff > 0 ? '+' : '−'}${m(e.diff.abs())}',
                 ),
-              Align(
-                alignment: Alignment.centerLeft,
+              LinkRow(
                 child: LinkButton(
                   'Bandingkan bulan',
                   onPressed: () => openCompare(context, offset: offset),
