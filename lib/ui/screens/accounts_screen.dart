@@ -243,6 +243,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                     LinkButton(
                       'Tambah dompet',
                       icon: PhB.plus,
+                      onPage: true,
                       onPressed: () =>
                           showPanel(context, (_) => const AccountEditor()),
                     ),
@@ -276,6 +277,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                       LinkButton(
                         'Impor mutasi',
                         icon: PhB.arrowDownLeft,
+                        onPage: true,
                         onPressed: () => openStatementImport(context),
                       ),
                     ],

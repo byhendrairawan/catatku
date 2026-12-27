@@ -680,28 +680,40 @@ class LinkButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.color,
+    this.onPage = false,
   });
   final String label;
   final Color? color;
   final VoidCallback onPressed;
+
+  /// Tombol langsung di atas halaman, bukan di dalam kartu. Tema berlukisan
+  /// memberinya alas supaya terbaca saat melewati gambar (bunga, awan).
+  final bool onPage;
   final IconData? icon;
 
   /// Ruang kosong di kiri dan kanan tulisan.
   static const inset = 10.0;
 
   @override
-  Widget build(BuildContext context) => TextButton.icon(
-    style: TextButton.styleFrom(
-      foregroundColor: color,
-      padding: const EdgeInsets.symmetric(horizontal: inset),
-      minimumSize: const Size(0, 36),
-      // Tampak ringkas, tapi area sentuh tetap 48 px.
-      tapTargetSize: MaterialTapTargetSize.padded,
-    ),
-    onPressed: onPressed,
-    icon: icon == null ? null : Icon(icon, size: 16),
-    label: Text(label),
-  );
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final plate = onPage && c.pageArt(wide: context.wide) != null;
+    return TextButton.icon(
+      style: TextButton.styleFrom(
+        foregroundColor: color,
+        backgroundColor: plate ? c.surface : null,
+        side: plate ? BorderSide(color: c.line) : null,
+        shape: plate ? const StadiumBorder() : null,
+        padding: EdgeInsets.symmetric(horizontal: plate ? 14 : inset),
+        minimumSize: const Size(0, 36),
+        // Tampak ringkas, tapi area sentuh tetap 48 px.
+        tapTargetSize: MaterialTapTargetSize.padded,
+      ),
+      onPressed: onPressed,
+      icon: icon == null ? null : Icon(icon, size: 16),
+      label: Text(label),
+    );
+  }
 }
 
 /// Tombol teks di isi kartu atau lembar: tulisannya mulai tepat di garis teks
