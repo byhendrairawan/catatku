@@ -1169,7 +1169,11 @@ class _ProductEditorState extends State<ProductEditor> {
                 ..minStock = parseQty(minStock.text);
               // Tampilannya dibulatkan dua angka: stok 0,125 yang tidak
               // disentuh jangan berubah jadi 0,13.
-              if (stock.text != fmtQty(p.stock)) p.stock = parseQty(stock.text);
+              // Bila tidak disentuh, dipakai stok terbaru: bisa saja sudah
+              // berubah oleh penjualan sejak lembar ini dibuka.
+              p.stock = stock.text != fmtQty(p.stock)
+                  ? parseQty(stock.text)
+                  : r.live(p).stock;
               if (p.name.isEmpty) return toast(context, 'Isi nama produk');
               final same = productByCode(r.productsOf(widget.book.id), p.sku);
               if (same != null && same.id != p.id) {

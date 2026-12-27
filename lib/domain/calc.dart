@@ -132,7 +132,10 @@ int evalExpression(String s) {
     }
   }
   if (acc != null) terms.add(sign * acc);
-  return terms.fold<double>(0, (a, b) => a + b).round();
+  // Di atas ini angkanya tidak lagi tepat (dan bisa tak hingga).
+  const most = 999999999999999.0;
+  final v = terms.fold<double>(0, (a, b) => a + b);
+  return v.isNaN ? 0 : v.clamp(-most, most).round();
 }
 
 /// Perubahan jumlah uang di semua dompet karena [t]. Transfer antar dompet
@@ -387,6 +390,7 @@ class MonthInsight {
     required this.spent,
     required this.income,
     required this.prevSpentToDate,
+    required this.spentToDate,
     required this.projected,
     required this.dailyAvg,
     required this.safePerDay,
@@ -431,9 +435,13 @@ class MonthInsight {
       topAmount;
   final String? topCategoryId;
 
+  /// Pengeluaran sampai hari ini, tanpa catatan bertanggal nanti.
+  final int spentToDate;
+
   /// Perubahan pengeluaran dibanding periode lalu pada titik hari yang sama (null bila periode lalu kosong).
-  double? get changePct =>
-      prevSpentToDate <= 0 ? null : (spent - prevSpentToDate) / prevSpentToDate;
+  double? get changePct => prevSpentToDate <= 0
+      ? null
+      : (spentToDate - prevSpentToDate) / prevSpentToDate;
   int get net => income - spent;
 }
 
@@ -478,7 +486,13 @@ MonthInsight monthInsight(
     null,
     (a, e) => a == null || e.value > a.value ? e : a,
   );
-  final dailyAvg = (spent / elapsed.clamp(1, total)).round();
+  // Catatan bertanggal nanti sudah masuk [spent], tetapi bukan kebiasaan
+  // harian: rata-rata dan perbandingannya dihitung dari yang sudah terjadi.
+  final sofar = sumKind(
+    inCur.where((t) => !dayOf(t.occurredAt).isAfter(today)),
+    TxKind.expense,
+  );
+  final dailyAvg = (sofar / elapsed.clamp(1, total)).round();
   final cap = budget ?? income;
   final room = cap - spent - reserved;
   final safe = room <= 0 ? 0 : (room / daysLeft).floor();
@@ -501,7 +515,9 @@ MonthInsight monthInsight(
     spent: spent,
     income: income,
     prevSpentToDate: prevSpent,
-    projected: (spent / elapsed.clamp(1, total) * total).round(),
+    projected:
+        (sofar / elapsed.clamp(1, total) * total).round() + spent - sofar,
+    spentToDate: sofar,
     dailyAvg: dailyAvg,
     safePerDay: safe,
     daysLeft: daysLeft,

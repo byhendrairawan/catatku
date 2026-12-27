@@ -224,10 +224,25 @@ class Assistant {
         );
       }
       final v = sumKind(txns, TxKind.expense);
-      final prev = sumKind(inRange(range(pt, off - 1)), TxKind.expense);
+      final before = range(pt, off - 1);
+      // Periode yang masih berjalan dibandingkan sampai hari yang sama.
+      final cut = d.contains(now)
+          ? DateRange(
+              before.start,
+              DateTime(
+                before.start.year,
+                before.start.month,
+                before.start.day + dayOf(now).difference(d.start).inDays,
+              ),
+            )
+          : before;
+      final prev = sumKind(
+        inRange(before).where((t) => cut.contains(t.occurredAt)),
+        TxKind.expense,
+      );
       final cmp = prev == 0
           ? ''
-          : ' Periode sebelumnya ${m(prev)} (${v >= prev ? 'naik' : 'turun'} ${_pct((v - prev) / prev)}).';
+          : ' Periode sebelumnya${cut == before ? '' : ' di hari yang sama'} ${m(prev)} (${v >= prev ? 'naik' : 'turun'} ${_pct((v - prev) / prev)}).';
       return AssistantReply('Pengeluaran $label: ${m(v)}.$cmp');
     }
     return help();

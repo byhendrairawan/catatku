@@ -250,6 +250,15 @@ var EXPENSE_HINTS = [
   "admin bank",
   "beli ",
   "bayar ",
+  "gaji art ",
+  "gaji pembantu",
+  "gaji sopir",
+  "bagi thr",
+  "kasih thr",
+  "thr keponakan",
+  "thr ponakan",
+  "thr buat",
+  "thr untuk",
 ];
 
 // lib/parse.ts

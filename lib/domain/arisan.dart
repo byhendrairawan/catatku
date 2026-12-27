@@ -65,6 +65,23 @@ List<ArisanDue> arisanDues(Repository r, DateTime now) {
   return out..sort((a, b) => a.date.compareTo(b.date));
 }
 
+/// Semua iuran yang belum dicatat dari [from] sampai [until].
+Iterable<ArisanDue> arisanUnpaid(
+  Repository r,
+  DateTime from,
+  DateTime until,
+) sync* {
+  for (final a in r.arisans) {
+    final paid = arisanPaid(r, a);
+    for (var i = 0; i < a.members.length; i++) {
+      final d = dayOf(arisanDate(a, i));
+      if (d.isAfter(until)) break;
+      if (d.isBefore(dayOf(from)) || paid.contains(i)) continue;
+      yield (arisan: a, round: i, date: d);
+    }
+  }
+}
+
 /// Mencatat iuran putaran [round] sebagai pengeluaran.
 Future<void> payArisan(
   Repository r,

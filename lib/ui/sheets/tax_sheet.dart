@@ -433,6 +433,12 @@ class _TaxSheetState extends State<TaxSheet> {
                 if (v &&
                     Notifier.supported &&
                     !await Notifier.requestPermission()) {
+                  if (context.mounted) {
+                    toast(
+                      context,
+                      'Izinkan notifikasi Catatku di pengaturan HP',
+                    );
+                  }
                   return;
                 }
                 s.remindTax = v;

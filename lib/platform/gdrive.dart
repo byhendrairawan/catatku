@@ -318,6 +318,8 @@ class DriveClient {
       'gd_folder',
       'gd_photos',
       'gd_error',
+      // Akun berikutnya belum punya cadangan: jangan dianggap sudah hari ini.
+      'gd_last',
     ]) {
       settings.extra.remove(k);
     }

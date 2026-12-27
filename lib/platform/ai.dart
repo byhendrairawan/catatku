@@ -199,8 +199,12 @@ class AiClient {
         _ => 'Claude gagal menjawab: $err',
       });
     }
-    if (j['stop_reason'] == 'refusal') {
-      throw AiException('Claude menolak menjawab pertanyaan ini.');
+    switch (j['stop_reason']) {
+      case 'refusal':
+        throw AiException('Claude menolak menjawab pertanyaan ini.');
+      // Isinya terpotong atau tidak sesuai bentuk, jadi tidak bisa dibaca.
+      case 'max_tokens' || 'schema_enforcement_failed':
+        throw AiException('Jawaban Claude tidak lengkap. Coba tanya lagi.');
     }
     return [
       for (final b in (j['content'] as List? ?? []))

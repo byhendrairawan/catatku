@@ -748,6 +748,16 @@ const _expenseHints = [
   'admin bank',
   'beli ',
   'bayar ',
+  // Gaji dan THR yang diberikan ke orang lain.
+  'gaji art ',
+  'gaji pembantu',
+  'gaji sopir',
+  'bagi thr',
+  'kasih thr',
+  'thr keponakan',
+  'thr ponakan',
+  'thr buat',
+  'thr untuk',
 ];
 
 /// Kata kunci pencarian untuk kategori bernama [name] (kategori utama atau
@@ -1041,7 +1051,7 @@ List<(DateTime, int)> netWorthHistory(
             held[i].$2 +
             belongings(assets, ends[i]) +
             debts.fold(0, (a, d) {
-              final left = debtLeftAt(d, ends[i]);
+              final left = debtLeftAt(d, ends[i], now: now);
               return d.kind == DebtKind.lend ? a + left : a - left;
             }),
       ),
@@ -1419,7 +1429,8 @@ int? parseLooseAmount(String s) {
       RegExp(r'^([A-Za-z]{1,3}\.?\s*)?-').hasMatch(t) ||
       RegExp(r'\d\s*-$').hasMatch(t) ||
       RegExp(r'\([^)]*\d[^)]*\)$').hasMatch(t) ||
-      RegExp(r'\b(DB|D|DR)\b', caseSensitive: false).hasMatch(t);
+      // "25000 DB" maupun "25000DB".
+      RegExp(r'(?<![A-Za-z])(DB|D|DR)\b', caseSensitive: false).hasMatch(t);
   t = t.replaceAll(RegExp(r'[^0-9.,]'), '');
   if (t.isEmpty) return null;
   // Desimal 1-2 digit di akhir (",00", ".00", atau ".5") dibuang.

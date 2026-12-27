@@ -39,7 +39,8 @@ class YearRecap {
   /// Hari tanpa belanja sejak catatan pertama tahun itu.
   final int freeDays;
 
-  /// Pengeluaran tahun sebelumnya (0 = tidak ada catatannya).
+  /// Pengeluaran tahun sebelumnya, sampai tanggal yang sama bila tahun ini
+  /// masih berjalan (0 = tidak ada catatannya).
   final int prevSpent;
 
   int get saved => income - spent;
@@ -65,12 +66,19 @@ YearRecap yearRecap(Repository r, int year, DateTime now) {
   final from = DateTime(year), to = DateTime(year + 1);
   final mine = <Txn>[];
   var prevSpent = 0;
+  // Tahun yang masih berjalan dibandingkan sampai tanggal yang sama saja.
+  final prevUntil = year == now.year
+      ? DateTime(year - 1, now.month, now.day + 1)
+      : from;
   for (final t in r.allTxns) {
     if (biz.contains(t.bookId)) continue;
     final y = t.occurredAt.year;
     if (y == year && !t.occurredAt.isAfter(now)) {
       mine.add(t);
-    } else if (y == year - 1 && t.kind == TxKind.expense && t.personal) {
+    } else if (y == year - 1 &&
+        t.kind == TxKind.expense &&
+        t.personal &&
+        t.occurredAt.isBefore(prevUntil)) {
       prevSpent += t.amount;
     }
   }

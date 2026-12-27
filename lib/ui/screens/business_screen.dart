@@ -805,7 +805,7 @@ class _ReportsTabState extends State<ReportsTab> {
                         ),
                       ),
                       Text(
-                        t.tax == 0 ? 'Rp 0' : m(t.tax),
+                        m(t.tax),
                         style: const TextStyle(
                           fontWeight: FontWeight.w600,
                           fontFeatures: moneyFeatures,

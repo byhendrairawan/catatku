@@ -101,7 +101,14 @@ class _TelegramSheetState extends State<TelegramSheet> {
     var n = 0;
     // Tunggu sampai kode dikirim ke bot (maks. 15 menit).
     _poll = Timer.periodic(const Duration(seconds: 4), (timer) async {
-      if (++n > 225 || !mounted) return timer.cancel();
+      if (!mounted) return timer.cancel();
+      if (++n > 225) {
+        timer.cancel();
+        return setState(() {
+          code = null;
+          error = 'Kodenya sudah kedaluwarsa. Buat kode baru.';
+        });
+      }
       final l = await t!.refresh();
       if (l != null) {
         timer.cancel();

@@ -968,6 +968,12 @@ class Repository extends ChangeNotifier {
         upsert(r, notify: false, touch: false);
       }
     }
+    for (final t in created) {
+      // Buku atau dompet aturannya bisa sudah dihapus di perangkat lain:
+      // catatannya tidak boleh ikut hilang dari layar.
+      if (book(t.bookId)?.deleted != false) t.bookId = defaultBookId;
+      if (account(t.accountId)?.deleted != false) t.accountId = null;
+    }
     if (created.isNotEmpty) upsertAll(created, touch: false);
     return created.length;
   }
@@ -978,7 +984,15 @@ class Repository extends ChangeNotifier {
     final inv = invoice(invoiceId);
     if (inv == null || inv.deleted) return;
     final paid = allTxns
-        .where((t) => t.invoiceId == inv.id)
+        // Yang jenisnya sudah diganti bukan pembayaran nota ini lagi.
+        .where(
+          (t) =>
+              t.invoiceId == inv.id &&
+              t.kind ==
+                  (inv.kind == InvoiceKind.sale
+                      ? TxKind.income
+                      : TxKind.expense),
+        )
         .fold(0, (a, t) => a + t.amount);
     if (paid == inv.paid) return;
     inv.paid = paid;

@@ -702,15 +702,16 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
     colKind = colCat = colAcc = colTime = colBook = null;
     if (rows.isEmpty) return setState(() {});
     final h = rows.first.map((e) => e.toLowerCase()).toList();
-    int? find(List<String> keys) {
+    int? find(List<String> keys, {int? skip}) {
       for (var i = 0; i < h.length; i++) {
-        if (keys.any(h[i].contains)) return i;
+        if (i != skip && keys.any(h[i].contains)) return i;
       }
       return null;
     }
 
     colDate = find(['tanggal', 'date', 'tgl', 'waktu']);
-    colAmount = find([
+    colKind = find(['jenis', 'tipe', 'type', 'db/cr', 'd/k', 'dk', 'dbcr']);
+    const amounts = [
       'jumlah',
       'amount',
       'nominal',
@@ -718,7 +719,10 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
       'debet',
       'debit',
       'nilai',
-    ]);
+    ];
+    // "Jenis Mutasi" adalah kolom jenis, bukan jumlah, kecuali memang
+    // satu-satunya ("Mutasi (DB/CR)").
+    colAmount = find(amounts, skip: colKind) ?? find(amounts);
     colCredit = find(['kredit', 'credit']);
     if (colCredit == colAmount) colCredit = null;
     colMemo = find([
@@ -730,7 +734,6 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
       'uraian',
       'note',
     ]);
-    colKind = find(['jenis', 'tipe', 'type', 'db/cr', 'd/k', 'dk', 'dbcr']);
     int? exact(List<String> keys) {
       final i = h.indexWhere((x) => keys.contains(x.trim()));
       return i < 0 ? null : i;
@@ -810,7 +813,9 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
         }
       } else {
         amount = v.abs();
-        final isCr = RegExp(r'\bCR\b', caseSensitive: false).hasMatch(raw);
+        final isCr =
+            raw.trim().startsWith('+') ||
+            RegExp(r'(?<![A-Za-z])CR\b', caseSensitive: false).hasMatch(raw);
         kind = isCr || (signed && v > 0) ? TxKind.income : TxKind.expense;
       }
       if (amount == 0) continue;
@@ -1022,6 +1027,7 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
 // ================================================================ multi mata uang
 
 /// Dialog nominal asing → rupiah. Mengembalikan (kode, nominal asing, kurs).
+/// Kode kosong berarti tanda mata uang asingnya dilepas.
 Future<(String, double, double)?> askForeign(
   BuildContext context, {
   String? code,
@@ -1096,6 +1102,11 @@ Future<(String, double, double)?> askForeign(
               onPressed: () => Navigator.pop(ctx),
               child: const Text('Batal'),
             ),
+            if (code != null)
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, ('', 0.0, 0.0)),
+                child: const Text('Lepas'),
+              ),
             FilledButton(
               onPressed: a > 0 && k > 0
                   ? () => Navigator.pop(ctx, (cur, a, k))
@@ -1128,7 +1139,15 @@ Future<List<TxSplit>?> editSplits(
       ? [for (final s in initial) TxSplit(s.categoryId, s.amount)]
       : [
           TxSplit(fallbackCategory ?? cats.first.id, total),
-          TxSplit(cats.length > 1 ? cats[1].id : cats.first.id, 0),
+          TxSplit(
+            (cats
+                        .where((c) => c.id != fallbackCategory)
+                        .skip(fallbackCategory == null ? 1 : 0)
+                        .firstOrNull ??
+                    cats.first)
+                .id,
+            0,
+          ),
         ];
   final ctrls = [
     for (final s in items) TextEditingController(text: fmtInput(s.amount)),

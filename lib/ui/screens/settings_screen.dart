@@ -573,6 +573,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               if (v &&
                   Notifier.supported &&
                   !await Notifier.requestPermission()) {
+                if (context.mounted) {
+                  toast(context, 'Izinkan notifikasi Catatku di pengaturan HP');
+                }
                 return;
               }
               set(() => s.remindTax = v);
@@ -1334,7 +1337,7 @@ String exportCsv(Repository r) {
         TxKind.income: 'Pemasukan',
         TxKind.transfer: 'Transfer',
       }[t.kind]!,
-      _catPath(r, t.categoryId),
+      _catPath(r, t.categoryId ?? _mainPart(t)),
       r.account(t.accountId)?.name ?? '',
       r.account(t.toAccountId)?.name ?? '',
       '${t.amount}',
@@ -1344,6 +1347,11 @@ String exportCsv(Repository r) {
   }
   return rows.map((x) => x.map(csvEscape).join(',')).join('\n');
 }
+
+/// Kategori bagian terbesar bila transaksinya dibagi beberapa kategori.
+String? _mainPart(Txn t) => t.splits.isEmpty
+    ? null
+    : t.splits.reduce((a, b) => b.amount > a.amount ? b : a).categoryId;
 
 /// "Induk/Sub" supaya bisa dibaca lagi oleh impor CSV.
 String _catPath(Repository r, String? id) {
@@ -1560,7 +1568,9 @@ class _PinSetupState extends State<PinSetup> {
           if (r.settings.pin.isNotEmpty)
             TextButton(
               onPressed: () {
-                r.settings.pin = '';
+                r.settings
+                  ..pin = ''
+                  ..biometric = false;
                 r.saveSettings();
                 Navigator.pop(context);
                 toast(context, 'PIN dimatikan');
