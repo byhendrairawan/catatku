@@ -224,7 +224,7 @@ class _PlanScreenState extends State<PlanScreen> {
             ? 'Semua sudah lunas'
             : [
                 if (owe > 0) 'Sisa utang ${m(owe)}',
-                if (lend > 0) 'piutang ${m(lend)}',
+                if (lend > 0) 'piutang ${m.tight(lend)}',
               ].join(', '),
         r.debts.isEmpty
             ? const EmptyLine(
@@ -310,6 +310,10 @@ class _ScheduleCardState extends State<_ScheduleCard> {
         icon: PhB.plus,
         onPressed: () => showPanel(context, (_) => const RecurringEditor()),
       ),
+      footer: LinkButton(
+        'Tagihan & langganan',
+        onPressed: () => openBills(context),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -319,19 +323,13 @@ class _ScheduleCardState extends State<_ScheduleCard> {
               text: 'Sewa, cicilan, dan tagihan akan berurutan di sini',
             ),
           for (final d in fold && !all ? due.take(n) : due) _DueRow(d, now),
-          Wrap(
-            children: [
-              if (fold)
-                LinkButton(
-                  all ? 'Ringkas' : '${due.length - n} lainnya',
-                  onPressed: () => setState(() => all = !all),
-                ),
-              LinkButton(
-                'Tagihan & langganan',
-                onPressed: () => openBills(context),
+          if (fold)
+            LinkRow(
+              child: LinkButton(
+                all ? 'Ringkas' : '${due.length - n} lainnya',
+                onPressed: () => setState(() => all = !all),
               ),
-            ],
-          ),
+            ),
         ],
       ),
     );
@@ -586,8 +584,7 @@ class _FoldRow extends StatelessWidget {
                 x.child,
                 if (x.onAdd != null) ...[
                   const SizedBox(height: 4),
-                  Align(
-                    alignment: Alignment.centerLeft,
+                  LinkRow(
                     child: LinkButton(
                       'Tambah',
                       icon: PhB.plus,

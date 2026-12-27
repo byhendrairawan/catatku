@@ -327,78 +327,51 @@ class _AssetRow extends StatelessWidget {
 }
 
 /// Ringkasan investasi di tab Dompet.
-class InvestCard extends StatelessWidget {
-  const InvestCard({super.key});
+class InvestRow extends StatelessWidget {
+  const InvestRow({super.key});
   @override
   Widget build(BuildContext context) {
     final m = moneyOf(context);
     final all = context.repo.investments;
     final s = portfolio(all, DateTime.now());
     final empty = all.isEmpty;
-    return AppCard(
-      padding: const EdgeInsets.all(16),
-      onTap: () => openInvestments(context),
-      child: Row(
-        children: [
-          const IconTile(icon: 'invest', color: 0xFF0CA678, size: 44),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return MenuRow(
+      icon: 'invest',
+      color: 0xFF0CA678,
+      title: 'Investasi',
+      line: 'Catat emas, reksa dana, saham, atau deposito',
+      detail: empty
+          ? null
+          : Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text(
-                  'Investasi',
-                  style: empty
-                      ? const TextStyle(fontWeight: FontWeight.w600)
-                      : TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
-                          color: context.c.mute,
-                        ),
-                ),
-                const SizedBox(height: 2),
-                if (empty)
-                  Text(
-                    'Catat emas, reksa dana, saham, atau deposito',
-                    style: TextStyle(color: context.c.mute, fontSize: 13),
-                  )
-                else
-                  Wrap(
-                    spacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          m(s.value),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 18,
-                            fontFeatures: moneyFeatures,
-                          ),
-                        ),
-                      ),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          gainText(m, s.gain, s.gainRatio),
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13,
-                            color: gainColor(context, s.gain),
-                            fontFeatures: moneyFeatures,
-                          ),
-                        ),
-                      ),
-                    ],
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    m(s.value),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                      fontFeatures: moneyFeatures,
+                    ),
                   ),
+                ),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    gainText(m, s.gain, s.gainRatio),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: gainColor(context, s.gain),
+                      fontFeatures: moneyFeatures,
+                    ),
+                  ),
+                ),
               ],
             ),
-          ),
-          const SizedBox(width: 8),
-          Icon(PhB.caretRight, size: 16, color: context.c.faint),
-        ],
-      ),
+      onTap: () => openInvestments(context),
     );
   }
 }

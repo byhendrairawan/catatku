@@ -166,14 +166,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ],
     );
 
+    // Tombol lipat menutup kartu: ruang sentuhnya sudah menjadi jarak bawah.
+    final folded = EdgeInsets.fromLTRB(20, 16, 20, words.isEmpty ? 6 : 20);
+
     // Baris yang jarang dipakai dilipat; saat mencari semuanya ikut dicari.
     List<Widget> more(String key, String label, List<Widget> Function() rows) {
       if (words.isNotEmpty) return rows();
       final on = open.contains(key);
       return [
         if (on) ...rows(),
-        Align(
-          alignment: Alignment.centerLeft,
+        LinkRow(
           child: LinkButton(
             on ? 'Ringkas' : label,
             icon: on ? PhB.caretUp : PhB.caretDown,
@@ -185,6 +187,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
 
     final look = SectionCard(
+      padding: folded,
       title: 'Tampilan',
       child: Column(
         children: [
@@ -588,6 +591,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     final remindAny = take();
     final manage = SectionCard(
+      padding: folded,
       title: 'Kelola',
       child: Column(
         children: [
@@ -934,6 +938,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           );
     final toolsAny = take();
     final data = SectionCard(
+      padding: folded,
       title: 'Data',
       subtitle: SyncService.instance?.user == null
           ? 'Semua data tersimpan di perangkat ini, tidak dikirim ke server'

@@ -732,6 +732,14 @@ ThemeData _buildTheme(
       backButtonIconBuilder: (_) => const Icon(PhB.arrowLeft),
       closeButtonIconBuilder: (_) => const Icon(PhB.x),
     ),
+    // Bilah atas menyatu dengan latar halaman di bawahnya.
+    appBarTheme: AppBarThemeData(
+      backgroundColor: ac.bg,
+      foregroundColor: ac.ink,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+    ),
     cardTheme: CardThemeData(
       color: ac.surface,
       elevation: 0,

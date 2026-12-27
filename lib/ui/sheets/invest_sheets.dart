@@ -494,8 +494,7 @@ class _TradeSheetState extends State<TradeSheet> {
               onChanged: (_) => _fromParts(byPrice: false),
             ),
             if (most > 0)
-              Align(
-                alignment: Alignment.centerLeft,
+              LinkRow(
                 child: LinkButton(
                   'Jual semua, ${qtyLabel(k, most)}',
                   onPressed: () {
@@ -528,8 +527,7 @@ class _TradeSheetState extends State<TradeSheet> {
             onChanged: (_) => _fromTotal(),
           ),
           if (k.byValue && most > 0)
-            Align(
-              alignment: Alignment.centerLeft,
+            LinkRow(
               child: LinkButton(
                 'Cairkan semua, ${m((most * (priceAt(i, at) ?? 1)).round())}',
                 onPressed: () => setState(

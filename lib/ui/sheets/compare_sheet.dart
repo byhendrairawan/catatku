@@ -181,9 +181,8 @@ class _CompareSheetState extends State<CompareSheet> {
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 subtitle: Text(
-                  // Spasi tak terputus: "Rp" tidak terpisah dari angkanya.
-                  '${m(e.now).replaceAll(' ', '\u00A0')}, sebelumnya '
-                  '${m(e.before).replaceAll(' ', '\u00A0')}',
+                  '${m.tight(e.before)} → ${m.tight(e.now)}',
+                  semanticsLabel: 'Dari ${m(e.before)} menjadi ${m(e.now)}',
                 ),
                 trailing: ConstrainedBox(
                   constraints: BoxConstraints(

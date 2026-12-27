@@ -214,8 +214,7 @@ class _KasDetailState extends State<KasDetail> {
                   showPanel(context, (_) => KasEntryEditor(k.id, existing: e)),
             ),
           const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerLeft,
+          LinkRow(
             child: LinkButton(
               'Salin laporan untuk grup',
               icon: PhR.copy,
