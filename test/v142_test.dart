@@ -208,10 +208,10 @@ void main() {
     );
     await r.upsert(a);
     final now = DateTime(2026, 12, 26);
-    final due = arisanDues(r, now).single;
+    final due = arisanUnpaid(r, now, DateTime(2027, 1, 20)).single;
     expect((due.round, due.date), (1, DateTime(2026, 12, 28)));
     await payArisan(r, a, 1, r.accounts.first.id, at: now);
-    expect(arisanDues(r, now), isEmpty);
+    expect(arisanUnpaid(r, now, DateTime(2027, 1, 20)), isEmpty);
   });
 
   test('semua ikon dan warna di pemilih punya nama', () {

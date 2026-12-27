@@ -121,7 +121,11 @@ Future<void> rescheduleReminders(Repository r) async {
         'cardBills:$today',
         () => cardBills(r.accounts, r.allTxns, DateTime.now()),
       ),
-      arisans: arisanDues(r, DateTime.now()),
+      arisans: arisanUnpaid(
+        r,
+        DateTime.now(),
+        DateTime.now().add(const Duration(days: 40)),
+      ).toList(),
       // Tanpa catatan yang bisa dinilai, laporannya kosong: jangan ditawarkan.
       levelReports:
           r.settings.remindLevel &&

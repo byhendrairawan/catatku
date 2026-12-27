@@ -109,7 +109,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
       (TxKind.transfer, 'Transfer'),
     ], f.kind);
     if (v != null && mounted) {
-      setState(() => f = f.copyWith(kind: () => v));
+      // Kategori dari jenis lain tidak akan pernah cocok.
+      final cat = context.repo.category(f.categoryId);
+      setState(
+        () => f = f.copyWith(
+          kind: () => v,
+          categoryId: cat == null || cat.kind == v ? null : () => null,
+        ),
+      );
     }
   }
 
