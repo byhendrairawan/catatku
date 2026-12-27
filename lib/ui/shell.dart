@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:animations/animations.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -26,10 +27,13 @@ import 'screens/stats_screen.dart';
 import 'sheets/extras.dart';
 import 'sheets/game.dart';
 import 'sheets/txn_editor.dart';
+import 'sheets/user_profile_sheet.dart';
 import 'widgets/common.dart';
 import 'widgets/lock_gate.dart';
 import 'widgets/painting.dart';
 import 'widgets/scene.dart';
+
+part 'desktop_nav.dart';
 
 class _Tab {
   const _Tab(this.label, this.icon, this.art, this.color);
@@ -50,7 +54,8 @@ const _tabs = [
 ];
 
 /// Kerangka responsif: kapsul mengambang di bawah untuk HP, kapsul tegak di
-/// kiri untuk layar lebar, dan pintasan keyboard N, Q, A, 1–5.
+/// kiri untuk tablet dan web, menu samping penuh untuk aplikasi Windows dan
+/// Linux, dan pintasan keyboard N, Q, A, 1–5.
 class Shell extends StatefulWidget {
   const Shell({super.key});
   @override
@@ -112,6 +117,7 @@ class ShellState extends State<Shell> {
   void dispose() {
     _achTimer?.cancel();
     _repo.removeListener(_onRepo);
+    _focus.dispose();
     super.dispose();
   }
 
@@ -128,7 +134,10 @@ class ShellState extends State<Shell> {
     });
   }
 
-  Widget _page() => switch (tab) {
+  /// Titik fokus kerangka, tempat pintasan keyboard didengarkan.
+  final _focus = FocusNode(debugLabel: 'Shell');
+
+  Widget _page(int tab) => switch (tab) {
     0 => const RecordsScreen(),
     1 => const StatsScreen(),
     2 => const PlanScreen(),
@@ -139,6 +148,15 @@ class ShellState extends State<Shell> {
   void go(int i) {
     if (i == tab) return;
     haptic(context);
+    // Kolom yang tadi diketik ikut tersembunyi bersama tabnya; kembalikan
+    // fokus ke kerangka supaya pintasan keyboard tetap bekerja.
+    if (_desktop && (ModalRoute.isCurrentOf(context) ?? true)) {
+      final focus = FocusManager.instance.primaryFocus?.context;
+      if (!_focus.hasFocus ||
+          focus?.findAncestorWidgetOfExactType<_KeptTab>() != null) {
+        _focus.requestFocus();
+      }
+    }
     setState(() => tab = i);
   }
 
@@ -178,6 +196,14 @@ class ShellState extends State<Shell> {
       return OnboardingScreen(onDone: _finishOnboarding);
     }
     final wide = context.wide;
+    if (_desktop) {
+      return Focus(
+        focusNode: _focus,
+        autofocus: true,
+        onKeyEvent: _onKey,
+        child: _DesktopFrame(tab: tab, onTab: go, page: _page),
+      );
+    }
     // Fade-through ala Material: halaman lama memudar, yang baru muncul
     // sambil sedikit membesar.
     final body = PageTransitionSwitcher(
@@ -190,9 +216,10 @@ class ShellState extends State<Shell> {
         fillColor: Colors.transparent,
         child: child,
       ),
-      child: _TabWorld(key: ValueKey(tab), tab: tab, child: _page()),
+      child: _TabWorld(key: ValueKey(tab), tab: tab, child: _page(tab)),
     );
     return Focus(
+      focusNode: _focus,
       autofocus: true,
       onKeyEvent: _onKey,
       child: wide
@@ -220,22 +247,20 @@ class ShellState extends State<Shell> {
           : Scaffold(
               extendBody: true,
               body: PaintedPage(child: body),
-              bottomNavigationBar: Theme(
-                data: _tabTheme(context, tab),
-                child: _BottomBar(
-                  tab: tab,
-                  onTab: go,
-                  dock: _themeOf(
-                    context,
-                    tab,
-                    dock: true,
-                  ).extension<AppColors>()!,
-                ),
-              ),
+              bottomNavigationBar: _bottomBar(context, tab, go),
             ),
     );
   }
 }
+
+Widget _bottomBar(BuildContext context, int tab, ValueChanged<int> go) => Theme(
+  data: _tabTheme(context, tab),
+  child: _BottomBar(
+    tab: tab,
+    onTab: go,
+    dock: _themeOf(context, tab, dock: true).extension<AppColors>()!,
+  ),
+);
 
 /// Tema untuk satu tab: warna pilihan pengguna di Beranda, warna khas tab di
 /// tempat lain (bisa dimatikan di Pengaturan).
@@ -370,7 +395,7 @@ class _NavLabel extends StatelessWidget {
   );
 }
 
-/// Navigasi layar lebar: kapsul tegak yang mengambang di kiri, tombol catat di
+/// Navigasi layar lebar di tablet dan web: kapsul tegak yang mengambang di kiri, tombol catat di
 /// bawahnya, dan Pengaturan di kaki layar.
 class _SideBar extends StatelessWidget {
   const _SideBar({required this.tab, required this.onTab, required this.dock});
