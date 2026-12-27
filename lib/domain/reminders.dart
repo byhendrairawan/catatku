@@ -66,7 +66,8 @@ List<PlannedReminder> planReminders({
   final daily = <PlannedReminder>[];
   final today = DateTime(now.year, now.month, now.day);
 
-  void once(
+  /// Mengembalikan true bila pengingatnya masih akan datang.
+  bool once(
     String key,
     DateTime day,
     String title,
@@ -78,7 +79,7 @@ List<PlannedReminder> planReminders({
         at.isAfter(now) ||
         (includePastToday &&
             !DateTime(day.year, day.month, day.day).isBefore(today));
-    if (!ok) return;
+    if (!ok) return false;
     out.add(
       PlannedReminder(
         key: '$key:${_ymd(day)}',
@@ -87,6 +88,7 @@ List<PlannedReminder> planReminders({
         body: body,
       ),
     );
+    return true;
   }
 
   if (settings.remindDaily) {
@@ -140,19 +142,21 @@ List<PlannedReminder> planReminders({
       '${money(u.rule.amount)} akan tercatat otomatis besok.',
     );
   }
-  // Cicilan bertenor: sehari sebelum tanggal bayar.
+  // Cicilan bertenor: sehari sebelum tanggal bayar. Yang sudah lewat dan belum
+  // dicatat tidak boleh menghentikan pengingat cicilan berikutnya.
   for (final d in debts) {
-    final due = nextInstallmentDue(d);
-    if (due == null) continue;
-    once(
-      'inst:${d.id}',
-      due.subtract(const Duration(days: 1)),
-      d.kind == DebtKind.owe
-          ? 'Besok bayar cicilan ${d.person}'
-          : 'Besok ${d.person} bayar cicilan',
-      'Cicilan ke-${d.paidCount + 1} dari ${d.tenor}: '
-          '${money(d.installment < d.remaining ? d.installment : d.remaining)}.',
-    );
+    for (final x in installmentsLeft(d)) {
+      if (once(
+        'inst:${d.id}',
+        x.date.subtract(const Duration(days: 1)),
+        d.kind == DebtKind.owe
+            ? 'Besok bayar cicilan ${d.person}'
+            : 'Besok ${d.person} bayar cicilan',
+        'Cicilan ke-${x.n} dari ${d.tenor}: ${money(x.pay)}.',
+      )) {
+        break;
+      }
+    }
   }
   // Kartu kredit dan paylater: terlambat sehari saja kena denda.
   for (final c in cards) {

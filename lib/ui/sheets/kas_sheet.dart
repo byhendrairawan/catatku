@@ -379,10 +379,7 @@ class _KasEditorState extends State<KasEditor> {
     }
     setState(() {
       for (final n in names) {
-        k.members = [
-          ...k.members,
-          KasMember(nextMember(k), n.length > 40 ? n.substring(0, 40) : n),
-        ];
+        k.members = [...k.members, KasMember(nextMember(k), clipText(n, 40))];
       }
       friend.clear();
     });

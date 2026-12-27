@@ -1,6 +1,7 @@
 /// Membaca hasil OCR struk: total, tanggal, dan nama toko.
 library;
 
+import '../core/format.dart';
 import 'extras.dart';
 
 class ReceiptGuess {
@@ -160,6 +161,9 @@ ReceiptGuess parseReceipt(String text) {
     merchant = l.replaceAll(RegExp(r'\s+'), ' ');
     break;
   }
-  if (merchant.length > 40) merchant = merchant.substring(0, 40);
-  return ReceiptGuess(total: total, date: date, merchant: merchant);
+  return ReceiptGuess(
+    total: total,
+    date: date,
+    merchant: clipText(merchant, 40),
+  );
 }

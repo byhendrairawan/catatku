@@ -100,11 +100,13 @@ class _AssetEditorState extends State<AssetEditor> {
   late final name = TextEditingController(text: a.name);
   late final cost = TextEditingController(text: fmtInput(a.cost));
   late final years = TextEditingController(
-    text: fmtUnits(a.lifeMonths / 12, digits: 1),
+    text: fmtUnits(a.lifeMonths / 12, digits: 2),
   );
   late final residual = TextEditingController(text: fmtInput(a.residual));
   late final growth = TextEditingController(
-    text: a.growth > 0 ? fmtUnits(a.growth, digits: 2) : '5',
+    text: a.growth > 0 || (!isNew && a.trend == AssetTrend.rising)
+        ? fmtUnits(a.growth, digits: 2)
+        : '5',
   );
   late final today = TextEditingController();
   late final note = TextEditingController(text: a.note);

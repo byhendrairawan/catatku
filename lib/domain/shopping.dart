@@ -1,6 +1,7 @@
 /// Daftar belanja: membaca ketikan, mengingat harga, dan mencatat belanjanya.
 library;
 
+import '../core/format.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 
@@ -64,7 +65,7 @@ Future<Txn> checkout(
     accountId: accountId,
     occurredAt: at ?? DateTime.now(),
     memo:
-        '${l.name}: ${names.length > 160 ? '${names.substring(0, 160)}…' : names}',
+        '${l.name}: ${names.length > 160 ? '${clipText(names, 160)}…' : names}',
   );
   for (final i in taken) {
     // Dihapus dulu supaya yang baru dibeli jadi yang paling akhir dibuang.
