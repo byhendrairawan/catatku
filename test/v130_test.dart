@@ -361,6 +361,8 @@ void main() {
         );
         openFeatures(ctx).ignore();
         await settle(t);
+        await t.tap(find.text('Lihat hasilnya'));
+        await settle(t);
         await t.tap(find.text('Struk bulanan'));
         await settle(t);
         expect(find.byType(FeatureHub), findsNothing);

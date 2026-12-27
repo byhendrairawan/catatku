@@ -13,6 +13,7 @@ import '../screens/invest_screen.dart';
 import '../screens/recap_screen.dart';
 import '../widgets/common.dart';
 import '../widgets/guard.dart';
+import '../widgets/paper_folder.dart';
 import 'arisan_sheet.dart';
 import 'assistant_sheet.dart';
 import 'compare_sheet.dart';
@@ -170,17 +171,50 @@ class _FeatureHubState extends State<FeatureHub> {
     ),
   ];
 
+  /// Nama map yang sedang terbuka.
+  String? _open;
+  final _contents = GlobalKey();
+
+  void _toggle(String title) {
+    setState(() => _open = _open == title ? null : title);
+    if (_open == null) return;
+    // Di layar pendek isinya bisa muncul di bawah tepi laci.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final at = _contents.currentContext;
+      if (at == null || !at.mounted) return;
+      Scrollable.ensureVisible(
+        at,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        duration: MediaQuery.disableAnimationsOf(at)
+            ? Duration.zero
+            : const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
+  /// Warna tiap map diambil dari tema: warna utamanya dan tiga warna tab.
+  Color _color(BuildContext context, String title) {
+    final p = paletteOf(context.repo.settings.palette);
+    return switch (title) {
+      'Rencanakan' => p.tabs[1],
+      'Lihat hasilnya' => p.tabs[0],
+      'Harta dan kewajiban' => p.tabs[2],
+      _ => p.light.brand,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
-    final big = isBigText(context);
-    final groups = [
-      for (final (title, tools) in _groups(context.repo.settings.simple))
+    final all = _groups(context.repo.settings.simple);
+    final found = [
+      for (final (title, tools) in all)
         if ([
               for (final t in tools)
                 if (_match(title, t.$1)) t,
             ]
-            case final found when found.isNotEmpty)
-          (title, found),
+            case final hits when hits.isNotEmpty)
+          (title, hits),
     ];
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -197,69 +231,128 @@ class _FeatureHubState extends State<FeatureHub> {
             onChanged: (v) => setState(() => q = v),
           ),
           const SizedBox(height: 16),
-          if (groups.isEmpty)
+          if (q.trim().isEmpty)
+            _folders(all)
+          else if (found.isEmpty)
             const EmptyState(
               icon: 'scan',
               mood: Mood.think,
               title: 'Alat tidak ditemukan',
               subtitle: 'Coba kata lain yang lebih umum',
-            ),
-          for (final (i, g) in groups.indexed) ...[
-            if (i > 0) const SizedBox(height: 20),
-            Text(g.$1, style: Theme.of(context).textTheme.titleSmall),
-            const SizedBox(height: 12),
-            LayoutBuilder(
-              builder: (context, box) {
-                final n = big ? 3 : (box.maxWidth >= 480 ? 6 : 4);
-                return Wrap(
-                  runSpacing: 16,
-                  children: [
-                    for (final (name, icon, color, open) in g.$2)
-                      SizedBox(
-                        width: (box.maxWidth / n).floorToDouble(),
-                        child: Semantics(
-                          button: true,
-                          child: Pressable(
-                            onTap: () {
-                              // Tutup laci dulu, lalu buka dari halaman di
-                              // bawahnya supaya Kembali tidak bertumpuk.
-                              final nav = Navigator.of(context);
-                              final host = nav.context;
-                              nav.pop();
-                              open(host);
-                            },
-                            child: Column(
-                              children: [
-                                IconTile(icon: icon, color: color, size: 48),
-                                const SizedBox(height: 8),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                  ),
-                                  child: Text(
-                                    name,
-                                    maxLines: 2,
-                                    textAlign: TextAlign.center,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      height: 1.25,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                );
-              },
-            ),
-          ],
+            )
+          else
+            // Hasil pencarian langsung terlihat, tanpa membuka map.
+            for (final (i, g) in found.indexed) ...[
+              if (i > 0) const SizedBox(height: 20),
+              Text(g.$1, style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 12),
+              _ToolGrid(g.$2),
+            ],
         ]),
       ],
     );
   }
+
+  Widget _folders(List<(String, List<_Tool>)> groups) => LayoutBuilder(
+    builder: (context, box) {
+      const gap = 16.0;
+      final big = isBigText(context);
+      final n = box.maxWidth >= 480 && !big
+          ? 4
+          : big && box.maxWidth < 320
+          ? 1
+          : 2;
+      final w = ((box.maxWidth - (n - 1) * gap) / n).floorToDouble();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: gap,
+        children: [
+          for (var i = 0; i < groups.length; i += n) ...[
+            Row(
+              spacing: gap,
+              children: [
+                for (final (title, tools) in groups.skip(i).take(n))
+                  SizedBox(
+                    width: w,
+                    child: PaperFolder(
+                      name: title,
+                      note: '${tools.length} alat',
+                      color: _color(context, title),
+                      icons: [for (final t in tools) (t.$2, t.$3)],
+                      open: title == _open,
+                      onTap: () => _toggle(title),
+                    ),
+                  ),
+              ],
+            ),
+            for (final (j, (title, tools)) in groups.skip(i).take(n).indexed)
+              if (title == _open)
+                FadeIn(
+                  key: ValueKey(title),
+                  child: FolderContents(
+                    key: _contents,
+                    color: _color(context, title),
+                    pointer: j * (w + gap) + w / 2,
+                    child: _ToolGrid(tools),
+                  ),
+                ),
+          ],
+        ],
+      );
+    },
+  );
+}
+
+class _ToolGrid extends StatelessWidget {
+  const _ToolGrid(this.tools);
+  final List<_Tool> tools;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final n = isBigText(context) ? 3 : (box.maxWidth >= 480 ? 6 : 4);
+      return Wrap(
+        runSpacing: 16,
+        children: [
+          for (final (name, icon, color, open) in tools)
+            SizedBox(
+              width: (box.maxWidth / n).floorToDouble(),
+              child: Semantics(
+                button: true,
+                child: Pressable(
+                  onTap: () {
+                    // Tutup laci dulu, lalu buka dari halaman di bawahnya
+                    // supaya Kembali tidak bertumpuk.
+                    final nav = Navigator.of(context);
+                    final host = nav.context;
+                    nav.pop();
+                    open(host);
+                  },
+                  child: Column(
+                    children: [
+                      IconTile(icon: icon, color: color, size: 48),
+                      const SizedBox(height: 8),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Text(
+                          name,
+                          maxLines: 2,
+                          textAlign: TextAlign.center,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            height: 1.25,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      );
+    },
+  );
 }
