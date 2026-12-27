@@ -120,8 +120,7 @@ class WealthSheet extends StatelessWidget {
             SumRow('Total liabilitas', m(n.debts)),
             SumRow('Kekayaan bersih', m(n.net), bold: true),
             if (adults > 1) SumRow('Per orang dewasa', m(each)),
-            Align(
-              alignment: Alignment.centerLeft,
+            LinkRow(
               child: LinkButton(
                 'Lihat aset & liabilitas',
                 icon: PhB.caretRight,
