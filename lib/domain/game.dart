@@ -295,13 +295,15 @@ Map<String, (int, int)> badgeProgress({
   Iterable<Txn>? challengeTxns,
 }) {
   final manual = txns.where(_manual).toList();
+  // Belanja dan pemasukan buku usaha bukan kebiasaan pribadi.
+  final own = challengeTxns ?? txns;
   final s = recordStreak(manual, now);
   // Hari tanpa belanja terbanyak dalam satu bulan (hanya hari yang sudah lewat
   // dan sesudah transaksi pertama).
   var bestFree = 0;
   if (manual.isNotEmpty) {
     final spent = <DateTime>{
-      for (final t in txns)
+      for (final t in own)
         if (!t.deleted && t.kind == TxKind.expense && t.personal)
           _day(t.occurredAt),
     };
@@ -326,7 +328,7 @@ Map<String, (int, int)> badgeProgress({
   }
   // Bulan penuh berturut-turut dengan selisih positif.
   final net = <int, int>{};
-  for (final t in txns) {
+  for (final t in own) {
     if (t.deleted || !t.personal || t.kind == TxKind.transfer) continue;
     if (t.extra['sample'] == true) continue;
     final k = t.occurredAt.year * 12 + t.occurredAt.month;
@@ -347,7 +349,7 @@ Map<String, (int, int)> badgeProgress({
         (c) =>
             evaluateChallenge(
               c,
-              challengeTxns ?? txns,
+              own,
               now,
               categoryIds: challengeCats?.call(c),
             ).status ==
@@ -441,25 +443,59 @@ const challengeTemplates = [
   ),
 ];
 
+/// Berapa hari catatan yang ada sampai kemarin, paling banyak [most].
+int _recordedDays(Iterable<Txn> txns, DateTime now, int most) {
+  final today = DateTime.utc(now.year, now.month, now.day);
+  var days = 0;
+  for (final t in txns) {
+    if (t.deleted) continue;
+    final d = t.occurredAt;
+    final ago = today.difference(DateTime.utc(d.year, d.month, d.day)).inDays;
+    if (ago > days) days = ago;
+    if (days >= most) return most;
+  }
+  return days;
+}
+
 /// Saran batas untuk kategori: 80% dari rata-rata belanja per [days] hari
-/// selama 4 periode terakhir, dibulatkan ke ribuan.
+/// selama 4 periode terakhir, dibulatkan ke ribuan. Yang baru mulai mencatat
+/// dihitung dari hari yang ada saja, minimal seminggu.
 int suggestCap(
   Iterable<Txn> txns,
   Set<String>? categoryIds,
   int days,
   DateTime now,
 ) {
-  final from = _day(now).subtract(Duration(days: days * 4));
+  final today = _day(now);
+  final from = DateTime(today.year, today.month, today.day - days * 4);
   var total = 0;
   for (final t in txns) {
     if (t.deleted || t.kind != TxKind.expense || !t.personal) continue;
-    if (t.occurredAt.isBefore(from) || !t.occurredAt.isBefore(_day(now))) {
+    if (t.occurredAt.isBefore(from) || !t.occurredAt.isBefore(today)) {
       continue;
     }
     for (final (id, a) in t.parts) {
       if (categoryIds == null || categoryIds.contains(id)) total += a;
     }
   }
-  final v = (total / 4 * .8).round();
+  final least = days < 7 ? days : 7;
+  final had = _recordedDays(txns, now, days * 4);
+  final v = total / (had < least ? least : had) * days * .8;
   return (v / 1000).round() * 1000;
+}
+
+/// Saran target menabung: 10% dari rata-rata pemasukan per [days] hari selama
+/// 3 periode terakhir, minimal Rp100.000.
+int suggestSave(Iterable<Txn> txns, int days, DateTime now) {
+  final from = DateTime(now.year, now.month, now.day - days * 3);
+  var total = 0;
+  for (final t in txns) {
+    if (t.deleted || t.kind != TxKind.income || !t.personal) continue;
+    if (t.occurredAt.isBefore(from) || t.occurredAt.isAfter(now)) continue;
+    total += t.amount;
+  }
+  // Gaji datang sekali sebulan, jadi kurang dari satu periode tidak dikalikan.
+  final periods = (_recordedDays(txns, now, days * 3) / days).clamp(1, 3);
+  final v = (total / periods * .1 / 10000).round() * 10000;
+  return v < 100000 ? 100000 : v;
 }

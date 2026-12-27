@@ -66,8 +66,9 @@ class Forecast {
 bool isLiquid(Account a) =>
     a.type == AccountType.asset && a.kind != 'investment';
 
-/// Rata-rata belanja harian [window] hari terakhir, tanpa tagihan berulang
-/// dan pembayaran utang (keduanya sudah dihitung per tanggal). Hari dengan
+/// Rata-rata belanja harian [window] hari terakhir, tanpa tagihan berulang,
+/// pembayaran utang, dan catatan [skip] seperti iuran arisan (semuanya sudah
+/// dihitung per tanggal). Hari dengan
 /// belanja luar biasa besar dibatasi supaya satu pembelian besar tidak
 /// membuat proyeksi terlalu suram.
 int typicalDailySpend(
@@ -75,6 +76,7 @@ int typicalDailySpend(
   DateTime now,
   Set<String> accountIds, {
   int window = 60,
+  Set<String> skip = const {},
 }) {
   final today = DateTime.utc(now.year, now.month, now.day);
   final per = List.filled(window, 0);
@@ -89,6 +91,7 @@ int typicalDailySpend(
         t.kind != TxKind.expense ||
         !accountIds.contains(t.accountId) ||
         t.recurringId != null ||
+        skip.contains(t.id) ||
         t.extra['debt_id'] != null) {
       continue;
     }
@@ -111,6 +114,7 @@ Forecast forecastBalance({
   int days = 30,
   bool withDaily = true,
   Iterable<ArisanDue> arisans = const [],
+  Set<String> arisanPayments = const {},
 }) {
   final today = DateTime(now.year, now.month, now.day);
   final tomorrow = DateTime(now.year, now.month, now.day + 1);
@@ -220,7 +224,9 @@ Forecast forecastBalance({
   }
 
   events.sort((a, b) => a.date.compareTo(b.date));
-  final daily = withDaily ? typicalDailySpend(txns, now, ids) : 0;
+  final daily = withDaily
+      ? typicalDailySpend(txns, now, ids, skip: arisanPayments)
+      : 0;
   final dates = <DateTime>[today];
   final bal = <int>[start];
   var cur = start, k = 0;

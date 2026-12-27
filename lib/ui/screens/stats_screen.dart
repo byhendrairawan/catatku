@@ -865,14 +865,21 @@ class _StatsScreenState extends State<StatsScreen> {
     // Pembanding memakai pencarian yang sama supaya persentasenya sebanding.
     final before = r.txnsBetween(prev.start, prevEnd).where(match).toList();
     final pe = sumKind(before, TxKind.expense);
+    // Catatan bertanggal nanti belum punya pembanding di periode lalu.
+    final soFar = running
+        ? ex.where((t) => !dayOf(t.occurredAt).isAfter(dayOf(now))).toList()
+        : ex;
+    final spentSoFar = sumKind(soFar, TxKind.expense);
     final causes = pe == 0
         ? const <CompareRow>[]
         : topChanges(
-            rollUp(byCategory(ex, TxKind.expense), r.parentMap),
+            rollUp(byCategory(soFar, TxKind.expense), r.parentMap),
             rollUp(byCategory(before, TxKind.expense), r.parentMap),
           );
-    final cause = causes.isEmpty ? null : causeCard(causes, e - pe, range);
-    final change = pe == 0 ? null : ((e - pe) / pe * 100).round();
+    final cause = causes.isEmpty
+        ? null
+        : causeCard(causes, spentSoFar - pe, range);
+    final change = pe == 0 ? null : ((spentSoFar - pe) / pe * 100).round();
 
     // Donat kosong tidak bercerita apa-apa: tampilkan yang ada isinya saja.
     final cats = [

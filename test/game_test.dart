@@ -206,7 +206,10 @@ void main() {
       ..splits = [TxSplit('makan', 40000), TxSplit('kopi', 60000)];
     expect(evaluateChallenge(c, [t], now).status, ChallengeStatus.lost);
     // 60.000 / 4 periode × 80% = 12.000
-    expect(suggestCap([t], {'kopi'}, 7, now), 12000);
+    final old = tx(DateTime(2026, 10, 1), amt: 1000, cat: 'makan');
+    expect(suggestCap([t, old], {'kopi'}, 7, now), 12000);
+    // Baru mencatat seminggu: rata-ratanya dari seminggu itu saja.
+    expect(suggestCap([t], {'kopi'}, 7, now), 48000);
   });
 
   test('lencana tantangan ikut menghitung subkategori', () {

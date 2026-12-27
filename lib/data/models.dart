@@ -11,6 +11,15 @@ import '../domain/pos.dart' show HeldOrder;
 
 typedef Json = Map<String, dynamic>;
 
+/// Isi [latest] ditambah yang benar-benar diubah pengguna: kolom di [mine] yang
+/// berbeda dari [opened], yaitu isi saat lembar dibuka. Perubahan dari perangkat
+/// lain di kolom yang tidak disentuh jadi tidak tertimpa.
+Json mergeEdits(Json opened, Json mine, Json latest) => {
+  ...latest,
+  for (final k in mine.keys)
+    if (jsonEncode(mine[k]) != jsonEncode(opened[k])) k: mine[k],
+};
+
 abstract class Entity {
   Entity({
     required this.id,

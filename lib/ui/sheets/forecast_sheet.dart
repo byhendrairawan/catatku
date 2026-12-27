@@ -6,7 +6,7 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart';
-import '../../domain/arisan.dart' show arisanUnpaid;
+import '../../domain/arisan.dart' show arisanPayIds, arisanUnpaid;
 import '../../domain/forecast.dart';
 import '../widgets/common.dart';
 import 'managers.dart' show RecurringEditor, panelBody;
@@ -24,6 +24,7 @@ Forecast _forecast(Repository r, int days, {bool withDaily = true}) {
       categoryName: (id) => r.category(id)?.name ?? 'Tanpa kategori',
       days: days,
       withDaily: withDaily,
+      arisanPayments: arisanPayIds(r),
       arisans: arisanUnpaid(
         r,
         now,
