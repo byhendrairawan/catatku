@@ -294,6 +294,40 @@ class Palette {
 }
 
 final palettes = <Palette>[
+  // Pertama = bawaan: kertas berlapis di mode terang, malam bulan di mode gelap.
+  Palette(
+    'lukisan',
+    'Lukisan',
+    'Lanskap kertas dan malam bulan',
+    AppColors.light.copyWith(
+      look: lukisanLook,
+      bg: const Color(0xFFFBF1E3),
+      surface: const Color(0xFFFEF8EE),
+      soft: const Color(0xFFF5EADB),
+      line: const Color(0xFFE3D3BD),
+      ink: const Color(0xFF16323B),
+      mute: const Color(0xFF43565D),
+      faint: const Color(0xFF4C5F65),
+      brand: const Color(0xFF17525B),
+      brandSoft: const Color(0xFFFBE3B6),
+      hero: const [Color(0xFF17464F), Color(0xFF1D5560), Color(0xFF2B7076)],
+    ),
+    AppColors.darkColors.copyWith(
+      look: lukisanLook,
+      bg: const Color(0xFF0C1320),
+      surface: const Color(0xFF0F1826),
+      soft: const Color(0xFF1B2638),
+      line: const Color(0xFF33405A),
+      ink: const Color(0xFFF8EFE0),
+      mute: const Color(0xFFC2BBAD),
+      faint: const Color(0xFFADA79B),
+      brand: const Color(0xFFE9BC75),
+      brandSoft: const Color(0xFF3A2F20),
+      onBrand: const Color(0xFF231604),
+      hero: const [Color(0xFF0C1320), Color(0xFF172236), Color(0xFF2A3A57)],
+    ),
+    const [Color(0xFF7B459F), Color(0xFFA83F31), Color(0xFF2358A8)],
+  ),
   const Palette(
     'emerald',
     'Zamrud',
@@ -544,7 +578,8 @@ AppColors _accented(AppColors base, Color seed) {
   final dark = base.dark;
   final brand = dark
       ? _glow(seed, base.surface)
-      : _until(seed, base.bg, 5, darker: true);
+      // Di atas lukisan butuh cadangan kontras: latarnya tidak polos.
+      : _until(seed, base.bg, base.look.painted ? 7 : 5, darker: true);
   // Biru bergerak ke toska, warna lain ke arah hangat: tidak ada yang kusam.
   final hue = HSLColor.fromColor(seed).hue;
   final way = hue > 165 && hue < 250 ? -1 : 1;
@@ -614,10 +649,19 @@ ThemeData _buildTheme(
   var ac = colorsFor(palette, b, amoled: amoled, tab: tab);
   if (dock && ac.look.nightDock && !ac.dark) {
     final night = colorsFor(palette, Brightness.dark, tab: tab);
-    ac = night.copyWith(
-      surface: Color.lerp(ac.hero[0], Colors.black, .25),
-      line: night.brandSoft,
-    );
+    ac = ac.look.painted
+        // Menu dari kertas toska dengan pilihan berwarna emas.
+        ? night.copyWith(
+            surface: const Color(0xFF1B4C58),
+            line: const Color(0xFF3C7480),
+            mute: const Color(0xFFD5E3E1),
+            brand: colorsFor(palette, Brightness.dark).brand,
+            onBrand: colorsFor(palette, Brightness.dark).onBrand,
+          )
+        : night.copyWith(
+            surface: Color.lerp(ac.hero[0], Colors.black, .25),
+            line: night.brandSoft,
+          );
     b = Brightness.dark;
   }
   final look = ac.look;

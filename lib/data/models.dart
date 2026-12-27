@@ -849,7 +849,7 @@ class Settings {
   Json extra = {}; // penanda migrasi dan kolom versi lain
 
   /// Tema (lihat `palettes`), latar hitam pekat, dan gaya ikon.
-  String get palette => extra['palette'] as String? ?? 'emerald';
+  String get palette => extra['palette'] as String? ?? 'lukisan';
   set palette(String v) => extra['palette'] = v;
   bool get tabColors => extra['tabColors'] as bool? ?? true;
   set tabColors(bool v) => extra['tabColors'] = v;

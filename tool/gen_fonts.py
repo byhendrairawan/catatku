@@ -14,6 +14,7 @@ SRC = {
     'JudulUngu': ('chakra.ttf', None),
     'JudulSenja': ('bricolage.ttf', {'wght': 750, 'opsz': 24, 'wdth': 100}),
     'JudulAnggrek': ('dmserif.ttf', None),
+    'JudulLukisan': ('newsreader.ttf', {'wght': 650, 'opsz': 36}),
     'JudulToska': ('fredoka.ttf', {'wght': 600, 'wdth': 100}),
 }
 UNICODES = [*range(0x20, 0x7F), *range(0xA0, 0x180), 0x2013, 0x2014, 0x2018, 0x2019,

@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.62.0+67
+version: 1.63.0+68
 
 environment:
   sdk: ^3.14.2
@@ -85,6 +85,7 @@ flutter:
     - assets/banks/
     - assets/emoji/
     - assets/lottie/
+    - assets/seni/
     - assets/sfx/
     - PRIVACY.md
     - assets/fonts/OFL-PlusJakartaSans.txt
@@ -95,6 +96,7 @@ flutter:
     - assets/fonts/OFL-JudulSenja.txt
     - assets/fonts/OFL-JudulAnggrek.txt
     - assets/fonts/OFL-JudulToska.txt
+    - assets/fonts/OFL-JudulLukisan.txt
     - assets/fonts/LICENSE-Phosphor.txt
 
   fonts:
@@ -139,6 +141,10 @@ flutter:
     - family: JudulToska
       fonts:
         - asset: assets/fonts/JudulToska.ttf
+          weight: 700
+    - family: JudulLukisan
+      fonts:
+        - asset: assets/fonts/JudulLukisan.ttf
           weight: 700
     - family: PhosphorRegular
       fonts:

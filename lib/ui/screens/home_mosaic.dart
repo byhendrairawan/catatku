@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/look.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../sheets/vehicles.dart';
 import '../widgets/common.dart';
+import '../widgets/painting.dart';
 
 /// Angka kecil di sebelah kotak "Perlu diurus".
 typedef MosaicStat = ({String label, String value, String icon, int color});
@@ -228,45 +230,70 @@ class _StatTile extends StatelessWidget {
   const _StatTile(this.stat);
   final MosaicStat stat;
   @override
-  Widget build(BuildContext context) => AppCard(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-    child: Row(
-      children: [
-        // Layar sangat sempit: angka lebih penting daripada ikonnya.
-        if (MediaQuery.sizeOf(context).width >= 350) ...[
-          IconTile(icon: stat.icon, color: stat.color, size: 34),
-          const SizedBox(width: 10),
-        ],
-        Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                stat.label,
-                maxLines: isBigText(context) ? 2 : 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: context.c.mute, fontSize: 12),
-              ),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  stat.value,
-                  maxLines: 1,
-                  softWrap: false,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: moneyFeatures,
-                  ),
-                ),
-              ),
-            ],
+  Widget build(BuildContext context) {
+    const pad = EdgeInsets.symmetric(horizontal: 12, vertical: 10);
+    if (!context.look.painted) {
+      return AppCard(padding: pad, child: _row(context));
+    }
+    final c = context.c;
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: ClipRRect(
+        borderRadius: context.look.card,
+        child: CustomPaint(
+          painter: HillsPainter(
+            c.dark ? c.brand : jewelOf(stat.color),
+            line: c.dark,
+          ),
+          child: Padding(
+            padding: pad,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              heightFactor: 1,
+              child: _row(context),
+            ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _row(BuildContext context) => Row(
+    children: [
+      // Layar sangat sempit: angka lebih penting daripada ikonnya.
+      if (MediaQuery.sizeOf(context).width >= 350) ...[
+        IconTile(icon: stat.icon, color: stat.color, size: 34),
+        const SizedBox(width: 10),
       ],
-    ),
+      Expanded(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              stat.label,
+              maxLines: isBigText(context) ? 2 : 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: context.c.mute, fontSize: 12),
+            ),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                stat.value,
+                maxLines: 1,
+                softWrap: false,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: moneyFeatures,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ],
   );
 }
 

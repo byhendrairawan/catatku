@@ -149,6 +149,14 @@ class Repository extends ChangeNotifier {
     settings = Settings.fromJson(
       (await _settingsStore.record('settings').get(db)) as Json?,
     );
+    // v1.63: tema Lukisan menjadi tampilan utama, sekali untuk semua orang.
+    // Sesudahnya tema yang dipilih pengguna tidak disentuh lagi.
+    if (settings.extra['look163'] != true) {
+      settings.extra
+        ..remove('palette')
+        ..['look163'] = true;
+      await saveSettings();
+    }
     final log = await _settingsStore.record('errors').get(db);
     if (log is List) {
       errors = [

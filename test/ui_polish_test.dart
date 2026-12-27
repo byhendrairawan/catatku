@@ -79,7 +79,7 @@ void main() {
       colorsFor('pastel', Brightness.dark, amoled: true).bg,
       const Color(0xFF000000),
     );
-    expect(paletteOf('tidak-ada').key, 'emerald');
+    expect(paletteOf('tidak-ada').key, palettes.first.key);
   });
 
   testWidgets('logo dan maskot tergambar di semua suasana', (t) async {

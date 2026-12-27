@@ -15,13 +15,16 @@ enum CardStyle {
 
   /// Bibir tebal di bawah, seperti mainan plastik.
   chunky,
+
+  /// Kertas berlapis (terang) atau kaca gelap bergaris emas (gelap).
+  painted,
 }
 
 /// Jilid di tepi atas sampul buku.
-enum Binding { spiral, stitch, rope, rings, tape, ribbon, coils }
+enum Binding { spiral, stitch, rope, rings, tape, ribbon, coils, gold }
 
 /// Gambar khas tema, dipakai samar di latar halaman dan di sampul.
-enum Scene { none, paper, waves, night, sun, petals, bubbles }
+enum Scene { none, paper, waves, night, sun, petals, bubbles, painting }
 
 /// Karakter satu tema selain warnanya: huruf judul, sudut, gaya kartu, jilid
 /// buku, dan gambar latar. Berlaku di semua tab, juga saat tab punya warna
@@ -72,16 +75,28 @@ class Look {
   /// Navigasi berwarna malam walau aplikasinya di mode terang.
   final bool nightDock;
 
+  /// Tema berlatar lukisan (assets/seni).
+  bool get painted => scene == Scene.painting;
+
   List<BoxShadow> shadow(AppColors c) => switch (style) {
     CardStyle.soft => c.shadow,
     CardStyle.paper => const [],
     CardStyle.poster => [BoxShadow(color: edge(c), offset: const Offset(3, 3))],
     CardStyle.chunky => [BoxShadow(color: c.line, offset: const Offset(0, 4))],
+    CardStyle.painted when c.dark => const [
+      BoxShadow(color: Color(0x66000000), blurRadius: 14, offset: Offset(0, 6)),
+    ],
+    CardStyle.painted => const [
+      BoxShadow(color: Color(0x2E432A3A), blurRadius: 14, offset: Offset(0, 7)),
+      BoxShadow(color: Color(0x1F432A3A), blurRadius: 3, offset: Offset(0, 2)),
+    ],
   };
 
   Color edge(AppColors c) => switch (style) {
     CardStyle.soft => c.dark ? c.line : c.line.withValues(alpha: .7),
     CardStyle.paper || CardStyle.chunky => c.line,
+    CardStyle.painted =>
+      c.dark ? const Color(0x73D9A860) : const Color(0xCCFFFFFF),
     CardStyle.poster => Color.lerp(c.line, c.ink, c.dark ? .3 : .75)!,
   };
 
@@ -109,6 +124,20 @@ BorderRadius _petal(double big, double small) => BorderRadius.only(
   bottomLeft: Radius.circular(small),
 );
 
+final lukisanLook = Look(
+  font: 'JudulLukisan',
+  scale: 1.06,
+  spacing: -.4,
+  card: _all(16),
+  small: _all(12),
+  cover: _all(20),
+  sheet: 26,
+  icon: .3,
+  style: CardStyle.painted,
+  binding: Binding.gold,
+  scene: Scene.painting,
+  nightDock: true,
+);
 final kremLook = Look(
   font: 'JudulKrem',
   spacing: -.6,
@@ -189,3 +218,18 @@ final toskaLook = Look(
   scene: Scene.bubbles,
   sceneTint: const Color(0x26002A33),
 );
+
+/// Berkas lukisan untuk warna ini; null bila temanya tidak memakai lukisan.
+extension PaintingX on AppColors {
+  /// Sampul kartu utama.
+  String? get coverArt => look.painted ? _art('sampul') : null;
+
+  /// Latar halaman. Latar hitam pekat (AMOLED) tetap hitam.
+  String? pageArt({required bool wide}) =>
+      look.painted && bg != const Color(0xFF000000)
+      ? _art(wide ? 'lebar' : 'hp')
+      : null;
+
+  String _art(String part) =>
+      'assets/seni/${dark ? 'malam' : 'kertas'}-$part.webp';
+}
