@@ -288,7 +288,9 @@ class _TelegramSheetState extends State<TelegramSheet> {
           'sandi sinkron diganti). Kiriman itu terhapus sendiri setelah 60 hari.',
         ),
       ],
-      for (final p in s.pending) _PendingTile(p: p),
+      for (final p in s.pending)
+        // Kunci per struk: total yang diketik tidak pindah ke struk berikutnya.
+        _PendingTile(key: ValueKey(p.inboxId), p: p),
       const SizedBox(height: 10),
       SwitchListTile(
         contentPadding: EdgeInsets.zero,
@@ -376,7 +378,7 @@ class _TelegramSheetState extends State<TelegramSheet> {
 
 /// Foto struk dari bot yang nominalnya belum terbaca.
 class _PendingTile extends StatefulWidget {
-  const _PendingTile({required this.p});
+  const _PendingTile({super.key, required this.p});
   final PendingReceipt p;
   @override
   State<_PendingTile> createState() => _PendingTileState();

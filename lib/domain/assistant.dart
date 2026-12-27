@@ -288,7 +288,10 @@ class Assistant {
       final v = sumKind(txns, TxKind.expense);
       final before = range(pt, off - 1);
       // Periode yang masih berjalan dibandingkan sampai hari yang sama.
-      final cut = d.contains(now)
+      final running = d.contains(now);
+      // Catatan bertanggal besok dan seterusnya belum ikut dibandingkan.
+      final done = running ? sumKind(_soFar(d), TxKind.expense) : v;
+      final cut = running
           ? DateRange(
               before.start,
               DateTime(
@@ -304,7 +307,8 @@ class Assistant {
       );
       final cmp = prev == 0
           ? ''
-          : ' Periode sebelumnya${cut == before ? '' : ' di hari yang sama'} ${m(prev)} (${v >= prev ? 'naik' : 'turun'} ${_pct((v - prev) / prev)}).';
+          : '${done == v ? '' : ' Sampai hari ini ${m(done)}.'}'
+                ' Periode sebelumnya${running ? ' di hari yang sama' : ''} ${m(prev)} (${done >= prev ? 'naik' : 'turun'} ${_pct((done - prev) / prev)}).';
       return AssistantReply('Pengeluaran $label: ${m(v)}.$cmp');
     }
     return help();

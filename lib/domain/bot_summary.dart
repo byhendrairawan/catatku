@@ -5,8 +5,6 @@
 /// Pembacanya: supabase/functions/telegram-bot/lib/summary.ts.
 library;
 
-import 'dart:math' show min;
-
 import '../core/format.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
@@ -55,13 +53,13 @@ Map<String, dynamic> buildBotSummary(Repository r, DateTime now) {
       },
     for (final d in r.debts)
       if (d.kind == DebtKind.owe)
-        if (nextInstallmentDue(d) case final due?)
-          if (!due.isBefore(today) && due.difference(today).inDays <= 35)
+        for (final x in installmentsLeft(d))
+          if (!x.date.isBefore(today) && x.date.difference(today).inDays <= 35)
             {
-              'id': 'cicil:${d.id}:${d.paidCount + 1}',
+              'id': 'cicil:${d.id}:${x.n}',
               'n': 'Cicilan ${d.person}',
-              'amt': min(d.installment, d.remaining),
-              'd': ymd(due),
+              'amt': x.pay,
+              'd': ymd(x.date),
               'k': 'cicilan',
             },
     for (final d in r.debts)

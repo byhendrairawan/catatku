@@ -403,6 +403,22 @@ class _AiSettingsSheetState extends State<AiSettingsSheet> {
   );
   bool show = false;
 
+  /// Kunci satu penyedia tidak boleh terkirim ke penyedia lain, jadi kolomnya
+  /// dikosongkan. Kembali ke penyedia semula menampilkan setelannya lagi.
+  void _use(AiProvider p) => setState(() {
+    provider = p;
+    final same = p == s.aiProvider;
+    key.text = same ? s.aiKey : '';
+    model.text = same ? (s.extra['ai_model'] as String?) ?? '' : '';
+  });
+
+  @override
+  void dispose() {
+    key.dispose();
+    model.dispose();
+    super.dispose();
+  }
+
   Future<void> _save() async {
     s.aiProvider = provider;
     s.aiKey = provider == AiProvider.off ? '' : key.text;
@@ -457,10 +473,7 @@ class _AiSettingsSheetState extends State<AiSettingsSheet> {
               subtitle: p == AiProvider.gemini
                   ? const Text('Ada paket gratis')
                   : null,
-              onTap: () => setState(() {
-                provider = p;
-                model.clear();
-              }),
+              onTap: p == provider ? null : () => _use(p),
             ),
           if (provider != AiProvider.off) ...[
             const SizedBox(height: 8),

@@ -317,10 +317,8 @@ Future<int> applyStarter(
         root;
   }
 
-  var book = r.settings.selectedBookId != null
-      ? r.book(r.settings.selectedBookId)
-      : null;
-  book ??= r.activeBooks.firstOrNull;
+  // Buku terpilih bisa sudah dihapus atau diarsipkan.
+  var book = r.book(r.defaultBookId);
   final hasBookItem = picked.any((i) => i.kind == StarterKind.book);
   if (hasBookItem) {
     final existing = r.books

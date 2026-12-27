@@ -159,3 +159,11 @@ num parseQty(String s) {
   final q = v == v.roundToDouble() ? v.round() : v;
   return t.startsWith('-') ? -q : q;
 }
+
+/// Paling banyak [max] huruf pertama, tanpa memotong emoji di tengahnya
+/// (setengah emoji tampil sebagai tanda tanya).
+String clipText(String s, int max) {
+  if (s.length <= max) return s;
+  final cut = s.codeUnitAt(max - 1) & 0xFC00 == 0xD800 ? max - 1 : max;
+  return s.substring(0, cut);
+}
