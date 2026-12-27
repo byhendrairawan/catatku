@@ -560,7 +560,14 @@ class _CategoriesSheetState extends State<CategoriesSheet> {
                                       : open.add(c.id),
                                 ),
                               ),
-                            const SizedBox(width: 28),
+                            // Tempat pegangan geser yang hanya digambar di komputer.
+                            if (switch (Theme.of(context).platform) {
+                              TargetPlatform.linux ||
+                              TargetPlatform.macOS ||
+                              TargetPlatform.windows => true,
+                              _ => false,
+                            })
+                              const SizedBox(width: 28),
                           ],
                         ),
                         onTap: () => showPanel(
@@ -1380,7 +1387,7 @@ String ruleSchedule(RecurringRule r) => r.paused
     ? '${freqText(r)} · dijeda'
     : r.ended
     ? '${freqText(r)} · selesai ${fdate(r.until!)}'
-    : '${freqText(r)} · berikutnya ${fshort(r.nextDate)} (${dueLabel(r.nextDate)})'
+    : '${freqText(r)} · ${fshort(r.nextDate)}, ${dueLabel(r.nextDate)}'
           '${r.until == null ? '' : ' · sampai ${fdate(r.until!)}'}';
 
 /// Yang masih berjalan dulu, lalu yang dijeda atau sudah selesai.

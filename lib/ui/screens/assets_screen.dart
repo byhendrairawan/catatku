@@ -127,7 +127,7 @@ class AssetsScreen extends StatelessWidget {
             icon: 'wallet',
             color: 0xFF0F5C4D,
             title: 'Uang di dompet',
-            line: 'Tunai, bank, dan e-wallet',
+            line: 'Tunai, bank, e-wallet',
             value: m(n.cash),
           ),
           _Row(
@@ -142,7 +142,7 @@ class AssetsScreen extends StatelessWidget {
             icon: 'handcoins',
             color: 0xFFF08C1E,
             title: 'Piutang',
-            line: 'Uangmu yang dipinjam orang',
+            line: 'Dipinjam orang lain',
             value: m(n.lent),
             onTap: () => openDebts(context),
           ),
@@ -496,46 +496,21 @@ class _Row extends StatelessWidget {
 }
 
 /// Pintu ke neraca di tab Dompet.
-class AssetsCard extends StatelessWidget {
-  const AssetsCard({super.key});
+class AssetsRow extends StatelessWidget {
+  const AssetsRow({super.key});
   @override
   Widget build(BuildContext context) {
     final m = moneyOf(context);
     final now = DateTime.now();
     final held = context.repo.assets.where((a) => ownedAt(a, now)).toList();
-    return AppCard(
-      padding: const EdgeInsets.all(16),
+    return MenuRow(
+      icon: 'home',
+      color: 0xFF7048E8,
+      title: 'Aset & liabilitas',
+      line: held.isEmpty
+          ? 'Catat HP, laptop, motor, rumah, dan penyusutannya'
+          : '${held.length} barang, ${m.tight(belongings(held, now))}',
       onTap: () => openAssets(context),
-      child: Row(
-        children: [
-          const IconTile(icon: 'home', color: 0xFF7048E8, size: 44),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Aset & liabilitas',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  held.isEmpty
-                      ? 'Catat HP, laptop, motor, rumah, dan penyusutannya'
-                      : '${held.length} barang, ${m(belongings(held, now))}',
-                  style: TextStyle(
-                    color: context.c.mute,
-                    fontSize: 13,
-                    fontFeatures: moneyFeatures,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Icon(PhB.caretRight, size: 16, color: context.c.faint),
-        ],
-      ),
     );
   }
 }

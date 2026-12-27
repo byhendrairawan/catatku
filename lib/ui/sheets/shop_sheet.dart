@@ -269,8 +269,7 @@ class _ShopDetailState extends State<ShopDetail> {
               label: const Text('Selesai belanja'),
             ),
             const SizedBox(height: 4),
-            Align(
-              alignment: Alignment.centerLeft,
+            LinkRow(
               child: LinkButton(
                 'Salin daftar',
                 icon: PhR.copy,

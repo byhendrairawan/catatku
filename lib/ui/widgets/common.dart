@@ -537,8 +537,13 @@ class SectionCard extends StatelessWidget {
     required this.child,
     this.trailing,
     this.subtitle,
+    this.footer,
     this.padding = const EdgeInsets.fromLTRB(20, 16, 20, 20),
   });
+
+  /// Tombol teks penutup kartu. Ruang sentuhnya memakai jarak bawah kartu,
+  /// jadi kartunya tidak berakhir dengan ruang kosong.
+  final LinkButton? footer;
   final String title;
   final String? subtitle;
   final Widget child;
@@ -555,6 +560,7 @@ class SectionCard extends StatelessWidget {
         top: math.max(0, padding.top - slim),
         left: 0,
         right: 0,
+        bottom: footer == null ? null : math.max(0, padding.bottom - 14),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -563,7 +569,7 @@ class SectionCard extends StatelessWidget {
             padding: EdgeInsets.only(
               left: padding.left,
               right: row && trailing is LinkButton
-                  ? math.max(0, padding.right - 10)
+                  ? math.max(0, padding.right - LinkButton.inset)
                   : padding.right,
             ),
             child: SectionTitle(title, subtitle: subtitle, trailing: trailing),
@@ -573,6 +579,14 @@ class SectionCard extends StatelessWidget {
             padding: EdgeInsets.only(left: padding.left, right: padding.right),
             child: child,
           ),
+          if (footer != null)
+            Padding(
+              padding: EdgeInsets.only(
+                left: padding.left,
+                right: padding.right,
+              ),
+              child: LinkRow(child: footer!),
+            ),
         ],
       ),
     );
@@ -671,11 +685,15 @@ class LinkButton extends StatelessWidget {
   final Color? color;
   final VoidCallback onPressed;
   final IconData? icon;
+
+  /// Ruang kosong di kiri dan kanan tulisan.
+  static const inset = 10.0;
+
   @override
   Widget build(BuildContext context) => TextButton.icon(
     style: TextButton.styleFrom(
       foregroundColor: color,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
+      padding: const EdgeInsets.symmetric(horizontal: inset),
       minimumSize: const Size(0, 36),
       // Tampak ringkas, tapi area sentuh tetap 48 px.
       tapTargetSize: MaterialTapTargetSize.padded,
@@ -683,6 +701,109 @@ class LinkButton extends StatelessWidget {
     onPressed: onPressed,
     icon: icon == null ? null : Icon(icon, size: 16),
     label: Text(label),
+  );
+}
+
+/// Tombol teks di isi kartu atau lembar: tulisannya mulai tepat di garis teks
+/// di atasnya, bukan menjorok sejauh ruang sentuhnya.
+class LinkRow extends StatelessWidget {
+  const LinkRow({super.key, required this.child});
+  final LinkButton child;
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: Transform.translate(
+      offset: const Offset(-LinkButton.inset, 0),
+      child: child,
+    ),
+  );
+}
+
+/// Beberapa [MenuRow] dalam satu kartu, dipisah garis tipis. Dipakai untuk
+/// tujuan yang setara supaya tidak menjadi tumpukan kartu.
+class MenuCard extends StatelessWidget {
+  const MenuCard({super.key, required this.children});
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) => AppCard(
+    padding: EdgeInsets.zero,
+    child: ClipRRect(
+      borderRadius: context.look.card,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, x) in children.indexed) ...[
+            if (i > 0)
+              Divider(
+                height: 1,
+                thickness: 1,
+                indent: 72,
+                color: context.c.line,
+              ),
+            x,
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+/// Satu baris [MenuCard]: ikon, judul, keterangan, dan panah.
+class MenuRow extends StatelessWidget {
+  const MenuRow({
+    super.key,
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.onTap,
+    this.line,
+    this.detail,
+  });
+  final String icon, title;
+  final int color;
+  final VoidCallback onTap;
+
+  /// Keterangan satu kalimat, atau [detail] untuk isi yang berwarna.
+  final String? line;
+  final Widget? detail;
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      child: Row(
+        children: [
+          IconTile(icon: icon, color: color, size: 40),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 15,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                detail ??
+                    Text(
+                      line!,
+                      style: TextStyle(
+                        color: context.c.mute,
+                        fontSize: 13,
+                        fontFeatures: moneyFeatures,
+                      ),
+                    ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Icon(PhB.caretRight, size: 16, color: context.c.faint),
+        ],
+      ),
+    ),
   );
 }
 
@@ -1374,7 +1495,8 @@ class _PressableState extends State<Pressable> {
   );
 }
 
-/// Muncul perlahan dari bawah sambil sedikit membesar (kartu saat tab dibuka).
+/// Muncul dari bawah saat tab dibuka. Tab dibuka puluhan kali sehari, jadi
+/// geraknya singkat dan tidak memantul.
 class FadeIn extends StatelessWidget {
   const FadeIn({super.key, required this.child, this.delay = 0});
   final Widget child;
@@ -1383,20 +1505,9 @@ class FadeIn extends StatelessWidget {
   Widget build(BuildContext context) {
     if (MediaQuery.disableAnimationsOf(context)) return child;
     return child
-        .animate(delay: Duration(milliseconds: delay * 70))
-        .fadeIn(duration: 380.ms, curve: Curves.easeOutCubic)
-        .slideY(
-          begin: .06,
-          end: 0,
-          duration: 420.ms,
-          curve: Curves.easeOutCubic,
-        )
-        .scaleXY(
-          begin: .98,
-          end: 1,
-          duration: 420.ms,
-          curve: Curves.easeOutBack,
-        );
+        .animate(delay: Duration(milliseconds: delay * 40))
+        .fadeIn(duration: 200.ms, curve: Curves.easeOutCubic)
+        .moveY(begin: 10, end: 0, duration: 240.ms, curve: Curves.easeOutCubic);
   }
 }
 
@@ -1417,7 +1528,7 @@ class EmptyLine extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: context.c.soft,
-            borderRadius: BorderRadius.circular(13),
+            borderRadius: context.look.small,
           ),
           child: ArtIcon(icon, size: 24, color: context.c.mute),
         ),

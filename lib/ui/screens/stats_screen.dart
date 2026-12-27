@@ -171,6 +171,18 @@ class _StatsScreenState extends State<StatsScreen> {
       ],
     );
     return SectionCard(
+      footer: !fold
+          ? null
+          : LinkButton(
+              allCats.contains(kind)
+                  ? 'Ringkas'
+                  : 'Tampilkan ${slices.length - topCats} kategori lain',
+              onPressed: () => setState(
+                () => allCats.contains(kind)
+                    ? allCats.remove(kind)
+                    : allCats.add(kind),
+              ),
+            ),
       title: title,
       subtitle: '${slices.length} kategori',
       child: Column(
@@ -192,7 +204,9 @@ class _StatsScreenState extends State<StatsScreen> {
                 ),
               ),
               const SizedBox(width: 16),
-              Expanded(child: Legend(slices: slices, max: 8)),
+              Expanded(
+                child: Legend(slices: slices, max: slices.length > 5 ? 4 : 5),
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -223,6 +237,8 @@ class _StatsScreenState extends State<StatsScreen> {
                         children: [
                           Row(
                             children: [
+                              // Tinggi baris sama, ada subkategori atau tidak.
+                              const SizedBox(height: 34),
                               Flexible(
                                 child: Text(
                                   s.label,
@@ -266,7 +282,7 @@ class _StatsScreenState extends State<StatsScreen> {
                             ],
                           ),
                           if (big) amountOf(s),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 4),
                           ProgressBar(
                             value: total == 0 ? 0 : s.value / total,
                             color: colors[i],
@@ -331,20 +347,6 @@ class _StatsScreenState extends State<StatsScreen> {
                   ),
                 ),
           ],
-          if (fold)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: LinkButton(
-                allCats.contains(kind)
-                    ? 'Ringkas'
-                    : 'Tampilkan ${slices.length - topCats} kategori lain',
-                onPressed: () => setState(
-                  () => allCats.contains(kind)
-                      ? allCats.remove(kind)
-                      : allCats.add(kind),
-                ),
-              ),
-            ),
         ],
       ),
     );
@@ -661,6 +663,12 @@ class _StatsScreenState extends State<StatsScreen> {
     return SectionCard(
       title: out ? 'Kapan uang keluar?' : 'Kapan uang masuk?',
       trailing: kindToggle(timeK, (v) => timeK = v),
+      footer: now == _TimeView.day
+          ? LinkButton(
+              line ? 'Tampilkan batang' : 'Tampilkan garis',
+              onPressed: () => setState(() => line = !line),
+            )
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -708,15 +716,8 @@ class _StatsScreenState extends State<StatsScreen> {
         const SizedBox(height: 12),
         if (cur.values[top] > 0)
           Text(
-            'Paling besar ${per == PeriodType.year ? bulanPanjang[top] : fshort(range.days[top])}, ${m(cur.values[top]).replaceAll(' ', '\u00A0')}',
+            'Paling besar ${per == PeriodType.year ? bulanPanjang[top] : fshort(range.days[top])}, ${m.tight(cur.values[top])}',
           ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: LinkButton(
-            line ? 'Tampilkan batang' : 'Tampilkan garis',
-            onPressed: () => setState(() => line = !line),
-          ),
-        ),
       ],
     );
   }
@@ -732,6 +733,13 @@ class _StatsScreenState extends State<StatsScreen> {
       title: diff > 0 ? 'Kenapa naik?' : 'Kenapa turun?',
       subtitle:
           '${diff > 0 ? 'Naik' : 'Turun'} ${m(diff.abs())}, paling banyak dari sini',
+      // Lembarnya membandingkan per bulan dan tanpa pencarian.
+      footer: per == PeriodType.month && q.isEmpty && off <= 0
+          ? LinkButton(
+              'Bandingkan semua kategori',
+              onPressed: () => openCompare(context, offset: off),
+            )
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -800,15 +808,6 @@ class _StatsScreenState extends State<StatsScreen> {
                   ),
                 );
               },
-            ),
-          // Lembarnya membandingkan per bulan dan tanpa pencarian.
-          if (per == PeriodType.month && q.isEmpty && off <= 0)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: LinkButton(
-                'Bandingkan semua kategori',
-                onPressed: () => openCompare(context, offset: off),
-              ),
             ),
         ],
       ),

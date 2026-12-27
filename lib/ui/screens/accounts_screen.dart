@@ -195,6 +195,27 @@ class _AccountsScreenState extends State<AccountsScreen> {
       ),
     );
 
+    // Tujuan yang setara jadi satu kartu, bukan tumpukan kartu berisi satu
+    // baris.
+    final places = MenuCard(
+      children: [
+        const InvestRow(),
+        const AssetsRow(),
+        if (owe > 0 || lent > 0)
+          MenuRow(
+            icon: 'handcoins',
+            color: 0xFFE8590C,
+            title: 'Utang & piutang',
+            line: [
+              if (owe > 0) 'Utang ${m.tight(owe)}',
+              if (lent > 0) 'Piutang ${m.tight(lent)}',
+            ].join(' · '),
+            onTap: () => openDebts(context),
+          ),
+      ],
+    );
+    final level = assets == 0 && debts == 0 ? null : const WealthCard();
+
     return ListView(
       key: const PageStorageKey('accounts'),
       padding: EdgeInsets.fromLTRB(
@@ -275,51 +296,35 @@ class _AccountsScreenState extends State<AccountsScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
-                const FadeIn(delay: 2, child: InvestCard()),
-                const SizedBox(height: 12),
-                const FadeIn(delay: 2, child: AssetsCard()),
-                const SizedBox(height: 12),
-                const FadeIn(delay: 2, child: WealthCard()),
-                if (owe > 0 || lent > 0) ...[
-                  const SizedBox(height: 12),
-                  FadeIn(
-                    delay: 2,
-                    child: _DebtCard(owe: owe, lent: lent),
-                  ),
-                ],
                 const SizedBox(height: 16),
                 if (context.wide)
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Expanded(
-                        child: FadeIn(delay: 2, child: NetWorthCard()),
+                      Expanded(
+                        child: _stack([
+                          FadeIn(delay: 2, child: places),
+                          const NetWorthCard(),
+                        ]),
                       ),
-                      if (mix != null || cards) ...[
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              ?mix,
-                              if (mix != null && cards)
-                                const SizedBox(height: 16),
-                              if (cards) const CreditCards(),
-                            ],
-                          ),
-                        ),
-                      ],
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: _stack([
+                          ?level,
+                          ?mix,
+                          if (cards) const CreditCards(),
+                        ]),
+                      ),
                     ],
                   )
-                else ...[
-                  if (mix != null) ...[mix, const SizedBox(height: 16)],
-                  if (cards) ...[
-                    const CreditCards(),
-                    const SizedBox(height: 16),
-                  ],
-                  const NetWorthCard(),
-                ],
+                else
+                  _stack([
+                    FadeIn(delay: 2, child: places),
+                    ?level,
+                    ?mix,
+                    if (cards) const CreditCards(),
+                    const NetWorthCard(),
+                  ]),
               ],
             ),
           ),
@@ -327,50 +332,15 @@ class _AccountsScreenState extends State<AccountsScreen> {
       ],
     );
   }
-}
 
-/// Rincian utang dan piutang yang ikut dihitung di kekayaan bersih.
-class _DebtCard extends StatelessWidget {
-  const _DebtCard({required this.owe, required this.lent});
-  final int owe, lent;
-
-  @override
-  Widget build(BuildContext context) {
-    final m = moneyOf(context);
-    return AppCard(
-      padding: const EdgeInsets.all(16),
-      onTap: () => openDebts(context),
-      child: Row(
-        children: [
-          const IconTile(icon: 'handcoins', color: 0xFFE8590C, size: 44),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Utang & piutang',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  [
-                    if (owe > 0) 'Utang ${m(owe)}',
-                    if (lent > 0) 'Piutang ${m(lent)}',
-                  ].join(' · '),
-                  style: TextStyle(
-                    color: context.c.mute,
-                    fontSize: 13,
-                    fontFeatures: moneyFeatures,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Icon(PhB.caretRight, size: 16, color: context.c.faint),
-        ],
-      ),
-    );
-  }
+  /// Kartu bertumpuk dengan jarak yang sama.
+  Widget _stack(List<Widget> l) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final (i, w) in l.indexed) ...[
+        if (i > 0) const SizedBox(height: 16),
+        w,
+      ],
+    ],
+  );
 }

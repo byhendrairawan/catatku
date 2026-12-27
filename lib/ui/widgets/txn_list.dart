@@ -139,7 +139,7 @@ class TxnTile extends StatelessWidget {
                     height: 40,
                     decoration: BoxDecoration(
                       color: context.c.brand,
-                      borderRadius: BorderRadius.circular(13),
+                      borderRadius: context.look.small,
                     ),
                     child: Icon(PhB.check, size: 20, color: context.c.onBrand),
                   )
@@ -390,7 +390,7 @@ class _TxnListState extends State<TxnList> {
     );
   }
 
-  /// Baris muncul berurutan (hanya ~12 baris pertama yang diberi jeda agar
+  /// Baris muncul berurutan (hanya ~8 baris pertama yang diberi jeda agar
   /// daftar panjang tidak terasa lambat).
   Widget _stagger(
     BuildContext context,
@@ -402,14 +402,9 @@ class _TxnListState extends State<TxnList> {
       return KeyedSubtree(key: key, child: child);
     }
     return child
-        .animate(key: key, delay: (math.min(n, 12) * 35).ms)
-        .fadeIn(duration: 260.ms)
-        .slideX(
-          begin: .05,
-          end: 0,
-          duration: 320.ms,
-          curve: Curves.easeOutCubic,
-        );
+        .animate(key: key, delay: (math.min(n, 8) * 20).ms)
+        .fadeIn(duration: 180.ms)
+        .moveX(begin: 10, end: 0, duration: 220.ms, curve: Curves.easeOutCubic);
   }
 
   Widget _dayTotal(BuildContext c, Money m, List<Txn> l) =>

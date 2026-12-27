@@ -137,8 +137,7 @@ class ReimburseView extends StatelessWidget {
             ],
           ),
         if (pending.length > max)
-          Align(
-            alignment: Alignment.centerLeft,
+          LinkRow(
             child: LinkButton(
               'Lihat semua (${pending.length})',
               onPressed: () => openReimburse(context),
