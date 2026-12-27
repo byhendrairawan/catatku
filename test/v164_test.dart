@@ -143,11 +143,20 @@ void main() {
       final add = find.bySemanticsLabel('Catat transaksi');
       await t.ensureVisible(add);
       await t.pump();
-      // Lembar catatan sendiri butuh layar yang lebih tinggi dari 420.
-      if (size.height > 500) {
-        await t.tap(add);
+      await t.tap(add);
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+      // Simpan terlihat utuh, juga saat HP dimiringkan.
+      final save = find.widgetWithText(FilledButton, 'Simpan');
+      expect(t.getRect(save).bottom, lessThanOrEqualTo(size.height));
+      expect(save.hitTestable(), findsOneWidget);
+      if (size.height < 500) {
+        // Papan ketik terbuka: ruangnya sempit, tapi tidak ada yang meluap.
+        t.view.viewInsets = const FakeViewPadding(bottom: 220);
         await t.pump(const Duration(seconds: 1));
-        expect(find.text('Simpan'), findsOneWidget);
+        await t.ensureVisible(save);
+        await t.pump(const Duration(seconds: 1));
+        expect(save.hitTestable(), findsOneWidget);
       }
       await t.pump(const Duration(seconds: 5));
     });
