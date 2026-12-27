@@ -1235,7 +1235,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         pad,
         context.wide ? 24 : 12,
         pad,
-        context.wide ? 40 : 150,
+        context.wide ? 40 : 112,
       ),
       children: [
         Center(

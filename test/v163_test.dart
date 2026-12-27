@@ -57,7 +57,7 @@ void main() {
         // Dari judul (di bawah bar status) sampai navigasi bawah; tepi kiri
         // dan kanan 16 px tidak pernah berisi teks.
         final s = wide ? w / 1280 : w / 390;
-        final left = ((wide ? 284 : 16) * s).round();
+        final left = ((wide ? 136 : 16) * s).round();
         final right = w - ((wide ? 28 : 16) * s).round();
         final top = ((wide ? 24 : 60) * s).round();
         final bottom = h - ((wide ? 90 : 130) * s).round();

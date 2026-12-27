@@ -1118,6 +1118,293 @@ class _TxnEditorState extends State<TxnEditor> {
       _OptButton(icon: PhB.dotsThree, label: 'Lainnya', onTap: _more),
     ];
 
+    final header = <Widget>[
+      PanelHeader(
+        isNew ? 'Catat transaksi' : 'Ubah transaksi',
+        trailing: d.kind == TxKind.transfer
+            ? null
+            : IconButton(
+                tooltip: 'Cari kategori',
+                isSelected: searching,
+                onPressed: _toggleSearch,
+                icon: Icon(PhR.magnifyingGlass, color: context.c.mute),
+              ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+        child: Segmented<TxKind>(
+          segments: const [
+            ButtonSegment(value: TxKind.expense, label: Text('Pengeluaran')),
+            ButtonSegment(value: TxKind.income, label: Text('Pemasukan')),
+            ButtonSegment(value: TxKind.transfer, label: Text('Transfer')),
+          ],
+          selected: {d.kind},
+          onSelectionChanged: (s) => setState(() {
+            d.kind = s.first;
+            showSubs = false;
+            if (d.kind == TxKind.transfer) searching = false;
+            catQuery = '';
+            catSearch.clear();
+            _fixCategory();
+          }),
+        ),
+      ),
+    ];
+    final picker = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (offer != null) ...[
+          _DraftOffer(
+            draft: offer!,
+            onUse: () => _useDraft(offer!),
+            onDrop: _dropDraft,
+          ),
+          const SizedBox(height: 10),
+        ],
+        top,
+        if (active.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (final a in active)
+                ActionChip(
+                  avatar: Icon(a.$1, size: 16),
+                  label: Text(a.$2),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: a.$3,
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+    // Subkategori, jumlah + catatan, dan keypad.
+    final inputs = <Widget>[
+      if (d.kind != TxKind.transfer && root != null) ...[
+        SizedBox(
+          height: 36,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              for (final c in chips)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    avatar: Glyph(
+                      c.icon,
+                      size: 15,
+                      color: c.id == d.categoryId
+                          ? context.c.ink
+                          : toneOf(c.color, dark: context.c.dark),
+                    ),
+                    label: Text(
+                      subRow && c.id == selRoot ? '${c.name} (umum)' : c.name,
+                    ),
+                    selected: c.id == d.categoryId,
+                    showCheckmark: false,
+                    visualDensity: VisualDensity.compact,
+                    onSelected: (_) {
+                      haptic(context);
+                      setState(() => d.categoryId = c.id);
+                    },
+                  ),
+                ),
+              if (subRow)
+                ActionChip(
+                  avatar: const Icon(PhB.plus, size: 15),
+                  label: const Text('Subkategori'),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => _newCategory(parentId: selRoot),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+      ],
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Animate(
+              key: ValueKey('goyang$shakes'),
+              effects: shakes == 0
+                  ? const []
+                  : [
+                      ShakeEffect(
+                        duration: 420.ms,
+                        hz: 5,
+                        offset: const Offset(7, 0),
+                      ),
+                    ],
+              child: Container(
+                height: 52,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: context.c.soft,
+                  borderRadius: context.look.small,
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (expr.contains(RegExp(r'[+\-×÷]')))
+                      Text(
+                        expr,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: context.c.faint,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: '${r.settings.currencySymbol} ',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: context.c.mute,
+                                ),
+                              ),
+                              TextSpan(
+                                text: m.num(evalExpression(expr)),
+                                style: TextStyle(
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -.5,
+                                  color: d.kind == TxKind.income
+                                      ? context.c.income
+                                      : context.c.ink,
+                                ),
+                              ),
+                            ],
+                          ),
+                          style: const TextStyle(fontFeatures: moneyFeatures),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: SizedBox(
+              height: 52,
+              child: TextField(
+                controller: memo,
+                maxLength: 120,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => focus.requestFocus(),
+                style: const TextStyle(fontSize: 14),
+                decoration: InputDecoration(
+                  hintText: 'Catatan…',
+                  counterText: '',
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 16,
+                  ),
+                  suffixIcon: d.bookmarked
+                      ? Icon(PhF.star, size: 16, color: context.c.gold)
+                      : null,
+                  suffixIconConstraints: const BoxConstraints(minWidth: 28),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          _ProofButton(attachment: d.attachment, busy: scanning, onTap: _proof),
+        ],
+      ),
+      if (secret != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(
+            children: [
+              Icon(PhF.shieldWarning, size: 16, color: context.c.gold),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  secretWarning(secret!),
+                  style: TextStyle(fontSize: 12, color: context.c.mute),
+                ),
+              ),
+            ],
+          ),
+        ),
+      const SizedBox(height: 8),
+      if (!keyboardUp)
+        for (final (ri, row) in const [
+          ['7', '8', '9', '⌫'],
+          ['4', '5', '6', '+'],
+          ['1', '2', '3', '−'],
+          ['000', '0', '×', '÷'],
+        ].indexed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: SizedBox(
+              height: 48,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final k in row) ...[
+                    Expanded(child: _Key(k, onTap: () => press(k))),
+                    const SizedBox(width: 6),
+                  ],
+                  Expanded(flex: 2, child: options[ri]),
+                ],
+              ),
+            ),
+          ),
+    ];
+    final actions = Row(
+      children: [
+        if (!isNew)
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 50)),
+            onPressed: delete,
+            icon: Icon(PhR.trash, color: context.c.expense),
+            label: const Text('Hapus'),
+          )
+        else
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 50)),
+            onPressed: () => save(again: true),
+            icon: const Icon(PhB.plus),
+            label: const Text('Catat lagi'),
+          ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(50),
+            ),
+            onPressed: save,
+            icon: const Icon(PhB.check),
+            label: const Text('Simpan'),
+          ),
+        ),
+      ],
+    );
+
+    // Layar pendek (HP dimiringkan): semuanya tidak muat sekaligus, jadi isinya
+    // digulir dengan jumlah di atas kategori. Simpan tetap terlihat, kecuali
+    // saat papan ketik menyisakan terlalu sedikit ruang.
+    final short = MediaQuery.sizeOf(context).height < 620;
+    final pinned = !short || !keyboardUp;
+
     return Focus(
       focusNode: focus,
       autofocus: true,
@@ -1126,333 +1413,53 @@ class _TxnEditorState extends State<TxnEditor> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          PanelHeader(
-            isNew ? 'Catat transaksi' : 'Ubah transaksi',
-            trailing: d.kind == TxKind.transfer
-                ? null
-                : IconButton(
-                    tooltip: 'Cari kategori',
-                    isSelected: searching,
-                    onPressed: _toggleSearch,
-                    icon: Icon(PhR.magnifyingGlass, color: context.c.mute),
-                  ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-            child: Segmented<TxKind>(
-              segments: const [
-                ButtonSegment(
-                  value: TxKind.expense,
-                  label: Text('Pengeluaran'),
-                ),
-                ButtonSegment(value: TxKind.income, label: Text('Pemasukan')),
-                ButtonSegment(value: TxKind.transfer, label: Text('Transfer')),
-              ],
-              selected: {d.kind},
-              onSelectionChanged: (s) => setState(() {
-                d.kind = s.first;
-                showSubs = false;
-                if (d.kind == TxKind.transfer) searching = false;
-                catQuery = '';
-                catSearch.clear();
-                _fixCategory();
-              }),
-            ),
-          ),
+          if (!short) ...header,
           Flexible(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (offer != null) ...[
-                    _DraftOffer(
-                      draft: offer!,
-                      onUse: () => _useDraft(offer!),
-                      onDrop: _dropDraft,
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  top,
-                  if (active.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+              padding: short
+                  ? EdgeInsets.zero
+                  : const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              child: !short
+                  ? picker
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        for (final a in active)
-                          ActionChip(
-                            avatar: Icon(a.$1, size: 16),
-                            label: Text(a.$2),
-                            visualDensity: VisualDensity.compact,
-                            onPressed: a.$3,
+                        ...header,
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [...inputs, if (!pinned) actions],
                           ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                          child: picker,
+                        ),
                       ],
                     ),
-                  ],
-                ],
-              ),
             ),
           ),
-          // Bagian bawah selalu terlihat: subkategori, jumlah + catatan, keypad, simpan.
-          Container(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-            decoration: BoxDecoration(
-              color: context.c.surface,
-              border: Border(top: BorderSide(color: context.c.line)),
-            ),
-            child: SafeArea(
-              top: false,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (d.kind != TxKind.transfer && root != null) ...[
-                    SizedBox(
-                      height: 36,
-                      child: ListView(
-                        scrollDirection: Axis.horizontal,
-                        children: [
-                          for (final c in chips)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 6),
-                              child: ChoiceChip(
-                                avatar: Glyph(
-                                  c.icon,
-                                  size: 15,
-                                  color: c.id == d.categoryId
-                                      ? context.c.ink
-                                      : toneOf(c.color, dark: context.c.dark),
-                                ),
-                                label: Text(
-                                  subRow && c.id == selRoot
-                                      ? '${c.name} (umum)'
-                                      : c.name,
-                                ),
-                                selected: c.id == d.categoryId,
-                                showCheckmark: false,
-                                visualDensity: VisualDensity.compact,
-                                onSelected: (_) {
-                                  haptic(context);
-                                  setState(() => d.categoryId = c.id);
-                                },
-                              ),
-                            ),
-                          if (subRow)
-                            ActionChip(
-                              avatar: const Icon(PhB.plus, size: 15),
-                              label: const Text('Subkategori'),
-                              visualDensity: VisualDensity.compact,
-                              onPressed: () => _newCategory(parentId: selRoot),
-                            ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 8),
+          // Bagian bawah selalu terlihat.
+          if (pinned)
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+              decoration: BoxDecoration(
+                color: context.c.surface,
+                border: Border(top: BorderSide(color: context.c.line)),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (!short) ...[...inputs, const SizedBox(height: 2)],
+                    actions,
                   ],
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        child: Animate(
-                          key: ValueKey('goyang$shakes'),
-                          effects: shakes == 0
-                              ? const []
-                              : [
-                                  ShakeEffect(
-                                    duration: 420.ms,
-                                    hz: 5,
-                                    offset: const Offset(7, 0),
-                                  ),
-                                ],
-                          child: Container(
-                            height: 52,
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            decoration: BoxDecoration(
-                              color: context.c.soft,
-                              borderRadius: context.look.small,
-                            ),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                if (expr.contains(RegExp(r'[+\-×÷]')))
-                                  Text(
-                                    expr,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: context.c.faint,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                Flexible(
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerRight,
-                                    child: Text.rich(
-                                      TextSpan(
-                                        children: [
-                                          TextSpan(
-                                            text:
-                                                '${r.settings.currencySymbol} ',
-                                            style: TextStyle(
-                                              fontSize: 15,
-                                              fontWeight: FontWeight.w600,
-                                              color: context.c.mute,
-                                            ),
-                                          ),
-                                          TextSpan(
-                                            text: m.num(evalExpression(expr)),
-                                            style: TextStyle(
-                                              fontSize: 26,
-                                              fontWeight: FontWeight.w700,
-                                              letterSpacing: -.5,
-                                              color: d.kind == TxKind.income
-                                                  ? context.c.income
-                                                  : context.c.ink,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      style: const TextStyle(
-                                        fontFeatures: moneyFeatures,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: SizedBox(
-                          height: 52,
-                          child: TextField(
-                            controller: memo,
-                            maxLength: 120,
-                            textInputAction: TextInputAction.done,
-                            onSubmitted: (_) => focus.requestFocus(),
-                            style: const TextStyle(fontSize: 14),
-                            decoration: InputDecoration(
-                              hintText: 'Catatan…',
-                              counterText: '',
-                              isDense: true,
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 16,
-                              ),
-                              suffixIcon: d.bookmarked
-                                  ? Icon(
-                                      PhF.star,
-                                      size: 16,
-                                      color: context.c.gold,
-                                    )
-                                  : null,
-                              suffixIconConstraints: const BoxConstraints(
-                                minWidth: 28,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      _ProofButton(
-                        attachment: d.attachment,
-                        busy: scanning,
-                        onTap: _proof,
-                      ),
-                    ],
-                  ),
-                  if (secret != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Row(
-                        children: [
-                          Icon(
-                            PhF.shieldWarning,
-                            size: 16,
-                            color: context.c.gold,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              secretWarning(secret!),
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: context.c.mute,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  const SizedBox(height: 8),
-                  if (!keyboardUp)
-                    for (final (ri, row) in const [
-                      ['7', '8', '9', '⌫'],
-                      ['4', '5', '6', '+'],
-                      ['1', '2', '3', '−'],
-                      ['000', '0', '×', '÷'],
-                    ].indexed)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: SizedBox(
-                          height: 48,
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (final k in row) ...[
-                                Expanded(child: _Key(k, onTap: () => press(k))),
-                                const SizedBox(width: 6),
-                              ],
-                              Expanded(flex: 2, child: options[ri]),
-                            ],
-                          ),
-                        ),
-                      ),
-                  const SizedBox(height: 2),
-                  Row(
-                    children: [
-                      if (!isNew)
-                        OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(0, 50),
-                          ),
-                          onPressed: delete,
-                          icon: Icon(PhR.trash, color: context.c.expense),
-                          label: const Text('Hapus'),
-                        )
-                      else
-                        OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(0, 50),
-                          ),
-                          onPressed: () => save(again: true),
-                          icon: const Icon(PhB.plus),
-                          label: const Text('Catat lagi'),
-                        ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size.fromHeight(50),
-                          ),
-                          onPressed: save,
-                          icon: const Icon(PhB.check),
-                          label: const Text('Simpan'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
         ],
       ),
     );
