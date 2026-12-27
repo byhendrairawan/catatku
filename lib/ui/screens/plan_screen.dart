@@ -103,7 +103,7 @@ class _PlanScreenState extends State<PlanScreen> {
       pad,
       context.wide ? 24 : 12,
       pad,
-      context.wide ? 40 : 150,
+      context.wide ? 40 : 112,
     );
     if (!context.twoCol) {
       return ListView(

@@ -423,7 +423,7 @@ class RecordsScreen extends StatelessWidget {
     );
     return ListView(
       key: const PageStorageKey('home'),
-      padding: EdgeInsets.only(bottom: context.wide ? 40 : 150),
+      padding: EdgeInsets.only(bottom: context.wide ? 40 : 112),
       children: [
         header,
         box(mosaic),

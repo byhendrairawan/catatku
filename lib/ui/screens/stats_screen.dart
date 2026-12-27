@@ -1019,7 +1019,7 @@ class _StatsScreenState extends State<StatsScreen> {
       pad,
       context.wide ? 24 : 12,
       pad,
-      context.wide ? 40 : 150,
+      context.wide ? 40 : 112,
     );
     List<Widget> stack(List<Widget> l) => [
       for (final (i, w) in l.indexed) ...[
