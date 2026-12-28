@@ -185,7 +185,7 @@ Future<void> openEquity(
 }) {
   final amount = TextEditingController();
   final memo = TextEditingController();
-  String? acc = context.repo.accounts.firstOrNull?.id;
+  String? acc = context.repo.mainAccount?.id;
   return showPanel(
     context,
     (ctx) => StatefulBuilder(
@@ -562,7 +562,7 @@ class InvoiceDetail extends StatelessWidget {
   Future<void> _askPay(BuildContext context, Invoice inv) async {
     final r = context.repo;
     final amount = TextEditingController(text: fmtInput(inv.remaining));
-    String? acc = r.accounts.firstOrNull?.id;
+    String? acc = r.mainAccount?.id;
     await showPanel(
       context,
       maxWidth: 440,
@@ -649,7 +649,7 @@ class _InvoiceEditorState extends State<InvoiceEditor> {
   late final shipping = TextEditingController(text: fmtInput(inv.shipping));
   late final memo = TextEditingController(text: inv.memo);
   late final payNow = TextEditingController();
-  late String? acc = context.repo.accounts.firstOrNull?.id;
+  late String? acc = context.repo.mainAccount?.id;
   bool payFull = true;
   bool get isNew => widget.existing == null;
   bool get sale => inv.kind == InvoiceKind.sale;

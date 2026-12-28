@@ -1005,6 +1005,8 @@ List<(DateTime, int)> netWorthHistory(
   // Satu kali lewat semua transaksi: tiap transaksi masuk ke bulan pertama
   // yang akhirnya tidak mendahului transaksi itu, lalu dijumlah kumulatif.
   final starts = <DateTime>[], ends = <DateTime>[];
+  // Catatan nanti malam sudah termasuk hari ini, sama seperti saldo di Dompet.
+  final tonight = DateTime(now.year, now.month, now.day + 1);
   for (var i = months - 1; i >= 0; i--) {
     starts.add(DateTime(now.year, now.month - i, 1));
     ends.add(
@@ -1033,7 +1035,9 @@ List<(DateTime, int)> netWorthHistory(
     var lo = 0, hi = months;
     while (lo < hi) {
       final mid = (lo + hi) >> 1;
-      if (t.occurredAt.isAfter(ends[mid])) {
+      if (mid == months - 1
+          ? !t.occurredAt.isBefore(tonight)
+          : t.occurredAt.isAfter(ends[mid])) {
         lo = mid + 1;
       } else {
         hi = mid;
@@ -1246,10 +1250,10 @@ final _quoted = RegExp('"[^"]*"');
 /// catatannya berbeda dari semua yang ada di [have]. Dua belanja kembar di
 /// berkas hanya dianggap sudah ada bila yang tercatat juga dua.
 List<Txn> notRecorded(List<Txn> incoming, Iterable<Txn> have) {
-  Object key(Txn t) => (
+  Object key(Txn t, [int? part]) => (
     dayOf(t.occurredAt),
     t.kind,
-    t.amount,
+    part ?? t.amount,
     t.accountId,
     t.memo.trim().toLowerCase(),
   );
@@ -1259,6 +1263,11 @@ List<Txn> notRecorded(List<Txn> incoming, Iterable<Txn> have) {
     if (t.deleted) continue;
     final k = key(t);
     if (want.contains(k)) left[k] = (left[k] ?? 0) + 1;
+    // Hasil ekspor menulis catatan yang dibagi per kategori.
+    for (final x in t.splits) {
+      final p = key(t, x.amount);
+      if (want.contains(p)) left[p] = (left[p] ?? 0) + 1;
+    }
   }
   return incoming.where((t) {
     final k = key(t);

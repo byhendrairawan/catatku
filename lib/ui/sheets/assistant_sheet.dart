@@ -44,7 +44,7 @@ class _AssistantSheetState extends State<AssistantSheet> {
   final focus = FocusNode();
   final msgs = <_Msg>[];
   bool thinking = false;
-  late String? accountId = context.repo.accounts.firstOrNull?.id;
+  late String? accountId = context.repo.mainAccount?.id;
 
   @override
   void initState() {

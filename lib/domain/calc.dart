@@ -327,7 +327,8 @@ String recurringTxnId(String ruleId, DateTime date) =>
 /// Yang dijeda tidak bergerak; yang punya batas berhenti di tanggal itu.
 List<Txn> dueRecurring(RecurringRule r, DateTime today) {
   final out = <Txn>[];
-  if (r.paused) return out;
+  // Yang jumlahnya ditanya dulu dicatat dari lembar tagihannya.
+  if (r.paused || r.ask) return out;
   final limit = DateTime(today.year, today.month, today.day);
   // Hanya tanggalnya yang dihitung: jam di nextDate (mis. dari "besok" saat
   // aturan dibuat) tidak boleh menunda catatan ke hari berikutnya.
@@ -343,6 +344,7 @@ List<Txn> dueRecurring(RecurringRule r, DateTime today) {
         amount: r.amount,
         categoryId: r.categoryId,
         accountId: r.accountId,
+        toAccountId: r.kind == TxKind.transfer ? r.toAccountId : null,
         occurredAt: at,
         memo: r.memo,
         recurringId: r.id,
@@ -360,6 +362,14 @@ List<Txn> dueRecurring(RecurringRule r, DateTime today) {
   }
   return out;
 }
+
+/// Memajukan jadwal [r] satu kali.
+void nextTurn(RecurringRule r) => r.nextDate = advance(
+  r.nextDate,
+  r.frequency,
+  anchorDay: r.anchorDay,
+  every: r.every,
+);
 
 /// Memajukan jadwal [r] ke tanggal pertama yang belum lewat, tanpa mencatat
 /// yang terlewat.
@@ -401,6 +411,7 @@ class MonthInsight {
     required this.topCategoryId,
     required this.topAmount,
     this.reserved = 0,
+    this.setAside = 0,
     this.cap = 0,
     this.spentToday = 0,
     this.todayQuota = 0,
@@ -418,7 +429,7 @@ class MonthInsight {
 
   /// Jatah per hari mulai besok; 0 di hari terakhir atau bila uangnya habis.
   int get tomorrowQuota {
-    final room = cap - spent - reserved;
+    final room = cap - spent - reserved - setAside;
     return daysLeft < 2 || room <= 0 ? 0 : room ~/ (daysLeft - 1);
   }
 
@@ -428,6 +439,10 @@ class MonthInsight {
   /// Tagihan, cicilan, dan utang yang masih harus dibayar sampai akhir
   /// periode; sudah dikurangkan dari [safePerDay].
   final int reserved;
+
+  /// Uang yang disisihkan untuk target tabungan periode ini; minus bila lebih
+  /// banyak yang ditarik.
+  final int setAside;
   final int spent,
       income,
       prevSpentToDate,
@@ -451,6 +466,8 @@ class MonthInsight {
 /// Ringkasan cerdas untuk periode berjalan:
 /// proyeksi akhir periode, rata-rata harian, batas aman per hari, dan kategori terbesar.
 /// [reserved] = kewajiban yang belum dibayar sampai akhir periode.
+/// [setAside] = uang yang disisihkan untuk target tabungan. [paidAhead] = id
+/// catatan yang uangnya sudah disisihkan lebih dulu (iuran arisan).
 /// [budget] bila diisi dipakai sebagai acuan batas aman; tanpa itu dipakai pemasukan periode ini.
 MonthInsight monthInsight(
   Iterable<Txn> txns,
@@ -459,6 +476,8 @@ MonthInsight monthInsight(
   DateTime now, {
   int? budget,
   int reserved = 0,
+  int setAside = 0,
+  Set<String> paidAhead = const {},
 }) {
   final today = DateTime(now.year, now.month, now.day);
   final elapsed = today.difference(cur.start).inDays + 1;
@@ -497,7 +516,7 @@ MonthInsight monthInsight(
   );
   final dailyAvg = (sofar / elapsed.clamp(1, total)).round();
   final cap = budget ?? income;
-  final room = cap - spent - reserved;
+  final room = cap - spent - reserved - setAside;
   final safe = room <= 0 ? 0 : (room / daysLeft).floor();
   // Tagihan dan cicilan yang dibayar hari ini bukan belanja harian: kemarin
   // uangnya sudah disisihkan, jadi jatah hari ini tidak ikut termakan.
@@ -506,7 +525,8 @@ MonthInsight monthInsight(
       (t) =>
           dayOf(t.occurredAt) == today &&
           t.recurringId == null &&
-          t.extra['debt_id'] == null,
+          t.extra['debt_id'] == null &&
+          !paidAhead.contains(t.id),
     ),
     TxKind.expense,
   );
@@ -527,6 +547,7 @@ MonthInsight monthInsight(
     topCategoryId: top?.key,
     topAmount: top?.value ?? 0,
     reserved: reserved,
+    setAside: setAside,
   );
 }
 
@@ -549,7 +570,9 @@ class Upcoming {
   final DateTime date;
 }
 
-/// Jadwal tagihan/langganan dalam [days] hari ke depan, urut tanggal.
+/// Jadwal tagihan/langganan dalam [days] hari ke depan, urut tanggal. Tagihan
+/// yang jumlahnya ditanya dulu ikut walau tanggalnya lewat, karena belum
+/// tercatat.
 List<Upcoming> upcomingBills(
   Iterable<RecurringRule> rules,
   DateTime now, {
@@ -567,7 +590,7 @@ List<Upcoming> upcomingBills(
     while (!d.isAfter(until) &&
         (last == null || !dayOf(d).isAfter(last)) &&
         guard < 400) {
-      if (!d.isBefore(today)) out.add(Upcoming(r, d));
+      if (r.ask || !d.isBefore(today)) out.add(Upcoming(r, d));
       d = advance(d, r.frequency, anchorDay: r.anchorDay, every: r.every);
       guard++;
     }

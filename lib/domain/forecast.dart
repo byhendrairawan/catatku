@@ -121,6 +121,10 @@ Forecast forecastBalance({
   final until = DateTime(now.year, now.month, now.day + days);
   final liquid = accounts.where(isLiquid).toList();
   final ids = {for (final a in liquid) a.id};
+  final cards = {
+    for (final a in accounts)
+      if (a.type == AccountType.liability) a.id,
+  };
   final events = <ForecastEvent>[];
 
   var start = liquid.fold(0, (s, a) => s + a.initialBalance);
@@ -148,19 +152,32 @@ Forecast forecastBalance({
   }
 
   for (final r in rules) {
-    if (r.deleted || r.kind == TxKind.transfer || !r.active) continue;
+    if (r.deleted || !r.active) continue;
+    // Transfer hanya terasa bila keluar atau masuk dompet harian. Pembayaran
+    // kartu sudah dihitung dari tagihannya di bawah.
+    final move = r.kind == TxKind.transfer;
+    final into = ids.contains(r.toAccountId);
+    if (move &&
+        (into == ids.contains(r.accountId) || cards.contains(r.toAccountId))) {
+      continue;
+    }
     // Dibayar dengan kartu kredit/paylater: masuk lewat tagihan kartunya.
-    if (r.accountId != null && !ids.contains(r.accountId)) continue;
+    if (!move && r.accountId != null && !ids.contains(r.accountId)) continue;
     var d = dayOf(r.nextDate);
     final last = r.until;
     for (var guard = 0; !d.isAfter(until) && guard < 400; guard++) {
       if (last != null && d.isAfter(last)) break;
-      if (d.isAfter(today)) {
+      if (d.isAfter(today) || r.ask) {
         events.add(
           ForecastEvent(
-            d,
-            r.memo.isNotEmpty ? r.memo : categoryName(r.categoryId),
-            r.kind == TxKind.income ? r.amount : -r.amount,
+            // Yang belum diisi jumlahnya dianggap dibayar besok.
+            d.isAfter(today) ? d : tomorrow,
+            r.memo.isNotEmpty
+                ? r.memo
+                : move
+                ? 'Transfer rutin'
+                : categoryName(r.categoryId),
+            r.kind == TxKind.income || (move && into) ? r.amount : -r.amount,
             categoryId: r.categoryId,
           ),
         );
@@ -172,22 +189,16 @@ Forecast forecastBalance({
   for (final d in debts) {
     if (d.deleted || d.settled || d.kind != DebtKind.owe) continue;
     if (d.isInstallment) {
-      var left = d.remaining;
-      var due = nextInstallmentDue(d);
-      var n = d.paidCount;
-      while (due != null && left > 0 && n < d.tenor && !due.isAfter(until)) {
-        final pay = d.installment < left ? d.installment : left;
+      for (final (:n, date: due, :pay) in installmentsLeft(d)) {
+        if (due.isAfter(until)) break;
         events.add(
           ForecastEvent(
             // Yang sudah lewat dianggap dibayar besok.
             due.isAfter(today) ? due : tomorrow,
-            'Cicilan ${d.person} ke-${n + 1}',
+            'Cicilan ${d.person} ke-$n',
             -pay,
           ),
         );
-        left -= pay;
-        n++;
-        due = _dayIn(DateTime(due.year, due.month + 1), d.payDay);
       }
     } else if (d.due != null && !d.due!.isAfter(until)) {
       events.add(
@@ -250,9 +261,4 @@ Forecast forecastBalance({
     dailySpend: daily,
     hasIncome: events.any((e) => e.amount > 0 && !e.date.isAfter(until)),
   );
-}
-
-DateTime _dayIn(DateTime month, int day) {
-  final last = DateTime(month.year, month.month + 1, 0).day;
-  return DateTime(month.year, month.month, day > last ? last : day);
 }

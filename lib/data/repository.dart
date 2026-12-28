@@ -341,12 +341,37 @@ class Repository extends ChangeNotifier {
         categoriesOf(k).lastOrNull;
   }
 
+  /// Semua catatan sendiri, terbaru di atas. Milik anggota lain di buku bersama
+  /// tidak termasuk (lihat [foreignTxns]).
   List<Txn> get allTxns => _m(
     'allTxns',
     () =>
-        _live<Txn>(tTxns).toList()
+        _live<Txn>(tTxns).where((t) => !t.foreign).toList()
           ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt)),
   );
+
+  /// Catatan anggota lain di buku bersama.
+  List<Txn> get foreignTxns => _m(
+    'foreignTxns',
+    () => _live<Txn>(tTxns).where((t) => t.foreign).toList(),
+  );
+
+  /// Seluruh isi buku [id], termasuk catatan anggota lain, terbaru di atas.
+  List<Txn> txnsOfBook(String id) => _m('txns:$id', () {
+    final others = foreignTxns.where((t) => t.bookId == id);
+    final mine = allTxns.where((t) => t.bookId == id);
+    if (others.isEmpty) return mine.toList();
+    return [...mine, ...others]
+      ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
+  });
+
+  /// Menyimpan catatan anggota lain. Tidak pernah dikirim dari perangkat ini.
+  Future<void> putForeign(List<Txn> list) async {
+    if (list.isEmpty) return;
+    await _putAll([for (final t in list) (tTxns, t..dirty = false)]);
+    remoteRev++;
+    notifyListeners();
+  }
 
   /// Uang penggantian yang sudah masuk untuk reimburse [expenseId], terbaru di
   /// atas. Lebih dari satu bila dicicil.
@@ -500,10 +525,7 @@ class Repository extends ChangeNotifier {
     var sel = settings.selectedBookId;
     // Buku terpilih sudah dihapus (mis. dari perangkat lain): tampilkan semua.
     if (sel != null && book(sel)?.deleted != false) sel = null;
-    return _m(
-      'txns:$sel',
-      () => allTxns.where((t) => sel == null || t.bookId == sel).toList(),
-    );
+    return sel == null ? allTxns : txnsOfBook(sel);
   }
 
   /// Transaksi buku terpilih dengan tanggal di antara [from] dan [to]
@@ -539,6 +561,17 @@ class Repository extends ChangeNotifier {
     return lo;
   }
 
+  /// Dompet yang dipakai bila tidak ada petunjuk lain: yang ditandai utama,
+  /// selain itu dompet pertama.
+  Account? get mainAccount =>
+      accounts.where((a) => a.main).firstOrNull ?? accounts.firstOrNull;
+
+  /// Menjadikan [id] satu-satunya dompet utama; null = tidak ada yang ditandai.
+  Future<void> setMainAccount(String? id) => upsertAll([
+    for (final a in accounts)
+      if (a.main != (a.id == id)) a..main = a.id == id,
+  ]);
+
   Book? book(String? id) => _data[tBooks]![id] as Book?;
   Account? account(String? id) => _data[tAccounts]![id] as Account?;
   Category? category(String? id) => _data[tCategories]![id] as Category?;
@@ -566,6 +599,25 @@ class Repository extends ChangeNotifier {
       _m('balances', () => accountBalances(accounts, allTxns))[a.id] ??
       _m('bal:${a.id}', () => accountBalance(a, allTxns));
 
+  /// Saldo akhir hari ini, tanpa catatan bertanggal nanti. Dipakai untuk
+  /// kekayaan bersih, supaya sama dengan grafiknya.
+  int balanceToday(Account a) {
+    final n = DateTime.now();
+    final tomorrow = DateTime(n.year, n.month, n.day + 1);
+    // Terbaru di atas: tanpa catatan nanti, saldonya sama saja.
+    if (allTxns.isEmpty || allTxns.first.occurredAt.isBefore(tomorrow)) {
+      return balanceOf(a);
+    }
+    return _m(
+          'balances:${ymd(n)}',
+          () => accountBalances(
+            accounts,
+            allTxns.where((t) => t.occurredAt.isBefore(tomorrow)),
+          ),
+        )[a.id] ??
+        0;
+  }
+
   /// Pemakaian anggaran [b] pada periode yang memuat [now].
   BudgetUsage usageOf(Budget b, DateTime now) => memo(
     'use:${b.id}:${dayOf(now)}',
@@ -580,7 +632,15 @@ class Repository extends ChangeNotifier {
           : cur;
       return budgetUsage(
         b,
-        allBetween(prev.start, cur.end),
+        // Anggaran buku bersama menghitung belanja semua anggotanya.
+        b.bookId == null
+            ? allBetween(prev.start, cur.end)
+            : _between(
+                txnsOfBook(b.bookId!),
+                'book:${b.bookId}',
+                prev.start,
+                cur.end,
+              ),
         now,
         monthStart: s.monthStart,
         weekStart: s.weekStart,
@@ -716,17 +776,37 @@ class Repository extends ChangeNotifier {
     await _putAll(list);
   }
 
-  /// Foto struk hanya ada di perangkat pembuatnya: rujukan dari perangkat lain
-  /// diabaikan, dan foto yang sudah ada di sini dipertahankan.
+  /// Rujukan foto struk hanya berlaku di perangkatnya sendiri, jadi milik
+  /// perangkat ini yang dipertahankan. Bila foto ikut sinkron, foto yang sudah
+  /// diganti atau dilepas di perangkat lain juga dilepas di sini.
   void _keepAttachment(Entity remote, Entity? local) {
     if (remote is! Txn) return;
-    remote.attachment = local is Txn ? local.attachment : null;
+    // Diubah di perangkat lain sebelum tahu catatannya sudah dibagikan:
+    // penandanya dibawa, supaya hapusnya sampai ke anggota lain.
+    if (local is Txn) remote.sharedAs ??= local.sharedAs;
+    final mine = local is Txn ? local.attachment : null;
+    final name = remote.extra['foto'];
+    final changed =
+        settings.syncPhotos &&
+        name is String &&
+        local is Txn &&
+        name != (local.extra['foto'] ?? '');
+    mine == null || changed
+        ? remote.extra.remove('attachment')
+        : remote.extra['attachment'] = mine;
+  }
+
+  /// Foto [t] sudah diambil dari server ke [ref]. Catatannya sendiri tidak
+  /// berubah.
+  Future<void> keepPhoto(Txn t, String ref) async {
+    await _putAll([(tTxns, t..extra['attachment'] = ref)]);
+    notifyListeners();
   }
 
   /// Melupakan rujukan foto struk di [list] tanpa menganggap catatannya diubah:
   /// rujukan foto tidak pernah ikut tersinkron.
   Future<void> dropAttachments(List<Txn> list) =>
-      _putAll([for (final t in list) (tTxns, t..attachment = null)]);
+      _putAll([for (final t in list) (tTxns, t..extra.remove('attachment'))]);
 
   /// Naik setiap kali baris dari perangkat lain masuk.
   int remoteRev = 0;
@@ -917,6 +997,10 @@ class Repository extends ChangeNotifier {
     'sync_fresh',
     'sync_clean',
     'sync_used',
+    'sync_photos',
+    'share_cur',
+    'photo_day',
+    'photo_reset',
     'tg_linked',
     'pos_held',
     'pos_account',
@@ -928,6 +1012,10 @@ class Repository extends ChangeNotifier {
     'badges',
     'wonChallenges',
     'notif_shown',
+    'budget_shown',
+    'bank_on',
+    'bank_inbox',
+    'bank_wallet',
     'subs_ignored',
     'txn_draft',
     'bankAccounts',
@@ -970,7 +1058,17 @@ class Repository extends ChangeNotifier {
       if (due.isNotEmpty || r.nextDate != before) {
         // Id-nya tetap per tanggal: yang sudah ada (mis. sudah dibuat perangkat
         // lain, atau sengaja dihapus/diubah pengguna) tidak dibuat ulang.
-        created.addAll(due.where((t) => _data[tTxns]![t.id] == null));
+        created.addAll(
+          due.where(
+            (t) =>
+                _data[tTxns]![t.id] == null &&
+                // Salah satu dompetnya sudah dihapus: memindahkan ke tempat yang
+                // tidak ada berarti uangnya hilang.
+                (t.kind != TxKind.transfer ||
+                    (account(t.accountId)?.deleted == false &&
+                        account(t.toAccountId)?.deleted == false)),
+          ),
+        );
         // Memajukan tanggal bukan ubahan pengguna. Tanpa waktu ubah baru, aturan
         // yang sementara itu diubah atau dihapus di perangkat lain tetap menang.
         upsert(r, notify: false, touch: false);
@@ -1029,6 +1127,10 @@ class Repository extends ChangeNotifier {
         if (!ids.contains('$t/$id'))
           if (_data[t]?[id] case final e? when !e.deleted) e..deleted = true,
     ];
+    // Status berbagi tidak ada di berkas cadangan: yang di perangkat ini tetap.
+    for (final b in list.whereType<Book>()) {
+      b.share = book(b.id)?.share;
+    }
     await upsertAll([...old, ...list]);
     await ensureBook();
     await mergeDuplicateCategories(this);

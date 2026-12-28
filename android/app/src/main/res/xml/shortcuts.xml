@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="out"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_out"
+        android:shortcutShortLabel="@string/shortcut_out"
+        android:shortcutLongLabel="@string/shortcut_out_long">
+        <intent
+            android:action="es.antonborri.home_widget.action.LAUNCH"
+            android:targetPackage="id.catatku.catatku"
+            android:targetClass="id.catatku.catatku.MainActivity"
+            android:data="catatku://catat?jenis=keluar" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="in"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_in"
+        android:shortcutShortLabel="@string/shortcut_in"
+        android:shortcutLongLabel="@string/shortcut_in_long">
+        <intent
+            android:action="es.antonborri.home_widget.action.LAUNCH"
+            android:targetPackage="id.catatku.catatku"
+            android:targetClass="id.catatku.catatku.MainActivity"
+            android:data="catatku://catat?jenis=masuk" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="scan"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_scan"
+        android:shortcutShortLabel="@string/shortcut_scan"
+        android:shortcutLongLabel="@string/shortcut_scan_long">
+        <intent
+            android:action="es.antonborri.home_widget.action.LAUNCH"
+            android:targetPackage="id.catatku.catatku"
+            android:targetClass="id.catatku.catatku.MainActivity"
+            android:data="catatku://catat?jenis=struk" />
+    </shortcut>
+</shortcuts>

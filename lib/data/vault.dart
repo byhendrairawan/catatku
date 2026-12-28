@@ -52,32 +52,42 @@ class Vault {
       kIsWeb ? null : _fast ??= FastGcm(await _key.extractBytes());
   static final _random = Random.secure();
 
-  Future<String> encrypt(String plain) async {
+  Future<String> encrypt(String plain) => encryptBytes(utf8.encode(plain));
+
+  Future<String> encryptBytes(List<int> plain) async {
     final fast = await _native();
     if (fast != null) {
       final nonce = Uint8List(FastGcm.nonceLength);
       for (var i = 0; i < nonce.length; i++) {
         nonce[i] = _random.nextInt(256);
       }
-      return base64Encode(fast.encrypt(utf8.encode(plain), nonce));
+      return base64Encode(
+        fast.encrypt(
+          plain is Uint8List ? plain : Uint8List.fromList(plain),
+          nonce,
+        ),
+      );
     }
-    final box = await _aes.encrypt(utf8.encode(plain), secretKey: _key);
+    final box = await _aes.encrypt(plain, secretKey: _key);
     return base64Encode(box.concatenation());
   }
 
-  Future<String> decrypt(String blob) async {
+  Future<String> decrypt(String blob) async =>
+      utf8.decode(await decryptBytes(blob));
+
+  Future<List<int>> decryptBytes(String blob) async {
     final fast = await _native();
     if (fast != null) {
       final plain = fast.decrypt(base64Decode(blob));
       if (plain == null) throw SecretBoxAuthenticationError();
-      return utf8.decode(plain);
+      return plain;
     }
     final box = SecretBox.fromConcatenation(
       base64Decode(blob),
       nonceLength: _aes.nonceLength,
       macLength: _aes.macAlgorithm.macLength,
     );
-    return utf8.decode(await _aes.decrypt(box, secretKey: _key));
+    return _aes.decrypt(box, secretKey: _key);
   }
 
   /// Penanda untuk memeriksa kata sandi di perangkat lain.

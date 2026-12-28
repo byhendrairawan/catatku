@@ -26,7 +26,12 @@ Json _snapshot(Repository r, {List<(String, String)>? added}) => {
         for (final (t, id) in added) [t, id],
       ],
     },
-  for (final t in dataTables) t: [for (final e in r.all(t)) e.toJson()],
+  // Kunci buku bersama tidak pernah masuk berkas cadangan.
+  for (final t in dataTables)
+    t: [
+      for (final e in r.all(t))
+        e is Book ? (e.toJson()..remove('share')) : e.toJson(),
+    ],
 };
 
 String exportJson(Repository r) => jsonEncode(_snapshot(r));

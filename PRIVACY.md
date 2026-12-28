@@ -1,6 +1,6 @@
 # Kebijakan Privasi Catatku
 
-Berlaku sejak 8 Desember 2026.
+Berlaku sejak 28 Desember 2026.
 
 Catatku adalah aplikasi catatan keuangan pribadi. Prinsip kami sederhana:
 **data keuangan Anda milik Anda.** Secara bawaan semua data hanya tersimpan di
@@ -55,6 +55,13 @@ data ke mana pun:
 - **Sidik jari/wajah**: diperiksa oleh sistem operasi. Catatku hanya menerima
   hasil "berhasil/gagal", tidak pernah menerima data biometrik.
 - **Notifikasi pengingat**: dijadwalkan lokal oleh sistem operasi.
+- **Notifikasi bank** (Android, mati sampai Anda menyalakannya dan memberi izin
+  di pengaturan HP): Catatku hanya membaca notifikasi dari aplikasi bank dan
+  dompet digital yang ada di daftarnya. Yang diambil hanya jumlah, arah uang,
+  waktu, dan keterangan singkat, lalu menunggu persetujuan Anda sebelum dicatat.
+  Notifikasi lain diabaikan dan tidak ada yang dikirim ke mana pun.
+- **Bagikan ke Catatku**: teks atau gambar yang Anda bagikan dari aplikasi lain
+  hanya dipakai untuk mengisi layar Catat.
 - **Laporan PDF, ekspor CSV/JSON**: berkas dibuat di perangkat dan hanya
   dibagikan ke tempat yang Anda pilih.
 
@@ -82,7 +89,23 @@ Supabase **tidak bisa membaca** nominal, catatan, nama akun, atau isi lain.
 Yang masih terlihat oleh server hanyalah metadata di tabel di atas, misalnya
 berapa banyak baris transaksi yang Anda punya dan kapan diubah.
 
-Foto struk **tidak** ikut tersinkron. Foto profil ikut, dalam bentuk terenkripsi.
+Foto struk **tidak** ikut tersinkron kecuali Anda menyalakan "Ikutkan foto
+struk"; bila menyala, fotonya dikirim dalam bentuk terenkripsi. Foto profil
+ikut, dalam bentuk terenkripsi.
+
+### Buku bersama (opsional)
+
+Bila Anda membagikan sebuah buku atau bergabung ke buku orang lain, anggota buku
+itu bisa melihat catatan yang Anda tulis **di buku tersebut**: jumlah, kategori,
+tanggal, catatan, dan nama yang Anda isi. Dompet, saldo, foto struk, transfer,
+dan buku lain tidak ikut. Isinya dienkripsi dengan kunci milik buku itu, yang
+berpindah lewat kode undangan dan tidak dikirim ke server. Siapa pun yang
+memegang kode undangan yang masih berlaku (24 jam, untuk satu orang) bisa
+bergabung, jadi kirim hanya ke orangnya. Server menyimpan siapa anggota buku itu
+serta jumlah dan waktu ubah catatannya.
+
+Catatan yang sudah sampai di perangkat anggota lain tetap ada di sana walau Anda
+keluar, berhenti berbagi, atau menghapus akun.
 
 ### Cadangan Google Drive (opsional)
 

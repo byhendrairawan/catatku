@@ -1,5 +1,3 @@
-import 'dart:math' show min;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/look.dart';
@@ -17,6 +15,7 @@ import '../widgets/common.dart';
 import '../widgets/txn_list.dart';
 import 'arisan_sheet.dart';
 import 'asset_sheets.dart';
+import 'bill_pay.dart';
 import 'managers.dart';
 import 'plans.dart';
 import 'txn_editor.dart' show openTxnEditor;
@@ -430,7 +429,7 @@ class _VehicleCostSheetState extends State<VehicleCostSheet> {
   );
   final memo = TextEditingController();
   DateTime at = DateTime.now();
-  late String? accountId = context.repo.accounts.firstOrNull?.id;
+  late String? accountId = context.repo.mainAccount?.id;
 
   Future<void> save() => once(this, _save);
 
@@ -870,6 +869,27 @@ List<UrgentItem> urgentItems(BuildContext context) {
       );
     }
   }
+  // Yang jumlahnya ditanya dulu tidak tercatat sendiri, jadi perlu ditagih.
+  for (final x in r.recurring) {
+    if (!x.ask || !x.active || daysTo(x.nextDate) > 0) continue;
+    void fill() => openBillPay(context, x);
+    rows.add(
+      UrgentItem(
+        icon: r.category(x.categoryId)?.icon ?? 'receipt',
+        color: r.category(x.categoryId)?.color ?? 0xFF1C7ED6,
+        title: x.memo.isNotEmpty
+            ? x.memo
+            : r.category(x.categoryId)?.name ?? 'Tagihan',
+        amount: 'sekitar ${m(x.amount)}',
+        status: dueLabel(x.nextDate),
+        tone: daysTo(x.nextDate) < 0 && x.kind == TxKind.expense
+            ? context.c.expense
+            : context.c.gold,
+        open: fill,
+        pay: fill,
+      ),
+    );
+  }
   for (final d in r.debts) {
     final due = nextInstallmentDue(d);
     if (due == null || daysTo(due) > 7) continue;
@@ -878,7 +898,7 @@ List<UrgentItem> urgentItems(BuildContext context) {
         icon: 'credit',
         color: 0xFF7048E8,
         title: 'Cicilan ${d.person} ke-${d.paidCount + 1}',
-        amount: m(min(d.installment, d.remaining)),
+        amount: m(nextInstallmentPay(d)),
         status: dueLabel(due),
         tone: due.isBefore(today) ? context.c.expense : context.c.gold,
         open: () => showPanel(context, (_) => DebtEditor(existing: d)),

@@ -17,6 +17,7 @@ import '../../data/txn_links.dart';
 import '../../domain/calc.dart';
 import '../../domain/category_search.dart';
 import '../../domain/extras.dart';
+import '../../domain/habits.dart';
 import '../../domain/receipt.dart';
 import '../../domain/txn_draft.dart';
 import '../../platform/attach.dart';
@@ -42,6 +43,10 @@ Future<void> openTxnEditor(
   String? bookId,
   String? toAccountId,
   int amount = 0,
+  Txn? preset,
+  Uint8List? photo,
+  bool scan = false,
+  void Function(Txn saved)? onSaved,
 }) {
   // Uang investasi diubah lewat catatan jual/belinya supaya tetap cocok.
   final inv = context.repo.investment(existing?.investId);
@@ -58,6 +63,10 @@ Future<void> openTxnEditor(
       presetBook: bookId,
       presetTo: toAccountId,
       presetAmount: amount,
+      preset: preset,
+      photo: photo,
+      scan: scan,
+      onSaved: onSaved,
     ),
   );
 }
@@ -71,6 +80,10 @@ class TxnEditor extends StatefulWidget {
     this.presetBook,
     this.presetTo,
     this.presetAmount = 0,
+    this.preset,
+    this.photo,
+    this.scan = false,
+    this.onSaved,
   });
   final Txn? existing;
   final String? presetBook;
@@ -80,6 +93,19 @@ class TxnEditor extends StatefulWidget {
   final int presetAmount;
   final TxKind? presetKind;
   final DateTime? presetDate;
+
+  /// Catatan baru yang sudah terisi, mis. dari notifikasi bank. Kategori dan
+  /// dompet yang kosong ditebak seperti biasa.
+  final Txn? preset;
+
+  /// Foto struk yang dibagikan dari aplikasi lain: dilampirkan dan dibaca.
+  final Uint8List? photo;
+
+  /// Langsung menanyakan foto struk yang mau dibaca.
+  final bool scan;
+
+  /// Dipanggil setelah catatannya tersimpan.
+  final void Function(Txn saved)? onSaved;
   @override
   State<TxnEditor> createState() => _TxnEditorState();
 }
@@ -115,6 +141,35 @@ class _TxnEditorState extends State<TxnEditor> {
   }
 
   bool get isNew => widget.existing == null;
+
+  /// Dipilih sendiri: tebakan tidak boleh menggantinya.
+  late bool _ownCategory = !isNew, _ownWallet = !isNew;
+
+  void _pickCategory(String id) {
+    d.categoryId = id;
+    _ownCategory = true;
+    _usualWallet();
+  }
+
+  /// Dompet mengikuti kebiasaan kategorinya selama belum dipilih sendiri.
+  void _usualWallet() {
+    if (_ownWallet || d.kind == TxKind.transfer) return;
+    d.accountId = usualAccount(_repo, d.kind, d.categoryId);
+  }
+
+  /// Menebak kategori dari catatan yang sedang diketik.
+  void _guess() {
+    if (_ownCategory || d.kind == TxKind.transfer || d.splits.isNotEmpty) {
+      return;
+    }
+    final id = guessCategory(_repo, d.kind, memo.text);
+    if (id == null || id == d.categoryId) return;
+    setState(() {
+      d.categoryId = id;
+      showSubs = true;
+      _usualWallet();
+    });
+  }
 
   late final Repository _repo;
   late final AppLifecycleListener _life;
@@ -162,9 +217,10 @@ class _TxnEditorState extends State<TxnEditor> {
     setState(() {
       d = Txn.fromJson(x.txn.toJson());
       expr = x.expr;
+      _ownCategory = _ownWallet = true;
       // Dompet atau buku yang sudah dihapus sejak draf disimpan diganti.
       if (r.account(d.accountId)?.deleted != false) {
-        d.accountId = r.accounts.firstOrNull?.id;
+        d.accountId = r.mainAccount?.id;
       }
       if (r.account(d.toAccountId)?.deleted != false) d.toAccountId = null;
       if (r.book(d.bookId)?.deleted != false) d.bookId = r.defaultBookId;
@@ -206,7 +262,7 @@ class _TxnEditorState extends State<TxnEditor> {
   void _pickFromSearch(Category c) {
     haptic(context);
     setState(() {
-      d.categoryId = c.id;
+      _pickCategory(c.id);
       showSubs = true;
       searching = false;
       catQuery = '';
@@ -237,8 +293,11 @@ class _TxnEditorState extends State<TxnEditor> {
                 : (books.isNotEmpty ? books.first.id : r.books.first.id)),
         kind: widget.presetKind ?? TxKind.expense,
         amount: 0,
-        accountId: r.accounts.isNotEmpty ? r.accounts.first.id : null,
-        toAccountId: r.accounts.length > 1 ? r.accounts[1].id : null,
+        accountId: r.mainAccount?.id,
+        toAccountId: r.accounts
+            .where((a) => a.id != r.mainAccount?.id)
+            .firstOrNull
+            ?.id,
         occurredAt: pd == null
             ? now
             : DateTime(pd.year, pd.month, pd.day, now.hour, now.minute),
@@ -253,14 +312,37 @@ class _TxnEditorState extends State<TxnEditor> {
               ?.id;
       }
       if (widget.presetAmount > 0) expr = '${widget.presetAmount}';
+      if (widget.preset case final p?) {
+        final wallet = p.accountId ?? d.accountId, to = p.toAccountId;
+        final other = d.toAccountId;
+        d = Txn.fromJson(p.toJson())
+          ..accountId = wallet
+          ..toAccountId = to ?? (other == wallet ? null : other);
+        if (p.amount > 0) expr = '${p.amount}';
+        _ownWallet = p.accountId != null;
+        _ownCategory = p.categoryId != null;
+      }
     }
     final draft = r.settings.txnDraft;
     if (draft != null && draft.fits(e)) offer = draft;
     memo.text = d.memo;
     memo.addListener(_checkSecret);
+    memo.addListener(_guess);
     secret = r.settings.secretWarn ? secretKind(memo.text) : null;
     _fixCategory();
+    if (!_ownCategory) {
+      final id = guessCategory(r, d.kind, memo.text);
+      if (id != null) d.categoryId = id;
+    }
+    _usualWallet();
     _start = jsonEncode(_current().toJson());
+    if (widget.scan || widget.photo != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final photo = widget.photo;
+        photo == null ? _scan() : _readPhoto(() => attachPhoto(photo, d.id));
+      });
+    }
   }
 
   /// Jenis data rahasia di catatan (PIN, kata sandi, ...), null bila aman.
@@ -279,7 +361,8 @@ class _TxnEditorState extends State<TxnEditor> {
     // diam-diam menjadi kategori pertama di daftar.
     d.categoryId = !isNew && r.liveCategory(d.categoryId) == null
         ? r.fallbackCategory(d.kind)?.id
-        : r.rootsOf(d.kind).firstOrNull?.id;
+        : (isNew ? r.frequentCategories(d.kind).firstOrNull?.id : null) ??
+              r.rootsOf(d.kind).firstOrNull?.id;
   }
 
   void press(String k) {
@@ -326,9 +409,13 @@ class _TxnEditorState extends State<TxnEditor> {
       ),
     );
     if (src == null || !mounted) return;
+    await _readPhoto(() => pickReceipt(d.id, camera: src));
+  }
+
+  Future<void> _readPhoto(Future<String?> Function() pick) async {
     setState(() => scanning = true);
     try {
-      final ref = await pickReceipt(d.id, camera: src);
+      final ref = await pick();
       if (ref == null) return;
       final path = await receiptPath(ref);
       final text = path == null ? null : await recognizeText(path);
@@ -352,7 +439,7 @@ class _TxnEditorState extends State<TxnEditor> {
         }
         final guess = parseQuick('${g.merchant} ${text ?? ''} 1', r.categories);
         if (guess?.kind == TxKind.expense && guess?.categoryId != null) {
-          d.categoryId = guess!.categoryId;
+          _pickCategory(guess!.categoryId!);
         }
       });
       toast(
@@ -479,6 +566,7 @@ class _TxnEditorState extends State<TxnEditor> {
     await r.upsert(d);
     _done = true;
     _keepDraft();
+    widget.onSaved?.call(d);
     if (mounted) {
       sfx(context, Sfx.coin);
       showSavedCheck(context);
@@ -696,7 +784,7 @@ class _TxnEditorState extends State<TxnEditor> {
       context,
       (_) => CategoryEditor(kind: d.kind, parentId: parentId),
     );
-    if (c != null && mounted) setState(() => d.categoryId = c.id);
+    if (c != null && mounted) setState(() => _pickCategory(c.id));
   }
 
   Future<void> _editCategory(Category c) async {
@@ -1032,7 +1120,7 @@ class _TxnEditorState extends State<TxnEditor> {
                       onTap: () {
                         haptic(context);
                         setState(() {
-                          d.categoryId = c.id;
+                          _pickCategory(c.id);
                           showSubs = true;
                         });
                       },
@@ -1084,7 +1172,10 @@ class _TxnEditorState extends State<TxnEditor> {
             trailingIcon: a.id == d.accountId
                 ? const Icon(PhB.check, size: 16)
                 : null,
-            onPressed: () => setState(() => d.accountId = a.id),
+            onPressed: () => setState(() {
+              d.accountId = a.id;
+              _ownWallet = true;
+            }),
             child: Text(a.name),
           ),
       ],
@@ -1145,7 +1236,10 @@ class _TxnEditorState extends State<TxnEditor> {
             if (d.kind == TxKind.transfer) searching = false;
             catQuery = '';
             catSearch.clear();
+            // Kategori pengeluaran tidak berlaku untuk pemasukan.
+            if (isNew) _ownCategory = false;
             _fixCategory();
+            _usualWallet();
           }),
         ),
       ),
@@ -1208,7 +1302,7 @@ class _TxnEditorState extends State<TxnEditor> {
                     visualDensity: VisualDensity.compact,
                     onSelected: (_) {
                       haptic(context);
-                      setState(() => d.categoryId = c.id);
+                      setState(() => _pickCategory(c.id));
                     },
                   ),
                 ),

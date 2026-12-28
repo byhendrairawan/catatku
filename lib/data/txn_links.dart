@@ -280,6 +280,7 @@ List<Txn> trashedTxns(
     for (final t in r.allOf(tTxns).cast<Txn>())
       if (t.deleted &&
           !t.purged &&
+          !t.foreign &&
           t.updatedAt.isAfter(from) &&
           t.extra['sample'] != true &&
           (t.invoiceId == null || r.invoice(t.invoiceId)?.deleted == false) &&
@@ -293,6 +294,12 @@ List<Txn> trashedTxns(
 Future<void> restoreFromTrash(Repository r, Txn t) async {
   if (!t.deleted || t.purged) return;
   final out = <Entity>{};
+  final from = r.txn(t.reimburseOf ?? '');
+  if (from != null && !from.purged && from.reimburse == 0) {
+    // Reimburse-nya sudah dimatikan: uangnya kembali sebagai pemasukan biasa,
+    // bukan menyalakan reimburse itu lagi.
+    t.reimburseOf = null;
+  }
   final expense = t.reimburseOf == null
       ? (t.kind == TxKind.expense && t.reimburse > 0 ? t : null)
       : r.txn(t.reimburseOf!);
@@ -386,7 +393,12 @@ Future<int> purgeTxns(Repository r, Iterable<Txn> list) async {
         deleted: true,
         // 'sample': versi sebelum 1.49 belum mengenal 'purged', tetapi tidak
         // menampilkan data contoh di Tempat sampahnya.
-        extra: {'purged': true, 'sample': true, 'attachment': ?t.attachment},
+        extra: {
+          'purged': true,
+          'sample': true,
+          'attachment': ?t.attachment,
+          'shared_as': ?t.sharedAs,
+        },
       ),
   ]);
   return gone.length;
@@ -471,3 +483,24 @@ Future<void> syncReimburseAfterEdit(Repository r, Txn t, {Txn? before}) async {
   }
   if (out.isNotEmpty) await r.upsertAll(out);
 }
+
+/// Mengosongkan catatan anggota lain di buku [bookId], saat buku yang pernah
+/// dibagikan itu dihapus.
+Future<void> purgeForeign(Repository r, String bookId) => r.upsertAll([
+  for (final t in r.foreignTxns)
+    if (t.bookId == bookId)
+      Txn(
+        id: t.id,
+        bookId: bookId,
+        kind: TxKind.expense,
+        amount: 0,
+        occurredAt: DateTime(2000),
+        deleted: true,
+        extra: {
+          'purged': true,
+          'sample': true,
+          'by': '',
+          'shared_as': ?t.sharedAs,
+        },
+      ),
+]);

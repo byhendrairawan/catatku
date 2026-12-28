@@ -40,8 +40,8 @@ class PendingReceipt {
 DateTime _localAt(Map<String, dynamic> j) =>
     (DateTime.tryParse(j['at'] as String? ?? '') ?? DateTime.now()).toLocal();
 
-/// Akun bawaan untuk catatan dari bot: akun aktif pertama.
-String? defaultAccountId(Repository r) => r.accounts.firstOrNull?.id;
+/// Akun bawaan untuk catatan dari bot: dompet utama.
+String? defaultAccountId(Repository r) => r.mainAccount?.id;
 
 Txn _txn(
   Repository r,

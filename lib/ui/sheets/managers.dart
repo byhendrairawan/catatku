@@ -12,12 +12,14 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../data/seed.dart';
+import '../../data/txn_links.dart' show purgeForeign;
 import '../../domain/calc.dart';
 import '../../domain/category_search.dart';
 import '../widgets/common.dart';
 import '../widgets/money_card.dart' show moneyCardColors;
 import '../widgets/txn_list.dart';
 import 'reimburse_sheet.dart';
+import 'shared_sheet.dart';
 import 'plans.dart' show ThousandsFormatter, fmtInput, moneyField;
 
 // ---------------------------------------------------------------- pemilih ikon & warna
@@ -192,7 +194,7 @@ class _BooksSheetState extends State<BooksSheet> {
     final r = context.repo;
     final list = r.books.where((b) => b.archived == archived).toList();
     final count = <String, int>{};
-    for (final t in r.allTxns) {
+    for (final t in r.allTxns.followedBy(r.foreignTxns)) {
       count[t.bookId] = (count[t.bookId] ?? 0) + 1;
     }
     return Column(
@@ -329,6 +331,18 @@ class _BookEditorState extends State<BookEditor> {
               value: b.archived,
               onChanged: (v) => setState(() => b.archived = v),
             ),
+          if (widget.existing != null && !b.business)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Buku bersama'),
+              subtitle: Text(
+                r.live(widget.existing!).share == null
+                    ? 'Dicatat berdua atau sekeluarga'
+                    : 'Sedang dibagikan',
+              ),
+              trailing: Icon(PhB.caretRight, size: 16, color: context.c.mute),
+              onTap: () => openSharedBook(context, widget.existing!),
+            ),
           IconColorPicker(
             icons: bookIconKeys,
             icon: b.icon,
@@ -347,12 +361,21 @@ class _BookEditorState extends State<BookEditor> {
                 r.settings.selectedBookId = null;
                 await r.saveSettings();
               }
+              // Status berbaginya bisa berubah selagi lembar ini terbuka.
+              if (widget.existing case final e?) b.share = r.live(e).share;
               await r.upsert(b);
               if (context.mounted) Navigator.pop(context);
             },
             onDelete: widget.existing == null || r.books.length < 2
                 ? null
                 : () async {
+                    if (r.live(widget.existing!).share != null) {
+                      return toast(
+                        context,
+                        'Buku ini sedang dibagikan. Berhenti berbagi atau '
+                        'keluar dulu.',
+                      );
+                    }
                     if (r.allTxns.any((t) => t.bookId == b.id)) {
                       return toast(
                         context,
@@ -382,6 +405,9 @@ class _BookEditorState extends State<BookEditor> {
                       r.settings.selectedBookId = null;
                       await r.saveSettings();
                     }
+                    // Catatan anggota lain dari buku yang pernah dibagikan
+                    // hanya hidup di buku ini.
+                    await purgeForeign(r, b.id);
                     await r.remove(widget.existing!);
                     if (context.mounted) Navigator.pop(context);
                   },
@@ -772,6 +798,8 @@ class _AccountEditorState extends State<AccountEditor> {
     text: a.creditLimit == 0 ? '' : fmtInput(a.creditLimit),
   );
 
+  late bool main = a.main;
+
   void _setKind(String k) {
     final kind = kindOf(k);
     setState(() {
@@ -906,6 +934,14 @@ class _AccountEditorState extends State<AccountEditor> {
                 style: TextStyle(color: context.c.mute),
               ),
             ),
+          if (r.accounts.length > 1 || widget.existing == null)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Dompet utama'),
+              subtitle: const Text('Dipilih lebih dulu saat mencatat'),
+              value: main,
+              onChanged: (v) => setState(() => main = v),
+            ),
           IconColorPicker(
             icons: accountIconKeys,
             icon: a.icon,
@@ -941,7 +977,10 @@ class _AccountEditorState extends State<AccountEditor> {
                 ..name = name.text.trim()
                 ..initialBalance = bal
                 ..creditLimit = kind.liability ? parseAmount(limit.text) : 0;
+              a.main = main;
               await r.upsert(a);
+              // Hanya satu dompet utama.
+              if (main) await r.setMainAccount(a.id);
               if (context.mounted) Navigator.pop(context);
             },
             onDelete: widget.existing == null
@@ -950,7 +989,9 @@ class _AccountEditorState extends State<AccountEditor> {
                     if (r.allTxns.any(
                           (t) => t.accountId == a.id || t.toAccountId == a.id,
                         ) ||
-                        r.recurring.any((x) => x.accountId == a.id)) {
+                        r.recurring.any(
+                          (x) => x.accountId == a.id || x.toAccountId == a.id,
+                        )) {
                       return toast(
                         context,
                         'Dompet dipakai catatan atau tagihan berulang, tidak bisa dihapus',
@@ -1388,7 +1429,8 @@ String ruleSchedule(RecurringRule r) => r.paused
     : r.ended
     ? '${freqText(r)} · selesai ${fdate(r.until!)}'
     : '${freqText(r)} · ${fshort(r.nextDate)}, ${dueLabel(r.nextDate)}'
-          '${r.until == null ? '' : ' · sampai ${fdate(r.until!)}'}';
+          '${r.until == null ? '' : ' · sampai ${fdate(r.until!)}'}'
+          '${r.ask ? ' · jumlahnya ditanya' : ''}';
 
 /// Yang masih berjalan dulu, lalu yang dijeda atau sudah selesai.
 List<RecurringRule> sortedRules(Iterable<RecurringRule> l) => [
@@ -1415,7 +1457,7 @@ class _RecurringEditorState extends State<RecurringEditor> {
           kind: widget.kind,
           amount: 0,
           categoryId: context.repo.rootsOf(widget.kind).firstOrNull?.id,
-          accountId: context.repo.accounts.firstOrNull?.id,
+          accountId: context.repo.mainAccount?.id,
           nextDate: () {
             final n = DateTime.now();
             return DateTime(n.year, n.month, n.day + 1);
@@ -1458,6 +1500,7 @@ class _RecurringEditorState extends State<RecurringEditor> {
   }
 
   late final every = TextEditingController(text: '${x.every}');
+  bool get move => x.kind == TxKind.transfer;
   @override
   Widget build(BuildContext context) {
     final r = context.repo;
@@ -1473,48 +1516,72 @@ class _RecurringEditorState extends State<RecurringEditor> {
             segments: const [
               ButtonSegment(value: TxKind.expense, label: Text('Pengeluaran')),
               ButtonSegment(value: TxKind.income, label: Text('Pemasukan')),
+              ButtonSegment(value: TxKind.transfer, label: Text('Transfer')),
             ],
             selected: {x.kind},
             onSelectionChanged: (s) => setState(() {
               x.kind = s.first;
               x.categoryId = r.rootsOf(x.kind).firstOrNull?.id;
+              x.toAccountId = move
+                  ? r.accounts.where((a) => a.id != x.accountId).firstOrNull?.id
+                  : null;
+              if (move) x.ask = false;
             }),
           ),
           const SizedBox(height: 10),
-          moneyField(context, amount, 'Jumlah'),
+          moneyField(context, amount, x.ask ? 'Perkiraan jumlah' : 'Jumlah'),
           const SizedBox(height: 10),
-          DropdownButtonFormField<String>(
-            isExpanded: true,
-            icon: const Icon(PhB.caretDown, size: 16),
-            key: ValueKey(x.kind),
-            // Bisa sudah dihapus di perangkat lain.
-            initialValue: r.treeOf(x.kind).any((c) => c.id == x.categoryId)
-                ? x.categoryId
-                : null,
-            decoration: const InputDecoration(labelText: 'Kategori'),
-            items: [
-              for (final c in r.treeOf(x.kind))
-                DropdownMenuItem(
-                  value: c.id,
-                  child: Text(c.parentId == null ? c.name : '    ${c.name}'),
-                ),
-            ],
-            onChanged: (v) => x.categoryId = v,
-          ),
-          const SizedBox(height: 10),
+          if (!move)
+            DropdownButtonFormField<String>(
+              isExpanded: true,
+              icon: const Icon(PhB.caretDown, size: 16),
+              key: ValueKey(x.kind),
+              // Bisa sudah dihapus di perangkat lain.
+              initialValue: r.treeOf(x.kind).any((c) => c.id == x.categoryId)
+                  ? x.categoryId
+                  : null,
+              decoration: const InputDecoration(labelText: 'Kategori'),
+              items: [
+                for (final c in r.treeOf(x.kind))
+                  DropdownMenuItem(
+                    value: c.id,
+                    child: Text(c.parentId == null ? c.name : '    ${c.name}'),
+                  ),
+              ],
+              onChanged: (v) => x.categoryId = v,
+            ),
+          if (!move) const SizedBox(height: 10),
           DropdownButtonFormField<String>(
             isExpanded: true,
             icon: const Icon(PhB.caretDown, size: 16),
             initialValue: r.accounts.any((a) => a.id == x.accountId)
                 ? x.accountId
                 : null,
-            decoration: const InputDecoration(labelText: 'Dompet'),
+            decoration: InputDecoration(
+              labelText: move ? 'Dari dompet' : 'Dompet',
+            ),
             items: [
               for (final a in r.accounts)
                 DropdownMenuItem(value: a.id, child: Text(a.name)),
             ],
             onChanged: (v) => x.accountId = v,
           ),
+          if (move) ...[
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              isExpanded: true,
+              icon: const Icon(PhB.caretDown, size: 16),
+              initialValue: r.accounts.any((a) => a.id == x.toAccountId)
+                  ? x.toAccountId
+                  : null,
+              decoration: const InputDecoration(labelText: 'Ke dompet'),
+              items: [
+                for (final a in r.accounts)
+                  DropdownMenuItem(value: a.id, child: Text(a.name)),
+              ],
+              onChanged: (v) => x.toAccountId = v,
+            ),
+          ],
           const SizedBox(height: 10),
           Row(
             children: [
@@ -1621,6 +1688,16 @@ class _RecurringEditorState extends State<RecurringEditor> {
               ),
             ],
           ),
+          if (!move)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Tanya jumlahnya dulu'),
+              subtitle: const Text(
+                'Untuk yang berubah tiap bulan, seperti listrik dan air',
+              ),
+              value: x.ask,
+              onChanged: (v) => setState(() => x.ask = v),
+            ),
           if (widget.existing != null)
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -1635,14 +1712,14 @@ class _RecurringEditorState extends State<RecurringEditor> {
           TextField(
             controller: memo,
             maxLength: 80,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'Catatan',
-              hintText: 'Contoh: Sewa kos',
+              hintText: move ? 'Contoh: Isi tabungan' : 'Contoh: Sewa kos',
               counterText: '',
             ),
           ),
           Text(
-            'Saat tanggalnya tiba, catatan dibuat otomatis ketika aplikasi dibuka.',
+            x.ask ? 'Saat tanggalnya tiba, jumlahnya ditanyakan di Beranda.' : 'Saat tanggalnya tiba, catatan dibuat otomatis ketika aplikasi dibuka.',
             style: TextStyle(fontSize: 13, color: context.c.mute),
           ),
           saveRow(
@@ -1652,6 +1729,20 @@ class _RecurringEditorState extends State<RecurringEditor> {
                 ..amount = parseAmount(amount.text)
                 ..memo = memo.text.trim();
               if (x.amount <= 0) return toast(context, 'Isi jumlah');
+              if (move) {
+                bool live(String? id) => r.accounts.any((a) => a.id == id);
+                if (!live(x.accountId) || !live(x.toAccountId)) {
+                  return toast(context, 'Pilih dompet asal dan tujuan');
+                }
+                if (x.accountId == x.toAccountId) {
+                  return toast(context, 'Dompet asal dan tujuan harus berbeda');
+                }
+                x.categoryId = null;
+              }
+              // Yang sudah lewat sebelum aturannya dibuat tidak ditagih.
+              if (x.ask && widget.existing == null) {
+                skipMissed(x, DateTime.now());
+              }
               if (widget.existing?.paused == true && !x.paused) {
                 skipMissed(x, DateTime.now());
               }

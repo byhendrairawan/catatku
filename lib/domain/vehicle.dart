@@ -146,12 +146,18 @@ DateTime installmentDate(Debt d, int n) {
 Iterable<({int n, DateTime date, int pay})> installmentsLeft(Debt d) sync* {
   if (!d.isInstallment || d.settled) return;
   var left = d.remaining;
+  // Yang sudah dibayar sebagian tinggal kurangnya.
+  var due = d.installment - (d.paid - d.paidCount * d.installment);
   for (var n = d.paidCount + 1; n <= d.tenor && left > 0; n++) {
-    final pay = d.installment < left ? d.installment : left;
+    final pay = due < left ? due : left;
+    due = d.installment;
     yield (n: n, date: installmentDate(d, n), pay: pay);
     left -= pay;
   }
 }
+
+/// Yang harus dibayar untuk cicilan berikutnya.
+int nextInstallmentPay(Debt d) => installmentsLeft(d).firstOrNull?.pay ?? 0;
 
 /// Bulan pelunasan terakhir.
 DateTime? installmentEnd(Debt d) {

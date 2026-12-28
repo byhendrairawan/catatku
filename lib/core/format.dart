@@ -62,7 +62,9 @@ class Money {
   String call(int v, {String sign = ''}) {
     if (s.hideAmounts) return '••••';
     final p = s.showSymbol ? '${s.currencySymbol} ' : '';
-    final sg = v < 0 || sign == '-' ? '−' : (sign == '+' ? '+' : '');
+    final sg = v < 0 || sign == '-'
+        ? '−'
+        : (sign == '+' || sign == '±' ? sign : '');
     return '$sg$p${num(v)}';
   }
 

@@ -27,11 +27,42 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+            <!-- Alamat catatku:// dari widget dan pintasan dibaca aplikasi
+                 sendiri, bukan dijadikan rute Flutter. -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
+            <!-- Tekan lama ikon: catat pengeluaran, pemasukan, atau scan struk -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Bagikan ke Catatku: foto struk, bukti transfer, atau teks -->
+        <activity
+            android:name=".ShareActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="image/*"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
+        </activity>
+        <!-- Catat dari notifikasi bank. Mati sampai dinyalakan di Pengaturan. -->
+        <service
+            android:name=".BankListener"
+            android:enabled="false"
+            android:exported="false"
+            android:label="Catatku: catat dari notifikasi bank"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService"/>
+            </intent-filter>
+        </service>
         <!-- Widget layar utama -->
         <receiver android:name=".CatatkuWidget" android:exported="true" android:label="Catatku">
             <intent-filter>

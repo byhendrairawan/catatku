@@ -23,6 +23,9 @@ import 'security.dart';
 import '../../platform/files.dart';
 import '../../platform/notify.dart';
 import '../../platform/services.dart';
+import '../../domain/bank_notice.dart';
+import '../../platform/incoming.dart';
+import '../sheets/bank_sheet.dart';
 import '../sheets/error_sheet.dart';
 import '../sheets/extras.dart';
 import '../sheets/home_layout.dart';
@@ -549,6 +552,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
           sw(
+            'target',
+            0xFF0CA678,
+            'Anggaran hampir habis',
+            'Saat terpakai 80% dan saat batasnya terlewati',
+            s.remindBudget,
+            (v) async {
+              if (v &&
+                  Notifier.supported &&
+                  !await Notifier.requestPermission()) {
+                if (context.mounted) {
+                  toast(context, 'Izinkan notifikasi Catatku di pengaturan HP');
+                }
+                return;
+              }
+              // Dinyalakan lagi: yang sudah lewat batas dianggap diketahui.
+              s.extra.remove('budget_shown');
+              set(() => s.remindBudget = v);
+            },
+          ),
+          sw(
             'medal',
             0xFFF59F00,
             'Laporan akhir bulan',
@@ -616,6 +639,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
             syncLabel(SyncService.instance),
             onTap: () => openSync(context),
           ),
+          if (BankNotices.supported)
+            item(
+              'bank',
+              0xFF0B7285,
+              'Notifikasi bank',
+              s.bankOn
+                  ? 'Transaksi dari aplikasi bank ditawarkan untuk dicatat'
+                  : 'Mati',
+              onTap: () => openBankInbox(context),
+            ),
           if (!s.simple) ...[
             ListenableBuilder(
               listenable: TelegramService.instance ?? ValueNotifier(0),
@@ -1335,29 +1368,31 @@ String exportCsv(Repository r) {
   final list = [...r.allTxns]
     ..sort((a, b) => a.occurredAt.compareTo(b.occurredAt));
   for (final t in list) {
-    rows.add([
-      ymd(t.occurredAt),
-      ftime(t.occurredAt),
-      {
-        TxKind.expense: 'Pengeluaran',
-        TxKind.income: 'Pemasukan',
-        TxKind.transfer: 'Transfer',
-      }[t.kind]!,
-      _catPath(r, t.categoryId ?? _mainPart(t)),
-      r.account(t.accountId)?.name ?? '',
-      r.account(t.toAccountId)?.name ?? '',
-      '${t.amount}',
-      r.book(t.bookId)?.name ?? '',
-      t.memo,
-    ]);
+    // Satu baris per kategori bila dibagi, sama seperti di Excel, supaya
+    // jumlah per kategorinya benar.
+    final parts = t.kind == TxKind.transfer
+        ? [(t.categoryId, t.amount)]
+        : t.parts;
+    for (final (cat, amount) in parts) {
+      rows.add([
+        ymd(t.occurredAt),
+        ftime(t.occurredAt),
+        {
+          TxKind.expense: 'Pengeluaran',
+          TxKind.income: 'Pemasukan',
+          TxKind.transfer: 'Transfer',
+        }[t.kind]!,
+        _catPath(r, cat),
+        r.account(t.accountId)?.name ?? '',
+        r.account(t.toAccountId)?.name ?? '',
+        '$amount',
+        r.book(t.bookId)?.name ?? '',
+        t.memo,
+      ]);
+    }
   }
   return rows.map((x) => x.map(csvEscape).join(',')).join('\n');
 }
-
-/// Kategori bagian terbesar bila transaksinya dibagi beberapa kategori.
-String? _mainPart(Txn t) => t.splits.isEmpty
-    ? null
-    : t.splits.reduce((a, b) => b.amount > a.amount ? b : a).categoryId;
 
 /// "Induk/Sub" supaya bisa dibaca lagi oleh impor CSV.
 String _catPath(Repository r, String? id) {

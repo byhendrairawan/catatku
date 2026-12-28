@@ -35,6 +35,9 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 - **Level belanja**: laporan setiap akhir bulan yang menggolongkan bulanmu dari sangat hemat sampai sangat boros, lengkap dengan julukannya (Raja Hemat, Juru Irit, Si Imbang, Tukang Jajan, Dompet Bocor), alasannya, dan cara naik level.
 - **Daftar belanja**: tulis barangnya, centang di toko, lalu catat sekali jadi. Harga terakhir diingat untuk belanja berikutnya.
 - **Rencana acara**: nikah, mudik, syukuran, dan lainnya, dengan perkiraan dan pembayaran per pos serta yang perlu disisihkan per bulan.
+- **Buku bersama** (opsional, lewat akun sinkron): satu buku dicatat berdua atau sekeluarga dari HP masing-masing, dengan undangan sekali pakai dan isi terenkripsi. Dompet dan saldo pribadi tidak ikut.
+- **Catat lebih cepat**: tebakan dompet dan kategori dari kebiasaan, geser baris untuk mengubah atau menghapus, pintasan di ikon aplikasi, dan bagikan teks atau foto struk dari aplikasi lain ke Catatku.
+- **Notifikasi bank** (Android, mati secara bawaan): notifikasi bank dan dompet digital menjadi usulan catatan yang menunggu persetujuan.
 - **Kas bersama**: iuran anggota RT, kelas, atau komunitas, uang keluar masuk, dan laporan siap tempel di grup. Terpisah dari saldo pribadi.
 - **Jadwal uang**: tagihan, cicilan, utang, kartu, dan arisan sebulan ke depan dalam satu daftar bertanggal, langsung bisa dibayar.
 - **Profil**: foto, nama, tanggal lahir (umurnya dihitung otomatis), dan jenis kelamin. Semuanya opsional, ikut cadangan dan sinkron terenkripsi.
@@ -66,7 +69,7 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 | Lokasi data | Hanya di perangkat | Di perangkat + salinan terenkripsi di Supabase (Singapura) |
 | Butuh akun / internet | Tidak | Email + kata sandi akun; internet saat sinkron |
 | Yang bisa dibaca server | Tidak ada | Email, jumlah dan waktu ubah baris; **isi catatan tidak** |
-| Foto struk | Di perangkat | Tetap di perangkat (tidak disinkron); ikut cadangan bila dinyalakan |
+| Foto struk | Di perangkat | Di perangkat, atau ikut tersinkron terenkripsi bila dinyalakan |
 | Scan struk, biometrik, notifikasi | Di perangkat | Di perangkat |
 
 - Tanpa iklan, pelacak, analitik, atau pelaporan crash pihak ketiga.
@@ -90,6 +93,7 @@ lib/
   platform/    fitur platform; sync_core.dart = inti sinkron, sync.dart = akun
   ui/          shell responsif, layar, sheet editor
 supabase/sync.sql                   skema server sinkron (tabel, RLS, hapus akun)
+supabase/shared.sql                 skema buku bersama (anggota, undangan, RLS)
 tool/gen_icon_art.py                generator ikon Catatku dari assets/ikon
 tool/gen_icons.py                   generator ikon Phosphor
 tool/audit_licenses.py              audit lisensi dependensi

@@ -1,3 +1,5 @@
+import 'dart:math' show max;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/look.dart';
@@ -8,8 +10,13 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../domain/calc.dart';
+import '../../domain/habits.dart';
 import '../../domain/month.dart';
 import '../../domain/recap.dart';
+import '../../domain/schedule.dart';
+import '../../domain/bank_notice.dart';
+import '../sheets/bank_sheet.dart';
+import '../sheets/due.dart';
 import '../sheets/assistant_sheet.dart';
 import '../sheets/extras.dart';
 import '../sheets/feature_hub.dart';
@@ -113,8 +120,8 @@ class RecordsScreen extends StatelessWidget {
       color: 0xFFE5484D,
     );
     final MosaicStat aside = (
-      label: 'Untuk tagihan',
-      value: m(ins.reserved),
+      label: ins.setAside > 0 ? 'Disisihkan' : 'Untuk tagihan',
+      value: m(ins.reserved + max(0, ins.setAside)),
       icon: 'calcheck',
       color: 0xFF1C7ED6,
     );
@@ -153,15 +160,17 @@ class RecordsScreen extends StatelessWidget {
             caption: Text(
               ins.net < 0
                   ? 'Pengeluaran melebihi pemasukan bulan ini'
-                  : ins.net > 0 && ins.reserved >= ins.net
-                  ? 'Sisa uang sudah terpakai untuk tagihan ${m(ins.reserved)}'
+                  : ins.net > 0 && ins.reserved + ins.setAside >= ins.net
+                  ? ins.setAside > 0
+                        ? 'Sisa uang sudah disisihkan untuk tagihan dan target'
+                        : 'Sisa uang sudah terpakai untuk tagihan ${m(ins.reserved)}'
                   : '${ins.daysLeft} hari lagi menuju akhir periode',
             ),
           );
     final mosaic = HomeMosaic(
       hero: hero,
       stats: daily
-          ? [leftover, ins.reserved > 0 ? aside : spent]
+          ? [leftover, ins.reserved + ins.setAside > 0 ? aside : spent]
           : [income, spent],
       showDue: !s.homeHidden.contains('due'),
     );
@@ -345,7 +354,9 @@ class RecordsScreen extends StatelessWidget {
     // Satu ajakan saja sekaligus; data contoh didahulukan.
     final Widget? banner = r.hasSamples
         ? const _SampleBanner()
-        : level ??
+        : _bankBanner(context) ??
+              level ??
+              _paydayBanner(context, now) ??
               (recap != null && s.recapHidden != recap
                   ? RecapBanner(year: recap)
                   : null);
@@ -452,6 +463,115 @@ class RecordsScreen extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Ajakan menyamakan awal bulan dengan tanggal gajian, sekali saja.
+Widget? _paydayBanner(BuildContext context, DateTime now) {
+  final r = context.repo;
+  final s = r.settings;
+  if (s.extra['payday_asked'] == true) return null;
+  final day = r.memo('payday:${ymd(now)}', () => paydayPattern(r, now) ?? 0);
+  if (day == 0) return null;
+  void done(int? start) {
+    final old = s.monthStart;
+    s.extra['payday_asked'] = true;
+    if (start != null) s.monthStart = start;
+    r.saveSettings();
+    if (start == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Hitungan bulan sekarang mulai tanggal $start'),
+        action: SnackBarAction(
+          label: 'Batalkan',
+          onPressed: () {
+            s.monthStart = old;
+            r.saveSettings();
+          },
+        ),
+      ),
+    );
+  }
+
+  return Container(
+    padding: const EdgeInsets.fromLTRB(14, 12, 6, 6),
+    decoration: BoxDecoration(
+      color: context.c.brandSoft,
+      borderRadius: context.look.small,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ArtIcon('cal', size: 22, color: context.c.brand),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Gajimu biasanya masuk sekitar tanggal $day. Mulai hitungan '
+                'bulan dari tanggal itu supaya jatah belanja pas dari gajian '
+                'ke gajian?',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: context.c.ink,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
+        ),
+        Wrap(
+          alignment: WrapAlignment.end,
+          spacing: 8,
+          children: [
+            TextButton(
+              onPressed: () => done(null),
+              child: const Text('Tidak usah'),
+            ),
+            FilledButton.tonal(
+              onPressed: () => done(day),
+              child: Text('Mulai tanggal $day'),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+/// Transaksi dari notifikasi bank yang menunggu disetujui.
+Widget? _bankBanner(BuildContext context) {
+  final n = context.repo.settings.bankInbox.length;
+  if (n == 0) return null;
+  return Material(
+    color: context.c.brandSoft,
+    borderRadius: context.look.small,
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: () => openBankInbox(context),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+        child: Row(
+          children: [
+            ArtIcon('phone', size: 22, color: context.c.brand),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                '$n transaksi dari notifikasi bank menunggu dicatat',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: context.c.ink,
+                ),
+              ),
+            ),
+            Icon(PhB.caretRight, size: 16, color: context.c.mute),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _SampleBanner extends StatelessWidget {
@@ -578,88 +698,26 @@ class InsightCard extends StatelessWidget {
   }
 }
 
-/// Tagihan & langganan yang jatuh tempo dalam 14 hari.
+/// Semua yang harus dibayar dalam 14 hari: tagihan, cicilan, utang, kartu, dan
+/// arisan. Daftarnya sama dengan Jadwal uang di Rencana.
 class UpcomingCard extends StatelessWidget {
   const UpcomingCard({super.key, required this.onMore});
   final VoidCallback onMore;
   @override
   Widget build(BuildContext context) {
-    final r = context.repo;
-    final m = moneyOf(context);
-    final up = upcomingBills(
-      r.recurring,
-      DateTime.now(),
-      days: 14,
-    ).take(4).toList();
+    final now = DateTime.now();
+    final due = moneySchedule(context.repo, now, days: 14);
     return SectionCard(
       title: 'Tagihan mendatang',
       trailing: LinkButton('Semua', onPressed: onMore),
-      child: up.isEmpty
+      child: due.isEmpty
           ? Text(
               'Tidak ada tagihan dalam 14 hari ke depan.',
               style: TextStyle(color: context.c.mute, fontSize: 14),
             )
           : Column(
-              children: [
-                for (final u in up)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Row(
-                      children: [
-                        IconTile(
-                          icon:
-                              r.category(u.rule.categoryId)?.icon ?? 'receipt',
-                          color:
-                              r.category(u.rule.categoryId)?.color ??
-                              0xFF1C7ED6,
-                          size: 40,
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                u.rule.memo.isNotEmpty
-                                    ? u.rule.memo
-                                    : (r.category(u.rule.categoryId)?.name ??
-                                          'Tagihan'),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              Text(
-                                '${fshort(u.date)} · ${dueLabel(u.date)}',
-                                style: TextStyle(
-                                  color: context.c.mute,
-                                  fontSize: 13,
-                                ),
-                              ),
-                              if (isBigText(context))
-                                Text(
-                                  m(u.rule.amount),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontFeatures: moneyFeatures,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        if (!isBigText(context)) ...[
-                          const SizedBox(width: 12),
-                          Text(
-                            m(u.rule.amount),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontFeatures: moneyFeatures,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-              ],
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [for (final d in due.take(4)) DueRow(d, now)],
             ),
     );
   }

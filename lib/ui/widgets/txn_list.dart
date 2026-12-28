@@ -64,7 +64,10 @@ class TxnTile extends StatelessWidget {
         // Kata "Transfer" sudah terwakili ikon dan rutenya.
         isTr ? transferName(t) : (cat?.name ?? 'Tanpa kategori'),
       if (t.fxCurrency != null) '${t.fxCurrency} ${fmtUnits(t.fxAmount ?? 0)}',
-      isTr ? transferRoute(r, t) : (r.account(t.accountId)?.name ?? '—'),
+      if (t.foreign)
+        'oleh ${t.byName}'
+      else
+        isTr ? transferRoute(r, t) : (r.account(t.accountId)?.name ?? '—'),
     ].join(' · ');
     final when = showDate
         ? fshort(t.occurredAt)
@@ -101,7 +104,7 @@ class TxnTile extends StatelessWidget {
                 ),
                 if (t.bookmarked) _mark(PhF.star, context.c.gold),
                 if (t.archived && !tight) _mark(PhR.archive, context.c.mute),
-                if (t.attachment != null) _mark(PhB.paperclip, context.c.mute),
+                if (t.hasPhoto) _mark(PhB.paperclip, context.c.mute),
                 if (!tight && (t.reimburse == 1 || t.reimburse == 2))
                   Flexible(
                     child: Padding(
@@ -211,6 +214,66 @@ class TxnTile extends StatelessWidget {
     padding: const EdgeInsets.only(left: 6),
     child: Icon(icon, size: 13, color: color),
   );
+}
+
+/// Baris catatan yang bisa digeser di layar sentuh: ke kanan untuk mengubah, ke
+/// kiri untuk menghapus. Aksi yang sama tetap ada di rincian catatannya.
+class SwipeTxn extends StatelessWidget {
+  const SwipeTxn(this.t, {super.key, required this.child});
+  final Txn t;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final touch = switch (Theme.of(context).platform) {
+      TargetPlatform.android || TargetPlatform.iOS => true,
+      _ => false,
+    };
+    if (!touch || t.foreign) return child;
+    final c = context.c;
+    Widget back(String label, IconData icon, Color color, Alignment at) =>
+        Container(
+          alignment: at,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: .14),
+            borderRadius: context.look.small,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 18, color: color),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(color: color, fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+        );
+    return Dismissible(
+      key: ValueKey('geser:${t.id}'),
+      // Barisnya hilang karena datanya berubah, bukan karena digeser: catatan
+      // yang dibatalkan hapusnya muncul lagi di tempatnya.
+      confirmDismiss: (way) async {
+        haptic(context);
+        if (way == DismissDirection.startToEnd) {
+          await openTxnEditor(context, existing: t);
+        } else {
+          await swipeDeleteTxn(context, t);
+        }
+        return false;
+      },
+      background: back('Ubah', PhR.pencilSimple, c.brand, Alignment.centerLeft),
+      secondaryBackground: back(
+        'Hapus',
+        PhR.trash,
+        c.expense,
+        Alignment.centerRight,
+      ),
+      child: child,
+    );
+  }
 }
 
 /// Daftar transaksi per hari dalam bentuk linimasa: kepala hari dengan
@@ -368,7 +431,12 @@ class _TxnListState extends State<TxnList> {
                           ),
                         ),
                       ),
-                      Expanded(child: TxnTile(t, showTime: compact)),
+                      Expanded(
+                        child: SwipeTxn(
+                          t,
+                          child: TxnTile(t, showTime: compact),
+                        ),
+                      ),
                     ],
                   ),
                 ],

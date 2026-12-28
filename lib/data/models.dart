@@ -110,6 +110,11 @@ class Book extends Entity {
   set business(bool v) =>
       v ? extra['business'] = true : extra.remove('business');
 
+  /// Buku bersama: dicatat juga oleh akun lain. Null bila hanya milik sendiri.
+  BookShare? get share => BookShare.fromJson(extra['share']);
+  set share(BookShare? v) =>
+      v == null ? extra.remove('share') : extra['share'] = v.toJson();
+
   /// Identitas usaha di nota (nama toko, telepon, alamat, catatan kaki mis. no. rekening).
   String get shopName => (extra['shop_name'] as String?) ?? name;
   String get shopPhone => (extra['shop_phone'] as String?) ?? '';
@@ -157,6 +162,37 @@ class Book extends Entity {
   );
 }
 
+/// Sambungan sebuah buku ke buku bersama di server.
+class BookShare {
+  const BookShare({
+    required this.id,
+    required this.key,
+    required this.name,
+    required this.owner,
+  });
+
+  /// Id di server dan kunci isinya (base64).
+  final String id, key;
+
+  /// Nama yang dilihat anggota lain.
+  final String name;
+
+  /// Buku ini dibagikan dari akun ini.
+  final bool owner;
+
+  Json toJson() => {'id': id, 'key': key, 'name': name, 'owner': owner};
+
+  static BookShare? fromJson(Object? j) => switch (j) {
+    {'id': final String id, 'key': final String key} => BookShare(
+      id: id,
+      key: key,
+      name: '${j['name'] ?? ''}',
+      owner: j['owner'] == true,
+    ),
+    _ => null,
+  };
+}
+
 class Account extends Entity {
   Account({
     required super.id,
@@ -197,6 +233,10 @@ class Account extends Entity {
   set statementDay(int v) => extra['statement_day'] = v;
   int get dueDay => (extra['due_day'] as num?)?.toInt() ?? 0;
   set dueDay(int v) => extra['due_day'] = v;
+
+  /// Dompet utama: dipilih lebih dulu saat mencatat.
+  bool get main => extra['main'] == true;
+  set main(bool v) => v ? extra['main'] = true : extra.remove('main');
 
   static const _k = [
     'name',
@@ -327,8 +367,21 @@ class Txn extends Entity {
 
   /// Lampiran foto struk: path berkas (native) atau data URI (web).
   String? get attachment => extra['attachment'] as String?;
-  set attachment(String? v) =>
-      v == null ? extra.remove('attachment') : extra['attachment'] = v;
+  set attachment(String? v) {
+    // Diganti atau dilepas: foto lama di server bukan lagi milik catatan ini.
+    if (photo != null && v != attachment && v != photo) extra['foto'] = '';
+    v == null ? extra.remove('attachment') : extra['attachment'] = v;
+  }
+
+  /// Nama foto struk di server sinkron. Null bila tidak ada atau belum dikirim;
+  /// isinya mungkin belum ada di perangkat ini (lihat [attachment]).
+  String? get photo {
+    final v = extra['foto'];
+    return v is String && v.isNotEmpty ? v : null;
+  }
+
+  /// Punya foto struk, di perangkat ini atau di perangkat lain.
+  bool get hasPhoto => attachment != null || photo != null;
 
   /// Mata uang asing: kode (USD, SGD, ...) dan nominal aslinya.
   String? get fxCurrency => extra['fx_currency'] as String?;
@@ -396,6 +449,19 @@ class Txn extends Entity {
   String? get eventItem => extra['event_item'] as String?;
   set eventItem(String? v) =>
       v == null ? extra.remove('event_item') : extra['event_item'] = v;
+
+  /// Catatan anggota lain di buku bersama: hanya bisa dilihat, dan tidak
+  /// menyentuh saldo atau hitungan pribadi.
+  bool get foreign => extra.containsKey('by');
+  String get byName {
+    final v = '${extra['by'] ?? ''}';
+    return v.isEmpty ? 'anggota lain' : v;
+  }
+
+  /// Isi yang terakhir dibagikan (lihat sharedMark). Null bila belum pernah.
+  String? get sharedAs => extra['shared_as'] as String?;
+  set sharedAs(String? v) =>
+      v == null ? extra.remove('shared_as') : extra['shared_as'] = v;
 
   /// Dihapus permanen dari Tempat sampah: isinya sudah kosong, tinggal penanda
   /// supaya perangkat lain ikut menghapusnya (lihat purgeTxns).
@@ -582,6 +648,16 @@ class RecurringRule extends Entity {
   bool get paused => extra['paused'] == true;
   set paused(bool v) => v ? extra['paused'] = true : extra.remove('paused');
 
+  /// Jumlahnya berubah-ubah (listrik, air): saat jatuh tempo ditanya dulu,
+  /// tidak langsung dicatat. [amount] menjadi perkiraan dari yang terakhir.
+  bool get ask => extra['ask'] == true;
+  set ask(bool v) => v ? extra['ask'] = true : extra.remove('ask');
+
+  /// Dompet tujuan untuk transfer rutin.
+  String? get toAccountId => extra['to_account_id'] as String?;
+  set toAccountId(String? v) =>
+      v == null ? extra.remove('to_account_id') : extra['to_account_id'] = v;
+
   /// Jadwal berikutnya sudah melewati [until].
   bool get ended => switch (until) {
     final u? => dayOf(nextDate).isAfter(dayOf(u)),
@@ -663,6 +739,17 @@ class Goal extends Entity {
 
   bool get done => saved >= target && target > 0;
 
+  /// Berapa uang target ini yang masih ada di tiap dompet.
+  Map<String, int> get byAccount {
+    final out = <String, int>{};
+    for (final d in deposits) {
+      final id = d.accountId;
+      if (id != null) out[id] = (out[id] ?? 0) + d.amount;
+    }
+    // Penarikan boleh lebih besar dari setoran di dompet itu (uang lama).
+    return out..removeWhere((_, v) => v <= 0);
+  }
+
   static const _k = [
     'name',
     'icon',
@@ -704,14 +791,21 @@ class Goal extends Entity {
 }
 
 class GoalDeposit {
-  GoalDeposit(this.at, this.amount);
+  GoalDeposit(this.at, this.amount, {this.accountId});
   DateTime at;
+
+  /// Dompet tempat uangnya disisihkan. Null = setoran lama atau uang yang
+  /// sudah terkumpul sebelumnya.
+  String? accountId;
 
   /// Positif = setor, negatif = tarik.
   int amount;
-  Json toJson() => {'at': ymd(at), 'amount': amount};
-  factory GoalDeposit.fromJson(Json j) =>
-      GoalDeposit(parseYmd(j['at']), (j['amount'] as num).toInt());
+  Json toJson() => {'at': ymd(at), 'amount': amount, 'account_id': ?accountId};
+  factory GoalDeposit.fromJson(Json j) => GoalDeposit(
+    parseYmd(j['at']),
+    (j['amount'] as num).toInt(),
+    accountId: j['account_id'] as String?,
+  );
 }
 
 enum DebtKind {
@@ -893,6 +987,14 @@ class Settings {
   /// Notifikasi laporan level boros atau hemat di hari terakhir bulan.
   bool get remindLevel => extra['remind_level'] as bool? ?? true;
   set remindLevel(bool v) => extra['remind_level'] = v;
+
+  /// Foto struk ikut sinkron antar perangkat.
+  bool get syncPhotos => extra['sync_photos'] == true;
+  set syncPhotos(bool v) => extra['sync_photos'] = v;
+
+  /// Notifikasi saat anggaran terpakai 80% dan saat habis.
+  bool get remindBudget => extra['remind_budget'] as bool? ?? true;
+  set remindBudget(bool v) => extra['remind_budget'] = v;
 
   /// Notifikasi batas lapor SPT Tahunan.
   bool get remindTax => extra['remind_tax'] as bool? ?? false;

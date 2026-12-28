@@ -228,8 +228,9 @@ void main() {
       final now = DateTime.now();
       final got = netWorthHistory(r.accounts, r.allTxns, now);
       for (var i = 0; i < 12; i++) {
+        // Hari ini dihitung sampai malam, sama seperti saldo dompet.
         final end = i == 11
-            ? now
+            ? DateTime(now.year, now.month, now.day, 23, 59, 59)
             : DateTime(
                 now.year,
                 now.month - 11 + i + 1,

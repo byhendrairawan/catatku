@@ -7,6 +7,7 @@ import '../core/format.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import '../domain/arisan.dart';
+import '../domain/budget_alert.dart';
 import '../domain/calc.dart';
 import '../domain/extras.dart' show cardBills;
 import '../domain/month.dart';
@@ -26,12 +27,12 @@ Future<void> startServices(Repository r) async {
   // Menunggu layar pertama tampil dulu: menyalin ribuan catatan bersamaan
   // dengan pembukaan membuat aplikasi terasa berat sekali sehari.
   Timer(const Duration(seconds: 4), () => runAutoBackup(r));
-  unawaited(rescheduleReminders(r));
+  unawaited(_remind(r));
   unawaited(refreshHomeWidget(r));
   Timer? t, w;
   r.addListener(() {
     t?.cancel();
-    t = Timer(const Duration(seconds: 4), () => rescheduleReminders(r));
+    t = Timer(const Duration(seconds: 4), () => _remind(r));
     w?.cancel();
     w = Timer(const Duration(seconds: 1), () => refreshHomeWidget(r));
   });
@@ -76,6 +77,37 @@ Future<void> catchUpRecurring(Repository r) async {
   r.runRecurring();
 }
 
+/// Anggaran diperiksa setelah jadwal terpasang: memasang jadwal menghapus
+/// notifikasi yang sedang tampil.
+Future<void> _remind(Repository r) async {
+  await rescheduleReminders(r);
+  await notifyBudgets(r);
+}
+
+/// Memberi tahu anggaran yang baru lewat 80% atau habis, sekali per periode.
+Future<void> notifyBudgets(
+  Repository r, {
+  Future<void> Function(String key, String title, String body) show =
+      Notifier.showNow,
+}) async {
+  if (!r.settings.remindBudget) return;
+  final (fresh, seen) = newBudgetAlerts(
+    budgetAlerts(r, DateTime.now(), Money(r.settings).plain),
+    r.settings.extra['budget_shown'],
+  );
+  if (seen == null) return;
+  // Diingat lebih dulu: menyimpan memicu pemeriksaan berikutnya.
+  r.settings.extra['budget_shown'] = seen;
+  await r.saveSettings();
+  for (final a in fresh) {
+    try {
+      await show(a.key, a.title, a.body);
+    } catch (e) {
+      debugPrint('Notifikasi anggaran gagal: $e');
+    }
+  }
+}
+
 /// Isi widget layar utama: sisa bulan ini dan belanja hari ini.
 Future<void> refreshHomeWidget(Repository r) async {
   if (!homeWidgetSupported) return;
@@ -93,6 +125,18 @@ Future<void> refreshHomeWidget(Repository r) async {
         : spent == 0
         ? 'Belum ada belanja hari ini'
         : 'Belanja hari ini ${m.plain(spent)}',
+    day: hide ? '' : ymd(now),
+    until: hide
+        ? ''
+        : ymd(
+            periodRange(
+              PeriodType.month,
+              0,
+              now,
+              monthStart: s.monthStart,
+              weekStart: s.weekStart,
+            ).end,
+          ),
   );
 }
 

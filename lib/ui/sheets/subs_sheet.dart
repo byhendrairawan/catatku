@@ -61,6 +61,10 @@ class _SubsSheetState extends State<SubsSheet> {
       for (final x in sortedRules(r.recurring))
         if (x.kind == TxKind.income) x,
     ];
+    final moves = [
+      for (final x in sortedRules(r.recurring))
+        if (x.kind == TxKind.transfer) x,
+    ];
     int sum(List<RecurringRule> l) =>
         l.fold<int>(0, (a, x) => a + monthlyCost(x)) * (yearly ? 12 : 1);
     final found = findSubscriptions(
@@ -78,7 +82,10 @@ class _SubsSheetState extends State<SubsSheet> {
           subtitle: 'Dicatat otomatis saat jatuh tempo',
         ),
         panelBody([
-          if (rules.isEmpty && incomes.isEmpty && found.isEmpty)
+          if (rules.isEmpty &&
+              incomes.isEmpty &&
+              moves.isEmpty &&
+              found.isEmpty)
             const EmptyState(
               icon: 'repeat',
               title: 'Belum ada yang rutin',
@@ -157,6 +164,7 @@ class _SubsSheetState extends State<SubsSheet> {
           for (final (title, list) in [
             ('Pengeluaran rutin', rules),
             ('Pemasukan rutin', incomes),
+            ('Transfer rutin', moves),
           ])
             if (list.isNotEmpty) ...[
               const SizedBox(height: 16),
