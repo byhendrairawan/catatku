@@ -66,6 +66,44 @@ Set<String> businessOnly(Repository r) {
   };
 }
 
+/// Catatan buku yang dipilih. Saat semua buku ditampilkan, buku usaha tidak
+/// ikut: omzet dan modal dagang bukan pemasukan dan belanja pribadi. Dipakai
+/// di Beranda, Statistik, dan asisten supaya angkanya sama.
+List<Txn> shownTxns(Repository r) =>
+    r.memo('shown:${r.settings.selectedBookId}', () => _shown(r, r.txns));
+
+/// Seperti [shownTxns] untuk tanggal [from] sampai [to] (inklusif).
+List<Txn> shownBetween(Repository r, DateTime from, DateTime to) =>
+    _shown(r, r.txnsBetween(from, to));
+
+List<Txn> _shown(Repository r, List<Txn> list) {
+  final sel = r.book(r.settings.selectedBookId);
+  if (sel != null && !sel.deleted) return list;
+  final biz = businessOnly(r);
+  if (biz.isEmpty) return list;
+  return [
+    for (final t in list)
+      if (!biz.contains(t.bookId)) t,
+  ];
+}
+
+/// Pokok pinjaman yang keluar dari dompet selama [range], dikurangi yang
+/// masuk. Bukan belanja, tetapi uangnya tidak bisa dibelanjakan lagi. Dengan
+/// anggaran ([budgeted]) hanya pembayaran utang yang dihitung, karena sebelum
+/// dibayar utangnya sudah disisihkan dari anggaran itu.
+int loanFlow(Iterable<Txn> txns, DateRange range, {bool budgeted = false}) {
+  var sum = 0;
+  for (final t in txns) {
+    if (t.deleted || !t.loan || !range.contains(t.occurredAt)) continue;
+    if (t.kind == TxKind.expense) {
+      if (!budgeted || t.loanOf == null) sum += t.amount;
+    } else if (!budgeted) {
+      sum -= t.amount;
+    }
+  }
+  return sum;
+}
+
 /// Uang yang disisihkan untuk target tabungan selama [range], dikurangi yang
 /// ditarik kembali. Hanya setoran yang diambil dari dompet: "sudah terkumpul"
 /// yang diisi saat membuat target adalah uang lama.
@@ -105,28 +143,32 @@ MonthInsight currentMonthInsight(Repository r, DateTime now) {
   final sel = r.book(s.selectedBookId)?.deleted == false
       ? s.selectedBookId
       : null;
-  final monthly = overallMonthlyBudget(r.budgets, sel);
-  final budget = monthly != null && monthly > 0 ? monthly : null;
   final biz = sel == null ? businessOnly(r) : const <String>{};
+  final monthly = overallMonthlyBudget(
+    r.budgets,
+    sel,
+    books: [
+      for (final b in r.books)
+        if (!biz.contains(b.id)) b.id,
+    ],
+  );
+  final budget = monthly != null && monthly > 0 ? monthly : null;
   // Iuran arisan sudah disisihkan lebih dulu, sama seperti tagihan.
   final arisan = arisanPayIds(r);
-  final txns = r.txnsBetween(prev.start, cur.end);
+  final txns = shownBetween(r, prev.start, cur.end);
   return monthInsight(
-    biz.isEmpty
-        ? txns
-        : [
-            for (final t in txns)
-              if (!biz.contains(t.bookId)) t,
-          ],
+    txns,
     cur,
     prev,
     now,
     budget: budget,
     reserved: reservedUntil(r, cur, now),
     // Anggaran adalah batas belanja, jadi menabung tidak menguranginya.
-    setAside: budget != null || r.book(sel)?.business == true
-        ? 0
-        : goalsSetAside(r, cur),
+    setAside:
+        loanFlow(txns, cur, budgeted: budget != null) +
+        (budget != null || r.book(sel)?.business == true
+            ? 0
+            : goalsSetAside(r, cur)),
     paidAhead: arisan,
   );
 }

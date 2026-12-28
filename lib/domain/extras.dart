@@ -2,6 +2,8 @@
 /// hari tanpa belanja, zakat, kartu kredit, dan impor CSV.
 library;
 
+import 'dart:math' show min;
+
 import '../data/models.dart';
 import 'calc.dart';
 import 'asset.dart' show belongings;
@@ -1329,6 +1331,48 @@ class CardBill {
   final int amount;
 }
 
+/// Tagihan cetakan lalu yang sudah lewat tempo sebelum [next] dan belum
+/// dibayar sama sekali. Yang sudah dibayar sebagian sisanya masuk tagihan
+/// berikutnya, seperti di kartu aslinya. Saldo awal tidak dihitung karena
+/// tanggalnya tidak diketahui.
+CardBill? _lateBill(
+  Account a,
+  Iterable<Txn> txns,
+  DateTime next,
+  DateTime today,
+) {
+  if (a.statementDay <= 0) return null;
+  DateTime at(DateTime m, int day) {
+    final last = DateTime(m.year, m.month + 1, 0).day;
+    return DateTime(m.year, m.month, day > last ? last : day);
+  }
+
+  final due = at(DateTime(next.year, next.month - 1), a.dueDay);
+  if (!due.isBefore(today)) return null;
+  var printed = at(due, a.statementDay);
+  if (!printed.isBefore(due)) {
+    printed = at(DateTime(due.year, due.month - 1), a.statementDay);
+  }
+  var charged = 0, owed = -a.initialBalance;
+  for (final t in txns) {
+    if (t.deleted) continue;
+    final day = dayOf(t.occurredAt);
+    if (day.isAfter(today)) continue;
+    final paid =
+        t.accountId == a.id && t.kind == TxKind.income ||
+        t.kind == TxKind.transfer && t.toAccountId == a.id;
+    if (paid) {
+      if (day.isAfter(printed)) return null;
+      owed -= t.amount;
+    } else if (t.accountId == a.id && !day.isAfter(printed)) {
+      owed += t.amount;
+      charged += t.amount;
+    }
+  }
+  final amount = min(owed, charged);
+  return amount > 0 ? CardBill(a, due, amount) : null;
+}
+
 /// Tagihan kartu yang jatuh tempo berikutnya. Bila tanggal cetaknya diisi,
 /// yang ditagih adalah pemakaian sampai cetak terakhir dikurangi pembayaran
 /// sesudahnya; belanja setelah cetak masuk tagihan bulan depan. Yang sudah
@@ -1343,6 +1387,8 @@ List<CardBill> cardBills(
   for (final a in accounts) {
     if (a.deleted || a.type != AccountType.liability || a.dueDay <= 0) continue;
     final due = _nextDay(today, a.dueDay);
+    final late = _lateBill(a, txns, due, today);
+    if (late != null) out.add(late);
     // Cetak terakhir sebelum jatuh tempo itu.
     DateTime? printed;
     if (a.statementDay > 0) {
@@ -1373,6 +1419,8 @@ List<CardBill> cardBills(
       }
       if (t.kind == TxKind.transfer && t.toAccountId == a.id) owed -= t.amount;
     }
+    // Yang menunggak sudah ditagih sendiri.
+    owed -= late?.amount ?? 0;
     if (owed > 0) out.add(CardBill(a, due, owed));
   }
   return out..sort((a, b) => a.due.compareTo(b.due));

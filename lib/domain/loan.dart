@@ -70,7 +70,7 @@ List<PayoffDebt> openDebtsOf(Repository r, DateTime now) => [
     if (d.kind == DebtKind.owe && d.remaining > 0)
       PayoffDebt(d.person, d.remaining, _minimum(d, now)),
   for (final a in r.accounts)
-    if (r.balanceOf(a) < 0) PayoffDebt(a.name, -r.balanceOf(a), 0),
+    if (r.balanceToday(a) < 0) PayoffDebt(a.name, -r.balanceToday(a), 0),
 ];
 
 int _minimum(Debt d, DateTime now) {

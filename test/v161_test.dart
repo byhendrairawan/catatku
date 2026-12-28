@@ -104,7 +104,7 @@ void main() {
     final own = Budget(id: 'b', bookId: 'b1', name: 'Rumah', limit: 3000000);
     expect(overallMonthlyBudget([all, own], 'b1'), 3000000);
     expect(overallMonthlyBudget([all, own], 'b2'), 5000000);
-    expect(overallMonthlyBudget([all, own], null), 8000000);
+    expect(overallMonthlyBudget([all, own], null), 5000000);
   });
 
   group('asisten', () {

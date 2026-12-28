@@ -110,10 +110,10 @@ class _ZakatSheetState extends State<ZakatSheet> {
     final m = moneyOf(context);
     final assets = r.accounts
         .where((a) => a.type == AccountType.asset)
-        .fold<int>(0, (s, a) => s + max(0, r.balanceOf(a)));
+        .fold<int>(0, (s, a) => s + max(0, r.balanceToday(a)));
     final liab = r.accounts
         .where((a) => a.type == AccountType.liability)
-        .fold<int>(0, (s, a) => s - min(0, r.balanceOf(a)));
+        .fold<int>(0, (s, a) => s - min(0, r.balanceToday(a)));
     final owe = r.debts
         .where((d) => d.kind == DebtKind.owe)
         .fold<int>(0, (s, d) => s + d.remaining);

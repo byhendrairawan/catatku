@@ -425,10 +425,16 @@ Future<void> syncReimburseAfterEdit(Repository r, Txn t, {Txn? before}) async {
       );
     }
   }
+  if (before != null && t.loanOf != null && t.kind != before.kind) {
+    // Bukan uang pinjaman lagi.
+    await r.upsert(t..loanOf = null);
+  }
   final debt = r.debt(debtIdOf(t));
   if (before != null && debtIdOf(t) != null && t.kind != before.kind) {
     // Bukan pembayaran utang lagi: yang sudah terhitung dibatalkan.
-    t.extra.remove('debt_id');
+    t.extra
+      ..remove('debt_id')
+      ..remove('pokok');
     if (debt != null && !debt.deleted) _unpay(debt, before);
     await r.upsertAll([t, if (debt != null && !debt.deleted) debt]);
   } else if (debt != null && !debt.deleted && before != null) {

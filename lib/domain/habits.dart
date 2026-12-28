@@ -22,6 +22,7 @@ Iterable<Txn> _recent(Repository r) => r.allTxns
           t.investId == null &&
           t.reimburseOf == null &&
           t.equity == null &&
+          !t.loan &&
           t.extra['sample'] != true,
     );
 

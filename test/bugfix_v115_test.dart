@@ -80,7 +80,8 @@ void main() {
       );
       expect(overallMonthlyBudget([all, other, weekly], 'b1'), 5000000);
       expect(overallMonthlyBudget([other], 'usaha'), 9000000);
-      expect(overallMonthlyBudget([all, other], null), 14000000);
+      // Anggaran semua buku sudah memuat belanja buku usaha.
+      expect(overallMonthlyBudget([all, other], null), 5000000);
     });
   });
 

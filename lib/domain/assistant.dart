@@ -162,7 +162,7 @@ class Assistant {
   );
 
   Iterable<Txn> inRange(DateRange d) =>
-      r.txns.where((t) => d.contains(t.occurredAt));
+      shownTxns(r).where((t) => d.contains(t.occurredAt));
 
   /// Catatan periode [d] sampai hari ini, tanpa yang bertanggal nanti.
   List<Txn> _soFar(DateRange d) => [
@@ -341,7 +341,7 @@ class Assistant {
   );
 
   AssistantReply balances() {
-    final list = [for (final a in r.accounts) (a, r.balanceOf(a))]
+    final list = [for (final a in r.accounts) (a, r.balanceToday(a))]
       ..sort((a, b) => b.$2.compareTo(a.$2));
     final total = list.fold(0, (s, e) => s + e.$2);
     return AssistantReply(
@@ -437,7 +437,7 @@ class Assistant {
         if (t.kind == TxKind.expense && t.personal) ymd(t.occurredAt),
     };
     // Hari sebelum catatan pertama belum tentu tanpa belanja.
-    final first = r.txns.lastOrNull?.occurredAt;
+    final first = shownTxns(r).lastOrNull?.occurredAt;
     final skipped = first == null || !dayOf(first).isAfter(cur.start)
         ? 0
         : DateRange(cur.start, dayOf(first)).days.length - 1;

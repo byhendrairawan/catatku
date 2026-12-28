@@ -17,7 +17,7 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 - **Asisten**: mencatat lewat obrolan, menjawab dari **seluruh riwayat** di perangkat ("berapa kali beli kopi tahun ini?", "kapan terakhir servis motor?", "belanja di atas 500 ribu bulan lalu"), dan **menjalankan perintah** ("buat anggaran makan 1,5 juta", "pindahkan semua Gojek ke Transportasi", "tambah tagihan internet 350 ribu tiap tanggal 5"). Setiap perintah ditampilkan dulu untuk disetujui dan bisa dibatalkan.
 - **Penjaga catatan**: menandai catatan kembar, nol yang kurang atau lebih, dan belanja jauh di atas kebiasaan. Tidak ada yang diubah tanpa ditekan.
 - **Kilas balik**: cerita keuangan setahun dengan gambar yang bisa dibagikan (nominal disembunyikan kecuali diminta).
-- **Rencana**: target tabungan, utang & piutang, tagihan & langganan, anggaran (bisa **bergulir**, **dibuatkan dari kebiasaan** tiga bulan terakhir, dan digeser saat ada yang lewat batas), dan **reimburse**.
+- **Rencana**: target tabungan, utang & piutang (uangnya ikut mengubah saldo dompet tanpa dihitung sebagai pemasukan atau belanja), tagihan & langganan, anggaran (bisa **bergulir**, **dibuatkan dari kebiasaan** tiga bulan terakhir, dan digeser saat ada yang lewat batas), dan **reimburse**.
   - **Tantangan hemat** (hari tanpa belanja, batas kategori, batas harian, sisihkan uang), **rangkaian hari mencatat**, dan 12 **lencana**.
   - Reimburse tidak dihitung ke statistik pribadi. Bisa diberi nama siapa yang mengganti, dan dicicil sampai lunas.
   - Saat ditandai diganti, uang masuknya tercatat otomatis.

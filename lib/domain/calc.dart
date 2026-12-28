@@ -289,7 +289,14 @@ BudgetUsage budgetUsage(
 /// membatasi sebagian belanja; memakainya membuat batas aman jadi 0 padahal
 /// masih ada sisa pemasukan. [bookId] = buku yang sedang dilihat (null = semua).
 /// Null bila tidak ada anggaran menyeluruh.
-int? overallMonthlyBudget(Iterable<Budget> budgets, String? bookId) {
+///
+/// [books] = buku yang belanjanya dihitung saat semua buku dilihat; tanpa
+/// anggaran semua buku, batasnya baru ada bila tiap buku itu punya anggaran.
+int? overallMonthlyBudget(
+  Iterable<Budget> budgets,
+  String? bookId, {
+  Iterable<String>? books,
+}) {
   final perBook = <String?, int>{};
   for (final b in budgets) {
     if (b.deleted || b.cycle != Cycle.month || b.items.isNotEmpty) continue;
@@ -301,7 +308,12 @@ int? overallMonthlyBudget(Iterable<Budget> budgets, String? bookId) {
   // Buku yang punya anggaran sendiri memakai itu, bukan ditambah anggaran
   // semua buku.
   if (bookId != null) return perBook[bookId] ?? perBook[null];
-  return perBook.values.fold<int>(0, (a, v) => a + v);
+  // Anggaran semua buku sudah memuat belanja di setiap buku, jadi tidak
+  // ditambah lagi dengan anggaran per buku.
+  if (perBook[null] case final all?) return all;
+  // Hanya sebagian buku yang dibatasi: jumlahnya bukan batas semua belanja.
+  if (books == null || !books.every(perBook.containsKey)) return null;
+  return books.fold<int>(0, (a, id) => a + perBook[id]!);
 }
 
 /// Menambah [n] bulan; tanggal yang tidak ada di bulan tujuan (31 Feb)
@@ -450,8 +462,8 @@ class MonthInsight {
   /// periode; sudah dikurangkan dari [safePerDay].
   final int reserved;
 
-  /// Uang yang disisihkan untuk target tabungan periode ini; minus bila lebih
-  /// banyak yang ditarik.
+  /// Uang yang disisihkan untuk target tabungan dan pokok pinjaman periode
+  /// ini; minus bila lebih banyak yang ditarik atau dipinjam.
   final int setAside;
   final int spent,
       income,
@@ -476,7 +488,7 @@ class MonthInsight {
 /// Ringkasan cerdas untuk periode berjalan:
 /// proyeksi akhir periode, rata-rata harian, batas aman per hari, dan kategori terbesar.
 /// [reserved] = kewajiban yang belum dibayar sampai akhir periode.
-/// [setAside] = uang yang disisihkan untuk target tabungan. [paidAhead] = id
+/// [setAside] = uang yang disisihkan untuk target tabungan dan pinjaman. [paidAhead] = id
 /// catatan yang uangnya sudah disisihkan lebih dulu (iuran arisan).
 /// [budget] bila diisi dipakai sebagai acuan batas aman; tanpa itu dipakai pemasukan periode ini.
 MonthInsight monthInsight(
@@ -530,14 +542,19 @@ MonthInsight monthInsight(
   final safe = room <= 0 ? 0 : (room / daysLeft).floor();
   // Tagihan dan cicilan yang dibayar hari ini bukan belanja harian: kemarin
   // uangnya sudah disisihkan, jadi jatah hari ini tidak ikut termakan.
+  bool daily(Txn t) =>
+      t.recurringId == null &&
+      t.extra['debt_id'] == null &&
+      !paidAhead.contains(t.id);
   final spentToday = sumKind(
-    inCur.where(
-      (t) =>
-          dayOf(t.occurredAt) == today &&
-          t.recurringId == null &&
-          t.extra['debt_id'] == null &&
-          !paidAhead.contains(t.id),
-    ),
+    inCur.where((t) => dayOf(t.occurredAt) == today && daily(t)),
+    TxKind.expense,
+  );
+  // Yang diteruskan sampai akhir periode hanya belanja harian. Sewa yang
+  // dibayar tanggal 1 tidak terulang tiap hari, sedangkan tagihan yang belum
+  // dibayar pasti keluar.
+  final habit = sumKind(
+    inCur.where((t) => !dayOf(t.occurredAt).isAfter(today) && daily(t)),
     TxKind.expense,
   );
   final morning = room + spentToday;
@@ -549,7 +566,10 @@ MonthInsight monthInsight(
     income: income,
     prevSpentToDate: prevSpent,
     projected:
-        (sofar / elapsed.clamp(1, total) * total).round() + spent - sofar,
+        (habit / elapsed.clamp(1, total) * total).round() +
+        spent -
+        habit +
+        reserved,
     spentToDate: sofar,
     dailyAvg: dailyAvg,
     safePerDay: safe,

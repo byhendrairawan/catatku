@@ -1252,6 +1252,8 @@ class Repository extends ChangeNotifier {
     'wonChallenges',
     'notif_shown',
     'budget_shown',
+    'snoozed',
+    'level_hidden',
     'bank_on',
     'bank_inbox',
     'bank_wallet',

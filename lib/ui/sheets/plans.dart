@@ -1006,8 +1006,35 @@ Txn debtPaymentTxn(Repository r, Debt d, int amount, String? accountId) {
     memo: owe
         ? 'Bayar ${d.isInstallment ? 'cicilan' : 'utang'} ${d.person}'
         : 'Pelunasan dari ${d.person}',
-    extra: {'debt_id': d.id},
+    extra: {
+      'debt_id': d.id,
+      // Uang pinjamannya dulu tercatat masuk dompet dan belanjanya dicatat
+      // sendiri, jadi mengembalikannya bukan belanja lagi.
+      if (owe && !d.isInstallment && loanTxnOf(r, d) != null) 'pokok': true,
+    },
   );
+}
+
+/// Catatan uang yang masuk atau keluar dompet saat utang [d] dibuat.
+Txn? loanTxnOf(Repository r, Debt d) =>
+    r.allTxns.where((t) => t.loanOf == d.id).firstOrNull;
+
+/// Uang yang dipinjam masuk ke dompet, atau yang dipinjamkan keluar darinya.
+/// Bukan pemasukan atau belanja, tetapi saldonya berubah.
+Txn loanTxn(Repository r, Debt d, String? accountId) {
+  final owe = d.kind == DebtKind.owe;
+  final kind = owe ? TxKind.income : TxKind.expense;
+  final now = DateTime.now();
+  return Txn(
+    id: newId(),
+    bookId: r.defaultBookId,
+    kind: kind,
+    amount: d.amount,
+    categoryId: r.fallbackCategory(kind)?.id,
+    accountId: accountId,
+    occurredAt: dayOf(d.startDate) == dayOf(now) ? now : d.startDate,
+    memo: owe ? 'Pinjam dari ${d.person}' : 'Dipinjam ${d.person}',
+  )..loanOf = d.id;
 }
 
 /// Bayar satu cicilan atau utang tanpa membuka seluruh isiannya.
@@ -1088,7 +1115,7 @@ class _DebtPaySheetState extends State<DebtPaySheet> {
           ),
           const SizedBox(height: 12),
           Text(
-            'Sisa utang ${m.tight(d.remaining)}. Pembayaran dicatat sebagai pengeluaran.',
+            'Sisa utang ${m.tight(d.remaining)}. ${!d.isInstallment && loanTxnOf(context.repo, d) != null ? 'Saldo dompetnya berkurang, tetapi tidak dihitung sebagai belanja karena uangnya dulu pinjaman.' : 'Pembayaran dicatat sebagai pengeluaran.'}',
             style: TextStyle(color: context.c.mute, fontSize: 13),
           ),
           const SizedBox(height: 16),
@@ -1142,6 +1169,12 @@ class _DebtEditorState extends State<DebtEditor> {
   final pending = <int>[];
   late final int paidBefore;
   bool recordTxn = true;
+
+  /// Uang pinjaman baru ikut mengubah saldo dompet. Null = belum dipilih:
+  /// menyala untuk pinjaman hari ini, mati untuk pinjaman lama yang uangnya
+  /// sudah tercermin di saldo.
+  bool? cash;
+  bool get moveCash => cash ?? dayOf(d.startDate) == dayOf(DateTime.now());
   late String? payAccount = context.repo.mainAccount?.id;
 
   @override
@@ -1332,6 +1365,35 @@ class _DebtEditorState extends State<DebtEditor> {
               d.due,
               (v) => setState(() => d.due = v),
             ),
+            if (isNew && context.repo.accounts.isNotEmpty) ...[
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: moveCash,
+                onChanged: (v) => setState(() => cash = v),
+                title: Text(
+                  d.kind == DebtKind.owe
+                      ? 'Uangnya masuk ke dompet'
+                      : 'Uangnya keluar dari dompet',
+                ),
+                subtitle: Text(
+                  d.kind == DebtKind.owe
+                      ? 'Saldo bertambah, tidak dihitung sebagai pemasukan. Matikan bila yang diutang barang.'
+                      : 'Saldo berkurang, tidak dihitung sebagai belanja.',
+                ),
+              ),
+              if (moveCash)
+                DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  icon: const Icon(PhB.caretDown, size: 16),
+                  initialValue: payAccount,
+                  decoration: const InputDecoration(labelText: 'Dompet'),
+                  items: [
+                    for (final a in context.repo.accounts)
+                      DropdownMenuItem(value: a.id, child: Text(a.name)),
+                  ],
+                  onChanged: (v) => payAccount = v,
+                ),
+            ],
           ],
           const SizedBox(height: 12),
           TextField(
@@ -1429,9 +1491,12 @@ class _DebtEditorState extends State<DebtEditor> {
                       onChanged: (v) => setState(() => recordTxn = v!),
                       title: Text(
                         d.kind == DebtKind.owe
-                            ? 'Catat ${m.tight(pending.fold(0, (a, b) => a + b))} sebagai pengeluaran'
-                            : 'Catat ${m.tight(pending.fold(0, (a, b) => a + b))} sebagai uang masuk',
+                            ? 'Catat ${m.tight(pending.fold(0, (a, b) => a + b))} ${!tenorOn && loanTxnOf(context.repo, d) != null ? 'keluar dari dompet' : 'sebagai pengeluaran'}'
+                            : 'Catat ${m.tight(pending.fold(0, (a, b) => a + b))} masuk ke dompet',
                       ),
+                      subtitle: d.kind == DebtKind.lend
+                          ? const Text('Tidak dihitung sebagai pemasukan')
+                          : null,
                     ),
                     if (recordTxn)
                       DropdownButtonFormField<String>(
@@ -1489,6 +1554,16 @@ class _DebtEditorState extends State<DebtEditor> {
               }
               d.paid = d.paid.clamp(0, d.amount);
               final out = <Entity>[d];
+              if (isNew) {
+                if (!d.isInstallment && moveCash && payAccount != null) {
+                  out.add(loanTxn(r, d, payAccount));
+                }
+              } else if (loanTxnOf(r, d) case final t?
+                  when t.amount == widget.existing!.amount &&
+                      t.amount != d.amount) {
+                // Jumlah pinjamannya dibetulkan: uangnya ikut.
+                out.add(t..amount = d.amount);
+              }
               if (recordTxn && pending.isNotEmpty) {
                 for (final p in pending) {
                   out.add(debtPaymentTxn(r, d, p, payAccount));

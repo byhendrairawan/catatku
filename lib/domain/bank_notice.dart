@@ -142,7 +142,7 @@ final _promo = _words(
 );
 final _done = _words(r'berhasil|sukses|successful|success|telah|sudah');
 final _failed = _words(
-  r'gagal|ditolak|dibatalkan|tidak berhasil|failed|declined|menunggu|segera|'
+  r'gagal|ditolak|dibatalkan|tidak berhasil|failed|declined|menunggu|segera(?! (?:hubungi|lapor|cek|ganti|blokir))|'
   r'jatuh tempo|tagihan (?:kamu|anda|mu)',
 );
 

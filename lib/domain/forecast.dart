@@ -98,6 +98,7 @@ int typicalDailySpend(
         !accountIds.contains(t.accountId) ||
         t.recurringId != null ||
         skip.contains(t.id) ||
+        t.loan ||
         t.extra['debt_id'] != null) {
       continue;
     }

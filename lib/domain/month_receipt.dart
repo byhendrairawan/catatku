@@ -4,6 +4,7 @@ library;
 import '../data/models.dart';
 import '../data/repository.dart';
 import 'calc.dart';
+import 'month.dart';
 
 class ReceiptLine {
   const ReceiptLine(this.name, this.count, this.amount);
@@ -34,7 +35,7 @@ class MonthReceipt {
 /// Struk untuk [range] dari buku yang sedang dipilih. Kategori di luar
 /// [max] terbesar digabung jadi "Lain-lain".
 MonthReceipt monthReceipt(Repository r, DateRange range, {int max = 8}) {
-  final list = r.txnsBetween(range.start, range.end);
+  final list = shownBetween(r, range.start, range.end);
   final parents = r.parentMap;
   final sums = <String?, (int, int)>{};
   var count = 0;

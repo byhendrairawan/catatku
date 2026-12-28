@@ -87,14 +87,15 @@ class _AccountsScreenState extends State<AccountsScreen> {
     } else {
       final kind = mode == 'exp' ? TxKind.expense : TxKind.income;
       for (final t in recent) {
-        if (t.kind == kind) add(t, t.amount);
+        if (t.kind == kind && t.personal) add(t, t.amount);
       }
       values = [for (final d in days) sum[d] ?? 0];
     }
 
     final parts = [
-      for (final e in bal.entries)
-        if (e.value > 0) Slice(e.key.name, e.value, e.key.color),
+      for (final a in r.accounts)
+        if (r.balanceToday(a) case final v when v > 0)
+          Slice(a.name, v, a.color),
       if (invest > 0) Slice('Investasi', invest, 0xFF0CA678),
       if (goods > 0) Slice('Barang & properti', goods, 0xFF7048E8),
       if (lent > 0) Slice('Piutang', lent, 0xFFF08C1E),

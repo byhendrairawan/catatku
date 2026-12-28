@@ -4,6 +4,8 @@ library;
 import '../data/models.dart';
 import '../data/repository.dart';
 import 'calc.dart';
+import 'health.dart' show recordedFrom;
+import 'month.dart';
 
 enum CompareWith { previous, average, lastYear }
 
@@ -56,11 +58,11 @@ MonthCompare compareMonths(
       final cut = DateTime(x.start.year, x.start.month, x.start.day + days - 1);
       if (cut.isBefore(end)) end = cut;
     }
-    return rollUp(byCategory(r.txnsBetween(x.start, end), kind), r.parentMap);
+    return rollUp(byCategory(shownBetween(r, x.start, end), kind), r.parentMap);
   }
 
-  final first = r.txns.lastOrNull?.occurredAt;
-  final base = [
+  final first = shownTxns(r).lastOrNull?.occurredAt;
+  var base = [
     for (final o in switch (against) {
       CompareWith.previous => [offset - 1],
       CompareWith.average => [offset - 1, offset - 2, offset - 3],
@@ -68,6 +70,14 @@ MonthCompare compareMonths(
     })
       if (first != null && !month(o).end.isBefore(dayOf(first))) month(o),
   ];
+  if (against == CompareWith.average) {
+    // Bulan pertama yang baru setengah tercatat mengecilkan rata-ratanya.
+    final whole = [
+      for (final d in base)
+        if (recordedFrom(r, d)) d,
+    ];
+    if (whole.isNotEmpty) base = whole;
+  }
   final a = sum(cur);
   final b = <String?, int>{};
   for (final x in base) {

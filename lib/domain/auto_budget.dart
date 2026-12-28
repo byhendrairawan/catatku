@@ -6,6 +6,7 @@ import '../core/format.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import 'calc.dart';
+import 'health.dart' show recordedFrom;
 
 class BudgetIdea {
   const BudgetIdea(this.category, this.amount, this.months);
@@ -26,8 +27,6 @@ int _roundUp(int v) {
 /// Usulan untuk kategori yang belum punya anggaran bulanan. Kosong bila belum
 /// ada dua bulan penuh yang tercatat.
 List<BudgetIdea> budgetIdeas(Repository r, DateTime now) {
-  final first = r.allTxns.lastOrNull?.occurredAt;
-  if (first == null) return const [];
   final months = [
     for (final back in const [-3, -2, -1])
       if (periodRange(
@@ -39,7 +38,7 @@ List<BudgetIdea> budgetIdeas(Repository r, DateTime now) {
           case final d
           // Bulan pertama yang baru setengah tercatat membuat batas terlalu
           // kecil.
-          when !dayOf(first).isAfter(d.start.add(const Duration(days: 6))))
+          when recordedFrom(r, d))
         d,
   ];
   if (months.length < 2) return const [];
