@@ -20,6 +20,7 @@ import '../widgets/money_card.dart' show moneyCardColors;
 import '../widgets/txn_list.dart';
 import 'reimburse_sheet.dart';
 import 'shared_sheet.dart';
+import 'auto_budget_sheet.dart';
 import 'plans.dart' show ThousandsFormatter, fmtInput, moneyField;
 
 // ---------------------------------------------------------------- pemilih ikon & warna
@@ -1051,10 +1052,16 @@ class BudgetList extends StatelessWidget {
     final m = moneyOf(context);
     if (r.budgets.isEmpty) {
       if (card || compact) {
-        return const EmptyLine(
+        const line = EmptyLine(
           icon: 'target',
           text: 'Tetapkan batas belanja supaya uang tidak habis di awal bulan',
         );
+        return compact
+            ? line
+            : const Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [line, BudgetIdeasLink()],
+              );
       }
       return const EmptyState(
         icon: 'target',
@@ -1123,7 +1130,9 @@ class BudgetList extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            u.carry > 0
+                            u.shift != 0
+                                ? '${m(u.spent)} dari ${m(u.cap(b.limit))} (${m.short(u.shift.abs())} ${u.shift > 0 ? 'digeser ke sini' : 'digeser keluar'})'
+                                : u.carry > 0
                                 ? '${m(u.spent)} dari ${m(u.cap(b.limit))} (+${m.short(u.carry)} bergulir)'
                                 : '${m(u.spent)} dari ${m(b.limit)}',
                             style: TextStyle(
@@ -1167,7 +1176,7 @@ class BudgetList extends StatelessWidget {
                                               ),
                                             ),
                                             Text(
-                                              '${m.short(u.items[it.categoryId] ?? 0)} / ${m.short(it.limit)}',
+                                              '${m.short(u.items[it.categoryId] ?? 0)} / ${m.short(b.items.length == 1 ? u.cap(b.limit) : it.limit)}',
                                               style: TextStyle(
                                                 fontSize: 12,
                                                 color: context.c.mute,
@@ -1187,6 +1196,7 @@ class BudgetList extends StatelessWidget {
               );
             },
           ),
+        if (!compact) const ShiftHint(),
       ],
     );
   }
@@ -1201,7 +1211,9 @@ Future<void> openBudgets(BuildContext c) => showPanel(
       const PanelHeader('Anggaran'),
       panelBody([
         const BudgetList(),
-        const SizedBox(height: 16),
+        const SizedBox(height: 8),
+        const BudgetIdeasLink(),
+        const SizedBox(height: 8),
         SheetAction(
           label: 'Anggaran baru',
           onPressed: () => showPanel(ctx, (_) => const BudgetEditor()),

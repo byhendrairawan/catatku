@@ -605,6 +605,23 @@ class Budget extends Entity {
   bool get rollover => extra['rollover'] == true;
   set rollover(bool v) => extra['rollover'] = v;
 
+  /// Jatah yang digeser dari atau ke anggaran lain, per awal periode.
+  Map<String, int> get _shifts => {
+    if (extra['shift'] case final Map m)
+      for (final e in m.entries)
+        if (e.value case final num v) '${e.key}': v.round(),
+  };
+  int shiftAt(DateTime start) => _shifts[ymd(start)] ?? 0;
+  void addShift(DateTime start, int amount) {
+    final all = _shifts;
+    all[ymd(start)] = (all[ymd(start)] ?? 0) + amount;
+    all.removeWhere((_, v) => v == 0);
+    // Yang lama tidak dipakai lagi.
+    final keep = (all.keys.toList()..sort()).reversed.take(3).toSet();
+    all.removeWhere((k, _) => !keep.contains(k));
+    all.isEmpty ? extra.remove('shift') : extra['shift'] = all;
+  }
+
   static const _k = [
     'book_id',
     'name',

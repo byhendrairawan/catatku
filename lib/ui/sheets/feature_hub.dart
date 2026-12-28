@@ -23,6 +23,7 @@ import 'event_sheet.dart';
 import 'extras.dart';
 import 'forecast_sheet.dart';
 import 'future_sheet.dart';
+import 'guard_sheet.dart';
 import 'health_sheet.dart';
 import 'kas_sheet.dart';
 import 'level_sheet.dart';
@@ -72,7 +73,8 @@ const _alias = {
   'Cek kesehatan': 'skor keuangan dana darurat',
   'Level belanja': 'boros hemat julukan laporan akhir bulan',
   'Kilas balik': 'rekap tahunan',
-  'Perkiraan': 'saldo prediksi',
+  'Perkiraan': 'saldo prediksi bagaimana kalau simulasi beli',
+  'Penjaga catatan': 'salah ketik kembar ganda duplikat nol aneh janggal',
   'Riwayat': 'cari transaksi catatan',
   'Asisten': 'ai tanya chat',
   'Laporan PDF': 'cetak ekspor',
@@ -151,6 +153,7 @@ class _FeatureHubState extends State<FeatureHub> {
         ('Bandingkan bulan', 'scales', 0xFF1C7ED6, openCompare),
         ('Perkiraan', 'trend', 0xFF0CA678, openForecast),
         ('Riwayat', 'list', 0xFF1C7ED6, openHistory),
+        ('Penjaga catatan', 'shield', 0xFF0CA678, openGuard),
         if (!simple) ('Asisten', 'asisten', 0xFF7048E8, openAssistant),
         ('Tag', 'hash', 0xFF7048E8, openTags),
         (

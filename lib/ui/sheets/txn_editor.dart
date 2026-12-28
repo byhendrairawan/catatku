@@ -29,6 +29,7 @@ import '../widgets/fx.dart';
 import 'update_sheet.dart' show appMessenger;
 import 'vehicles.dart';
 import '../../domain/vehicle.dart';
+import 'guard_sheet.dart';
 import 'extras.dart';
 import 'invest_sheets.dart';
 import 'items_sheet.dart';
@@ -628,7 +629,9 @@ class _TxnEditorState extends State<TxnEditor> {
         await r.upsert(veh);
       }
     }
-    final warn = _budgetWarning(r, d);
+    if (!mounted) return;
+    final odd = oddWarning(context, r, d);
+    final warn = odd ?? _budgetWarning(r, d);
     if (again && isNew) {
       // Simpan & catat lagi: kosongkan jumlah dan catatan, pertahankan jenis,
       // kategori, akun, buku, dan tanggal supaya transaksi berikutnya cepat.
@@ -662,7 +665,17 @@ class _TxnEditorState extends State<TxnEditor> {
     }
     nav.pop();
     messenger.showSnackBar(
-      SnackBar(content: Text(warn ?? (isNew ? 'Tersimpan' : 'Diperbarui'))),
+      SnackBar(
+        content: Text(warn ?? (isNew ? 'Tersimpan' : 'Diperbarui')),
+        action: odd == null
+            ? null
+            : SnackBarAction(
+                label: 'Periksa',
+                onPressed: () {
+                  if (nav.mounted) openGuard(nav.context);
+                },
+              ),
+      ),
     );
   }
 

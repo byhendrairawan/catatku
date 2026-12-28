@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/look.dart';
 import '../../core/format.dart';
+import '../../core/ph.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
@@ -9,7 +10,8 @@ import '../../data/repository.dart';
 import '../../domain/arisan.dart' show arisanPayIds, arisanUnpaid;
 import '../../domain/forecast.dart';
 import '../widgets/common.dart';
-import 'managers.dart' show RecurringEditor, panelBody;
+import 'managers.dart' show RecurringEditor, panelBody, parseAmount;
+import 'plans.dart' show fmtInput, moneyField;
 
 Forecast _forecast(Repository r, int days, {bool withDaily = true}) {
   final now = DateTime.now();
@@ -149,12 +151,101 @@ class _ForecastSheetState extends State<ForecastSheet> {
   int days = 30;
   bool daily = true;
 
+  /// Pengandaian yang sedang dicoba. Hilang saat lembar ditutup.
+  final ideas = <WhatIf>[];
+  int cut = 0;
+
+  Future<void> _try(
+    String title, {
+    bool income = false,
+    bool monthly = false,
+  }) async {
+    final x = await showPanel<WhatIf>(
+      context,
+      (_) => _WhatIfEditor(title: title, income: income, monthly: monthly),
+    );
+    if (x != null && mounted) setState(() => ideas.add(x));
+  }
+
+  Widget _whatIf(BuildContext context, Forecast plan, Forecast f) {
+    final c = context.c;
+    final m = moneyOf(context);
+    final diff = f.end - plan.end;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Bagaimana kalau…', style: context.heading),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            ActionChip(
+              label: const Text('Beli sesuatu'),
+              onPressed: () => _try('Beli sesuatu'),
+            ),
+            ActionChip(
+              label: const Text('Tagihan baru'),
+              onPressed: () => _try('Tagihan baru', monthly: true),
+            ),
+            ActionChip(
+              label: const Text('Pemasukan tambahan'),
+              onPressed: () => _try('Pemasukan tambahan', income: true),
+            ),
+            if (plan.dailySpend > 0)
+              for (final p in const [10, 20, 30])
+                ChoiceChip(
+                  label: Text('Hemat $p%'),
+                  selected: cut == p,
+                  onSelected: (v) => setState(() => cut = v ? p : 0),
+                ),
+          ],
+        ),
+        for (final x in ideas)
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${x.label} ${m(x.amount.abs(), sign: x.amount > 0 ? '+' : '-')}'
+                  '${x.monthly ? ' tiap bulan mulai' : ' pada'} ${fshort(x.date)}',
+                  style: const TextStyle(fontSize: 14),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Hapus ${x.label}',
+                icon: Icon(PhB.x, size: 16, color: c.mute),
+                onPressed: () => setState(() => ideas.remove(x)),
+              ),
+            ],
+          ),
+        if (ideas.isNotEmpty || cut > 0) ...[
+          const SizedBox(height: 8),
+          Text(
+            diff == 0
+                ? 'Belum berpengaruh dalam $days hari ke depan.'
+                : 'Saldo akhir ${m(diff.abs())} ${diff > 0 ? 'lebih banyak' : 'lebih sedikit'} '
+                      'daripada rencana sekarang (${m(plan.end)}).',
+            style: TextStyle(color: c.mute, fontSize: 13),
+          ),
+          Text(
+            'Ini hanya coba-coba, tidak ada yang dicatat.',
+            style: TextStyle(color: c.mute, fontSize: 13),
+          ),
+        ],
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = context.repo;
     final m = moneyOf(context);
-    final f = _forecast(r, days, withDaily: daily);
-    final usual = daily ? f.dailySpend : _forecast(r, days).dailySpend;
+    final plan = _forecast(r, days, withDaily: daily);
+    final f = ideas.isEmpty && cut == 0
+        ? plan
+        : tryWhatIf(plan, ideas, cut: cut);
+    final usual = daily ? plan.dailySpend : _forecast(r, days).dailySpend;
     Widget stat(String label, int v) => Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -215,11 +306,15 @@ class _ForecastSheetState extends State<ForecastSheet> {
               title: const Text('Hitung belanja harian'),
               subtitle: Text('Kebiasaanmu sekitar ${m(usual)} per hari'),
               value: daily,
-              onChanged: (v) => setState(() => daily = v),
+              onChanged: (v) => setState(() {
+                daily = v;
+                if (!v) cut = 0;
+              }),
             )
           else
             const SizedBox(height: 12),
-          if (!f.hasIncome) ...[
+          _whatIf(context, plan, f),
+          if (!plan.hasIncome) ...[
             Container(
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
               decoration: BoxDecoration(
@@ -316,4 +411,95 @@ class _ForecastSheetState extends State<ForecastSheet> {
       ),
     );
   }
+}
+
+/// Mengisi satu pengandaian. Hasilnya dikembalikan, tidak disimpan.
+class _WhatIfEditor extends StatefulWidget {
+  const _WhatIfEditor({
+    required this.title,
+    required this.income,
+    required this.monthly,
+  });
+  final String title;
+  final bool income, monthly;
+  @override
+  State<_WhatIfEditor> createState() => _WhatIfEditorState();
+}
+
+class _WhatIfEditorState extends State<_WhatIfEditor> {
+  final name = TextEditingController();
+  final amount = TextEditingController(text: fmtInput(0));
+  late bool monthly = widget.monthly;
+  late DateTime date = () {
+    final n = DateTime.now();
+    return DateTime(n.year, n.month, n.day + 1);
+  }();
+
+  @override
+  void dispose() {
+    name.dispose();
+    amount.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      PanelHeader(widget.title, subtitle: 'Hanya coba-coba, tidak dicatat'),
+      panelBody([
+        moneyField(context, amount, 'Jumlah', autofocus: true),
+        const SizedBox(height: 12),
+        TextField(
+          controller: name,
+          maxLength: 40,
+          decoration: const InputDecoration(
+            labelText: 'Nama (opsional)',
+            counterText: '',
+          ),
+        ),
+        const SizedBox(height: 12),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: ActionChip(
+            label: Text('${monthly ? 'Mulai' : 'Tanggal'} ${fdate(date)}'),
+            onPressed: () async {
+              final n = DateTime.now();
+              final p = await showDatePicker(
+                context: context,
+                initialDate: date,
+                firstDate: DateTime(n.year, n.month, n.day + 1),
+                lastDate: DateTime(n.year, n.month, n.day + 90),
+              );
+              if (p != null && mounted) setState(() => date = p);
+            },
+          ),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Berulang tiap bulan'),
+          value: monthly,
+          onChanged: (v) => setState(() => monthly = v),
+        ),
+        const SizedBox(height: 8),
+        FilledButton(
+          onPressed: () {
+            final v = parseAmount(amount.text);
+            if (v <= 0) return toast(context, 'Isi jumlahnya dulu');
+            Navigator.pop(
+              context,
+              WhatIf(
+                name.text.trim().isEmpty ? widget.title : name.text.trim(),
+                widget.income ? v : -v,
+                date,
+                monthly: monthly,
+              ),
+            );
+          },
+          child: const Text('Lihat hasilnya'),
+        ),
+      ]),
+    ],
+  );
 }
