@@ -2,9 +2,10 @@
 <!-- Layar pembuka: logo Catatku di tengah -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@android:color/white" />
-    <item>
-        <bitmap
-            android:gravity="center"
-            android:src="@mipmap/ic_launcher" />
-    </item>
+    <!-- Bukan <bitmap>: ic_launcher berupa ikon adaptif sejak Android 8 -->
+    <item
+        android:drawable="@mipmap/ic_launcher"
+        android:gravity="center"
+        android:width="96dp"
+        android:height="96dp" />
 </layer-list>

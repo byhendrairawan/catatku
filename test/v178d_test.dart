@@ -394,6 +394,17 @@ void main() {
         );
       }
     }
+    // Flutter membaca meta-data dari alias yang diketuk. Tanpa NormalTheme di
+    // sana, aplikasi tertutup sendiri saat dibuka.
+    final aliases = RegExp(
+      r'<activity-alias.*?</activity-alias>',
+      dotAll: true,
+    ).allMatches(xml).map((m) => m[0]!);
+    expect(aliases.length, found.length);
+    for (final a in aliases) {
+      expect(a, contains('io.flutter.embedding.android.NormalTheme'));
+      expect(a, contains('flutter_deeplinking_enabled'));
+    }
     // Hanya ikon bawaan yang menyala sejak dipasang.
     expect(RegExp('android:enabled="true"').allMatches(xml).length, 1);
   });

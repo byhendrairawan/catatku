@@ -41,6 +41,9 @@
         <!-- Ikon yang bisa dipilih di Pengaturan (AppIcon.kt); selalu satu yang
              menyala. Bawaannya bernama MainActivity, nama layar utama sampai
              v1.77, supaya ikon yang sudah ada di layar HP tidak hilang.
+             Flutter membaca meta-data dari alias yang diketuk, bukan dari activity
+             di atas, jadi tiap alias harus membawanya sendiri: tanpa NormalTheme
+             aplikasi langsung tertutup saat dibuka.
              Tekan lama ikonnya: catat pengeluaran, pemasukan, suara, atau struk. -->
         <activity-alias
             android:name=".MainActivity"
@@ -48,6 +51,8 @@
             android:enabled="true"
             android:exported="true"
             android:icon="@mipmap/ic_launcher">
+            <meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/NormalTheme" />
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
@@ -60,6 +65,8 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_malam">
+            <meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/NormalTheme" />
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
@@ -72,6 +79,8 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_kertas">
+            <meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/NormalTheme" />
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
@@ -84,6 +93,8 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_cipi">
+            <meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/NormalTheme" />
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
