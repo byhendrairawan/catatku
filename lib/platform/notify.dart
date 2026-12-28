@@ -31,7 +31,6 @@ class Notifier {
           defaultTargetPlatform == TargetPlatform.linux);
 
   static bool get _linux => defaultTargetPlatform == TargetPlatform.linux;
-  static bool get _windows => defaultTargetPlatform == TargetPlatform.windows;
 
   /// Linux: pengingat hanya muncul selama aplikasi terbuka.
   static bool get whileOpenOnly => !kIsWeb && _linux;
@@ -53,6 +52,7 @@ class Notifier {
   static List<NoticeAction> _actionsOf(PlannedReminder r) => [
     if (r.payable) NoticeAction.paid,
     if (r.snoozable) NoticeAction.snooze,
+    if (r.daily) NoticeAction.free,
   ];
 
   /// Tampilan pengingat [r] berikut tombolnya. Semua tombol membuka aplikasi,
@@ -62,7 +62,11 @@ class Notifier {
     final actions = _actionsOf(r);
     if (actions.isEmpty) return _details;
     final darwin = DarwinNotificationDetails(
-      categoryIdentifier: r.payable ? _payCategory : _plainCategory,
+      categoryIdentifier: r.daily
+          ? _dailyCategory
+          : r.payable
+          ? _payCategory
+          : _plainCategory,
     );
     return NotificationDetails(
       android: AndroidNotificationDetails(
@@ -93,13 +97,16 @@ class Notifier {
     );
   }
 
-  static const _payCategory = 'tagihan', _plainCategory = 'pengingat';
+  static const _payCategory = 'tagihan',
+      _plainCategory = 'pengingat',
+      _dailyCategory = 'harian';
 
   /// Di iOS dan macOS tombolnya didaftarkan sekali per jenis notifikasi.
   static final _categories = [
     for (final (id, actions) in [
-      (_payCategory, NoticeAction.values),
+      (_payCategory, const [NoticeAction.paid, NoticeAction.snooze]),
       (_plainCategory, const [NoticeAction.snooze]),
+      (_dailyCategory, const [NoticeAction.free]),
     ])
       DarwinNotificationCategory(
         id,
@@ -268,6 +275,9 @@ class Notifier {
     List<DateTime> levelReports = const [],
     List<OwnedAsset> assets = const [],
     int? taxYear,
+    bool recordedToday = false,
+    int streak = 0,
+    List<Goal> goals = const [],
     required String Function(int) money,
     Set<String> shown = const {},
     Future<void> Function(String key)? onShown,
@@ -288,6 +298,9 @@ class Notifier {
         levelReports: levelReports,
         assets: assets,
         taxYear: taxYear,
+        recordedToday: recordedToday,
+        streak: streak,
+        goals: goals,
         money: money,
         shown: shown,
         onShown: onShown,
@@ -310,6 +323,9 @@ class Notifier {
     required List<DateTime> levelReports,
     required List<OwnedAsset> assets,
     required int? taxYear,
+    required bool recordedToday,
+    required int streak,
+    required List<Goal> goals,
     required String Function(int) money,
     required Set<String> shown,
     Future<void> Function(String key)? onShown,
@@ -327,6 +343,9 @@ class Notifier {
       levelReports: levelReports,
       assets: assets,
       taxYear: taxYear,
+      recordedToday: recordedToday,
+      streak: streak,
+      goals: goals,
       money: money,
       now: DateTime.now(),
       includePastToday: pastToday,
@@ -395,22 +414,6 @@ class Notifier {
     var id = 1;
     for (final r in list) {
       final at = tz.TZDateTime.from(r.at, tz.local);
-      if (r.daily && _windows) {
-        // Windows tidak mengulang jadwal sendiri: jadwalkan 14 hari ke depan
-        // (dijadwal ulang tiap aplikasi dibuka atau data berubah).
-        for (var i = 0; i < 14; i++) {
-          await _p.zonedSchedule(
-            id: 1000 + i,
-            title: r.title,
-            body: r.body,
-            scheduledDate: at.add(Duration(days: i)),
-            notificationDetails: detailsOf(r),
-            payload: r.key,
-            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          );
-        }
-        continue;
-      }
       await _p.zonedSchedule(
         id: id++,
         title: r.title,
@@ -419,7 +422,6 @@ class Notifier {
         notificationDetails: detailsOf(r),
         payload: r.key,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        matchDateTimeComponents: r.daily ? DateTimeComponents.time : null,
       );
     }
     _sign = sign;

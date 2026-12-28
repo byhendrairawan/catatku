@@ -14,6 +14,7 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../data/txn_links.dart';
+import '../../domain/reflect.dart';
 import '../../domain/auto_rule.dart';
 import '../../domain/calc.dart';
 import '../../domain/category_search.dart';
@@ -1131,6 +1132,9 @@ class _TxnEditorState extends State<TxnEditor> {
               }
             },
           );
+    final work = d.kind == TxKind.expense
+        ? workPrice(r, evalExpression(expr), DateTime.now())
+        : null;
     final transfer = d.kind == TxKind.transfer;
     // Di dekat jumlahnya, supaya tidak perlu menggulir melewati kategori.
     final from = transfer
@@ -1464,6 +1468,17 @@ class _TxnEditorState extends State<TxnEditor> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: context.c.faint,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      )
+                    else if (work != null)
+                      Text(
+                        work,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: context.c.mute,
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
                         ),

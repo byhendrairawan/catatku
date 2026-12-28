@@ -6,6 +6,8 @@ Future<void> update({
   required String today,
   required String day,
   required String until,
+  required String streak,
+  required String streakUntil,
 }) async {}
 
 void listen(void Function(Uri uri) onLaunch) {}

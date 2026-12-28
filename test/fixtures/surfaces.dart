@@ -18,6 +18,10 @@ import 'package:catatku/ui/sheets/feature_hub.dart';
 import 'package:catatku/ui/sheets/forecast_sheet.dart';
 import 'package:catatku/ui/sheets/patungan_sheet.dart';
 import 'package:catatku/ui/sheets/reimburse_sheet.dart';
+import 'package:catatku/ui/sheets/cipi_sheet.dart';
+import 'package:catatku/ui/sheets/device_sheet.dart';
+import 'package:catatku/ui/sheets/duel_card.dart';
+import 'package:catatku/ui/sheets/story_sheet.dart';
 import 'package:catatku/ui/sheets/struk_sheet.dart';
 import 'package:catatku/ui/sheets/tax_sheet.dart';
 import 'package:catatku/ui/screens/assets_screen.dart';
@@ -31,6 +35,7 @@ import 'package:catatku/ui/sheets/future_sheet.dart';
 import 'package:catatku/ui/sheets/kas_sheet.dart';
 import 'package:catatku/ui/sheets/sedekah_sheet.dart';
 import 'package:catatku/ui/sheets/shop_sheet.dart';
+import 'package:catatku/ui/sheets/goal_extras.dart';
 import 'package:catatku/ui/sheets/health_sheet.dart';
 import 'package:catatku/ui/sheets/level_sheet.dart';
 import 'package:catatku/ui/sheets/loan_sheet.dart';
@@ -200,6 +205,21 @@ final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
   'banding': (c, _) => openCompare(c),
   'masadepan': (c, _) => openFuture(c),
   'targetbaru': (c, _) => showPanel(c, (_) => const GoalEditor()),
+  'nabung52': (c, _) => openWeekSave(c),
+  'papan52': (c, r) => showPanel(
+    c,
+    (_) => GoalDetail(r.goals.firstWhere((g) => g.extra['weeks'] != null).id),
+  ),
+  'surat': (c, r) => showPanel(
+    c,
+    (_) => GoalDetail(
+      r.goals.firstWhere((g) => g.done && g.extra['surat'] != null).id,
+    ),
+  ),
+  'baju': (c, _) => openWardrobe(c),
+  'ikon': (c, _) => openAppIcons(c),
+  'duel': (c, _) => showPanel(c, (_) => const DuelSetup()),
+  'cerita': (c, _) => openWeekStory(c),
   'riwayat': (c, _) => openHistory(c),
   'sampah': (c, _) => openTrash(c),
   'profil': (c, _) => openUserProfile(c),
@@ -233,6 +253,8 @@ bool surfaceReady(String k, Repository r) => switch (k) {
   'keranjang' ||
   'rekap' ||
   'produk' => r.businessBooks.isNotEmpty,
+  'surat' => r.goals.any((g) => g.done && g.extra['surat'] != null),
+  'papan52' => r.goals.any((g) => g.extra['weeks'] != null),
   _ => true,
 };
 

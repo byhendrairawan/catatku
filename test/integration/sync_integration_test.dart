@@ -14,6 +14,7 @@ import 'package:catatku/data/repository.dart';
 import 'package:catatku/data/seed.dart';
 import 'package:catatku/data/txn_links.dart';
 import 'package:catatku/data/vault.dart';
+import 'package:catatku/domain/duel.dart';
 import 'package:catatku/platform/sync_core.dart';
 import 'package:catatku/platform/backup.dart';
 import 'package:catatku/platform/photo_sync.dart';
@@ -878,6 +879,35 @@ void main() {
       await a.repo.upsert(a.txn(t.id)!..bookmarked = true);
       await sa.run();
       expect(await a.core.db.from('shared_items').select('server_ts'), before);
+    });
+
+    test('tantangan sampai ke anggota lain dan bisa dihentikan', () async {
+      a.addTxn(25000, 'sayur');
+      final bb = await join();
+      final now = DateTime.now();
+      Duel duel(int plus, {bool off = false}) => Duel(
+        kind: DuelKind.hemat,
+        start: now,
+        days: 7,
+        amount: 100000,
+        at: now.toUtc().add(Duration(seconds: plus)),
+        off: off,
+      );
+      final mine = ba0();
+      setDuel(mine, duel(0));
+      await a.repo.upsert(mine);
+      await both();
+      final got = duelOf(b.repo.live(bb), now)!;
+      expect((got.by, got.amount), ('Ani', 100000));
+      expect(duelState(b.repo, b.repo.live(bb), got, now).spent, 25000);
+      expect(b.repo.foreignTxns.length, 1);
+
+      final theirs = b.repo.live(bb);
+      setDuel(theirs, duel(5, off: true));
+      await b.repo.upsert(theirs);
+      await both();
+      await both();
+      expect(duelOf(ba0(), now), isNull);
     });
 
     test('lebih dari satu halaman tertarik utuh', () async {

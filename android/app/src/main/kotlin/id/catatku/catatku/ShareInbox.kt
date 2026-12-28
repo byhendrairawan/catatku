@@ -3,7 +3,7 @@ package id.catatku.catatku
 /**
  * Titipan dari menu Bagikan aplikasi lain, menunggu diambil layar Catatku.
  *
- * Sengaja lewat memori, bukan lewat Intent: MainActivity bisa dibuka aplikasi
+ * Sengaja lewat memori, bukan lewat Intent: CatatkuActivity bisa dibuka aplikasi
  * mana pun, jadi isi Intent-nya tidak boleh dipercaya sebagai berkas.
  */
 object ShareInbox {

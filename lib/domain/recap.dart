@@ -130,7 +130,11 @@ YearRecap yearRecap(Repository r, int year, DateTime now) {
     year: year,
     count: mine.length,
     daysRecorded: days.length,
-    bestStreak: recordStreak(mine, now).best,
+    bestStreak: recordStreak(
+      mine,
+      now,
+      free: r.freeDays.where((d) => d.year == year),
+    ).best,
     income: sumKind(mine, TxKind.income),
     spent: sumKind(mine, TxKind.expense),
     monthly: monthly,

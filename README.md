@@ -17,8 +17,17 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 - **Asisten**: mencatat lewat obrolan, menjawab dari **seluruh riwayat** di perangkat ("berapa kali beli kopi tahun ini?", "kapan terakhir servis motor?", "belanja di atas 500 ribu bulan lalu"), dan **menjalankan perintah** ("buat anggaran makan 1,5 juta", "pindahkan semua Gojek ke Transportasi", "tambah tagihan internet 350 ribu tiap tanggal 5"). Setiap perintah ditampilkan dulu untuk disetujui dan bisa dibatalkan.
 - **Penjaga catatan**: menandai catatan kembar, nol yang kurang atau lebih, dan belanja jauh di atas kebiasaan. Tidak ada yang diubah tanpa ditekan.
 - **Kilas balik**: cerita keuangan setahun dengan gambar yang bisa dibagikan (nominal disembunyikan kecuali diminta).
+- **Cerita mingguan** dari Cipi, **kenangan** di tanggal yang sama tahun lalu, dan pertanyaan **puas atau menyesal** beberapa hari setelah belanja besar.
+- **Harga dalam jam kerja**: saat mencatat belanja, terlihat berapa jam atau hari kerja nilainya.
+- **Lukisan yang hidup** di Beranda (tema Lukisan): langitnya mengikuti pagi, siang, sore, dan malam; tanamannya tumbuh seiring hari mencatat dan tidak pernah layu; ada hiasan di Ramadan, Lebaran, bulan Agustus, dan ulang tahunmu.
+- **Ikon aplikasi** di Android bisa dipilih: Zamrud, Kertas, Malam, atau Cipi.
+- **Baju Cipi**: topi, kacamata, dan syal yang terbuka lewat lencana.
 - **Rencana**: target tabungan, utang & piutang (uangnya ikut mengubah saldo dompet tanpa dihitung sebagai pemasukan atau belanja), tagihan & langganan, anggaran (bisa **bergulir**, **dibuatkan dari kebiasaan** tiga bulan terakhir, dan digeser saat ada yang lewat batas), dan **reimburse**.
-  - **Tantangan hemat** (hari tanpa belanja, batas kategori, batas harian, sisihkan uang), **rangkaian hari mencatat**, dan 12 **lencana**.
+  - **Tantangan hemat** (hari tanpa belanja, batas kategori, batas harian, sisihkan uang), **rangkaian hari mencatat**, dan 12 **lencana**. Hari tanpa belanja bisa ditandai supaya rangkaian tidak putus, dan tiap 7 hari mencatat memberi satu jatah libur.
+  - **Foto impian** di target tabungan: buram di awal, makin jelas seiring terkumpul.
+  - **Nabung 52 minggu**: papan 52 kotak dengan jumlah naik, turun, atau tetap.
+  - **Celengan receh**: belanja dibulatkan ke atas, selisihnya terkumpul dan dipindahkan ke target sekali ketuk.
+  - **Surat untuk diri sendiri** di target tabungan: tersegel, terbuka saat targetnya tercapai.
   - Reimburse tidak dihitung ke statistik pribadi. Bisa diberi nama siapa yang mengganti, dan dicicil sampai lunas.
   - Saat ditandai diganti, uang masuknya tercatat otomatis.
 - **Dompet**:
@@ -39,8 +48,8 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 - **Level belanja**: laporan setiap akhir bulan yang menggolongkan bulanmu dari sangat hemat sampai sangat boros, lengkap dengan julukannya (Raja Hemat, Juru Irit, Si Imbang, Tukang Jajan, Dompet Bocor), alasannya, dan cara naik level.
 - **Daftar belanja**: tulis barangnya, centang di toko, lalu catat sekali jadi. Harga terakhir diingat untuk belanja berikutnya.
 - **Rencana acara**: nikah, mudik, syukuran, dan lainnya, dengan perkiraan dan pembayaran per pos serta yang perlu disisihkan per bulan.
-- **Buku bersama** (opsional, lewat akun sinkron): satu buku dicatat berdua atau sekeluarga dari HP masing-masing, dengan undangan sekali pakai dan isi terenkripsi. Dompet dan saldo pribadi tidak ikut.
-- **Catat lebih cepat**: tebakan dompet dan kategori dari kebiasaan, geser baris untuk mengubah atau menghapus, pintasan di ikon aplikasi, dan bagikan teks atau foto struk dari aplikasi lain ke Catatku.
+- **Buku bersama** (opsional, lewat akun sinkron): satu buku dicatat berdua atau sekeluarga dari HP masing-masing, dengan undangan sekali pakai dan isi terenkripsi. Dompet dan saldo pribadi tidak ikut. Ada **tantangan bersama**: adu rajin mencatat, atau berhemat bareng di bawah satu batas.
+- **Catat lebih cepat**: tebakan dompet dan kategori dari kebiasaan, geser baris untuk mengubah atau menghapus, pintasan di ikon aplikasi, tombol **Catat** di pengaturan cepat Android, widget layar utama dengan rangkaian hari mencatat, dan bagikan teks atau foto struk dari aplikasi lain ke Catatku.
 - **Notifikasi bank** (Android, mati secara bawaan): notifikasi bank dan dompet digital menjadi usulan catatan yang menunggu persetujuan. Bank yang dipercaya bisa langsung dicatat; yang meragukan tetap bertanya.
 - **Catat suara**: sebut beberapa transaksi sekaligus ("makan siang dua puluh lima ribu pakai GoPay, bensin 50 ribu"), periksa, lalu simpan. Belum tersedia di Linux.
 - **Aturan otomatis**: kata di catatan menentukan kategori, dompet, dan tag, mis. "Indomaret" selalu masuk Belanja. Bisa diterapkan ke catatan lama.
@@ -67,7 +76,7 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
   - **Database terenkripsi AES-256** di HP dan desktop (kunci di Keystore/Keychain/keyring/Windows); data lama dipindahkan otomatis.
   - **Konfirmasi PIN** sebelum ekspor, pulihkan, hapus semua data, dan ganti kata sandi sinkron.
   - **Peringatan** bila catatan berisi PIN, kata sandi, atau nomor kartu.
-  - **Notifikasi** pengingat mencatat harian, serta pengingat H-1 untuk tagihan, utang, kartu kredit, paylater, dan arisan, dan laporan level di hari terakhir bulan (Android, iOS, macOS, Windows; di Linux selama aplikasi terbuka). Pengingat tagihan punya tombol **Sudah dibayar** dan **Ingatkan besok**.
+  - **Notifikasi** pengingat mencatat harian (diam di hari yang sudah dicatat, dengan tombol **Tidak belanja**), serta pengingat H-1 untuk tagihan, utang, kartu kredit, paylater, dan arisan, dan laporan level di hari terakhir bulan (Android, iOS, macOS, Windows; di Linux selama aplikasi terbuka). Pengingat tagihan punya tombol **Sudah dibayar** dan **Ingatkan besok**.
 - **Pembaruan**: aplikasi memberi tahu bila ada rilis baru, lalu mengunduh dan memasangnya langsung dari dalam aplikasi (Android, Linux .deb/.tar.gz, pemasang Windows). Versi .zip Windows dan perangkat lain diarahkan ke halaman unduhan.
 - **Responsif**: kapsul navigasi mengambang di bawah pada HP; menu samping penuh dengan profil di aplikasi Windows dan Linux; kapsul tegak di kiri pada tablet dan web; pintasan keyboard (N = catat, Q = catat cepat, 1–5 = pindah tab) di semua layar lebar.
 

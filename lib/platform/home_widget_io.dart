@@ -10,6 +10,8 @@ Future<void> update({
   required String today,
   required String day,
   required String until,
+  required String streak,
+  required String streakUntil,
 }) async {
   if (!supported) return;
   try {
@@ -18,6 +20,8 @@ Future<void> update({
     await HomeWidget.saveWidgetData<String>('today', today);
     await HomeWidget.saveWidgetData<String>('day', day);
     await HomeWidget.saveWidgetData<String>('until', until);
+    await HomeWidget.saveWidgetData<String>('streak', streak);
+    await HomeWidget.saveWidgetData<String>('streak_until', streakUntil);
     await HomeWidget.updateWidget(androidName: 'CatatkuWidget');
   } catch (_) {
     // Widget tidak boleh mengganggu aplikasi.

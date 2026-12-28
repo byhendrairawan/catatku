@@ -16,6 +16,8 @@ import '../../domain/month.dart';
 import '../../domain/vehicle.dart';
 import '../widgets/common.dart';
 import '../widgets/fx.dart';
+import 'goal_extras.dart';
+import 'story_sheet.dart';
 import 'subs_sheet.dart';
 import 'managers.dart';
 
@@ -119,6 +121,12 @@ Future<void> openGoals(BuildContext c) => showPanel(
           label: 'Target baru',
           onPressed: () => showPanel(ctx, (_) => const GoalEditor()),
         ),
+        const SizedBox(height: 8),
+        TextButton.icon(
+          onPressed: () => openWeekSave(ctx),
+          icon: const Icon(PhR.calendarBlank, size: 18),
+          label: const Text('Nabung 52 minggu'),
+        ),
       ]),
     ],
   ),
@@ -173,6 +181,7 @@ class GoalCard extends StatelessWidget {
     final tone = toneOf(g.color, dark: context.c.dark);
     final p = g.target <= 0 ? 0.0 : g.saved / g.target;
     final need = goalMonthlyNeed(g, DateTime.now());
+    final photo = context.repo.goalPhoto(g.id);
     return Container(
       decoration: BoxDecoration(
         color: context.c.surface,
@@ -193,7 +202,15 @@ class GoalCard extends StatelessWidget {
                   color: tone,
                   size: 60,
                   stroke: 5,
-                  child: g.done
+                  child: photo != null
+                      ? ClipOval(
+                          child: SizedBox(
+                            width: 46,
+                            height: 46,
+                            child: DreamPhoto(photo, progress: p),
+                          ),
+                        )
+                      : g.done
                       ? Icon(PhB.check, size: 24, color: tone)
                       : Glyph(g.icon, size: 26, color: tone),
                 ),
@@ -295,6 +312,7 @@ class GoalDetail extends StatelessWidget {
     final tone = toneOf(g.color, dark: context.c.dark);
     final p = g.target <= 0 ? 0.0 : g.saved / g.target;
     final need = goalMonthlyNeed(g, DateTime.now());
+    final photo = r.goalPhoto(g.id);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -308,30 +326,33 @@ class GoalDetail extends StatelessWidget {
           ),
         ),
         panelBody([
-          Center(
-            child: Ring(
-              value: p,
-              color: tone,
-              size: 150,
-              stroke: 12,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Glyph(g.icon, size: 26, color: tone),
-                  const SizedBox(height: 4),
-                  Text(
-                    // Dibulatkan ke bawah: 100% hanya bila sudah tercapai.
-                    '${(p * 100).floor()}%',
-                    style: const TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -.5,
+          if (photo != null)
+            DreamBanner(g, photo)
+          else
+            Center(
+              child: Ring(
+                value: p,
+                color: tone,
+                size: 150,
+                stroke: 12,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Glyph(g.icon, size: 26, color: tone),
+                    const SizedBox(height: 4),
+                    Text(
+                      // Dibulatkan ke bawah: 100% hanya bila sudah tercapai.
+                      '${(p * 100).floor()}%',
+                      style: const TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -.5,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
           const SizedBox(height: 16),
           Row(
             children: [
@@ -391,6 +412,16 @@ class GoalDetail extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 12),
+          CoinJarCard(g),
+          if (g.extra['surat'] != null) ...[
+            const SizedBox(height: 12),
+            LetterCard(g),
+          ],
+          if (g.extra['weeks'] != null) ...[
+            const SizedBox(height: 20),
+            WeekBoard(g),
+          ],
           if (g.deposits.isNotEmpty) ...[
             const SizedBox(height: 20),
             Text('Riwayat', style: Theme.of(context).textTheme.titleSmall),
@@ -571,14 +602,17 @@ class _Stat extends StatelessWidget {
     children: [
       Text(label, style: Theme.of(context).textTheme.labelMedium),
       const SizedBox(height: 2),
-      FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          value,
-          style: const TextStyle(
-            fontWeight: FontWeight.w700,
-            fontSize: 15,
-            fontFeatures: moneyFeatures,
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            value,
+            style: const TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 15,
+              fontFeatures: moneyFeatures,
+            ),
           ),
         ),
       ),
@@ -656,6 +690,12 @@ class _GoalEditorState extends State<GoalEditor> {
   late final target = TextEditingController(text: fmtInput(g.target));
   late final saved = TextEditingController(text: fmtInput(g.saved));
   late final int savedBefore = g.saved;
+  late final Uint8List? photoBefore = context.repo.goalPhoto(g.id);
+  late Uint8List? photo = photoBefore;
+
+  /// Surat yang sudah ada tidak diperlihatkan sebelum targetnya tercapai.
+  late bool rewrite = '${g.extra['surat'] ?? ''}'.isEmpty;
+  final letter = TextEditingController();
   @override
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
@@ -693,6 +733,31 @@ class _GoalEditorState extends State<GoalEditor> {
         moneyField(context, target, 'Jumlah target'),
         const SizedBox(height: 12),
         moneyField(context, saved, 'Sudah terkumpul'),
+        const SizedBox(height: 8),
+        DreamField(photo: photo, onChanged: (v) => setState(() => photo = v)),
+        const SizedBox(height: 8),
+        if (rewrite)
+          TextField(
+            controller: letter,
+            minLines: 2,
+            maxLines: 5,
+            maxLength: 1000,
+            decoration: const InputDecoration(
+              labelText: 'Surat untuk diri sendiri (opsional)',
+              hintText: 'Kenapa kamu ingin mencapai ini?',
+              helperText: 'Tersegel sampai targetnya tercapai',
+              counterText: '',
+            ),
+          )
+        else
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => setState(() => rewrite = true),
+              icon: const Icon(PhR.pencilSimple, size: 18),
+              label: const Text('Tulis ulang suratnya'),
+            ),
+          ),
         const SizedBox(height: 12),
         dateChip(
           context,
@@ -716,6 +781,9 @@ class _GoalEditorState extends State<GoalEditor> {
             if (g.name.isEmpty || g.target <= 0) {
               return toast(context, 'Isi nama dan jumlah target');
             }
+            if (letter.text.trim().isNotEmpty) {
+              g.extra['surat'] = letter.text.trim();
+            }
             // Setoran yang masuk dari perangkat lain selama lembar ini terbuka
             // tidak boleh hilang.
             final now = widget.existing == null
@@ -731,13 +799,17 @@ class _GoalEditorState extends State<GoalEditor> {
                 ...?now?.deposits,
                 if (diff != 0) GoalDeposit(DateTime.now(), diff),
               ];
-            await context.repo.upsert(g);
+            final r = context.repo;
+            await r.upsert(g);
+            if (photo != photoBefore) await r.setGoalPhoto(g.id, photo);
             if (context.mounted) Navigator.pop(context);
           },
           onDelete: widget.existing == null
               ? null
               : () async {
-                  await context.repo.remove(widget.existing!);
+                  final r = context.repo;
+                  await r.remove(widget.existing!);
+                  await r.setGoalPhoto(widget.existing!.id, null);
                   if (context.mounted) {
                     Navigator.of(context)
                       ..pop()

@@ -2636,3 +2636,62 @@ class TaxYear extends Entity {
     extra: _extra(j, _k),
   );
 }
+
+// ---------------------------------------------------------------- kebiasaan
+
+/// Hari yang ditandai "tidak belanja", supaya rangkaian mencatat tidak putus
+/// saat memang tidak ada yang perlu dicatat.
+class FreeDay extends Entity {
+  FreeDay({
+    required DateTime day,
+    super.updatedAt,
+    super.deleted,
+    super.dirty,
+    super.extra,
+  }) : day = dayOf(day),
+       super(id: idOf(day));
+
+  /// Id tetap per tanggal, supaya tanda dari dua perangkat menjadi satu.
+  static String idOf(DateTime day) =>
+      const Uuid().v5(Namespace.url.value, 'catatku:bebas:${ymd(day)}');
+
+  final DateTime day;
+
+  static const _k = ['day'];
+  @override
+  Json fields() => {'day': ymd(day)};
+  factory FreeDay.fromJson(Json j) => FreeDay(
+    day: parseYmd(j['day']),
+    updatedAt: _ts(j['updated_at']),
+    deleted: j['deleted'] ?? false,
+    dirty: j['dirty'] ?? false,
+    extra: _extra(j, _k),
+  );
+}
+
+/// Foto impian sebuah target tabungan. Disimpan terpisah dari [Goal] karena
+/// satu baris sinkron dibatasi 64 KB dan riwayat setoran bisa panjang.
+class GoalPhoto extends Entity {
+  /// [id] sama dengan id targetnya.
+  GoalPhoto({
+    required super.id,
+    this.photo,
+    super.updatedAt,
+    super.deleted,
+    super.dirty,
+    super.extra,
+  });
+  Uint8List? photo;
+
+  static const _k = ['photo'];
+  @override
+  Json fields() => {'photo': photo == null ? null : base64Encode(photo!)};
+  factory GoalPhoto.fromJson(Json j) => GoalPhoto(
+    id: j['id'],
+    photo: UserProfile._photo(j['photo']),
+    updatedAt: _ts(j['updated_at']),
+    deleted: j['deleted'] ?? false,
+    dirty: j['dirty'] ?? false,
+    extra: _extra(j, _k),
+  );
+}

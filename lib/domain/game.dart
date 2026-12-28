@@ -12,19 +12,34 @@ bool _manual(Txn t) =>
     !t.deleted && t.extra['sample'] != true && t.recurringId == null;
 
 class Streak {
-  const Streak(this.current, this.best, this.today);
+  const Streak(this.current, this.best, this.today, {this.rest = 0});
 
-  /// Hari berturut-turut sampai hari ini (atau kemarin bila hari ini belum
-  /// mencatat: rangkaian belum putus sampai hari berganti).
+  /// Hari mencatat berurutan sampai hari ini (atau kemarin bila hari ini belum
+  /// mencatat: rangkaian belum putus sampai hari berganti). Hari libur tidak
+  /// ikut dihitung, tetapi juga tidak memutus.
   final int current;
   final int best;
 
-  /// Sudah mencatat hari ini.
+  /// Sudah mencatat atau menandai tidak belanja hari ini.
   final bool today;
+
+  /// Jatah libur yang tersisa.
+  final int rest;
 }
 
-Streak recordStreak(Iterable<Txn> txns, DateTime now) {
-  final days = <DateTime>{};
+/// Tiap sekian hari mencatat mendapat satu jatah libur, paling banyak
+/// [maxRest] yang tersimpan.
+const restEvery = 7, maxRest = 2;
+
+/// [free]: hari yang ditandai tidak belanja, dihitung seperti hari mencatat.
+/// Hari yang terlewat memakai jatah libur; bila jatahnya kurang, rangkaian
+/// mulai lagi dari awal.
+Streak recordStreak(
+  Iterable<Txn> txns,
+  DateTime now, {
+  Iterable<DateTime> free = const [],
+}) {
+  final days = <DateTime>{for (final d in free) _day(d)};
   // Catatan sehari biasanya berurutan: tanggal yang sama cukup sekali dihitung,
   // supaya tetap ringan untuk catatan bertahun-tahun.
   DateTime? last;
@@ -39,26 +54,40 @@ Streak recordStreak(Iterable<Txn> txns, DateTime now) {
     if (_manual(t)) days.add(last = _day(at));
   }
   final today = _day(now);
-  var current = 0;
-  var d = days.contains(today)
-      ? today
-      : DateTime(today.year, today.month, today.day - 1);
-  while (days.contains(d)) {
-    current++;
-    d = DateTime(d.year, d.month, d.day - 1);
-  }
   final sorted = days.where((x) => !x.isAfter(today)).toList()..sort();
-  var best = 0, run = 0;
+  var best = 0, run = 0, rest = 0;
   DateTime? prev;
+  // Hari kosong di antara dua tanggal. UTC supaya tidak meleset saat DST.
+  int gap(DateTime a, DateTime b) =>
+      DateTime.utc(
+        b.year,
+        b.month,
+        b.day,
+      ).difference(DateTime.utc(a.year, a.month, a.day)).inDays -
+      1;
   for (final x in sorted) {
-    run = prev != null && DateTime(prev.year, prev.month, prev.day + 1) == x
-        ? run + 1
-        : 1;
+    final missed = prev == null ? 0 : gap(prev, x);
+    if (missed > rest) {
+      run = rest = 0;
+    } else {
+      rest -= missed;
+    }
+    run++;
+    if (run % restEvery == 0 && rest < maxRest) rest++;
     if (run > best) best = run;
     prev = x;
   }
-  return Streak(current, best < current ? current : best, days.contains(today));
+  final done = days.contains(today);
+  // Hari ini belum lewat, jadi belum memakai jatah.
+  final missed = prev == null || done ? 0 : gap(prev, today);
+  if (missed > rest) run = rest = 0;
+  return Streak(run, best, done, rest: missed > rest ? 0 : rest - missed);
 }
+
+/// Hari terakhir rangkaian [s] masih menyala bila tidak ada catatan lagi:
+/// sampai jatah liburnya habis, ditambah hari berikutnya yang belum lewat.
+DateTime streakAlive(Streak s, DateTime now) =>
+    DateTime(now.year, now.month, now.day + s.rest + (s.today ? 1 : 0));
 
 // ---------------------------------------------------------------- tantangan
 
@@ -199,6 +228,32 @@ ChallengeState evaluateChallenge(
   }
 }
 
+// ---------------------------------------------------------------- lukisan
+
+/// Jumlah hari yang pernah dicatat, termasuk hari tanpa belanja yang ditandai.
+/// Hari yang terlewat tidak mengurangi apa pun.
+int recordedDays(Iterable<Txn> txns, {Iterable<DateTime> free = const []}) => {
+  for (final t in txns)
+    if (_manual(t)) _day(t.occurredAt),
+  for (final d in free) _day(d),
+}.length;
+
+/// Tahap tumbuhnya lukisan Beranda: (hari mencatat, yang tumbuh).
+const gardenStages = [
+  (1, 'Tunas'),
+  (3, 'Rumput dan bunga'),
+  (7, 'Bunga warna-warni'),
+  (14, 'Semak'),
+  (30, 'Pohon muda'),
+  (60, 'Pohon rindang'),
+  (100, 'Rumah kecil'),
+  (200, 'Kawanan burung'),
+  (365, 'Pohon berbunga emas'),
+];
+
+/// Tahap yang sudah dicapai, 0 sampai jumlah [gardenStages].
+int gardenStage(int days) => gardenStages.where((s) => days >= s.$1).length;
+
 // ---------------------------------------------------------------- lencana
 
 class BadgeDef {
@@ -303,11 +358,12 @@ Map<String, (int, int)> badgeProgress({
   required DateTime now,
   Set<String>? Function(Challenge c)? challengeCats,
   Iterable<Txn>? challengeTxns,
+  Iterable<DateTime> free = const [],
 }) {
   final manual = txns.where(_manual).toList();
   // Belanja dan pemasukan buku usaha bukan kebiasaan pribadi.
   final own = challengeTxns ?? txns;
-  final s = recordStreak(manual, now);
+  final s = recordStreak(manual, now, free: free);
   // Hari tanpa belanja terbanyak dalam satu bulan (hanya hari yang sudah lewat
   // dan sesudah transaksi pertama).
   var bestFree = 0;

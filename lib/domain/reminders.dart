@@ -13,6 +13,7 @@ import 'invest.dart';
 import 'salary.dart' show SalaryDue;
 import 'subscriptions.dart' show daysBetween;
 import 'vehicle.dart';
+import 'week_save.dart';
 
 /// Satu pengingat. [key] tetap untuk kejadian yang sama, dipakai untuk
 /// mencegah pengingat yang sama tampil dua kali.
@@ -30,7 +31,7 @@ class PlannedReminder {
   final DateTime at;
   final String title, body;
 
-  /// Pengingat harian (berulang tiap hari pada jam yang sama).
+  /// Pengingat mencatat, dengan tombol "Tidak belanja".
   final bool daily;
 
   /// Diberi tombol "Sudah dibayar" dan "Ingatkan besok".
@@ -41,7 +42,8 @@ class PlannedReminder {
 /// ("bayar|bill:abc:2026-12-28"), karena Windows hanya mengirim satu teks.
 enum NoticeAction {
   paid('bayar', 'Sudah dibayar'),
-  snooze('tunda', 'Ingatkan besok');
+  snooze('tunda', 'Ingatkan besok'),
+  free('libur', 'Tidak belanja');
 
   const NoticeAction(this.id, this.label);
   final String id, label;
@@ -110,6 +112,9 @@ String _ymd(DateTime d) =>
 /// Batas jumlah pengingat sekali jadwal (Android/iOS membatasi jumlahnya).
 const maxReminders = 60;
 
+/// Berapa hari ke depan pengingat mencatat dipasang.
+const remindDays = 14;
+
 /// Menyusun pengingat setelah [now]. [includePastToday]: ikut sertakan
 /// pengingat sekali-jalan yang jamnya sudah lewat tetapi masih hari ini
 /// (untuk desktop yang hanya bisa menampilkan saat aplikasi terbuka).
@@ -128,6 +133,9 @@ List<PlannedReminder> planReminders({
   required String Function(int) money,
   required DateTime now,
   bool includePastToday = false,
+  bool recordedToday = false,
+  int streak = 0,
+  List<Goal> goals = const [],
 }) {
   final out = <PlannedReminder>[];
   final daily = <PlannedReminder>[];
@@ -180,17 +188,48 @@ List<PlannedReminder> planReminders({
   }
 
   if (settings.remindDaily) {
-    var at = DateTime(now.year, now.month, now.day, settings.remindHour);
-    if (!at.isAfter(now)) at = at.add(const Duration(days: 1));
-    daily.add(
-      PlannedReminder(
-        key: 'daily:${_ymd(at)}',
-        at: at,
-        title: 'Sudah catat hari ini?',
-        body: 'Luangkan 10 detik untuk mencatat pengeluaran hari ini.',
-        daily: true,
-      ),
-    );
+    // Dijadwalkan satu per satu, bukan berulang, supaya hari yang sudah dicatat
+    // bisa dilewati. Daftarnya disusun ulang tiap aplikasi dibuka.
+    for (var i = recordedToday ? 1 : 0; daily.length < remindDays; i++) {
+      final at = DateTime(
+        now.year,
+        now.month,
+        now.day + i,
+        settings.remindHour,
+      );
+      if (!at.isAfter(now)) continue;
+      // Hanya malam ini (atau besok bila hari ini sudah) rangkaiannya pasti.
+      final sure = i == 0 || (i == 1 && recordedToday);
+      daily.add(
+        PlannedReminder(
+          key: 'daily:${_ymd(at)}',
+          at: at,
+          title: sure && streak >= 3
+              ? 'Rangkaianmu sudah $streak hari'
+              : 'Sudah catat hari ini?',
+          body: sure && streak >= 3
+              ? 'Catat satu saja supaya tidak putus, atau tandai tidak belanja.'
+              : 'Luangkan 10 detik untuk mencatat, atau tandai tidak belanja.',
+          daily: true,
+        ),
+      );
+    }
+  }
+
+  // Nabung 52 minggu: di hari mulainya tiap minggu, bila kotaknya belum terisi.
+  if (settings.remindBills) {
+    for (final g in goals) {
+      final w = WeekPlan.of(g);
+      if (w == null || g.done) continue;
+      final i = w.nextFrom(today);
+      if (i == null) continue;
+      once(
+        'week:${g.id}',
+        w.dayOf(i),
+        '${g.name}: minggu ke-${i + 1}',
+        'Waktunya menyisihkan ${money(w.amountOf(i))}.',
+      );
+    }
   }
 
   // Laporan level belanja: malam di hari terakhir bulan. Levelnya tidak

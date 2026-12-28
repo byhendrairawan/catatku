@@ -15,6 +15,7 @@ import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../domain/errors.dart';
 import '../../domain/calc.dart';
+import '../../platform/device.dart';
 import '../../platform/backup.dart';
 import '../../platform/biometric.dart';
 import '../../platform/xlsx.dart';
@@ -25,6 +26,7 @@ import '../../platform/notify.dart';
 import '../../platform/services.dart';
 import '../../domain/bank_notice.dart';
 import '../../platform/incoming.dart';
+import '../sheets/device_sheet.dart';
 import '../sheets/bank_sheet.dart';
 import '../sheets/error_sheet.dart';
 import '../sheets/extras.dart';
@@ -249,10 +251,58 @@ class _SettingsScreenState extends State<SettingsScreen> {
             s.hideAmounts,
             (v) => set(() => s.hideAmounts = v),
           ),
+          if (Device.supported) ...[
+            item(
+              'phone',
+              0xFF0F6B57,
+              'Ikon aplikasi',
+              'Zamrud, kertas, malam, atau Cipi',
+              onTap: () => openAppIcons(context),
+            ),
+            item(
+              'pencil',
+              0xFFE8590C,
+              'Tombol catat di pengaturan cepat',
+              'Tarik layar dari atas, ketuk, langsung mencatat',
+              onTap: () => once(context, () => addQuickTile(context)),
+            ),
+          ],
           ...more(
             'look',
             'Ikon, mata uang, getaran, dan suara',
             () => [
+              sw(
+                'brief',
+                0xFF7048E8,
+                'Harga dalam jam kerja',
+                'Tampil saat mencatat, dihitung dari pemasukan bulananmu',
+                s.extra['work_price'] != false,
+                (v) => set(() => s.extra['work_price'] = v),
+              ),
+              sw(
+                'heart',
+                0xFFE64980,
+                'Tanya puas atau menyesal',
+                'Untuk belanja besar, beberapa hari setelahnya',
+                s.extra['worth_off'] != true,
+                (v) => set(() => s.extra['worth_off'] = !v),
+              ),
+              sw(
+                'sparkle',
+                0xFFF59F00,
+                'Suasana hari raya',
+                'Hiasan dan ucapan di Ramadan, Lebaran, Agustus, dan ulang tahunmu',
+                s.extra['season_off'] != true,
+                (v) => set(() => s.extra['season_off'] = !v),
+              ),
+              sw(
+                'image',
+                0xFF1C7ED6,
+                'Kenangan di Beranda',
+                'Catatan di tanggal yang sama tahun lalu',
+                s.extra['memory_off'] != true,
+                (v) => set(() => s.extra['memory_off'] = !v),
+              ),
               sw(
                 'palette',
                 0xFFE8590C,

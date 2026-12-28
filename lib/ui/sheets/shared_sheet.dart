@@ -21,6 +21,7 @@ import '../../platform/invoice_pdf.dart' show canShareFiles;
 import '../../platform/shared_book.dart';
 import '../../platform/sync.dart';
 import '../widgets/common.dart';
+import 'duel_card.dart';
 import 'managers.dart';
 import 'sync_sheet.dart' show openSync;
 
@@ -495,6 +496,8 @@ class _SharedBookSheetState extends State<SharedBookSheet> {
         ),
         const SizedBox(height: 12),
       ],
+      DuelCard(b.id),
+      const SizedBox(height: 12),
       SectionCard(
         title: 'Anggota',
         child: Column(

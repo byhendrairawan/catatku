@@ -9,7 +9,7 @@
         <intent
             android:action="es.antonborri.home_widget.action.LAUNCH"
             android:targetPackage="id.catatku.catatku"
-            android:targetClass="id.catatku.catatku.MainActivity"
+            android:targetClass="id.catatku.catatku.CatatkuActivity"
             android:data="catatku://catat?jenis=keluar" />
     </shortcut>
     <shortcut
@@ -21,7 +21,7 @@
         <intent
             android:action="es.antonborri.home_widget.action.LAUNCH"
             android:targetPackage="id.catatku.catatku"
-            android:targetClass="id.catatku.catatku.MainActivity"
+            android:targetClass="id.catatku.catatku.CatatkuActivity"
             android:data="catatku://catat?jenis=masuk" />
     </shortcut>
     <shortcut
@@ -33,7 +33,7 @@
         <intent
             android:action="es.antonborri.home_widget.action.LAUNCH"
             android:targetPackage="id.catatku.catatku"
-            android:targetClass="id.catatku.catatku.MainActivity"
+            android:targetClass="id.catatku.catatku.CatatkuActivity"
             android:data="catatku://catat?jenis=struk" />
     </shortcut>
     <shortcut
@@ -45,7 +45,7 @@
         <intent
             android:action="es.antonborri.home_widget.action.LAUNCH"
             android:targetPackage="id.catatku.catatku"
-            android:targetClass="id.catatku.catatku.MainActivity"
+            android:targetClass="id.catatku.catatku.CatatkuActivity"
             android:data="catatku://catat?jenis=suara" />
     </shortcut>
 </shortcuts>

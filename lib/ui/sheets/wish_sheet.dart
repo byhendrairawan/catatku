@@ -9,6 +9,7 @@ import '../../data/models.dart';
 import '../../data/repository.dart' show newId;
 import '../../domain/extras.dart' show parseQuick;
 import '../../domain/month.dart';
+import '../../domain/reflect.dart';
 import '../../domain/wish.dart';
 import '../widgets/common.dart';
 import 'extras.dart' show chooseAccount;
@@ -161,6 +162,7 @@ class _WishCard extends StatelessWidget {
     final c = context.c;
     final left = wishDaysLeft(w, now);
     final days = wishInDays(w.price, safe);
+    final work = workPrice(context.repo, w.price, now);
     return AppCard(
       padding: const EdgeInsets.all(16),
       onTap: () => showPanel(context, (_) => WishEditor(existing: w)),
@@ -212,7 +214,8 @@ class _WishCard extends StatelessWidget {
               left > 0
                   ? 'Tahan $left hari lagi'
                   : 'Waktunya memutuskan, masih pengin?',
-              if (days != null && days <= 365)
+              ?work,
+              if (work == null && days != null && days <= 365)
                 'setara $days hari jatah belanja',
             ].join(' · '),
             style: TextStyle(color: c.mute, fontSize: 13),

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pensil di atas garis catatan; Android mewarnainya sendiri. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M15.8,3.6a2,2 0,0 1,2.8 0l1.8,1.8a2,2 0,0 1,0 2.8L10,18.6l-5.2,1.1a0.7,0.7 0,0 1,-0.8 -0.8L5.1,13.7z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M14,19h6a1,1 0,0 1,0 2h-6a1,1 0,0 1,0 -2z" />
+</vector>
