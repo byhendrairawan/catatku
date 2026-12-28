@@ -352,6 +352,17 @@ Future<void> undoImport(Repository r, ImportUndo u) async {
 
 String _tail(String n) => n.substring(n.length - 4);
 
+/// [own] (nomor di dompet) dan [seen] (dari mutasi, sering disamarkan) berakhir
+/// dengan angka yang sama.
+bool sameNumber(String own, String seen) {
+  String digits(String s) => s.replaceAll(RegExp(r'\D'), '');
+  final a = digits(own);
+  // Bagian setelah penyamaran terakhir: "xxxxxx7890" tinggal "7890".
+  final b = digits(seen.split(RegExp('[xX*•]')).last);
+  if (a.length < 4 || b.length < 4) return false;
+  return a.length >= b.length ? a.endsWith(b) : b.endsWith(a);
+}
+
 /// Dompet yang paling mungkin untuk mutasi [s]: yang dipakai terakhir kali
 /// untuk nomor rekening ini, atau yang namanya cocok dengan banknya.
 Account? accountFor(Repository r, Statement s) {
@@ -360,6 +371,9 @@ Account? accountFor(Repository r, Statement s) {
     final id = (r.settings.extra[_kAccounts] as Map?)?[_tail(n)];
     final a = r.account(id as String?);
     if (a != null && !a.deleted) return a;
+    // Nomor yang diisi sendiri di dompetnya.
+    final own = r.accounts.where((a) => sameNumber(a.number, n)).toList();
+    if (own.length == 1) return own.first;
   }
   if (s.bank == null) return null;
   final hit = r.accounts

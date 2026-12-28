@@ -136,6 +136,8 @@ void main() {
     expect(r.rootsOf(TxKind.expense).map((c) => c.name), [
       'Ngopi',
       'Iklan & promosi',
+      'Pertanian & ternak',
+      'Tak terduga',
       'Lainnya',
     ]);
     for (final n in ['Facebook Ads', 'TikTok Ads', 'Google Ads']) {
@@ -147,7 +149,10 @@ void main() {
       Category(id: 'i', name: 'Iklan & promosi', kind: TxKind.expense),
     );
     await migrateCategories(u, since: 5);
-    expect(u.rootsOf(TxKind.expense), hasLength(1));
+    expect(
+      u.rootsOf(TxKind.expense).where((c) => c.name == 'Iklan & promosi'),
+      hasLength(1),
+    );
     expect(u.childrenOf('i'), hasLength(10));
   });
 
@@ -171,7 +176,8 @@ void main() {
     });
     r.settings.extra
       ..remove('catV6')
-      ..remove('catV7');
+      ..remove('catV7')
+      ..remove('catV8');
     await r.saveSettings();
     await db.close();
     r = await open();
@@ -195,7 +201,9 @@ void main() {
     final id = byName(r, 'Kasih teman', parent: 'Sosial')!.id;
     // Tiru data v1.49: kategorinya belum ada, penandanya baru catV6.
     await stringMapStoreFactory.store('categories').record(id).delete(db);
-    r.settings.extra.remove('catV7');
+    r.settings.extra
+      ..remove('catV7')
+      ..remove('catV8');
     // Kategori lama yang sudah diganti namanya tidak boleh muncul lagi.
     await r.upsert(byName(r, 'Sumbangan')!..name = 'Donasi');
     await r.saveSettings();

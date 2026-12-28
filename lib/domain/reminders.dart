@@ -1,5 +1,5 @@
 /// Daftar pengingat lokal yang akan dijadwalkan: catat harian, tagihan H-1,
-/// cicilan, utang, kartu kredit, arisan, pajak/STNK, servis kendaraan, jatuh
+/// cicilan, utang, kartu kredit, arisan, gaji dicicil, pajak/STNK, servis kendaraan, jatuh
 /// tempo investasi, garansi, laporan level akhir bulan, dan batas lapor SPT.
 /// Murni (tanpa plugin), supaya sama di semua platform dan mudah diuji.
 library;
@@ -10,6 +10,7 @@ import 'asset.dart' show warranties;
 import 'calc.dart';
 import 'extras.dart' show CardBill;
 import 'invest.dart';
+import 'salary.dart' show SalaryDue;
 import 'subscriptions.dart' show daysBetween;
 import 'vehicle.dart';
 
@@ -120,6 +121,7 @@ List<PlannedReminder> planReminders({
   List<Investment> investments = const [],
   List<CardBill> cards = const [],
   List<ArisanDue> arisans = const [],
+  List<SalaryDue> salaries = const [],
   List<DateTime> levelReports = const [],
   List<OwnedAsset> assets = const [],
   int? taxYear,
@@ -265,6 +267,15 @@ List<PlannedReminder> planReminders({
       a.date.subtract(const Duration(days: 1)),
       'Besok arisan ${a.arisan.name}',
       'Iuran putaran ke-${a.round + 1}: ${money(a.arisan.amount)}.',
+    );
+  }
+  // Gaji dicicil: pada harinya, untuk mengecek uangnya sudah masuk.
+  for (final s in salaries) {
+    once(
+      'gaji:${s.salary.id}',
+      s.date,
+      'Cicilan gaji ke-${s.step.n} sudah masuk?',
+      '${s.salary.name}: ${money(s.step.left)}. Ketuk untuk mencatatnya.',
     );
   }
   // Kendaraan: pajak & STNK seminggu sebelumnya, servis pada harinya.

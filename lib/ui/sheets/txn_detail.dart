@@ -10,6 +10,8 @@ import '../../data/models.dart';
 import '../../data/txn_links.dart';
 import '../../domain/invest.dart' show fmtUnits;
 import '../../domain/errors.dart';
+import '../../domain/pocket.dart' show withPocket;
+import '../../domain/salary.dart';
 import '../../platform/attach.dart';
 import '../../platform/sync.dart';
 import '../widgets/common.dart';
@@ -18,6 +20,7 @@ import '../widgets/sum_row.dart';
 import 'extras.dart' show ProofAction, askProof, pickProof, showReceipt;
 import 'items_sheet.dart' show itemLabel;
 import 'reimburse_sheet.dart';
+import 'salary_pay_sheet.dart';
 import 'txn_editor.dart';
 
 /// Detail satu transaksi, dengan tombol ubah, arsip, bookmark, dan hapus.
@@ -42,6 +45,7 @@ Future<bool> confirmDeleteTxn(BuildContext context, Txn t) async {
         '${m(t.amount)} pada ${fdate(t.occurredAt)} akan dihapus dari semua perangkat.'
         '${incomes.isEmpty ? '' : ' Uang penggantian ${m(incomes.fold(0, (a, x) => a + x.amount))} yang sudah dicatat masuk${incomes.length == 1 ? ' ke ${r.account(incomes.single.accountId)?.name ?? 'dompet'}' : ' dalam ${incomes.length} cicilan'} ikut dihapus.'}'
         '${t.investId == null ? '' : ' Catatan investasinya ikut dihapus.'}'
+        '${salaryOf(r, t) == null ? '' : ' Sisa gaji yang belum dibayar bertambah lagi sebesar itu.'}'
         '${isRefund ? ' Reimburse-nya kembali menunggu diganti sebesar itu.' : ''}',
       ),
       actions: [
@@ -67,6 +71,7 @@ Future<bool> confirmDeleteTxn(BuildContext context, Txn t) async {
 Future<void> swipeDeleteTxn(BuildContext context, Txn t) async {
   final linked =
       t.reimburseOf != null ||
+      salaryOf(context.repo, t) != null ||
       t.investId != null ||
       t.invoiceId != null ||
       context.repo.reimbursementsOf(t.id).isNotEmpty;
@@ -118,6 +123,7 @@ class TxnDetail extends StatelessWidget {
         ? 'Tanpa kategori'
         : (parent == null ? cat.name : '${parent.name} › ${cat.name}');
     final paid = t.reimburse > 0 ? r.reimbursementsOf(t.id) : const <Txn>[];
+    final salary = salaryOf(r, t);
     final rows = <(String, String)>[
       ('Tanggal', fday(t.occurredAt)),
       ('Waktu', ftime(t.occurredAt)),
@@ -127,7 +133,7 @@ class TxnDetail extends StatelessWidget {
       else if (isTr)
         ('Dompet', transferRoute(r, t))
       else
-        ('Dompet', r.account(t.accountId)?.name ?? '—'),
+        ('Dompet', withPocket(r.account(t.accountId), t.pocketId)),
       ('Buku', r.book(t.bookId)?.name ?? '—'),
       if (t.memo.isNotEmpty) ('Catatan', t.memo),
       if (t.reimburse == 1)
@@ -138,6 +144,10 @@ class TxnDetail extends StatelessWidget {
       for (final x in paid.reversed)
         ('Masuk ${fshort(x.occurredAt)}', m(x.amount)),
       if (t.reimburse == 1 && paid.isNotEmpty) ('Sisa', m(r.reimburseLeft(t))),
+      if (salary != null) ...[
+        ('Bagian dari', salary.name),
+        ('Belum dibayar', m(salaryStateOf(r, salary).left)),
+      ],
       if (t.fxCurrency != null)
         ('Mata uang asing', '${t.fxCurrency} ${fmtUnits(t.fxAmount ?? 0)}'),
       if (r.vehicle(t.vehicleId) != null)
@@ -324,6 +334,15 @@ class TxnDetail extends StatelessWidget {
                           onPressed: () => openReimbursePay(context, t),
                           icon: const Icon(PhB.check, size: 18),
                           label: const Text('Catat penggantian'),
+                        ),
+                      ),
+                    if (salary != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: FilledButton.tonalIcon(
+                          onPressed: () => openSalary(context, salary.id),
+                          icon: const Icon(PhB.handCoins, size: 18),
+                          label: const Text('Lihat cicilan gaji'),
                         ),
                       ),
                     if (t.attachment != null) ...[

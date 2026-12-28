@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/look.dart';
@@ -52,9 +54,18 @@ class MoneyCard extends StatelessWidget {
     const kindStyle = TextStyle(
       color: Colors.white,
       fontSize: 12,
+      height: 16 / 12,
       fontWeight: FontWeight.w600,
     );
+    const numberStyle = TextStyle(
+      color: soft,
+      fontSize: 12,
+      height: 16 / 12,
+      fontWeight: FontWeight.w500,
+      fontFeatures: moneyFeatures,
+    );
     final kind = kindOf(account.kind).label;
+    final number = account.maskedNumber;
     final scaler = MediaQuery.textScalerOf(context);
     final amountHeight = scaler.scale(24);
     // Tinggi baris nama dikunci supaya bukit terdepan selalu menutupi teksnya.
@@ -86,7 +97,10 @@ class MoneyCard extends StatelessWidget {
                 colors: colors,
                 ground: ground,
                 variant: variant,
-                sun: _sunFits(context, kind, kindStyle, box.maxWidth),
+                sun: _sunFits(context, [
+                  (kind, kindStyle),
+                  (number, numberStyle),
+                ], box.maxWidth),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(_pad),
@@ -94,19 +108,39 @@ class MoneyCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        AccountBadge(account, size: _badge, onColor: true),
-                        const SizedBox(width: _gap),
-                        Expanded(
-                          child: Text(
-                            kind,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: kindStyle,
+                    // Tinggi tetap: kartu dengan nomor sama tinggi dengan yang
+                    // belum diisi nomornya.
+                    SizedBox(
+                      height: math.max(_badge, scaler.scale(32)),
+                      child: Row(
+                        children: [
+                          AccountBadge(account, size: _badge, onColor: true),
+                          const SizedBox(width: _gap),
+                          Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  kind,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: kindStyle,
+                                ),
+                                if (number.isNotEmpty)
+                                  Text(
+                                    number,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    semanticsLabel:
+                                        'nomor berakhir ${number.split(' ').last}',
+                                    style: numberStyle,
+                                  ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 34),
                     SizedBox(
@@ -175,24 +209,26 @@ class MoneyCard extends StatelessWidget {
 
   static const _pad = 14.0, _badge = 36.0, _gap = 9.0;
 
-  /// Matahari hanya digambar bila tidak menutupi tulisan jenis dompet.
+  /// Matahari hanya digambar bila tidak menutupi jenis dan nomor dompet.
   static bool _sunFits(
     BuildContext context,
-    String kind,
-    TextStyle style,
+    List<(String, TextStyle)> lines,
     double width,
   ) {
-    final text = TextPainter(
-      text: TextSpan(
-        text: kind,
-        style: DefaultTextStyle.of(context).style.merge(style),
-      ),
-      maxLines: 1,
-      textDirection: TextDirection.ltr,
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout();
-    final end = _pad + _badge + _gap + text.width;
-    text.dispose();
-    return end <= width - CardScenePainter.sunSpace;
+    var widest = 0.0;
+    for (final (line, style) in lines) {
+      final text = TextPainter(
+        text: TextSpan(
+          text: line,
+          style: DefaultTextStyle.of(context).style.merge(style),
+        ),
+        maxLines: 1,
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      widest = math.max(widest, text.width);
+      text.dispose();
+    }
+    return _pad + _badge + _gap + widest <= width - CardScenePainter.sunSpace;
   }
 }

@@ -9,6 +9,7 @@ import '../../data/repository.dart';
 import '../../domain/calc.dart';
 import '../../domain/extras.dart' show cardBills;
 import '../../domain/reminders.dart' show baseKey, keyDay;
+import '../../domain/salary.dart' show salaryStateOf;
 import '../../domain/vehicle.dart' show nextInstallmentDue;
 import '../widgets/common.dart';
 import 'arisan_sheet.dart';
@@ -18,6 +19,7 @@ import 'invest_sheets.dart';
 import 'level_sheet.dart';
 import 'managers.dart';
 import 'plans.dart';
+import 'salary_pay_sheet.dart';
 import 'tax_sheet.dart';
 import 'txn_editor.dart';
 import 'vehicles.dart';
@@ -81,6 +83,15 @@ void openNotice(BuildContext context, String key, {bool paid = false}) {
       );
     case 'arisan':
       openArisans(context);
+    case 'gaji':
+      final x = find<Salary>(tSalaries);
+      if (x == null) {
+        openSalaries(context);
+      } else if (salaryStateOf(r, x).done) {
+        openSalary(context, x.id);
+      } else {
+        openSalaryReceive(context, x);
+      }
     case 'tax' || 'plate' || 'service':
       if (find<Vehicle>(tVehicles) case final x?) openVehicle(context, x);
     case 'invest':

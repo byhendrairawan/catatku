@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/look.dart';
@@ -15,9 +16,11 @@ import '../../data/seed.dart';
 import '../../data/txn_links.dart' show purgeForeign;
 import '../../domain/calc.dart';
 import '../../domain/category_search.dart';
+import '../../domain/pocket.dart';
 import '../widgets/common.dart';
 import '../widgets/money_card.dart' show moneyCardColors;
 import '../widgets/txn_list.dart';
+import 'pocket_sheet.dart' show openPockets;
 import 'reimburse_sheet.dart';
 import 'shared_sheet.dart';
 import 'auto_budget_sheet.dart';
@@ -805,6 +808,8 @@ class _AccountEditorState extends State<AccountEditor> {
     text: a.creditLimit == 0 ? '' : fmtInput(a.creditLimit),
   );
 
+  late final number = TextEditingController(text: groupNumber(a.number));
+
   late bool main = a.main;
 
   void _setKind(String k) {
@@ -813,6 +818,12 @@ class _AccountEditorState extends State<AccountEditor> {
       final iconWasKind = accountKinds.any((x) => x.icon == a.icon);
       a.kind = k;
       a.type = kind.liability ? AccountType.liability : AccountType.asset;
+      // Pindah ke kartu kredit: nomor lengkap tidak ikut terbawa.
+      final max = numberFieldOf(k)?.max;
+      final typed = cleanNumber(number.text);
+      if (max != null && typed.length > max) {
+        number.text = typed.substring(typed.length - max);
+      }
       if (iconWasKind || widget.existing == null) a.icon = kind.icon;
     });
   }
@@ -903,6 +914,43 @@ class _AccountEditorState extends State<AccountEditor> {
               ],
             ),
           ],
+          if (numberFieldOf(a.kind) case final f?) ...[
+            const SizedBox(height: 12),
+            TextField(
+              controller: number,
+              // Nomor akun investasi atau dompet lain bisa berhuruf.
+              keyboardType: a.kind == 'investment' || a.kind == 'other'
+                  ? TextInputType.text
+                  : TextInputType.phone,
+              autocorrect: false,
+              enableSuggestions: false,
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp('[0-9A-Za-z+ .-]')),
+                LengthLimitingTextInputFormatter(f.max),
+              ],
+              decoration: InputDecoration(
+                labelText: '${f.label} (boleh kosong)',
+                hintText: f.hint,
+                suffixIcon: ListenableBuilder(
+                  listenable: number,
+                  builder: (context, _) => cleanNumber(number.text).length < 5
+                      ? const SizedBox.shrink()
+                      : IconButton(
+                          tooltip: 'Salin nomor',
+                          icon: const Icon(PhR.copy, size: 20),
+                          onPressed: () async {
+                            await Clipboard.setData(
+                              ClipboardData(text: cleanNumber(number.text)),
+                            );
+                            if (context.mounted) {
+                              toast(context, 'Nomor disalin');
+                            }
+                          },
+                        ),
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           moneyField(
             context,
@@ -939,6 +987,16 @@ class _AccountEditorState extends State<AccountEditor> {
               child: Text(
                 'Saldo sekarang: ${m(r.balanceOf(widget.existing!))}',
                 style: TextStyle(color: context.c.mute),
+              ),
+            ),
+          if (widget.existing case final old? when canSplit(a))
+            LinkRow(
+              child: LinkButton(
+                pocketsOf(r.live(old)).isEmpty
+                    ? 'Bagi saldo ke kantong'
+                    : '${pocketsOf(r.live(old)).length} kantong',
+                icon: PhR.arrowsSplit,
+                onPressed: () => openPockets(context, old),
               ),
             ),
           if (r.accounts.length > 1 || widget.existing == null)
@@ -982,9 +1040,12 @@ class _AccountEditorState extends State<AccountEditor> {
               }
               a
                 ..name = name.text.trim()
+                ..number = numberFieldOf(a.kind) == null ? '' : number.text
                 ..initialBalance = bal
                 ..creditLimit = kind.liability ? parseAmount(limit.text) : 0;
               a.main = main;
+              // Kantong diatur di lembarnya sendiri, yang bisa dibuka dari sini.
+              if (old != null) a.pockets = r.live(old).pockets;
               await r.upsert(a);
               // Hanya satu dompet utama.
               if (main) await r.setMainAccount(a.id);

@@ -80,10 +80,16 @@ int typicalDailySpend(
 }) {
   final today = DateTime.utc(now.year, now.month, now.day);
   final per = List.filled(window, 0);
+  // Yang jauh lebih lama hanya menandakan datanya sudah cukup panjang.
+  final long = DateTime(now.year, now.month, now.day - window - 2);
   var oldest = 0;
   for (final t in txns) {
     if (t.deleted || t.kind == TxKind.transfer) continue;
     final d = t.occurredAt;
+    if (d.isBefore(long)) {
+      oldest = window + 1;
+      continue;
+    }
     final ago = today.difference(DateTime.utc(d.year, d.month, d.day)).inDays;
     if (ago < 1) continue;
     if (ago > oldest) oldest = ago;
@@ -115,6 +121,7 @@ Forecast forecastBalance({
   bool withDaily = true,
   Iterable<ArisanDue> arisans = const [],
   Set<String> arisanPayments = const {},
+  Iterable<ForecastEvent> salaries = const [],
 }) {
   final today = DateTime(now.year, now.month, now.day);
   final tomorrow = DateTime(now.year, now.month, now.day + 1);
@@ -125,7 +132,7 @@ Forecast forecastBalance({
     for (final a in accounts)
       if (a.type == AccountType.liability) a.id,
   };
-  final events = <ForecastEvent>[];
+  final events = <ForecastEvent>[...salaries];
 
   var start = liquid.fold(0, (s, a) => s + a.initialBalance);
   for (final t in txns) {

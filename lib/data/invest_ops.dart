@@ -9,6 +9,7 @@
 library;
 
 import '../domain/invest.dart';
+import '../domain/pocket.dart' show withPocket;
 import 'models.dart';
 import 'repository.dart';
 import 'txn_links.dart' show TxnSnapshot;
@@ -145,7 +146,11 @@ String transferName(Txn t) => t.investId == null ? 'Transfer' : 'Investasi';
 /// "BCA → Dompet", atau "BCA → Emas Antam" untuk investasi.
 String transferRoute(Repository r, Txn t) {
   final asset = r.investment(t.investId)?.name;
-  final from = r.account(t.accountId)?.name ?? asset ?? '—';
-  final to = r.account(t.toAccountId)?.name ?? asset ?? '—';
+  final from = r.account(t.accountId) == null
+      ? asset ?? '—'
+      : withPocket(r.account(t.accountId), t.pocketId);
+  final to = r.account(t.toAccountId) == null
+      ? asset ?? '—'
+      : withPocket(r.account(t.toAccountId), t.toPocketId);
   return '$from → $to';
 }

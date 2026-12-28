@@ -28,6 +28,32 @@ AccountKind kindOf(String key) => accountKinds.firstWhere(
 /// dari dompet lain, jadi isi saldonya transfer, bukan belanja.
 bool isPrepaid(String kind) => kind == 'ewallet' || kind == 'emoney';
 
+/// Nama kolom nomor untuk jenis dompet [kind], null bila jenis itu tidak punya
+/// nomor. Kartu kredit cukup empat angka terakhir: nomor lengkapnya bisa
+/// dipakai orang lain untuk belanja.
+({String label, String hint, int max})? numberFieldOf(String kind) =>
+    switch (kind) {
+      'bank' => (label: 'Nomor rekening', hint: 'Contoh: 1234567890', max: 30),
+      'ewallet' => (
+        label: 'Nomor akun e-wallet',
+        hint: 'Biasanya nomor HP, contoh: 0812xxxx',
+        max: 30,
+      ),
+      'emoney' => (
+        label: 'Nomor kartu e-money',
+        hint: '16 angka di kartunya',
+        max: 30,
+      ),
+      'investment' => (label: 'Nomor akun', hint: 'Contoh: nomor SID', max: 30),
+      'credit' => (
+        label: '4 angka terakhir kartu',
+        hint: 'Contoh: 7890',
+        max: 4,
+      ),
+      'other' => (label: 'Nomor akun', hint: 'Boleh kosong', max: 30),
+      _ => null,
+    };
+
 /// (nama, jenis, warna)
 const accountPresets = <(String, String, int)>[
   ('BCA', 'bank', 0xFF0060AF),

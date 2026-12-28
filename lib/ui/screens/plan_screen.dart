@@ -6,6 +6,7 @@ import '../../core/ph.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
+import '../../domain/salary.dart';
 import '../../domain/schedule.dart';
 import '../../domain/vehicle.dart';
 import '../sheets/due.dart';
@@ -13,6 +14,7 @@ import '../sheets/extras.dart';
 import '../sheets/game.dart';
 import '../sheets/managers.dart';
 import '../sheets/plans.dart';
+import '../sheets/salary_pay_sheet.dart';
 import '../sheets/vehicles.dart';
 import '../widgets/common.dart';
 
@@ -178,6 +180,13 @@ class _PlanScreenState extends State<PlanScreen> {
         .where((t) => t.reimburse == 1)
         .fold<int>(0, (a, t) => a + r.reimburseLeft(t));
 
+    final pays = [
+      for (final s in r.salaries)
+        if (salaryStateOf(r, s) case final x when !x.done) x,
+    ];
+    final payPaid = pays.fold<int>(0, (a, x) => a + x.paid);
+    final payLeft = pays.fold<int>(0, (a, x) => a + x.left);
+
     return [
       _Section(
         'Target tabungan',
@@ -242,6 +251,23 @@ class _PlanScreenState extends State<PlanScreen> {
         color: c.income,
         onAdd: () => showPanel(context, (_) => const DebtEditor()),
       ),
+      _Section(
+        'Gaji dicicil',
+        'coins',
+        0xFF0CA678,
+        r.salaries.isEmpty
+            ? 'Pantau gaji yang dibayar bertahap'
+            : pays.isEmpty
+            ? 'Semua sudah dibayar'
+            : 'Dibayar ${m.tight(payPaid)}, sisa ${m.tight(payLeft)}',
+        const Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [SalaryCards(max: 4), _AllSalaries()],
+        ),
+        progress: pays.isEmpty ? null : payPaid / (payPaid + payLeft),
+        color: c.income,
+        onAdd: () => openSalaryEditor(context),
+      ),
       if (!simple) ...[
         _Section(
           'Kendaraan',
@@ -280,6 +306,20 @@ class _PlanScreenState extends State<PlanScreen> {
       ),
     ];
   }
+}
+
+/// Tautan ke daftar lengkap, bila tidak semua gaji muat di bagian ini.
+class _AllSalaries extends StatelessWidget {
+  const _AllSalaries();
+  @override
+  Widget build(BuildContext context) => context.repo.salaries.length > 4
+      ? LinkRow(
+          child: LinkButton(
+            'Lihat semua gaji',
+            onPressed: () => openSalaries(context),
+          ),
+        )
+      : const SizedBox.shrink();
 }
 
 /// Satu daftar bertanggal untuk semua yang harus dibayar.

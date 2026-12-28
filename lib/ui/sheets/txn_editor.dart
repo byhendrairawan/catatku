@@ -18,6 +18,7 @@ import '../../domain/auto_rule.dart';
 import '../../domain/calc.dart';
 import '../../domain/category_search.dart';
 import '../../domain/extras.dart';
+import '../../domain/pocket.dart';
 import '../../domain/habits.dart';
 import '../../domain/receipt.dart';
 import '../../domain/txn_draft.dart';
@@ -34,6 +35,7 @@ import 'extras.dart';
 import 'invest_sheets.dart';
 import 'items_sheet.dart';
 import 'managers.dart';
+import 'pocket_sheet.dart' show pickPocket;
 import 'reimburse_sheet.dart';
 import 'txn_detail.dart';
 import '../../domain/errors.dart';
@@ -571,6 +573,10 @@ class _TxnEditorState extends State<TxnEditor> {
     } else {
       d.toAccountId = null;
     }
+    // Kantong dari dompet yang tadi dipilih tidak ikut tersimpan.
+    d
+      ..pocketId = pocketIn(r.account(d.accountId), d.pocketId)?.id
+      ..toPocketId = pocketIn(r.account(d.toAccountId), d.toPocketId)?.id;
     if (d.kind != TxKind.expense) {
       d
         ..reimburse = 0
@@ -578,6 +584,8 @@ class _TxnEditorState extends State<TxnEditor> {
         ..items = []
         ..splits = [];
     }
+    // Hanya uang masuk yang bisa menjadi cicilan gaji.
+    if (d.kind != TxKind.income) d.salaryId = null;
     if (d.kind == TxKind.transfer) {
       // Transfer bukan biaya acara, kendaraan, atau modal usaha.
       d
@@ -1105,8 +1113,45 @@ class _TxnEditorState extends State<TxnEditor> {
       onChanged: on,
     );
 
+    /// Kantong di dompet [a], hanya bila saldonya memang dibagi.
+    (IconData, String, VoidCallback)? pocket(
+      Account? a,
+      String prefix,
+      String? id,
+      ValueChanged<String?> on,
+    ) => a == null || pocketsOf(a).isEmpty
+        ? null
+        : (
+            PhR.wallet,
+            '$prefix${pocketIn(a, id)?.name ?? mainPocket}',
+            () async {
+              final v = await pickPocket(context, 'Kantong ${a.name}', a, id);
+              if (v != null && mounted) {
+                setState(() => on(v.isEmpty ? null : v));
+              }
+            },
+          );
+    final transfer = d.kind == TxKind.transfer;
+    // Di dekat jumlahnya, supaya tidak perlu menggulir melewati kategori.
+    final from = transfer
+        ? null
+        : pocket(
+            acc,
+            pocketIn(acc, d.pocketId) == null ? '' : 'Kantong ',
+            d.pocketId,
+            (v) => d.pocketId = v,
+          );
+
     // Penanda opsi yang sedang aktif, supaya terlihat tanpa membuka "Lainnya".
     final active = <(IconData, String, VoidCallback)>[
+      if (transfer) ?pocket(acc, 'Dari ', d.pocketId, (v) => d.pocketId = v),
+      if (transfer)
+        ?pocket(
+          r.account(d.toAccountId),
+          'Ke ',
+          d.toPocketId,
+          (v) => d.toPocketId = v,
+        ),
       if (r.books.length > 1 && r.book(d.bookId) != null)
         (PhR.notebook, r.book(d.bookId)!.name, _pickBook),
       if (d.splits.isNotEmpty && d.kind == TxKind.expense)
@@ -1373,6 +1418,18 @@ class _TxnEditorState extends State<TxnEditor> {
           ),
         ),
         const SizedBox(height: 8),
+      ],
+      if (from != null) ...[
+        Align(
+          alignment: Alignment.centerLeft,
+          child: ActionChip(
+            avatar: Icon(from.$1, size: 16),
+            label: Text(from.$2),
+            visualDensity: VisualDensity.compact,
+            onPressed: from.$3,
+          ),
+        ),
+        const SizedBox(height: 4),
       ],
       Row(
         crossAxisAlignment: CrossAxisAlignment.center,

@@ -209,7 +209,7 @@ final _via = RegExp(
     final after = text.substring(m.end).toLowerCase();
     Account? best;
     var length = 0;
-    var tie = false;
+    var tie = false, exact = false;
     for (final a in r.accounts) {
       final name = a.name.toLowerCase();
       // "Pakai BCA" cukup untuk dompet bernama "BCA Tabungan".
@@ -222,11 +222,15 @@ final _via = RegExp(
         if (!RegExp('^${RegExp.escape(w)}(?![a-z0-9])').hasMatch(after)) {
           continue;
         }
-        if (w.length > length) {
+        // Nama yang disebut utuh menang: "pakai BCA" adalah dompet "BCA",
+        // bukan "Flazz BCA".
+        final whole = w == name;
+        if (w.length > length || w.length == length && whole && !exact) {
           best = a;
           length = w.length;
           tie = false;
-        } else if (w.length == length && a.id != best?.id) {
+          exact = whole;
+        } else if (w.length == length && a.id != best?.id && whole == exact) {
           tie = true;
         }
       }

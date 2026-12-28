@@ -20,6 +20,14 @@ Json mergeEdits(Json opened, Json mine, Json latest) => {
     if (jsonEncode(mine[k]) != jsonEncode(opened[k])) k: mine[k],
 };
 
+/// Nomor rekening atau kartu tanpa spasi, titik, dan strip.
+String cleanNumber(String s) => s.replaceAll(RegExp('[^0-9A-Za-z+]'), '');
+
+/// Nomor kartu 16 angka dibaca per empat angka, yang lain apa adanya.
+String groupNumber(String n) => RegExp(r'^\d{16}$').hasMatch(n)
+    ? n.replaceAllMapped(RegExp(r'\d{4}(?=\d)'), (m) => '${m[0]} ')
+    : n;
+
 abstract class Entity {
   Entity({
     required this.id,
@@ -234,6 +242,29 @@ class Account extends Entity {
   int get dueDay => (extra['due_day'] as num?)?.toInt() ?? 0;
   set dueDay(int v) => extra['due_day'] = v;
 
+  /// Nomor rekening, akun e-wallet, atau kartu e-money, tanpa spasi. Kosong =
+  /// belum diisi. Disimpan sebagai "Nomor akun" di SPT, supaya cukup diisi
+  /// sekali.
+  String get number => cleanNumber(taxInfo[_numberKey] ?? '');
+  set number(String v) => taxInfo = {...taxInfo, _numberKey: cleanNumber(v)};
+  static const _numberKey = 'Nomor akun';
+
+  /// Nomor yang disamarkan, cukup untuk mengenali kartunya: "•••• 7890".
+  /// Nomor pendek ditampilkan utuh.
+  String get maskedNumber {
+    final n = number;
+    return n.length <= 4 ? n : '•••• ${n.substring(n.length - 4)}';
+  }
+
+  /// Pembagian saldo dompet ini ke kantong (lihat domain/pocket.dart).
+  List<Pocket> get pockets => [
+    for (final p in (extra['kantong'] as List?) ?? const [])
+      if (p is Map) Pocket.fromJson(p),
+  ];
+  set pockets(List<Pocket> v) => v.isEmpty
+      ? extra.remove('kantong')
+      : extra['kantong'] = [for (final p in v) p.toJson()];
+
   /// Dompet utama: dipilih lebih dulu saat mencatat.
   bool get main => extra['main'] == true;
   set main(bool v) => v ? extra['main'] = true : extra.remove('main');
@@ -423,6 +454,20 @@ class Txn extends Entity {
   String? get reimburseOf => extra['reimb_of'] as String?;
   set reimburseOf(String? v) =>
       v == null ? extra.remove('reimb_of') : extra['reimb_of'] = v;
+
+  /// Kantong di dompet asal dan (untuk transfer) dompet tujuan yang dipakai
+  /// catatan ini. Null = kantong utama.
+  String? get pocketId => extra['kantong'] as String?;
+  set pocketId(String? v) =>
+      v == null ? extra.remove('kantong') : extra['kantong'] = v;
+  String? get toPocketId => extra['ke_kantong'] as String?;
+  set toPocketId(String? v) =>
+      v == null ? extra.remove('ke_kantong') : extra['ke_kantong'] = v;
+
+  /// Gaji dicicil yang sebagiannya dibayar oleh pemasukan ini (lihat [Salary]).
+  String? get salaryId => extra['salary_id'] as String?;
+  set salaryId(String? v) =>
+      v == null ? extra.remove('salary_id') : extra['salary_id'] = v;
 
   /// Siapa yang akan mengganti pengeluaran reimburse ini (orang atau kantor).
   String? get reimburseFrom => extra['reimb_from'] as String?;
@@ -2109,6 +2154,113 @@ class Arisan extends Entity {
       extra: _extra(j, _k),
     );
   }
+}
+
+/// Satu kantong di dalam dompet.
+class Pocket {
+  const Pocket({
+    required this.id,
+    required this.name,
+    this.icon = 'piggy',
+    this.amount = 0,
+    this.target = 0,
+  });
+  final String id, name, icon;
+
+  /// Uang yang dipindahkan ke sini, di luar yang dicatat lewat transaksi.
+  final int amount;
+
+  /// Jumlah yang ingin dicapai; 0 = tanpa target.
+  final int target;
+
+  Pocket withAmount(int v) =>
+      Pocket(id: id, name: name, icon: icon, amount: v, target: target);
+
+  Json toJson() => {
+    'id': id,
+    'name': name,
+    'icon': icon,
+    'amount': amount,
+    if (target > 0) 'target': target,
+  };
+  factory Pocket.fromJson(Map j) => Pocket(
+    id: '${j['id']}',
+    name: '${j['name'] ?? ''}',
+    icon: j['icon'] as String? ?? 'piggy',
+    amount: (j['amount'] as num?)?.toInt() ?? 0,
+    target: (j['target'] as num?)?.toInt() ?? 0,
+  );
+}
+
+/// Satu cicilan yang direncanakan dari sebuah [Salary].
+class SalaryPart {
+  SalaryPart(this.amount, {this.date});
+  final int amount;
+
+  /// Tanggal yang dijanjikan. Null = belum tahu.
+  final DateTime? date;
+  Json toJson() => {'amount': amount, if (date case final d?) 'date': ymd(d)};
+  factory SalaryPart.fromJson(Map j) => SalaryPart(
+    (j['amount'] as num?)?.toInt() ?? 0,
+    date: j['date'] == null ? null : parseYmd(j['date'] as String),
+  );
+}
+
+/// Gaji yang dibayar bertahap, mis. 2 juta menjadi 800, 800, dan 400 ribu.
+/// Uang yang sudah masuk tidak disimpan di sini, tetapi dihitung dari
+/// pemasukan yang tertaut (lihat domain/salary.dart), jadi menghapus atau
+/// mengubah pemasukannya langsung mengubah sisanya.
+class Salary extends Entity {
+  Salary({
+    required super.id,
+    required this.name,
+    required this.amount,
+    this.payer = '',
+    List<SalaryPart>? parts,
+    DateTime? createdAt,
+    super.updatedAt,
+    super.deleted,
+    super.dirty,
+    super.extra,
+  }) : parts = parts ?? [],
+       createdAt = createdAt ?? DateTime.now();
+  String name;
+
+  /// Gaji seluruhnya.
+  int amount;
+
+  /// Kantor atau orang yang membayar, boleh kosong.
+  String payer;
+
+  /// Rencana cicilannya, berurutan. Jumlahnya boleh kurang dari [amount]:
+  /// sisanya belum dijadwalkan.
+  List<SalaryPart> parts;
+  DateTime createdAt;
+
+  static const _k = ['name', 'amount', 'payer', 'parts', 'created_at'];
+  @override
+  Json fields() => {
+    'name': name,
+    'amount': amount,
+    'payer': payer,
+    'parts': [for (final p in parts) p.toJson()],
+    'created_at': createdAt.toUtc().toIso8601String(),
+  };
+  factory Salary.fromJson(Json j) => Salary(
+    id: j['id'],
+    name: j['name'] ?? '',
+    amount: (j['amount'] as num?)?.toInt() ?? 0,
+    payer: j['payer'] ?? '',
+    parts: [
+      for (final p in (j['parts'] as List?) ?? const [])
+        if (p is Map) SalaryPart.fromJson(p),
+    ],
+    createdAt: _ts(j['created_at']).toLocal(),
+    updatedAt: _ts(j['updated_at']),
+    deleted: j['deleted'] ?? false,
+    dirty: j['dirty'] ?? false,
+    extra: _extra(j, _k),
+  );
 }
 
 /// Satu barang di daftar belanja. [price] harga untuk seluruh jumlahnya
