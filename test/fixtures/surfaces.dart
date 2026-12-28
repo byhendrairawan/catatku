@@ -64,19 +64,11 @@ Future<void> loadAppFonts() async {
     await l.load();
   }
 
-  await load('PlusJakartaSans', [
-    for (final w in [400, 500, 600, 700, 800]) 'PlusJakartaSans-$w.ttf',
+  await load('Figtree', [
+    for (final w in [400, 500, 600, 700]) 'Figtree-$w.ttf',
   ]);
   await load('StrukMono', ['StrukMono-400.ttf', 'StrukMono-600.ttf']);
-  for (final f in [
-    'Krem',
-    'Laut',
-    'Ungu',
-    'Senja',
-    'Anggrek',
-    'Toska',
-    'Lukisan',
-  ]) {
+  for (final f in ['Krem', 'Laut', 'Ungu', 'Senja', 'Anggrek', 'Toska']) {
     await load('Judul$f', ['Judul$f.ttf']);
   }
   for (final f in ['Regular', 'Bold', 'Fill']) {

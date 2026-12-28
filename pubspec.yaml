@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.75.0+82
+version: 1.76.1+84
 
 environment:
   sdk: ^3.14.2
@@ -90,7 +90,7 @@ flutter:
     - assets/seni/
     - assets/sfx/
     - PRIVACY.md
-    - assets/fonts/OFL-PlusJakartaSans.txt
+    - assets/fonts/OFL-Figtree.txt
     - assets/fonts/OFL-IBMPlexMono.txt
     - assets/fonts/OFL-JudulKrem.txt
     - assets/fonts/OFL-JudulLaut.txt
@@ -98,22 +98,19 @@ flutter:
     - assets/fonts/OFL-JudulSenja.txt
     - assets/fonts/OFL-JudulAnggrek.txt
     - assets/fonts/OFL-JudulToska.txt
-    - assets/fonts/OFL-JudulLukisan.txt
     - assets/fonts/LICENSE-Phosphor.txt
 
   fonts:
-    - family: PlusJakartaSans
+    - family: Figtree
       fonts:
-        - asset: assets/fonts/PlusJakartaSans-400.ttf
+        - asset: assets/fonts/Figtree-400.ttf
           weight: 400
-        - asset: assets/fonts/PlusJakartaSans-500.ttf
+        - asset: assets/fonts/Figtree-500.ttf
           weight: 500
-        - asset: assets/fonts/PlusJakartaSans-600.ttf
+        - asset: assets/fonts/Figtree-600.ttf
           weight: 600
-        - asset: assets/fonts/PlusJakartaSans-700.ttf
+        - asset: assets/fonts/Figtree-700.ttf
           weight: 700
-        - asset: assets/fonts/PlusJakartaSans-800.ttf
-          weight: 800
     - family: StrukMono
       fonts:
         - asset: assets/fonts/StrukMono-400.ttf
@@ -143,10 +140,6 @@ flutter:
     - family: JudulToska
       fonts:
         - asset: assets/fonts/JudulToska.ttf
-          weight: 700
-    - family: JudulLukisan
-      fonts:
-        - asset: assets/fonts/JudulLukisan.ttf
           weight: 700
     - family: PhosphorRegular
       fonts:

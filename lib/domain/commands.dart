@@ -79,6 +79,9 @@ CommandReply budgetCommand(
     }
   }
   final name = category?.name ?? 'Semua pengeluaran';
+  if (old == null && change < 0) {
+    return CommandReply('Belum ada anggaran $name per $per.');
+  }
   final now = DateTime.now();
   final fresh = Budget(
     id: newId(),
@@ -234,6 +237,74 @@ CommandReply goalCommand(Repository r, String name, int amount) {
   );
 }
 
+/// Yang bernama [name] di [list]: sama persis, atau satu-satunya yang memuatnya.
+T? _named<T>(Iterable<T> list, String name, String Function(T) of) {
+  final q = name.trim().toLowerCase();
+  if (q.isEmpty) return null;
+  final same = list.where((x) => of(x).toLowerCase() == q);
+  if (same.isNotEmpty) return same.first;
+  final near = list.where((x) => of(x).toLowerCase().contains(q));
+  return near.length == 1 ? near.first : null;
+}
+
+/// Mengubah target atau tagihan yang sudah ada, supaya "ubah target liburan
+/// jadi 10 juta" tidak membuat target kedua. [change]: 1 menambah, -1
+/// mengurangi, 0 mengganti.
+CommandReply editCommand(
+  Repository r,
+  String name,
+  int amount, {
+  required bool bill,
+  int change = 0,
+}) {
+  final money = Money(r.settings);
+  final what = bill ? 'tagihan' : 'target';
+  if (name.trim().isEmpty || amount <= 0) {
+    return CommandReply(
+      'Sebutkan nama dan jumlahnya, mis. "ubah $what '
+      '${bill ? 'internet jadi 400 ribu' : 'liburan jadi 10 juta'}".',
+    );
+  }
+  final Entity? e = bill
+      ? _named<RecurringRule>(
+          r.recurring.where((x) => x.kind == TxKind.expense),
+          name,
+          (x) => x.memo,
+        )
+      : _named<Goal>(r.goals, name, (x) => x.name);
+  if (e == null) {
+    return CommandReply('${_title(what)} "$name" belum ada.');
+  }
+  int valueOf(Entity x) =>
+      bill ? (x as RecurringRule).amount : (x as Goal).target;
+  Future<void> put(int v) {
+    final x = r.live(e);
+    bill ? (x as RecurringRule).amount = v : (x as Goal).target = v;
+    return r.upsert(x);
+  }
+
+  final old = valueOf(e);
+  final next = change == 0 ? amount : old + amount * change;
+  final title = bill ? (e as RecurringRule).memo : (e as Goal).name;
+  if (next <= 0) {
+    return CommandReply('${_title(what)} $title sekarang ${money(old)}.');
+  }
+  return CommandReply(
+    _confirm,
+    AssistantAction(
+      'Ubah $what $title: ${money(old)} jadi ${money(next)}',
+      () async {
+        await put(next);
+        return () async {
+          final x = r.live(e);
+          // Sudah diubah lagi sejak itu: biarkan.
+          if (!x.deleted && valueOf(x) == next) await put(old);
+        };
+      },
+    ),
+  );
+}
+
 CommandReply billCommand(
   Repository r,
   String name,
@@ -297,6 +368,13 @@ const _make =
     r'(?:tolong\s+)?(?:buat(?:kan)?|bikin(?:kan)?|tambah(?:kan)?|'
     r'pasang|set|atur|ubah|ganti|naikkan|turunkan)';
 final _budget = RegExp('^$_make\\s+(?:anggaran|budget)\\b(.*)\$');
+final _edit = RegExp(
+  r'^(?:tolong\s+)?(ubah|ganti|naikkan|turunkan)\s+'
+  r'(target|tagihan|langganan)\b(.*)$',
+);
+final _onDay = RegExp(
+  r'\b(?:tiap|setiap|per)\s+(?:bulan\s+)?(?:tanggal|tgl)\b',
+);
 final _goal = RegExp('^$_make\\s+target\\b(.*)\$');
 final _bill = RegExp(
   '^$_make\\s+(?:tagihan|langganan)\\b(.*?)'
@@ -366,6 +444,31 @@ CommandReply? parseCommand(Repository r, String message, {DateTime? now}) {
           : RegExp(r'^(?:tolong\s+)?turunkan').hasMatch(s)
           ? -1
           : 0,
+    );
+  }
+  // Mengganti tanggal tagihan dilakukan di Rencana, bukan lewat kalimat.
+  if (_edit.firstMatch(s) case final m?) {
+    final bill = m[2] != 'target';
+    if (bill && _onDay.hasMatch(m[3]!)) {
+      return CommandReply(
+        'Tanggal tagihan bisa diubah di Rencana, Tagihan & langganan. Di sini '
+        'aku bisa mengubah jumlahnya, mis. "ubah tagihan internet jadi 400 '
+        'ribu".',
+      );
+    }
+    final x = money(m[3]!);
+    return editCommand(
+      r,
+      x.rest,
+      x.amount,
+      bill: bill,
+      change: RegExp(r'\b(?:jadi|menjadi|ke)\b').hasMatch(m[3]!)
+          ? 0
+          : switch (m[1]) {
+              'naikkan' => 1,
+              'turunkan' => -1,
+              _ => 0,
+            },
     );
   }
   if (_goal.firstMatch(s) case final m?) {

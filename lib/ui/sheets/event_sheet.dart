@@ -86,7 +86,7 @@ class EventList extends StatelessWidget {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '${m(s.paid)} dari ${m(s.plan)}',
+                              '${m.tight(s.paid)} dari ${m.tight(s.plan)}',
                               style: TextStyle(
                                 color: context.c.mute,
                                 fontSize: 13,
@@ -345,8 +345,8 @@ class _ItemLine extends StatelessWidget {
           item.plan == 0 && paid == 0
               ? 'Isi perkiraan biaya'
               : item.plan == 0
-              ? 'Dibayar ${m(paid)}'
-              : '${m(paid)} dari ${m(item.plan)}',
+              ? 'Dibayar ${m.tight(paid)}'
+              : '${m.tight(paid)} dari ${m.tight(item.plan)}',
           style: TextStyle(
             color: item.plan == 0 && paid == 0 ? c.brand : c.mute,
             fontSize: 13,

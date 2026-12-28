@@ -296,8 +296,8 @@ void main() {
         await l.load();
       }
 
-      await load('PlusJakartaSans', [
-        for (final w in [400, 500, 600, 700, 800]) 'PlusJakartaSans-$w.ttf',
+      await load('Figtree', [
+        for (final w in [400, 500, 600, 700]) 'Figtree-$w.ttf',
       ]);
       for (final f in ['Regular', 'Bold', 'Fill']) {
         await load('Phosphor$f', ['Phosphor$f.ttf']);

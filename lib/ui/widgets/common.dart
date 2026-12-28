@@ -331,7 +331,7 @@ class AccountBadge extends StatelessWidget {
                     maxLines: 1,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
@@ -382,7 +382,7 @@ class AccountBadge extends StatelessWidget {
                 maxLines: 1,
                 style: TextStyle(
                   color: Colors.white,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   fontSize: size * (txt.length <= 2 ? .42 : .32),
                   letterSpacing: txt.length > 3 ? -.6 : -.2,
                   height: 1,
@@ -634,7 +634,16 @@ class PageTitle extends StatelessWidget {
             : Row(
                 children: [
                   if (leading != null) ...[leading!, const SizedBox(width: 12)],
-                  Expanded(child: title),
+                  // Huruf besar: judul mengecil, bukan terpotong.
+                  Expanded(
+                    child: isBigText(context)
+                        ? FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: title,
+                          )
+                        : title,
+                  ),
                   ...actions,
                 ],
               ),
@@ -980,11 +989,10 @@ class HeroCard extends StatelessWidget {
                           amount,
                           format: (v) => m(v),
                           style: TextStyle(
-                            fontFamily: context.look.font,
                             color: amountColor ?? Colors.white,
-                            fontSize: big * context.look.scale,
+                            fontSize: big,
                             fontWeight: FontWeight.w700,
-                            letterSpacing: context.look.spacing,
+                            letterSpacing: -.5,
                             height: 1.1,
                             fontFeatures: moneyFeatures,
                           ),
@@ -1786,7 +1794,7 @@ class _DonutState extends State<Donut> {
             child: Text(
               m.short(s.value),
               style: TextStyle(
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 fontSize: 16,
                 color: toneOf(s.color, dark: context.c.dark),
               ),
@@ -2403,7 +2411,7 @@ class Histogram extends StatelessWidget {
                     for (var i = 0; i < v.length; i++)
                       Expanded(
                         child: Tooltip(
-                          message: '${labels[i]}: ${m(values[i])}',
+                          message: '${labels[i]}: ${m.tight(values[i])}',
                           child: Container(
                             margin: EdgeInsets.symmetric(
                               horizontal: values.length > 20 ? 1.2 : 3,

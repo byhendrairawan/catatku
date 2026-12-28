@@ -31,7 +31,6 @@ void main() {
   test('tiap tema punya huruf, jilid, latar, sudut, dan nada sendiri', () {
     final looks = [for (final p in palettes) p.light.look];
     for (final of in <Object Function(Look)>[
-      (l) => l.font,
       (l) => l.binding,
       (l) => l.scene,
       (l) => l.card,
@@ -39,6 +38,8 @@ void main() {
     ]) {
       expect(looks.map(of).toSet(), hasLength(palettes.length));
     }
+    // Zamrud dan Lukisan sama-sama memakai huruf isi untuk judulnya.
+    expect(looks.map((l) => l.font).toSet(), hasLength(palettes.length - 1));
     expect(palettes.map((p) => p.light.bg).toSet(), hasLength(palettes.length));
     for (final p in palettes) {
       expect(p.dark.look, same(p.light.look), reason: p.key);

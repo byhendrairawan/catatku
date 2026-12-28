@@ -74,8 +74,8 @@ class _Verdict extends StatelessWidget {
           Expanded(
             child: Text(
               short != null
-                  ? 'Saldo bisa minus mulai ${fshort(short)}. Kurang sampai ${m(-f.lowest)}.'
-                  : 'Cukup sampai ${fshort(f.days.last)}. Terendah ${m(f.lowest)} pada ${fshort(f.lowestDay)}.',
+                  ? 'Saldo bisa minus mulai ${fshort(short)}. Kurang sampai ${m.tight(-f.lowest)}.'
+                  : 'Cukup sampai ${fshort(f.days.last)}. Terendah ${m.tight(f.lowest)} pada ${fshort(f.lowestDay)}.',
               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
             ),
           ),
@@ -212,7 +212,7 @@ class _ForecastSheetState extends State<ForecastSheet> {
             children: [
               Expanded(
                 child: Text(
-                  '${x.label} ${m(x.amount.abs(), sign: x.amount > 0 ? '+' : '-')}'
+                  '${x.label} ${m.tight(x.amount.abs(), sign: x.amount > 0 ? '+' : '-')}'
                   '${x.monthly ? ' tiap bulan mulai' : ' pada'} ${fshort(x.date)}',
                   style: const TextStyle(fontSize: 14),
                 ),
@@ -229,8 +229,8 @@ class _ForecastSheetState extends State<ForecastSheet> {
           Text(
             diff == 0
                 ? 'Belum berpengaruh dalam $days hari ke depan.'
-                : 'Saldo akhir ${m(diff.abs())} ${diff > 0 ? 'lebih banyak' : 'lebih sedikit'} '
-                      'daripada rencana sekarang (${m(plan.end)}).',
+                : 'Saldo akhir ${m.tight(diff.abs())} ${diff > 0 ? 'lebih banyak' : 'lebih sedikit'} '
+                      'daripada rencana sekarang (${m.tight(plan.end)}).',
             style: TextStyle(color: c.mute, fontSize: 13),
           ),
           Text(
@@ -310,7 +310,7 @@ class _ForecastSheetState extends State<ForecastSheet> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Hitung belanja harian'),
-              subtitle: Text('Kebiasaanmu sekitar ${m(usual)} per hari'),
+              subtitle: Text('Kebiasaanmu sekitar ${m.tight(usual)} per hari'),
               value: daily,
               onChanged: (v) => setState(() {
                 daily = v;

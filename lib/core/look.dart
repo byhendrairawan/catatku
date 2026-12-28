@@ -33,7 +33,6 @@ enum Scene { none, paper, waves, night, sun, petals, bubbles, painting }
 class Look {
   const Look({
     this.font = kFont,
-    this.spacing = -1.2,
     this.scale = 1,
     this.card = const BorderRadius.all(Radius.circular(20)),
     this.small = const BorderRadius.all(Radius.circular(14)),
@@ -47,12 +46,9 @@ class Look {
     this.nightDock = false,
   });
 
-  /// Huruf judul dan angka utama. Teks isi tetap Plus Jakarta Sans supaya
-  /// daftar dan nominal sama mudah dibaca di semua tema.
+  /// Huruf judul. Teks isi dan semua nominal tetap [kFont], supaya angka sejajar
+  /// dan sama mudah dibaca di semua tema.
   final String font;
-
-  /// Kerapatan angka utama di sampul (px).
-  final double spacing;
 
   /// Pembesar huruf judul, untuk huruf yang tampak lebih kecil dari ukurannya.
   final double scale;
@@ -125,9 +121,6 @@ BorderRadius _petal(double big, double small) => BorderRadius.only(
 );
 
 final lukisanLook = Look(
-  font: 'JudulLukisan',
-  scale: 1.06,
-  spacing: -.4,
   card: _all(16),
   small: _all(12),
   cover: _all(20),
@@ -140,7 +133,6 @@ final lukisanLook = Look(
 );
 final kremLook = Look(
   font: 'JudulKrem',
-  spacing: -.6,
   card: _all(8),
   small: _all(6),
   cover: _all(10),
@@ -154,7 +146,6 @@ final kremLook = Look(
 final lautLook = Look(
   font: 'JudulLaut',
   scale: 1.12,
-  spacing: 0,
   card: _all(14),
   small: _all(10),
   cover: _all(18),
@@ -166,7 +157,6 @@ final lautLook = Look(
 );
 final unguLook = Look(
   font: 'JudulUngu',
-  spacing: -.5,
   card: _all(26),
   small: _all(16),
   cover: _all(28),
@@ -179,7 +169,6 @@ final unguLook = Look(
 );
 final senjaLook = Look(
   font: 'JudulSenja',
-  spacing: -1,
   card: _all(4),
   small: _all(3),
   cover: _all(4),
@@ -194,7 +183,6 @@ final senjaLook = Look(
 final anggrekLook = Look(
   font: 'JudulAnggrek',
   scale: 1.06,
-  spacing: 0,
   card: _petal(30, 8),
   small: _petal(16, 5),
   cover: _petal(40, 10),
@@ -207,7 +195,6 @@ final anggrekLook = Look(
 final toskaLook = Look(
   font: 'JudulToska',
   scale: 1.05,
-  spacing: -.4,
   card: _all(30),
   small: _all(22),
   cover: _all(34),

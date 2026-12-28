@@ -232,7 +232,7 @@ class _RestoreSheetState extends State<RestoreSheet> {
         labelText: 'Atau tempel isi cadangan',
         alignLabelWithHint: true,
       ),
-      style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+      style: const TextStyle(fontFamily: kMono, fontSize: 12),
     ),
   ];
 }

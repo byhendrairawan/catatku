@@ -59,7 +59,7 @@ class WishSheet extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      '${m(saved)} tidak jadi keluar karena kamu tahan dulu',
+                      '${m.tight(saved)} tidak jadi keluar karena kamu tahan dulu',
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),
@@ -101,7 +101,7 @@ class WishSheet extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 subtitle: Text(
-                  '${m(w.price)} · ${w.status == WishStatus.bought ? 'dibeli' : 'tidak jadi'} ${fshort(w.decidedAt ?? w.createdAt)}',
+                  '${m.tight(w.price)} · ${w.status == WishStatus.bought ? 'dibeli' : 'tidak jadi'} ${fshort(w.decidedAt ?? w.createdAt)}',
                 ),
                 onTap: () => showPanel(context, (_) => WishEditor(existing: w)),
               ),
@@ -231,7 +231,7 @@ class _WishCard extends StatelessWidget {
                 onPressed: () => once(w.id, () async {
                   await _decide(context, WishStatus.skipped);
                   if (context.mounted) {
-                    toast(context, 'Hemat ${m(w.price)}');
+                    toast(context, 'Hemat ${m.tight(w.price)}');
                   }
                 }),
                 child: const Text('Tidak jadi'),

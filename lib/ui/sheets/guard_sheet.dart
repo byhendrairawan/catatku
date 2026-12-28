@@ -25,8 +25,8 @@ String? oddWarning(BuildContext context, Repository r, Txn t) {
     null => null,
     final o when o.kind == OddKind.twin => 'Catatan yang sama sudah ada',
     final o when o.kind == OddKind.zeros =>
-      '${m(t.amount)}? Biasanya sekitar ${m(o.usual)}',
-    _ => '${m(t.amount)} jauh di atas biasanya',
+      '${m.tight(t.amount)}? Biasanya sekitar ${m.tight(o.usual)}',
+    _ => '${m.tight(t.amount)} jauh di atas biasanya',
   };
 }
 
@@ -68,11 +68,11 @@ class _GuardSheetState extends State<GuardSheet> {
         x.first.amount > x.usual
             ? 'Mungkin kelebihan nol'
             : 'Mungkin kurang nol',
-        'Biasanya sekitar ${m(x.usual)}.',
+        'Biasanya sekitar ${m.tight(x.usual)}.',
       ),
       OddKind.high => (
         'Jauh di atas kebiasaan',
-        'Belanja di kategori ini biasanya sekitar ${m(x.usual)}.',
+        'Belanja di kategori ini biasanya sekitar ${m.tight(x.usual)}.',
       ),
     };
     return Container(
@@ -108,7 +108,7 @@ class _GuardSheetState extends State<GuardSheet> {
               if (x.kind == OddKind.zeros)
                 FilledButton.tonal(
                   onPressed: () => _fix(x),
-                  child: Text('Jadikan ${m(x.fix)}'),
+                  child: Text('Jadikan ${m.tight(x.fix)}'),
                 ),
             ],
           ),

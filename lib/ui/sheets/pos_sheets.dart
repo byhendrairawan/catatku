@@ -961,7 +961,7 @@ class _RecapSheetState extends State<RecapSheet> {
             caption: Text(
               x.count == 0
                   ? 'Belum ada penjualan'
-                  : '${x.count} nota, rata-rata ${m(x.average)}',
+                  : '${x.count} nota, rata-rata ${m.tight(x.average)}',
             ),
             stats: [
               HeroStat(

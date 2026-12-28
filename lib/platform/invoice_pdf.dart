@@ -13,10 +13,10 @@ import 'files.dart';
 /// Nota/faktur PDF ukuran A5 yang siap dikirim ke pelanggan.
 Future<Uint8List> buildInvoicePdf(Repository r, Invoice inv) async {
   final regular = pw.Font.ttf(
-    await rootBundle.load('assets/fonts/PlusJakartaSans-500.ttf'),
+    await rootBundle.load('assets/fonts/Figtree-500.ttf'),
   );
   final bold = pw.Font.ttf(
-    await rootBundle.load('assets/fonts/PlusJakartaSans-700.ttf'),
+    await rootBundle.load('assets/fonts/Figtree-700.ttf'),
   );
   final m = Money(r.settings);
   final book = r.book(inv.bookId);
@@ -131,6 +131,7 @@ Future<Uint8List> buildInvoicePdf(Repository r, Invoice inv) async {
           ),
           headerDecoration: const pw.BoxDecoration(color: brand),
           cellStyle: const pw.TextStyle(fontSize: 9),
+          headerAlignment: pw.Alignment.centerLeft,
           cellAlignments: {
             1: pw.Alignment.center,
             2: pw.Alignment.centerRight,
@@ -194,10 +195,10 @@ Future<Uint8List> buildInvoicePdf(Repository r, Invoice inv) async {
 /// Panjang halaman mengikuti isi.
 Future<Uint8List> buildReceiptPdf(Repository r, Invoice inv) async {
   final regular = pw.Font.ttf(
-    await rootBundle.load('assets/fonts/PlusJakartaSans-500.ttf'),
+    await rootBundle.load('assets/fonts/Figtree-500.ttf'),
   );
   final bold = pw.Font.ttf(
-    await rootBundle.load('assets/fonts/PlusJakartaSans-700.ttf'),
+    await rootBundle.load('assets/fonts/Figtree-700.ttf'),
   );
   final m = Money(r.settings);
   final book = r.book(inv.bookId);

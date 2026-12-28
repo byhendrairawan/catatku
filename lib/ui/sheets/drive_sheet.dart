@@ -277,7 +277,7 @@ class _DriveSheetState extends State<DriveSheet> {
                   code!.userCode,
                   style: const TextStyle(
                     fontSize: 28,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: 3,
                   ),
                 ),

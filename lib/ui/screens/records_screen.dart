@@ -139,11 +139,11 @@ class RecordsScreen extends StatelessWidget {
             amount: ins.todayLeft.abs(),
             progress: ins.spentToday / ins.todayQuota,
             progressLabel:
-                'Terpakai ${m(ins.spentToday)} dari jatah ${m(ins.todayQuota)}',
+                'Terpakai ${m.tight(ins.spentToday)} dari jatah ${m.tight(ins.todayQuota)}',
             caption: over
                 ? Text(
                     ins.tomorrowQuota > 0
-                        ? 'Mulai besok jatahnya ${m(ins.tomorrowQuota)} per hari'
+                        ? 'Mulai besok jatahnya ${m.tight(ins.tomorrowQuota)} per hari'
                         : 'Sisa uangnya sudah habis untuk periode ini',
                   )
                 : null,
@@ -164,7 +164,7 @@ class RecordsScreen extends StatelessWidget {
                   : ins.net > 0 && ins.reserved + ins.setAside >= ins.net
                   ? ins.setAside > 0
                         ? 'Sisa uang sudah disisihkan untuk tagihan dan target'
-                        : 'Sisa uang sudah terpakai untuk tagihan ${m(ins.reserved)}'
+                        : 'Sisa uang sudah terpakai untuk tagihan ${m.tight(ins.reserved)}'
                   : '${ins.daysLeft} hari lagi menuju akhir periode',
             ),
           );
@@ -636,13 +636,13 @@ class InsightCard extends StatelessWidget {
       (
         'bulb',
         0xFF7048E8,
-        'Proyeksi ${m(ins.projected)}',
+        'Proyeksi ${m.tight(ins.projected)}',
         'perkiraan belanja sampai akhir periode',
       ),
       (
         'cal',
         0xFF1C7ED6,
-        'Rata-rata ${m(ins.dailyAvg)}/hari',
+        'Rata-rata ${m.tight(ins.dailyAvg)}/hari',
         'pengeluaran harian periode ini',
       ),
       if (top != null)
@@ -650,7 +650,7 @@ class InsightCard extends StatelessWidget {
           top.icon,
           top.color,
           'Terbesar: ${top.name}',
-          '${m(ins.topAmount)} · ${ins.spent == 0 ? 0 : (ins.topAmount / ins.spent * 100).round()}% dari pengeluaran',
+          '${m.tight(ins.topAmount)} · ${ins.spent == 0 ? 0 : (ins.topAmount / ins.spent * 100).round()}% dari pengeluaran',
         ),
     ];
     return SectionCard(

@@ -185,7 +185,7 @@ class RecoveryCodeSheet extends StatelessWidget {
                       code ?? '…',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                        fontFamily: 'monospace',
+                        fontFamily: kMono,
                         fontSize: 16,
                         height: 1.6,
                         letterSpacing: .5,

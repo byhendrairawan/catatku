@@ -301,7 +301,7 @@ class _PocketEditorState extends State<PocketEditor> {
     if (want > now && want - now > free) {
       return toast(
         context,
-        '$mainPocket tinggal ${m(free < 0 ? 0 : free)}, tidak cukup untuk ditambahkan',
+        '$mainPocket tinggal ${m.tight(free < 0 ? 0 : free)}, tidak cukup untuk ditambahkan',
       );
     }
     await savePocket(

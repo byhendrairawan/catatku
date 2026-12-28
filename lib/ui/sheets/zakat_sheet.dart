@@ -180,7 +180,7 @@ class _ZakatSheetState extends State<ZakatSheet> {
                   if (invest > 0) SumRow('Investasi', m(invest)),
                   if (parseAmount(other.text) > 0)
                     SumRow('Harta lain', m(parseAmount(other.text))),
-                  SumRow('Utang & tagihan', '−${m(liab + owe)}'),
+                  SumRow('Utang & tagihan', '−${m.tight(liab + owe)}'),
                   const Divider(height: 18),
                   SumRow('Harta bersih', m(z.wealth), bold: true),
                   SumRow('Nisab (85 g emas)', z.nisab == 0 ? '—' : m(z.nisab)),

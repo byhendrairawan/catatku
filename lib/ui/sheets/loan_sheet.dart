@@ -318,7 +318,7 @@ class _PayoffSheetState extends State<PayoffSheet> {
                                     ),
                                   ),
                                   Text(
-                                    '${m(d.remaining)} · lunas ${when(k)}',
+                                    '${m.tight(d.remaining)} · lunas ${when(k)}',
                                     style: TextStyle(
                                       color: c.mute,
                                       fontSize: 13,

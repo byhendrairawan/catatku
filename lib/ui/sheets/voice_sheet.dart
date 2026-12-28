@@ -205,7 +205,7 @@ class _VoiceSheetState extends State<VoiceSheet> {
               icon: const Icon(PhB.check, size: 18),
               label: Text(
                 list.length == 1
-                    ? 'Simpan ${m(total.abs())}'
+                    ? 'Simpan ${m.tight(total.abs())}'
                     : 'Simpan ${list.length} catatan',
               ),
             ),

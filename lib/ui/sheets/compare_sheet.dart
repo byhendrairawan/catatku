@@ -155,7 +155,7 @@ class _CompareSheetState extends State<CompareSheet> {
             Text(
               x.diff == 0
                   ? 'Sama dengan $other.'
-                  : '${x.diff > 0 ? 'Naik' : 'Turun'} ${m(x.diff.abs())} dari $other.',
+                  : '${x.diff > 0 ? 'Naik' : 'Turun'} ${m.tight(x.diff.abs())} dari $other.',
               style: TextStyle(
                 color: tone(x.diff),
                 fontWeight: FontWeight.w600,
@@ -182,7 +182,8 @@ class _CompareSheetState extends State<CompareSheet> {
                 ),
                 subtitle: Text(
                   '${m.tight(e.before)} → ${m.tight(e.now)}',
-                  semanticsLabel: 'Dari ${m(e.before)} menjadi ${m(e.now)}',
+                  semanticsLabel:
+                      'Dari ${m.tight(e.before)} menjadi ${m.tight(e.now)}',
                 ),
                 trailing: ConstrainedBox(
                   constraints: BoxConstraints(
@@ -193,7 +194,7 @@ class _CompareSheetState extends State<CompareSheet> {
                     child: Text(
                       e.diff == 0
                           ? 'Tetap'
-                          : '${e.diff > 0 ? '+' : '−'}${m(e.diff.abs())}',
+                          : '${e.diff > 0 ? '+' : '−'}${m.tight(e.diff.abs())}',
                       style: TextStyle(
                         color: tone(e.diff),
                         fontSize: 14,

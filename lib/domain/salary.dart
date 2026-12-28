@@ -205,7 +205,8 @@ DateTime _nextMonth(DateTime d) {
 /// Salinan [s] untuk bulan berikutnya, belum disimpan.
 Salary nextSalary(Salary s, {DateTime? now}) {
   final hit = RegExp(
-    '(${_months.join('|')})( \\d{4})?',
+    // Kata utuh: "Mei" di "Gaji Meilani" bukan nama bulan.
+    '\\b(${_months.join('|')})\\b( \\d{4})?',
     caseSensitive: false,
   ).firstMatch(s.name);
   var name = s.name;

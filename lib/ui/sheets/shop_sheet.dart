@@ -61,7 +61,7 @@ class ShopLists extends StatelessWidget {
                         Text(
                           l.items.isEmpty
                               ? 'Kosong'
-                              : '${l.items.length} barang${l.total > 0 ? ', sekitar ${m(l.total)}' : ''}',
+                              : '${l.items.length} barang${l.total > 0 ? ', sekitar ${m.tight(l.total)}' : ''}',
                           style: TextStyle(color: context.c.mute, fontSize: 13),
                         ),
                       ],

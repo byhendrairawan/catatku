@@ -345,7 +345,7 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
                           ),
                         ),
                         Text(
-                          '${p.kind == TxKind.income ? '+' : '−'}${m(p.amount)}',
+                          '${p.kind == TxKind.income ? '+' : '−'}${m.tight(p.amount)}',
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontFeatures: moneyFeatures,
@@ -513,7 +513,7 @@ class NetWorthCard extends StatelessWidget {
     return SectionCard(
       title: 'Kekayaan bersih 12 bulan',
       subtitle:
-          '${diff >= 0 ? 'Naik' : 'Turun'} ${m(diff.abs())} sejak ${bulan[h.first.$1.month - 1]} ${h.first.$1.year}',
+          '${diff >= 0 ? 'Naik' : 'Turun'} ${m.tight(diff.abs())} sejak ${bulan[h.first.$1.month - 1]} ${h.first.$1.year}',
       child: LineChart(
         values: [for (final x in h) x.$2],
         labels: [for (final x in h) bulan[x.$1.month - 1]],
@@ -959,7 +959,7 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
             controller: text,
             minLines: 4,
             maxLines: 8,
-            style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+            style: const TextStyle(fontFamily: kMono, fontSize: 12),
             decoration: const InputDecoration(
               hintText: 'Tempel isi CSV di sini, atau pilih berkas.\nContoh:\nTanggal,Keterangan,Jumlah\n05/12/2026,Indomaret,-45.000',
             ),
@@ -1019,7 +1019,7 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
             ),
             const SizedBox(height: 12),
             Text(
-              '${preview.length} transaksi terbaca · keluar ${m(sumKind(preview, TxKind.expense))} · masuk ${m(sumKind(preview, TxKind.income))}',
+              '${preview.length} transaksi terbaca · keluar ${m.tight(sumKind(preview, TxKind.expense))} · masuk ${m.tight(sumKind(preview, TxKind.income))}',
               style: TextStyle(
                 color: context.c.mute,
                 fontSize: 13,
@@ -1193,7 +1193,7 @@ Future<(String, double, double)?> askForeign(
               ),
               const SizedBox(height: 12),
               Text(
-                '= ${m((a * k).round())}',
+                '= ${m.tight((a * k).round())}',
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 18,
@@ -1272,7 +1272,7 @@ Future<List<TxSplit>?> editSplits(
           children: [
             PanelHeader(
               'Bagi transaksi',
-              subtitle: 'Total ${m(total)} dibagi ke beberapa kategori',
+              subtitle: 'Total ${m.tight(total)} dibagi ke beberapa kategori',
             ),
             panelBody([
               for (var i = 0; i < items.length; i++)
@@ -1354,8 +1354,8 @@ Future<List<TxSplit>?> editSplits(
                     left == 0
                         ? 'Pas'
                         : left > 0
-                        ? 'Sisa ${m(left)}'
-                        : 'Lebih ${m(-left)}',
+                        ? 'Sisa ${m.tight(left)}'
+                        : 'Lebih ${m.tight(-left)}',
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
                       color: left == 0 ? ctx.c.income : ctx.c.expense,

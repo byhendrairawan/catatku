@@ -113,10 +113,7 @@ void main() {
   setUpAll(() async {
     await initializeDateFormatting('id_ID');
     for (final (family, files) in [
-      (
-        'PlusJakartaSans',
-        [for (var w = 400; w <= 800; w += 100) 'PlusJakartaSans-$w'],
-      ),
+      ('Figtree', [for (var w = 400; w <= 700; w += 100) 'Figtree-$w']),
       ('PhosphorRegular', ['PhosphorRegular']),
       ('PhosphorBold', ['PhosphorBold']),
       ('PhosphorFill', ['PhosphorFill']),

@@ -132,13 +132,13 @@ class _SubsSheetState extends State<SubsSheet> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${m(s.last.amount)} per ${s.yearly ? 'tahun' : 'bulan'}, terakhir ${fdate(s.last.occurredAt)}',
+                      '${m.tight(s.last.amount)} per ${s.yearly ? 'tahun' : 'bulan'}, terakhir ${fdate(s.last.occurredAt)}',
                       style: TextStyle(color: c.mute, fontSize: 13),
                     ),
                     if (s.rise > 0) ...[
                       const SizedBox(height: 4),
                       Text(
-                        'Naik ${m(s.rise)} dari sebelumnya',
+                        'Naik ${m.tight(s.rise)} dari sebelumnya',
                         style: TextStyle(color: c.expense, fontSize: 13),
                       ),
                     ],

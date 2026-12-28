@@ -181,7 +181,7 @@ class _ItemsSheetState extends State<ItemsSheet> {
         [
           cat?.name ?? 'Lainnya',
           if (before != null && before != i.unit)
-            '${i.unit > before ? 'naik' : 'turun'} dari ${m(before)}',
+            '${i.unit > before ? 'naik' : 'turun'} dari ${m.tight(before)}',
         ].join(' · '),
       ),
       trailing: Text(

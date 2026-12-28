@@ -171,13 +171,13 @@ class _SedekahSheetState extends State<SedekahSheet> {
     final left = d.duty == Duty.due ? max(0, d.amount - month.zakat) : 0;
     final say = switch (d.duty) {
       Duty.due =>
-        'Dari pemasukan ${m(base)}, yang wajib dikeluarkan 2,5% karena sudah mencapai nisab.',
+        'Dari pemasukan ${m.tight(base)}, yang wajib dikeluarkan 2,5% karena sudah mencapai nisab.',
       Duty.yearly =>
-        'Bulan ini di bawah nisab, tetapi pemasukan 12 bulan terakhir ${m(month.yearIncome)} sudah mencapai nisab setahun ${m(nisab * 12)} dan belum ada zakat yang tercatat. Zakatnya 2,5% dari penghasilan bersih setahun, jadi bisa lebih kecil dari perkiraan ini.',
+        'Bulan ini di bawah nisab, tetapi pemasukan 12 bulan terakhir ${m.tight(month.yearIncome)} sudah mencapai nisab setahun ${m.tight(nisab * 12)} dan belum ada zakat yang tercatat. Zakatnya 2,5% dari penghasilan bersih setahun, jadi bisa lebih kecil dari perkiraan ini.',
       Duty.none =>
         base <= 0
             ? 'Isi pemasukan untuk melihat yang wajib.'
-            : 'Pemasukan ${m(base)} belum mencapai nisab, jadi tidak ada yang wajib bulan ini. Sedekah tetap boleh berapa pun.',
+            : 'Pemasukan ${m.tight(base)} belum mencapai nisab, jadi tidak ada yang wajib bulan ini. Sedekah tetap boleh berapa pun.',
     };
     return [
       ResultBox(
@@ -224,7 +224,7 @@ class _SedekahSheetState extends State<SedekahSheet> {
             ),
             _Rule(
               'Nisab 2026',
-              '${m(nisabPenghasilan2026)} sebulan atau ${m(nisabPenghasilan2026 * 12)} setahun, dihitung dari penghasilan kotor. Sumber: SK Ketua BAZNAS No. 15 Tahun 2026.${nisab == nisabPenghasilan2026 ? '' : ' Di sini dipakai angka yang kamu ubah di kalkulator zakat.'}',
+              '${m.tight(nisabPenghasilan2026)} sebulan atau ${m.tight(nisabPenghasilan2026 * 12)} setahun, dihitung dari penghasilan kotor. Sumber: SK Ketua BAZNAS No. 15 Tahun 2026.${nisab == nisabPenghasilan2026 ? '' : ' Di sini dipakai angka yang kamu ubah di kalkulator zakat.'}',
             ),
             const _Rule(
               'Bila sebulan belum mencapai nisab',

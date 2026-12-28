@@ -31,9 +31,9 @@ Txn _txn(String id, int day) => Txn(
 void main() {
   setUpAll(() async {
     await initializeDateFormatting('id_ID');
-    final font = FontLoader('PlusJakartaSans');
-    for (final w in [400, 500, 600, 700, 800]) {
-      final b = File('assets/fonts/PlusJakartaSans-$w.ttf').readAsBytesSync();
+    final font = FontLoader('Figtree');
+    for (final w in [400, 500, 600, 700]) {
+      final b = File('assets/fonts/Figtree-$w.ttf').readAsBytesSync();
       font.addFont(Future.value(ByteData.sublistView(b)));
     }
     await font.load();
