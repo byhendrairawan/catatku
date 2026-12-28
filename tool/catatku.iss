@@ -41,3 +41,11 @@ Name: "{autodesktop}\Catatku"; Filename: "{app}\catatku.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\catatku.exe"; Description: "{cm:LaunchProgram,Catatku}"; Flags: nowait postinstall skipifsilent
+; Pembaruan dari dalam aplikasi berjalan tanpa jendela, lalu Catatku dibuka lagi.
+Filename: "{app}\catatku.exe"; Flags: nowait; Check: FromApp
+
+[Code]
+function FromApp: Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:BUKALAGI|0}') = '1');
+end;

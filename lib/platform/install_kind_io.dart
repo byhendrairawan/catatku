@@ -1,5 +1,7 @@
 import 'dart:ffi' show Abi;
-import 'dart:io' show Platform;
+import 'dart:io' show File, Platform;
+
+import 'package:path/path.dart' as p;
 
 import '../domain/update.dart';
 
@@ -13,7 +15,13 @@ InstallKind detectInstallKind() {
       _ => InstallKind.android,
     };
   }
-  if (Platform.isWindows) return InstallKind.windows;
+  if (Platform.isWindows) {
+    // Pemasang Inno Setup selalu menaruh pencopotnya di samping aplikasi.
+    final dir = p.dirname(Platform.resolvedExecutable);
+    return File(p.join(dir, 'unins000.exe')).existsSync()
+        ? InstallKind.windows
+        : InstallKind.windowsZip;
+  }
   if (Platform.isLinux) {
     // Paket .deb memasang ke /opt/catatku; selain itu dari arsip .tar.gz.
     return Platform.resolvedExecutable.startsWith('/opt/catatku/')
