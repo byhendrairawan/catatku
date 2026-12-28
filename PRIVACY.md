@@ -175,6 +175,20 @@ data keuangan atau akun yang dikirim; GitHub hanya melihat alamat IP dan
 waktu permintaan, seperti saat membuka situs web biasa. Bisa dimatikan di
 Pengaturan › Pembaruan aplikasi › Periksa otomatis.
 
+### Kurs dan harga emas
+
+Bila Anda menekan "Ambil kurs hari ini" atau "Ambil harga emas dunia", atau
+menyalakan pengambilan otomatisnya, Catatku membaca angkanya dari Frankfurter
+(api.frankfurter.dev). Yang dikirim hanya kode mata uangnya, misalnya USD;
+nominal dan catatan Anda tidak ikut. Frankfurter melihat alamat IP dan waktu
+permintaan. Pengambilan otomatis mati sampai Anda menyalakannya.
+
+### Barcode
+
+Pemindai barcode membaca gambar kamera di perangkat. Gambarnya tidak disimpan
+dan tidak dikirim. Di Android pembacanya adalah bagian dari Layanan Google
+Play.
+
 ## 4. Dasar dan tujuan pemrosesan
 
 - Data di perangkat: diproses atas tindakan Anda sendiri untuk menjalankan

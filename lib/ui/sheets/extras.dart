@@ -16,6 +16,7 @@ import '../../domain/invest.dart';
 import '../../domain/secrets.dart';
 import '../../platform/attach.dart';
 import '../../platform/files.dart';
+import '../../platform/rates.dart';
 import '../../platform/report.dart';
 import '../../platform/voice.dart';
 import '../widgets/common.dart';
@@ -1071,6 +1072,10 @@ Future<(String, double, double)?> askForeign(
   var cur = code ?? 'USD';
   final amt = TextEditingController(text: amount == null ? '' : _num(amount));
   final rt = TextEditingController(text: rate == null ? '' : _num(rate));
+  final r = context.repo;
+  var busy = false;
+  var note = '';
+  var first = true;
   return showPop<(String, double, double)>(
     context: context,
     builder: (ctx) => StatefulBuilder(
@@ -1079,8 +1084,40 @@ Future<(String, double, double)?> askForeign(
         final a = parseUnits(amt.text) ?? 0;
         final k = parseUnits(rt.text) ?? 0;
         final m = moneyOf(ctx);
+        Future<void> fetch() async {
+          final asked = cur;
+          set(() {
+            busy = true;
+            note = '';
+          });
+          final q = await RateService.instance.quote(r, asked);
+          if (!ctx.mounted) return;
+          set(() {
+            busy = false;
+            // Mata uangnya diganti selagi menunggu.
+            if (asked != cur) return;
+            if (q == null) {
+              note = 'Kurs belum bisa diambil. Periksa internet, atau isi sendiri.';
+            } else {
+              rt.text = _num(q.neat);
+              note =
+                  'Kurs tengah ${fdate(q.date)}. Kurs bank atau kartu bisa sedikit berbeda.';
+            }
+          });
+          if (asked != cur && r.settings.autoRate) await fetch();
+        }
+
+        if (first) {
+          first = false;
+          if (r.settings.autoRate && rate == null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (ctx.mounted) fetch();
+            });
+          }
+        }
         return AlertDialog(
           title: const Text('Mata uang asing'),
+          scrollable: true,
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1096,7 +1133,16 @@ Future<(String, double, double)?> askForeign(
                       child: Text('${e.key}  ${e.value}'),
                     ),
                 ],
-                onChanged: (v) => set(() => cur = v ?? cur),
+                onChanged: (v) {
+                  if (v == null || v == cur) return;
+                  // Kurs mata uang sebelumnya tidak berlaku lagi.
+                  set(() {
+                    cur = v;
+                    rt.clear();
+                    note = '';
+                  });
+                  if (r.settings.autoRate && !busy) fetch();
+                },
               ),
               const SizedBox(height: 10),
               TextField(
@@ -1119,7 +1165,30 @@ Future<(String, double, double)?> askForeign(
                 decoration: InputDecoration(
                   labelText: 'Kurs: 1 $cur = ... rupiah',
                 ),
-                onChanged: (_) => set(() {}),
+                onChanged: (_) => set(() => note = ''),
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: LinkButton(
+                  busy ? 'Mengambil kurs...' : 'Ambil kurs hari ini',
+                  icon: PhB.arrowsClockwise,
+                  onPressed: () {
+                    if (!busy) fetch();
+                  },
+                ),
+              ),
+              if (note.isNotEmpty)
+                Text(note, style: TextStyle(color: ctx.c.mute, fontSize: 13)),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: r.settings.autoRate,
+                title: const Text('Ambil sendiri tiap kali'),
+                subtitle: const Text('Hanya kode mata uangnya yang dikirim'),
+                onChanged: (v) {
+                  set(() => r.settings.autoRate = v);
+                  r.saveSettings();
+                  if (v && !busy && rt.text.isEmpty) fetch();
+                },
               ),
               const SizedBox(height: 12),
               Text(

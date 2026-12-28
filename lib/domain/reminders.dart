@@ -10,6 +10,7 @@ import 'asset.dart' show warranties;
 import 'calc.dart';
 import 'extras.dart' show CardBill;
 import 'invest.dart';
+import 'subscriptions.dart' show daysBetween;
 import 'vehicle.dart';
 
 /// Satu pengingat. [key] tetap untuk kejadian yang sama, dipakai untuk
@@ -21,6 +22,8 @@ class PlannedReminder {
     required this.title,
     required this.body,
     this.daily = false,
+    this.payable = false,
+    this.snoozable = false,
   });
   final String key;
   final DateTime at;
@@ -28,6 +31,68 @@ class PlannedReminder {
 
   /// Pengingat harian (berulang tiap hari pada jam yang sama).
   final bool daily;
+
+  /// Diberi tombol "Sudah dibayar" dan "Ingatkan besok".
+  final bool payable, snoozable;
+}
+
+/// Tombol di notifikasi. Tanda pengenalnya ikut membawa kunci pengingat
+/// ("bayar|bill:abc:2026-12-28"), karena Windows hanya mengirim satu teks.
+enum NoticeAction {
+  paid('bayar', 'Sudah dibayar'),
+  snooze('tunda', 'Ingatkan besok');
+
+  const NoticeAction(this.id, this.label);
+  final String id, label;
+
+  String tag(String key) => '$id|$key';
+
+  /// Memisahkan tombol dan kunci pengingat dari teks yang diterima.
+  static (NoticeAction?, String) read(String text) {
+    for (final a in values) {
+      if (text.startsWith('${a.id}|')) {
+        return (a, text.substring(a.id.length + 1));
+      }
+    }
+    return (null, text);
+  }
+}
+
+/// Kunci asli dari pengingat yang pernah ditunda
+/// ("bill:abc:2026-12-28@2026-12-29" menjadi "bill:abc:2026-12-28").
+String baseKey(String key) => key.split('@').first;
+
+/// Hari pengingat itu tampil pertama kali, dibaca dari kuncinya.
+DateTime? keyDay(String key) => DateTime.tryParse(baseKey(key).split(':').last);
+
+/// Daftar tunda setelah [key] diminta tampil lagi besok. Yang tanggalnya
+/// sudah lewat dibuang, supaya daftarnya tidak menumpuk.
+Map<String, DateTime> snooze(
+  Map<String, DateTime> old,
+  String key,
+  DateTime now,
+) => {
+  for (final e in old.entries)
+    if (!e.value.isBefore(dayOf(now))) e.key: e.value,
+  baseKey(key): DateTime(now.year, now.month, now.day + 1),
+};
+
+/// Kalimat "Besok ..." disesuaikan untuk pengingat yang tampil [later] hari
+/// setelah hari aslinya.
+String snoozedText(String text, int later) {
+  final s = text
+      .replaceAll(
+        'akan tercatat otomatis besok',
+        'tercatat otomatis saat Catatku dibuka',
+      )
+      .replaceAll(' tinggal seminggu', ' sudah dekat')
+      .replaceAll(' habis dua minggu lagi', ' segera habis')
+      .replaceAll(' seminggu lagi', ' segera jatuh tempo');
+  if (!s.startsWith('Besok ')) return s;
+  final rest = s.substring(6);
+  if (later <= 1) return 'Hari ini $rest';
+  return 'Lewat ${later - 1} hari: '
+      '${rest.replaceFirst(RegExp('^jatuh tempo:? '), '')}';
 }
 
 /// Isi seluruh jadwal sebagai satu teks, untuk tahu apakah ada yang berubah.
@@ -35,7 +100,7 @@ class PlannedReminder {
 String planSignature(List<PlannedReminder> plan, Duration offset) => [
   offset.inMinutes,
   for (final r in plan)
-    '${r.key}|${r.at.toIso8601String()}|${r.daily}|${r.title}|${r.body}',
+    '${r.key}|${r.payable}|${r.at.toIso8601String()}|${r.daily}|${r.title}|${r.body}',
 ].join('\n');
 
 String _ymd(DateTime d) =>
@@ -65,6 +130,7 @@ List<PlannedReminder> planReminders({
   final out = <PlannedReminder>[];
   final daily = <PlannedReminder>[];
   final today = DateTime(now.year, now.month, now.day);
+  final snoozed = settings.snoozed;
 
   /// Mengembalikan true bila pengingatnya masih akan datang.
   bool once(
@@ -73,22 +139,42 @@ List<PlannedReminder> planReminders({
     String title,
     String body, {
     int hour = 9,
+    bool payable = false,
+    bool snoozable = true,
   }) {
-    final at = DateTime(day.year, day.month, day.day, hour);
-    final ok =
-        at.isAfter(now) ||
-        (includePastToday &&
-            !DateTime(day.year, day.month, day.day).isBefore(today));
-    if (!ok) return false;
-    out.add(
-      PlannedReminder(
-        key: '$key:${_ymd(day)}',
-        at: at,
-        title: title,
-        body: body,
-      ),
-    );
-    return true;
+    final id = '$key:${_ymd(day)}';
+    bool add(DateTime day, String id, String title, String body) {
+      final at = DateTime(day.year, day.month, day.day, hour);
+      final ok =
+          at.isAfter(now) ||
+          (includePastToday &&
+              !DateTime(day.year, day.month, day.day).isBefore(today));
+      if (!ok) return false;
+      out.add(
+        PlannedReminder(
+          key: id,
+          at: at,
+          title: title,
+          body: body,
+          payable: payable,
+          snoozable: snoozable,
+        ),
+      );
+      return true;
+    }
+
+    // Yang ditunda ikut hilang sendiri begitu tagihannya dibayar, karena
+    // pemanggilnya tidak menyebutnya lagi.
+    if (snoozed[id] case final to?) {
+      final later = daysBetween(day, to);
+      add(
+        to,
+        '$id@${_ymd(to)}',
+        snoozedText(title, later),
+        snoozedText(body, later),
+      );
+    }
+    return add(day, id, title, body);
   }
 
   if (settings.remindDaily) {
@@ -114,6 +200,7 @@ List<PlannedReminder> planReminders({
       'Laporan akhir bulan sudah siap',
       'Bulan ini kamu boros atau hemat? Lihat julukanmu di Beranda.',
       hour: 19,
+      snoozable: false,
     );
   }
 
@@ -142,6 +229,7 @@ List<PlannedReminder> planReminders({
       u.rule.ask
           ? 'Sekitar ${money(u.rule.amount)}. Ketuk untuk mengisi jumlahnya setelah dibayar.'
           : '${money(u.rule.amount)} akan tercatat otomatis besok.',
+      payable: true,
     );
   }
   // Cicilan bertenor: sehari sebelum tanggal bayar. Yang sudah lewat dan belum
@@ -155,6 +243,7 @@ List<PlannedReminder> planReminders({
             ? 'Besok bayar cicilan ${d.person}'
             : 'Besok ${d.person} bayar cicilan',
         'Cicilan ke-${x.n} dari ${d.tenor}: ${money(x.pay)}.',
+        payable: d.kind == DebtKind.owe,
       )) {
         break;
       }
@@ -167,6 +256,7 @@ List<PlannedReminder> planReminders({
       c.due.subtract(const Duration(days: 1)),
       'Besok jatuh tempo ${c.account.name}',
       'Tagihan ${money(c.amount)}. Lewat tempo kena denda dan bunga.',
+      payable: true,
     );
   }
   for (final a in arisans) {
@@ -230,6 +320,7 @@ List<PlannedReminder> planReminders({
           ? 'Besok bayar utang ke ${d.person}'
           : 'Besok ${d.person} janji melunasi',
       'Sisa ${money(d.remaining)}.',
+      payable: d.kind == DebtKind.owe,
     );
   }
   // Yang paling dekat didahulukan, supaya tagihan harian atau mingguan tidak

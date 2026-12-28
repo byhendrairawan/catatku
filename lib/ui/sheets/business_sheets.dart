@@ -10,7 +10,9 @@ import '../../data/models.dart';
 import '../../data/repository.dart' show newId;
 import '../../domain/business.dart';
 import '../../domain/pos.dart';
+import '../../platform/barcode.dart';
 import '../../platform/invoice_pdf.dart';
+import '../screens/scan_screen.dart';
 import '../widgets/common.dart';
 import 'managers.dart';
 import 'plans.dart';
@@ -1009,9 +1011,17 @@ class _InvoiceEditorState extends State<InvoiceEditor> {
 
 // ================================================================ produk
 class ProductEditor extends StatefulWidget {
-  const ProductEditor({super.key, required this.book, this.existing});
+  const ProductEditor({
+    super.key,
+    required this.book,
+    this.existing,
+    this.code = '',
+  });
   final Book book;
   final Product? existing;
+
+  /// Kode barang baru yang sudah dipindai.
+  final String code;
   @override
   State<ProductEditor> createState() => _ProductEditorState();
 }
@@ -1019,7 +1029,12 @@ class ProductEditor extends StatefulWidget {
 class _ProductEditorState extends State<ProductEditor> {
   late final Product p = widget.existing != null
       ? Product.fromJson(widget.existing!.toJson())
-      : Product(id: newId(), bookId: widget.book.id, name: '');
+      : Product(
+          id: newId(),
+          bookId: widget.book.id,
+          name: '',
+          sku: widget.code,
+        );
   late final name = TextEditingController(text: p.name);
   late final unit = TextEditingController(text: p.unit);
   late final sku = TextEditingController(text: p.sku);
@@ -1102,8 +1117,18 @@ class _ProductEditorState extends State<ProductEditor> {
               Expanded(
                 child: TextField(
                   controller: sku,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Kode / barcode',
+                    suffixIcon: !cameraScanSupported
+                        ? null
+                        : IconButton(
+                            tooltip: 'Pindai dengan kamera',
+                            icon: const Icon(PhR.scan, size: 20),
+                            onPressed: () => once(this, () async {
+                              final v = await scanOnce(context);
+                              if (v != null && mounted) sku.text = v;
+                            }),
+                          ),
                   ),
                 ),
               ),

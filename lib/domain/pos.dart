@@ -128,9 +128,31 @@ List<int> cashSuggestions(int total, {int max = 5}) {
 
 /// Mencari produk dari hasil pindai atau kode yang diketik (harus sama persis).
 Product? productByCode(List<Product> products, String code) {
-  final c = code.trim().toLowerCase();
+  final c = _code(code);
   if (c.isEmpty) return null;
-  return products.where((p) => p.sku.trim().toLowerCase() == c).firstOrNull;
+  return products.where((p) => _code(p.sku) == c).firstOrNull;
+}
+
+/// UPC-A (12 angka) dibaca sebagian kamera sebagai EAN-13 berawalan nol.
+String _code(String s) {
+  final c = s.trim().toLowerCase();
+  return RegExp(r'^0\d{12}$').hasMatch(c) ? c.substring(1) : c;
+}
+
+/// Kamera membaca barcode yang sama berkali-kali selama masih terlihat.
+/// Kode yang sama baru dihitung lagi setelah hilang dari kamera [gap].
+class ScanGate {
+  ScanGate({this.gap = const Duration(milliseconds: 1500)});
+  final Duration gap;
+  String? _last;
+  DateTime? _at;
+
+  bool accept(String code, DateTime now) {
+    final again = code == _last && _at != null && now.difference(_at!) < gap;
+    _last = code;
+    _at = now;
+    return !again;
+  }
 }
 
 /// Menyaring produk menurut kelompok dan kata kunci nama atau kode.

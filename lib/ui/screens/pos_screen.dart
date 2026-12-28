@@ -8,10 +8,12 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../domain/pos.dart';
+import '../../platform/barcode.dart';
 import '../sheets/business_sheets.dart';
 import '../sheets/pos_sheets.dart';
 import '../widgets/common.dart';
 import '../widgets/fx.dart';
+import 'scan_screen.dart';
 
 /// Membuka kasir untuk buku usaha [book].
 Future<void> openPos(BuildContext context, Book book) =>
@@ -73,6 +75,24 @@ class _PosScreenState extends State<PosScreen> {
     }
     if (hit != null || shown.isEmpty) setState(query.clear);
     focus.requestFocus();
+  }
+
+  /// Barang dimasukkan terus selama kamera terbuka.
+  Future<void> scan(Book book) async {
+    final code = await scanMany(context, (code) {
+      final p = productByCode(context.repo.productsOf(book.id), code);
+      if (p == null) {
+        return ScanReply(
+          'Belum ada barang dengan kode $code',
+          ok: false,
+          actionLabel: 'Tambah',
+        );
+      }
+      setState(() => cart.add(p));
+      return ScanReply('${p.name}, ${fmtQty(cart.qtyOf(p.id))} di keranjang');
+    });
+    if (code == null || !mounted) return;
+    await showPanel(context, (_) => ProductEditor(book: book, code: code));
   }
 
   Future<void> addFree() async {
@@ -207,7 +227,13 @@ class _PosScreenState extends State<PosScreen> {
               hintText: 'Cari atau pindai kode barang',
               prefixIcon: const Icon(PhR.magnifyingGlass, size: 20),
               suffixIcon: query.text.isEmpty
-                  ? null
+                  ? !cameraScanSupported
+                        ? null
+                        : IconButton(
+                            tooltip: 'Pindai dengan kamera',
+                            icon: const Icon(PhR.scan, size: 20),
+                            onPressed: () => once(this, () => scan(book)),
+                          )
                   : IconButton(
                       tooltip: 'Kosongkan pencarian',
                       icon: const Icon(PhB.x, size: 16),

@@ -8,6 +8,8 @@ import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../domain/calc.dart';
 import '../../domain/extras.dart' show cardBills;
+import '../../domain/reminders.dart' show baseKey, keyDay;
+import '../../domain/vehicle.dart' show nextInstallmentDue;
 import '../widgets/common.dart';
 import 'arisan_sheet.dart';
 import 'asset_sheets.dart';
@@ -22,8 +24,11 @@ import 'vehicles.dart';
 
 /// [key] adalah kunci pengingat, misalnya `inst:<id utang>:2026-12-28` (lihat
 /// planReminders). Yang datanya sudah tidak ada cukup membuka aplikasi.
-void openNotice(BuildContext context, String key) {
+/// [paid]: tombol "Sudah dibayar" yang ditekan, jadi yang dibuka lembar
+/// pembayarannya dengan jumlah yang sudah terisi.
+void openNotice(BuildContext context, String key, {bool paid = false}) {
   final r = context.repo;
+  key = baseKey(key);
   final part = key.split(':');
   final id = part.length > 1 ? part[1] : '';
   // Pengingat bisa diketuk lama setelah tampil: datanya mungkin sudah dihapus.
@@ -39,7 +44,9 @@ void openNotice(BuildContext context, String key) {
       final x = find<RecurringRule>(tRecurring);
       if (x == null) {
         openBills(context);
-      } else if (x.ask && x.active) {
+      } else if (paid && _settled(x.nextDate, key)) {
+        toast(context, 'Sudah tercatat');
+      } else if ((x.ask || paid) && x.active) {
         openBillPay(context, x);
       } else {
         showPanel(context, (_) => RecurringEditor(existing: x));
@@ -48,6 +55,10 @@ void openNotice(BuildContext context, String key) {
       final x = find<Debt>(tDebts);
       if (x == null || x.settled || x.kind == DebtKind.lend) {
         openDebts(context);
+      } else if (paid &&
+          x.isInstallment &&
+          _settled(nextInstallmentDue(x), key)) {
+        toast(context, 'Sudah tercatat');
       } else {
         openDebtPay(context, x);
       }
@@ -58,7 +69,10 @@ void openNotice(BuildContext context, String key) {
         DateTime.now(),
       ).where((c) => c.account.id == id).firstOrNull;
       // Sudah lunas: tidak ada yang perlu dibayar.
-      if (due == null) return;
+      if (due == null) {
+        if (paid) toast(context, 'Tagihannya sudah lunas');
+        return;
+      }
       openTxnEditor(
         context,
         kind: TxKind.transfer,
@@ -95,4 +109,13 @@ void openNotice(BuildContext context, String key) {
     case 'budget':
       openBudgets(context);
   }
+}
+
+/// Yang diingatkan [key] jatuh tempo sehari setelah pengingatnya. Bila jadwal
+/// berikutnya [next] sudah melewati hari itu, yang diingatkan sudah dicatat:
+/// jangan sampai tagihan bulan depan ikut terbayar.
+bool _settled(DateTime? next, String key) {
+  final day = keyDay(key);
+  if (day == null || next == null) return false;
+  return dayOf(next).isAfter(DateTime(day.year, day.month, day.day + 1));
 }

@@ -1047,6 +1047,19 @@ class Settings {
   bool get remindBudget => extra['remind_budget'] as bool? ?? true;
   set remindBudget(bool v) => extra['remind_budget'] = v;
 
+  /// Pengingat yang ditunda: kunci pengingat -> tanggal tampil lagi.
+  Map<String, DateTime> get snoozed => {
+    for (final e in ((extra['snoozed'] as Map?) ?? const {}).entries)
+      '${e.key}': ?DateTime.tryParse('${e.value}'),
+  };
+  set snoozed(Map<String, DateTime> v) => v.isEmpty
+      ? extra.remove('snoozed')
+      : extra['snoozed'] = {for (final e in v.entries) e.key: ymd(e.value)};
+
+  /// Kurs di lembar mata uang asing langsung diambil dari internet.
+  bool get autoRate => extra['auto_rate'] == true;
+  set autoRate(bool v) => extra['auto_rate'] = v;
+
   /// Notifikasi batas lapor SPT Tahunan.
   bool get remindTax => extra['remind_tax'] as bool? ?? false;
   set remindTax(bool v) => extra['remind_tax'] = v;
@@ -1704,6 +1717,11 @@ class Investment extends Entity {
   DateTime? due;
   String note;
   int sort;
+
+  /// Emas: harganya diisi sendiri tiap hari dari harga emas dunia.
+  bool get followGold => extra['follow_gold'] == true;
+  set followGold(bool v) =>
+      v ? extra['follow_gold'] = true : extra.remove('follow_gold');
 
   static const _k = ['name', 'kind', 'trades', 'prices', 'due', 'note', 'sort'];
   @override

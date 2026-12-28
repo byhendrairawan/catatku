@@ -10,6 +10,7 @@ import 'data/db_factory.dart';
 import 'data/repository.dart';
 import 'platform/attach.dart';
 import 'platform/error_log.dart';
+import 'platform/rates.dart';
 import 'platform/services.dart';
 import 'platform/sync.dart';
 import 'platform/telegram.dart';
@@ -56,6 +57,7 @@ Future<void> boot() async {
       if (repo.settings.extra['vault_key'] != null) {
         await catchUpRecurring(repo);
       }
+      await RateService.instance.updateGold(repo);
     }),
   );
   // Beri waktu aplikasi tampil dulu sebelum memeriksa pembaruan.

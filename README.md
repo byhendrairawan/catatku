@@ -11,7 +11,7 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
   - **Scan struk otomatis** di HP: foto struk, lalu total, tanggal, dan nama toko terisi sendiri (dibaca di perangkat, tanpa internet).
   - Pengeluaran, pemasukan, dan transfer, dengan keypad kalkulator.
   - **Catat cepat** dari teks ("makan siang 25rb", "gaji 8jt"). Tekan lama tombol +, atau tombol Q di desktop.
-  - **Split** satu transaksi ke beberapa kategori, **#tag** di catatan, **mata uang asing** dengan kurs, dan **bukti transaksi** (foto struk, nota, atau tangkapan layar transfer) untuk pengeluaran, pemasukan, dan transfer, langsung dari tombol **Bukti** di layar catat.
+  - **Split** satu transaksi ke beberapa kategori, **#tag** di catatan, **mata uang asing** dengan kurs terbaru sekali ketuk, dan **bukti transaksi** (foto struk, nota, atau tangkapan layar transfer) untuk pengeluaran, pemasukan, dan transfer, langsung dari tombol **Bukti** di layar catat.
 - **Riwayat**: cari di semua waktu, saring menurut jenis, kategori, dompet, tanggal, dan jumlah, lalu **pilih banyak** untuk mengganti kategori atau dompet, memberi tag, atau menghapus sekaligus.
   - **Tempat sampah**: catatan terhapus bisa dikembalikan selama 90 hari, dihapus permanen satu per satu, atau dikosongkan sekaligus.
 - **Asisten**: mencatat lewat obrolan, menjawab dari **seluruh riwayat** di perangkat ("berapa kali beli kopi tahun ini?", "kapan terakhir servis motor?", "belanja di atas 500 ribu bulan lalu"), dan **menjalankan perintah** ("buat anggaran makan 1,5 juta", "pindahkan semua Gojek ke Transportasi", "tambah tagihan internet 350 ribu tiap tanggal 5"). Setiap perintah ditampilkan dulu untuk disetujui dan bisa dibatalkan.
@@ -27,11 +27,11 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
   - **Aset & liabilitas**: catat HP, laptop, sepeda, motor, rumah, tanah, dan jenis lain. Penyusutannya dihitung tiap bulan, nilainya bisa diperbarui sendiri, dan hasil jualnya masuk dompet. Utang bisa diberi jenis (KPR, kredit kendaraan, dan lainnya). Neracanya dibandingkan dengan akhir tahun lalu, dan masa garansi bisa diingatkan.
   - **Rekap SPT Tahunan**: harta dan utang per 31 Desember menurut kode dan tabel Coretax, perkiraan PPh Pasal 17 dan PPh final UMKM, pemeriksaan sebelum lapor, dan ekspor Excel atau PDF.
   - **Level kekayaan**: julukan dari Miskin sampai Konglomerat, perkiraan desil, dan kelas pengeluaran, lengkap dengan sumber datanya. Bukan desil resmi pemerintah.
-  - **Investasi**: emas, reksa dana, saham, SBN, deposito, dan kripto, dengan modal rata-rata dan untung/rugi. Beli dan jual memindahkan saldo dompet tanpa dihitung sebagai belanja. Harga diisi sendiri.
+  - **Investasi**: emas, reksa dana, saham, SBN, deposito, dan kripto, dengan modal rata-rata dan untung/rugi. Beli dan jual memindahkan saldo dompet tanpa dihitung sebagai belanja. Harga diisi sendiri; harga emas bisa mengikuti harga emas dunia tiap hari.
   - Kartu kredit dengan limit, tanggal cetak tagihan, dan jatuh tempo.
 - **Statistik**: donut pengeluaran dan **pemasukan per sumber**, tiga kategori penyebab naik atau turunnya belanja, satu grafik waktu (per hari, per minggu, atau kalender), dan pencarian.
 - **Usaha (opsional)**: nota, stok, piutang, laba rugi, dan PPh UMKM.
-  - **Kasir**: ketuk barang atau pindai barcode (alat pindai USB/Bluetooth), diskon, tahan pesanan, hitung kembalian, bayar nanti.
+  - **Kasir**: ketuk barang atau pindai barcode dengan kamera HP atau alat pindai USB/Bluetooth, diskon, tahan pesanan, hitung kembalian, bayar nanti. Stok yang kira-kira habis minggu ini diberi tahu lebih awal.
   - **Struk** PDF 58/80 mm atau lewat WhatsApp, dan **rekap harian** untuk mencocokkan uang di laci.
 - **Rencana keuangan**: **bagi gaji** (50/30/20 dan pola lain, langsung jadi anggaran), **cek kesehatan keuangan** (tabungan, dana darurat, cicilan, utang), **simulasi cicilan** beserta bunga aslinya, dan **rencana lunas utang**.
 - **Level belanja**: laporan setiap akhir bulan yang menggolongkan bulanmu dari sangat hemat sampai sangat boros, lengkap dengan julukannya (Raja Hemat, Juru Irit, Si Imbang, Tukang Jajan, Dompet Bocor), alasannya, dan cara naik level.
@@ -63,7 +63,7 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
   - **Database terenkripsi AES-256** di HP dan desktop (kunci di Keystore/Keychain/keyring/Windows); data lama dipindahkan otomatis.
   - **Konfirmasi PIN** sebelum ekspor, pulihkan, hapus semua data, dan ganti kata sandi sinkron.
   - **Peringatan** bila catatan berisi PIN, kata sandi, atau nomor kartu.
-  - **Notifikasi** pengingat mencatat harian, serta pengingat H-1 untuk tagihan, utang, kartu kredit, paylater, dan arisan, dan laporan level di hari terakhir bulan (Android, iOS, macOS, Windows; di Linux selama aplikasi terbuka).
+  - **Notifikasi** pengingat mencatat harian, serta pengingat H-1 untuk tagihan, utang, kartu kredit, paylater, dan arisan, dan laporan level di hari terakhir bulan (Android, iOS, macOS, Windows; di Linux selama aplikasi terbuka). Pengingat tagihan punya tombol **Sudah dibayar** dan **Ingatkan besok**.
 - **Pembaruan**: aplikasi memberi tahu bila ada rilis baru dan memilihkan file yang cocok (APK per arsitektur HP, .deb/.tar.gz, pemasang Windows).
 - **Responsif**: kapsul navigasi mengambang di bawah pada HP; menu samping penuh dengan profil di aplikasi Windows dan Linux; kapsul tegak di kiri pada tablet dan web; pintasan keyboard (N = catat, Q = catat cepat, 1–5 = pindah tab) di semua layar lebar.
 

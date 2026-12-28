@@ -2,7 +2,7 @@
 
 Dibuat otomatis oleh `python3 tool/audit_licenses.py` dari `pubspec.lock`. Jangan diubah manual.
 
-Ringkasan: Apache-2.0 13, BSD-2-Clause 2, BSD-3-Clause 118, MIT 41, MPL-2.0 1.
+Ringkasan: Apache-2.0 13, BSD-2-Clause 2, BSD-3-Clause 119, MIT 41, MPL-2.0 1.
 
 | Jenis | Paket | Versi | Lisensi |
 |---|---|---|---|
@@ -27,6 +27,7 @@ Ringkasan: Apache-2.0 13, BSD-2-Clause 2, BSD-3-Clause 118, MIT 41, MPL-2.0 1.
 | direct main | [local_auth](https://pub.dev/packages/local_auth) | 3.0.2 | BSD-3-Clause |
 | direct main | [lottie](https://pub.dev/packages/lottie) | 3.8.2 | MIT |
 | direct main | [material_ui](https://pub.dev/packages/material_ui) | 1.13.0 | BSD-3-Clause |
+| direct main | [mobile_scanner](https://pub.dev/packages/mobile_scanner) | 7.5.1 | BSD-3-Clause |
 | direct main | [path](https://pub.dev/packages/path) | 1.9.1 | BSD-3-Clause |
 | direct main | [path_provider](https://pub.dev/packages/path_provider) | 2.1.6 | BSD-3-Clause |
 | direct main | [pdf](https://pub.dev/packages/pdf) | 3.13.1 | Apache-2.0 |
