@@ -15,10 +15,12 @@ import '../core/theme.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import '../domain/bank_notice.dart';
+import '../domain/reminders.dart';
 import '../platform/home_widget.dart';
 import '../platform/incoming.dart';
 import '../platform/notify.dart';
 import '../platform/ocr.dart';
+import '../platform/services.dart' show rescheduleReminders;
 import 'screens/accounts_screen.dart';
 import 'screens/onboarding.dart';
 import 'sheets/assistant_sheet.dart';
@@ -135,12 +137,23 @@ class ShellState extends State<Shell> {
   }
 
   /// Notifikasi yang diketuk membuka hal yang diingatkan, setelah kuncinya
-  /// dibuka.
-  void _fromNotice(String key) {
+  /// dibuka. Tombol "Ingatkan besok" tidak membuka apa-apa, jadi tidak
+  /// menunggu kuncinya.
+  void _fromNotice(String tag) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || onboarding) return;
+      final (action, key) = NoticeAction.read(tag);
+      if (action == NoticeAction.snooze) {
+        final r = context.repo;
+        r.settings.snoozed = snooze(r.settings.snoozed, key, DateTime.now());
+        unawaited(r.saveSettings().then((_) => rescheduleReminders(r)));
+        LockGate.whenUnlocked(() {
+          if (mounted) toast(context, 'Diingatkan lagi besok pukul 09.00');
+        }, notice: true);
+        return;
+      }
       LockGate.whenUnlocked(() {
-        if (mounted) openNotice(context, key);
+        if (mounted) openNotice(context, key, paid: action != null);
       });
     });
     WidgetsBinding.instance.ensureVisualUpdate();

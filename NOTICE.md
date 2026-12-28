@@ -36,7 +36,7 @@ disalin. Aplikasi open source yang dipelajari sebatas ide fitur tercantum di
 
 ## Paket pustaka (Dart/Flutter)
 
-154 paket dari pub.dev, semuanya berlisensi permisif: BSD-3-Clause, MIT,
+176 paket dari pub.dev, semuanya berlisensi permisif: BSD-3-Clause, MIT,
 Apache-2.0, BSD-2-Clause, dan satu MPL-2.0 (`dbus`, dipakai plugin Linux,
 tidak diubah; kode sumbernya tersedia di pub.dev). Tidak ada GPL/AGPL/LGPL.
 Daftar per paket: [docs/lisensi-dependensi.md](docs/lisensi-dependensi.md),
@@ -53,6 +53,7 @@ Paket langsung yang paling penting:
 | pdf | Apache-2.0 | Laporan dan nota PDF |
 | google_mlkit_text_recognition | MIT (plugin) | Scan struk di HP |
 | speech_to_text | BSD-3-Clause | Catat suara |
+| mobile_scanner | BSD-3-Clause | Pindai barcode dengan kamera |
 | flutter_local_notifications, local_auth, image_picker, file_picker, share_plus, url_launcher, home_widget | BSD-3-Clause / Apache-2.0 / MIT | Fitur platform |
 
 ## Komponen native dan layanan
@@ -60,6 +61,8 @@ Paket langsung yang paling penting:
 | Komponen | Lisensi / ketentuan | Catatan |
 |---|---|---|
 | Google ML Kit Text Recognition (Android/iOS) | [Ketentuan Layanan ML Kit](https://developers.google.com/ml-kit/terms) | Berjalan di perangkat. Gambar struk tidak dikirim ke Google. |
+| Google ML Kit Barcode Scanning (Android, lewat Layanan Google Play) | [Ketentuan Layanan ML Kit](https://developers.google.com/ml-kit/terms) | Berjalan di perangkat. Di iOS dan macOS dipakai Apple Vision. |
+| [Frankfurter](https://frankfurter.dev) | Layanan gratis tanpa kunci | Kurs dan harga emas dunia, hanya bila diminta. |
 | Pengenal suara sistem (Android, iOS, macOS, Windows, peramban) | Ketentuan pembuat perangkat | Hanya saat Catat suara dipakai. Suaranya bisa diproses di server pembuatnya. |
 | Mesin Flutter dan pustaka pihak ketiganya (Skia, ICU, dll.) | BSD-3-Clause dan lainnya | Tercantum otomatis di halaman Lisensi aplikasi. |
 | Supabase (server sinkron) | [Ketentuan Supabase](https://supabase.com/terms) | Hanya bila sinkronisasi diaktifkan. Lihat [PRIVACY.md](PRIVACY.md). |

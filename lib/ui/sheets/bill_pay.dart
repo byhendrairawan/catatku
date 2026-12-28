@@ -1,4 +1,5 @@
 /// Tagihan yang jumlahnya berubah-ubah: jumlahnya diisi saat jatuh tempo.
+/// Juga dipakai untuk mencatat tagihan tetap lebih awal dari notifikasinya.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -43,8 +44,9 @@ Future<bool> settleBill(
           memo: x.memo,
           recurringId: x.id,
         );
-  // Jumlah terakhir menjadi perkiraan untuk berikutnya.
-  if (!skip) x.amount = amount;
+  // Jumlah terakhir menjadi perkiraan untuk berikutnya. Yang jumlahnya tetap
+  // dibiarkan: bedanya kali ini belum tentu berlaku seterusnya.
+  if (!skip && x.ask) x.amount = amount;
   nextTurn(x);
   await r.upsertAll([x, ?t]);
   return true;
@@ -118,7 +120,9 @@ class _BillPaySheetState extends State<BillPaySheet> {
             context,
             amount,
             income ? 'Jumlah diterima' : 'Jumlah dibayar',
-            helper: 'Terisi dari yang terakhir',
+            helper: x.ask
+                ? 'Terisi dari yang terakhir'
+                : 'Jadwal berikutnya tetap otomatis',
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(

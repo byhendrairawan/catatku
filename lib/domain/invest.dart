@@ -1,5 +1,6 @@
 /// Hitungan investasi: modal rata-rata, nilai sekarang, untung/rugi, dan
-/// susunan aset. Harga diisi sendiri; aplikasi tidak mengambil data harga.
+/// susunan aset. Harga diisi sendiri, kecuali emas yang diminta mengikuti harga
+/// dunia (lihat domain/rates.dart).
 library;
 
 import 'dart:math';

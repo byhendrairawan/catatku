@@ -19,6 +19,7 @@ import 'files.dart';
 import 'gdrive.dart';
 import 'home_widget.dart';
 import 'notify.dart';
+import 'rates.dart';
 import 'sync.dart';
 import '../domain/errors.dart';
 
@@ -53,6 +54,7 @@ Future<void> startServices(Repository r) async {
     unawaited(refreshHomeWidget(r));
     unawaited(runAutoBackup(r));
     await catchUpRecurring(r);
+    await RateService.instance.updateGold(r);
   }
 
   Timer.periodic(const Duration(minutes: 5), (_) => newDay());

@@ -8,6 +8,7 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../domain/business.dart';
 import '../../domain/calc.dart';
+import '../../domain/stock.dart';
 import '../../domain/tax_recap.dart' show umkmTurnover;
 import '../sheets/business_sheets.dart';
 import '../sheets/txn_editor.dart';
@@ -142,6 +143,15 @@ class _Overview extends StatelessWidget {
         .where((i) => i.kind == InvoiceKind.purchase && !i.settled)
         .toList();
     final low = r.productsOf(book.id).where((p) => p.lowStock).toList();
+    final soon = {
+      for (final f in stockForecasts(r.productsOf(book.id), inv, now))
+        f.product.id: f,
+    };
+    // Yang belum menyentuh batas, tetapi habis seminggu ini bila lakunya tetap.
+    low.addAll([
+      for (final f in soon.values)
+        if (!f.product.lowStock) f.product,
+    ]);
     final actions = [
       (
         'Jual',
@@ -245,10 +255,17 @@ class _Overview extends StatelessWidget {
                     dense: true,
                     leading: Icon(PhF.warningCircle, color: context.c.gold),
                     title: Text(p.name),
+                    subtitle: switch (soon[p.id]) {
+                      final f? => Text(
+                        '${f.days == 0 ? 'Habis hari ini' : 'Habis kira-kira ${f.days} hari lagi'}. '
+                        'Beli ${f.toBuy()} ${p.unit} untuk dua minggu.',
+                      ),
+                      null => null,
+                    },
                     trailing: Text(
                       'sisa ${fmtQty(p.stock)} ${p.unit}',
                       style: TextStyle(
-                        color: context.c.expense,
+                        color: p.lowStock ? context.c.expense : null,
                         fontWeight: FontWeight.w600,
                       ),
                     ),

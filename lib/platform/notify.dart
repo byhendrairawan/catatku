@@ -49,11 +49,85 @@ class Notifier {
     windows: WindowsNotificationDetails(),
   );
 
+  static List<NoticeAction> _actionsOf(PlannedReminder r) => [
+    if (r.payable) NoticeAction.paid,
+    if (r.snoozable) NoticeAction.snooze,
+  ];
+
+  /// Tampilan pengingat [r] berikut tombolnya. Semua tombol membuka aplikasi,
+  /// supaya kunci aplikasi tetap berlaku sebelum ada yang dicatat.
+  @visibleForTesting
+  static NotificationDetails detailsOf(PlannedReminder r) {
+    final actions = _actionsOf(r);
+    if (actions.isEmpty) return _details;
+    final darwin = DarwinNotificationDetails(
+      categoryIdentifier: r.payable ? _payCategory : _plainCategory,
+    );
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        'pengingat',
+        'Pengingat',
+        channelDescription: 'Pengingat mencatat dan tagihan',
+        importance: Importance.defaultImportance,
+        priority: Priority.defaultPriority,
+        actions: [
+          for (final a in actions)
+            AndroidNotificationAction(a.id, a.label, showsUserInterface: true),
+        ],
+      ),
+      iOS: darwin,
+      macOS: darwin,
+      linux: LinuxNotificationDetails(
+        actions: [
+          for (final a in actions)
+            LinuxNotificationAction(key: a.id, label: a.label),
+        ],
+      ),
+      windows: WindowsNotificationDetails(
+        actions: [
+          for (final a in actions)
+            WindowsAction(content: a.label, arguments: a.tag(r.key)),
+        ],
+      ),
+    );
+  }
+
+  static const _payCategory = 'tagihan', _plainCategory = 'pengingat';
+
+  /// Di iOS dan macOS tombolnya didaftarkan sekali per jenis notifikasi.
+  static final _categories = [
+    for (final (id, actions) in [
+      (_payCategory, NoticeAction.values),
+      (_plainCategory, const [NoticeAction.snooze]),
+    ])
+      DarwinNotificationCategory(
+        id,
+        actions: [
+          for (final a in actions)
+            DarwinNotificationAction.plain(
+              a.id,
+              a.label,
+              options: {DarwinNotificationActionOption.foreground},
+            ),
+        ],
+      ),
+  ];
+
+  /// Kunci pengingat, dengan tanda tombolnya bila yang ditekan tombol.
+  @visibleForTesting
+  static String? tagOf(NotificationResponse? x) {
+    final key = x?.payload;
+    if (x == null || key == null) return null;
+    final a = NoticeAction.values.where((a) => a.id == x.actionId).firstOrNull;
+    // Di Windows isinya sudah lengkap: tombol dan kuncinya.
+    return a == null ? key : a.tag(key);
+  }
+
   static void Function(String key)? _onOpen;
   static String? _tapped;
 
   /// [fn] dipanggil dengan kunci pengingat yang diketuk (lihat
-  /// [PlannedReminder.key]), termasuk bila ketukannya yang membuka aplikasi.
+  /// [PlannedReminder.key] dan [NoticeAction.tag]), termasuk bila ketukannya yang membuka aplikasi.
   static void onOpen(void Function(String key) fn) {
     _onOpen = fn;
     final key = _tapped;
@@ -86,27 +160,31 @@ class Notifier {
     tzdata.initializeTimeZones();
     tz.setLocalLocation(_guessLocation());
     await _p.initialize(
-      settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      settings: InitializationSettings(
+        android: const AndroidInitializationSettings('@mipmap/ic_launcher'),
         iOS: DarwinInitializationSettings(
           requestAlertPermission: false,
           requestBadgePermission: false,
           requestSoundPermission: false,
+          notificationCategories: _categories,
         ),
         macOS: DarwinInitializationSettings(
           requestAlertPermission: false,
           requestBadgePermission: false,
           requestSoundPermission: false,
+          notificationCategories: _categories,
         ),
-        linux: LinuxInitializationSettings(defaultActionName: 'Buka Catatku'),
-        windows: WindowsInitializationSettings(
+        linux: const LinuxInitializationSettings(
+          defaultActionName: 'Buka Catatku',
+        ),
+        windows: const WindowsInitializationSettings(
           appName: 'Catatku',
           appUserModelId: 'HendraIrawan.Catatku',
           // Tetap: identitas pemanggil notifikasi aplikasi ini di Windows.
           guid: '6f1d3c3e-8a43-4b0e-9f0b-2c7d5a1e4b21',
         ),
       ),
-      onDidReceiveNotificationResponse: (x) => _tap(x.payload),
+      onDidReceiveNotificationResponse: (x) => _tap(tagOf(x)),
     );
     _ready = true;
     // Linux tidak bisa membuka aplikasi yang tertutup lewat notifikasi.
@@ -114,7 +192,7 @@ class Notifier {
       try {
         final from = await _p.getNotificationAppLaunchDetails();
         if (from?.didNotificationLaunchApp ?? false) {
-          _tap(from!.notificationResponse?.payload);
+          _tap(tagOf(from!.notificationResponse));
         }
       } catch (e) {
         debugPrint('Asal pembukaan aplikasi tidak terbaca: $e');
@@ -258,7 +336,7 @@ class Notifier {
           id: r.key.hashCode & 0x7fffffff,
           title: r.title,
           body: r.body,
-          notificationDetails: _details,
+          notificationDetails: detailsOf(r),
           payload: r.key,
         );
         await onShown?.call(r.key);
@@ -321,7 +399,7 @@ class Notifier {
             title: r.title,
             body: r.body,
             scheduledDate: at.add(Duration(days: i)),
-            notificationDetails: _details,
+            notificationDetails: detailsOf(r),
             payload: r.key,
             androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           );
@@ -333,7 +411,7 @@ class Notifier {
         title: r.title,
         body: r.body,
         scheduledDate: at,
-        notificationDetails: _details,
+        notificationDetails: detailsOf(r),
         payload: r.key,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         matchDateTimeComponents: r.daily ? DateTimeComponents.time : null,

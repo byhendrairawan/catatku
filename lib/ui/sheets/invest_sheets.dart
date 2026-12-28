@@ -12,6 +12,8 @@ import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../data/txn_links.dart';
 import '../../domain/invest.dart';
+import '../../domain/rates.dart';
+import '../../platform/rates.dart';
 import '../widgets/common.dart';
 import 'managers.dart';
 import 'plans.dart';
@@ -623,6 +625,39 @@ class PricesSheet extends StatefulWidget {
 class _PricesSheetState extends State<PricesSheet> {
   final fields = <String, TextEditingController>{};
   DateTime at = dayOf(DateTime.now());
+  bool busy = false;
+  String note = '';
+
+  /// Mengisi kolom emas dengan harga emas dunia; belum disimpan.
+  Future<void> fetchGold(List<Investment> gold) async {
+    setState(() {
+      busy = true;
+      note = '';
+    });
+    final q = await RateService.instance.quote(context.repo, goldCode);
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      if (q == null) {
+        note = 'Harga emas belum bisa diambil. Periksa internet, atau isi sendiri.';
+        return;
+      }
+      at = dayOf(DateTime.now());
+      for (final i in gold) {
+        fields[i.id]?.text = fmtInput(q.perGram.round());
+      }
+      note =
+          'Harga emas dunia ${fdate(q.date)}. Harga jual dan harga beli kembali di toko bisa berbeda.';
+    });
+  }
+
+  Future<void> follow(Investment i, bool on) async {
+    final r = context.repo;
+    final x = Investment.fromJson(r.live(i).toJson())..followGold = on;
+    await r.upsert(x);
+    if (on) await RateService.instance.updateGold(r);
+    if (mounted) setState(() {});
+  }
 
   @override
   void dispose() {
@@ -666,6 +701,10 @@ class _PricesSheetState extends State<PricesSheet> {
             for (final i in context.repo.investments)
               if (investStat(i, now).held) i,
           ];
+    final gold = [
+      for (final i in list)
+        if (i.kind == 'gold') i,
+    ];
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -685,6 +724,18 @@ class _PricesSheetState extends State<PricesSheet> {
               clearable: false,
             ),
           ),
+          if (gold.isNotEmpty) ...[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: LinkButton(
+                busy ? 'Mengambil harga...' : 'Ambil harga emas dunia',
+                icon: PhB.arrowsClockwise,
+                onPressed: () => once(this, () => fetchGold(gold)),
+              ),
+            ),
+            if (note.isNotEmpty)
+              Text(note, style: TextStyle(color: context.c.mute, fontSize: 13)),
+          ],
           for (final i in list)
             Builder(
               builder: (context) {
@@ -726,6 +777,16 @@ class _PricesSheetState extends State<PricesSheet> {
                               fontSize: 13,
                             ),
                           ),
+                        ),
+                      if (i.kind == 'gold')
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          value: i.followGold,
+                          title: const Text('Ikuti harga emas dunia'),
+                          subtitle: const Text(
+                            'Diisi sendiri sekali sehari. Cocok untuk emas 24 karat.',
+                          ),
+                          onChanged: (v) => once(i.id, () => follow(i, v)),
                         ),
                     ],
                   ),
