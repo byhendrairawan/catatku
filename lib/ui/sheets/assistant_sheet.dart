@@ -10,6 +10,7 @@ import '../../data/models.dart';
 import '../../data/repository.dart' show newId;
 import '../../domain/assistant.dart';
 import '../../domain/auto_rule.dart';
+import '../../domain/commands.dart';
 import '../../platform/ai.dart';
 import '../widgets/common.dart';
 import 'managers.dart';
@@ -23,7 +24,13 @@ class _Msg {
     this.text, {
     this.drafts = const [],
     this.suggestions = const [],
+    this.action,
   });
+  final AssistantAction? action;
+
+  /// Cara membatalkan [action] yang sudah dijalankan.
+  Undo? undo;
+  bool busy = false;
   final bool fromUser;
   final String text;
   final List<TxDraft> drafts;
@@ -55,8 +62,8 @@ class _AssistantSheetState extends State<AssistantSheet> {
     msgs.add(
       _Msg(
         false,
-        'Hai! Ketik transaksi seperti chat ("kopi 18rb, parkir 2rb") atau tanya '
-        'soal keuanganmu.',
+        'Hai! Ketik transaksi seperti chat ("kopi 18rb, parkir 2rb"), tanya '
+        'soal keuanganmu, atau suruh aku ("buat anggaran makan 1,5 juta").',
         suggestions: assistantStarters,
       ),
     );
@@ -93,7 +100,11 @@ class _AssistantSheetState extends State<AssistantSheet> {
     if (t.isEmpty || thinking) return;
     final r = context.repo;
     final history = [
-      for (final m in msgs.skip(1)) ChatTurn(m.fromUser, m.text),
+      for (final m in msgs.skip(1))
+        ChatTurn(
+          m.fromUser,
+          m.action == null ? m.text : '${m.text}\n${m.action!.title}',
+        ),
     ];
     setState(() {
       msgs.add(_Msg(true, t));
@@ -102,7 +113,8 @@ class _AssistantSheetState extends State<AssistantSheet> {
     focus.requestFocus();
     _toEnd();
     final local = Assistant(r).answer(t);
-    if (!r.settings.aiReady) {
+    // Perintah yang sudah jelas tidak perlu dikirim ke mana pun.
+    if (!r.settings.aiReady || local.action != null) {
       setState(
         () => msgs.add(
           _Msg(
@@ -110,6 +122,7 @@ class _AssistantSheetState extends State<AssistantSheet> {
             local.text,
             drafts: local.drafts,
             suggestions: local.suggestions,
+            action: local.action,
           ),
         ),
       );
@@ -122,7 +135,17 @@ class _AssistantSheetState extends State<AssistantSheet> {
       // Bila AI tidak menemukan transaksi tapi pengurai lokal yakin, pakai itu.
       final drafts = ai.drafts.isNotEmpty ? ai.drafts : local.drafts;
       msgs.add(
-        _Msg(false, ai.reply.isEmpty ? local.text : ai.reply, drafts: drafts),
+        _Msg(
+          false,
+          // Perintah yang tidak cocok dengan data: alasannya lebih berguna.
+          ai.command != null && ai.command!.action == null
+              ? ai.command!.text
+              : ai.reply.isEmpty
+              ? local.text
+              : ai.reply,
+          drafts: ai.command == null ? drafts : ai.drafts,
+          action: ai.command?.action,
+        ),
       );
     } on AiException catch (e) {
       msgs.add(
@@ -143,6 +166,77 @@ class _AssistantSheetState extends State<AssistantSheet> {
     }
     if (mounted) setState(() => thinking = false);
     _toEnd();
+  }
+
+  Future<void> _act(_Msg m) async {
+    if (m.busy) return;
+    setState(() => m.busy = true);
+    final undo = m.undo;
+    try {
+      if (undo == null) {
+        m.undo = await m.action!.run();
+      } else {
+        await undo();
+        m.undo = null;
+      }
+      if (!mounted) return;
+      haptic(context);
+      toast(context, undo == null ? 'Selesai' : 'Dibatalkan');
+    } finally {
+      m.busy = false;
+      if (mounted) setState(() {});
+    }
+  }
+
+  Widget _action(_Msg m) {
+    final c = context.c;
+    final a = m.action!;
+    final done = m.undo != null;
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 520),
+      margin: const EdgeInsets.only(top: 2, bottom: 6),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: context.look.small,
+        border: Border.all(color: c.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  a.title,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+              if (done) ...[
+                const SizedBox(width: 8),
+                Icon(PhF.checkCircle, color: c.income, size: 22),
+              ],
+            ],
+          ),
+          for (final d in a.details)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(d, style: TextStyle(color: c.mute, fontSize: 13)),
+            ),
+          const SizedBox(height: 10),
+          done
+              ? OutlinedButton(
+                  onPressed: m.busy ? null : () => _act(m),
+                  child: const Text('Batalkan'),
+                )
+              : FilledButton(
+                  onPressed: m.busy ? null : () => _act(m),
+                  child: const Text('Jalankan'),
+                ),
+        ],
+      ),
+    );
   }
 
   Future<void> save(_Msg m, Iterable<int> which) async {
@@ -311,6 +405,7 @@ class _AssistantSheetState extends State<AssistantSheet> {
           : CrossAxisAlignment.start,
       children: [
         bubble,
+        if (m.action != null) _action(m),
         if (m.drafts.isNotEmpty)
           Container(
             constraints: const BoxConstraints(maxWidth: 520),
@@ -460,9 +555,11 @@ class _AiSettingsSheetState extends State<AiSettingsSheet> {
           Text(
             'Tanpa AI daring, asisten tetap bisa mencatat dan menghitung '
             'insight di perangkat. Bila AI daring aktif, ringkasan keuangan '
-            '(total per kategori, saldo, anggaran, dan 60 transaksi terakhir) '
-            'dikirim ke penyedia yang dipilih setiap kali Anda bertanya. '
-            'Catatan yang tampak berisi PIN/kata sandi tidak ikut dikirim.',
+            '(total per kategori, saldo, dan anggaran) dikirim ke penyedia '
+            'yang dipilih setiap kali Anda bertanya. Bila pertanyaannya butuh '
+            'catatan tertentu, pencariannya berjalan di perangkat dan hanya '
+            'hasilnya yang dikirim. Catatan yang tampak berisi PIN/kata sandi '
+            'tidak ikut dikirim.',
             style: TextStyle(color: c.mute, fontSize: 13),
           ),
           const SizedBox(height: 12),

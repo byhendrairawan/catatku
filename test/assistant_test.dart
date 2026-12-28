@@ -102,12 +102,16 @@ void main() {
       expect(a.answer('insight bulan ini').text, startsWith('• '));
     });
 
-    test('ringkasan untuk AI menyembunyikan catatan berisi PIN', () async {
+    test('ringkasan untuk AI tanpa daftar catatan dan tanpa PIN', () async {
       final r = await seeded();
       final sum = Assistant(r, now: now).summaryForAi();
-      expect(sum, contains('servis motor'));
-      expect(sum, isNot(contains('1234')));
-      expect(sum, contains('(disembunyikan)'));
+      expect(sum, contains('servis motor')); // transaksi terbesar
+      expect(sum, isNot(contains('nasi padang')));
+      // PIN tidak ikut walau catatannya yang terbesar.
+      await r.upsert(r.txn('t2')!..memo = 'pin atm 1234');
+      final again = Assistant(r, now: now).summaryForAi();
+      expect(again, contains('Transaksi terbesar'));
+      expect(again, isNot(contains('1234')));
     });
 
     test('tanpa catatan: insight memberi petunjuk', () async {
