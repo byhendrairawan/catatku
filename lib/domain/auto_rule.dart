@@ -80,6 +80,7 @@ bool plainNote(Txn t) =>
     t.investId == null &&
     t.invoiceId == null &&
     t.equity == null &&
+    t.loanOf == null &&
     t.extra['debt_id'] == null;
 
 /// Catatan lama yang akan berubah bila [x] diterapkan. Dompetnya tidak

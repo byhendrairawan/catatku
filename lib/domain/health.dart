@@ -75,6 +75,14 @@ class FinanceHealth {
   }
 }
 
+/// Catatannya sudah ada sejak minggu pertama [d].
+bool recordedFrom(Repository r, DateRange d) {
+  final first = r.allTxns.lastOrNull?.occurredAt;
+  return first != null &&
+      !dayOf(first)
+          .isAfter(DateTime(d.start.year, d.start.month, d.start.day + 6));
+}
+
 /// Rata-rata pemasukan dan pengeluaran pribadi per bulan dari paling banyak
 /// tiga bulan penuh terakhir. Bila belum ada bulan penuh, dipakai bulan ini.
 ({int income, int expense, int months}) monthlyAverage(
@@ -95,10 +103,17 @@ class FinanceHealth {
     if (t.kind == TxKind.income) inc[i] += t.amount;
     if (t.kind == TxKind.expense) exp[i] += t.amount;
   }
-  final full = [
+  var full = [
     for (var i = 1; i <= 3; i++)
       if (inc[i] + exp[i] > 0) i,
   ];
+  // Bulan pertama yang baru setengah tercatat membuat rata-ratanya terlalu
+  // kecil. Dipakai hanya bila belum ada bulan lain.
+  final whole = [
+    for (final i in full)
+      if (recordedFrom(r, ranges[i])) i,
+  ];
+  if (whole.isNotEmpty) full = whole;
   final use = full.isEmpty ? [0] : full;
   final n = use.length;
   return (
@@ -113,7 +128,7 @@ FinanceHealth financeHealth(Repository r, DateTime now) {
   final (:owe, :lent) = openDebtTotals(r.debts);
   var liquid = 0, assets = lent, debts = owe;
   for (final a in r.accounts) {
-    final v = r.balanceOf(a);
+    final v = r.balanceToday(a);
     if (v < 0) {
       debts -= v;
       continue;

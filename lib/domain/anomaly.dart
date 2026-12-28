@@ -94,6 +94,8 @@ List<Odd> findOdd(Repository r, DateTime now) {
   final recent = DateTime(now.year, now.month, now.day - 90);
   for (final t in notes) {
     if (_fine(t) || !plainNote(t) || seen.contains(t.id)) continue;
+    // Jumlahnya dari rincian struk, bukan diketik.
+    if (t.items.isNotEmpty) continue;
     final usual = _usual(byMemo[memoKey(t)]);
     if (usual > 0) {
       final fix = _zeroFix(t.amount, usual);

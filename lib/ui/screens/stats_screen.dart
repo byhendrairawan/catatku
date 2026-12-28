@@ -8,6 +8,7 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../domain/calc.dart';
 import '../../domain/compare.dart';
+import '../../domain/month.dart';
 import '../../domain/txn_filter.dart';
 export '../../domain/txn_filter.dart' show txnMatches;
 import '../sheets/compare_sheet.dart';
@@ -216,7 +217,7 @@ class _StatsScreenState extends State<StatsScreen> {
               onTap: () => openTxnSheet(
                 context,
                 '${s.label} · ${label(range)}',
-                (r) => r.txns
+                (r) => shownTxns(r)
                     .where(
                       (t) =>
                           t.kind == kind &&
@@ -305,7 +306,7 @@ class _StatsScreenState extends State<StatsScreen> {
                       onTap: () => openTxnSheet(
                         context,
                         '${e.key == s.id ? '${s.label} (umum)' : r.category(e.key)?.name} · ${label(range)}',
-                        (r) => r.txns
+                        (r) => shownTxns(r)
                             .where(
                               (t) =>
                                   t.parts.any((p) => p.$1 == e.key) &&
@@ -478,7 +479,7 @@ class _StatsScreenState extends State<StatsScreen> {
             onTap: () => openTxnSheet(
               context,
               fdate(d),
-              (r) => r.txnsBetween(d, d),
+              (r) => shownBetween(r, d, d),
               header: Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Align(
@@ -571,7 +572,19 @@ class _StatsScreenState extends State<StatsScreen> {
     final cur = r.contains(now) ? week(now) : -1;
     final mx = v.fold<int>(1, (a, b) => b > a ? b : a);
     final col = chartColor(context, timeK);
-    final avg = v.fold<int>(0, (a, b) => a + b) ~/ (cur >= 0 ? cur + 1 : n);
+    // Minggu yang baru berjalan sebagian tidak dihitung satu minggu penuh.
+    final gone = cur < 0
+        ? r.days.length
+        : DateTime.utc(now.year, now.month, now.day).difference(start).inDays +
+              1;
+    final sofar = [
+      for (final t in l)
+        if (t.kind == timeK &&
+            t.personal &&
+            (cur < 0 || !dayOf(t.occurredAt).isAfter(dayOf(now))))
+          t.amount,
+    ].fold<int>(0, (a, b) => a + b);
+    final avg = (sofar * 7 / (gone < 7 ? 7 : gone)).round();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -769,7 +782,7 @@ class _StatsScreenState extends State<StatsScreen> {
                   onTap: () => openTxnSheet(
                     context,
                     '$name · ${label(range)}',
-                    (r) => r.txns
+                    (r) => shownTxns(r)
                         .where(
                           (t) =>
                               t.kind == TxKind.expense &&
@@ -836,7 +849,7 @@ class _StatsScreenState extends State<StatsScreen> {
     );
     final query = TxnQuery(r, q);
     bool match(Txn t) => query.matches(t);
-    final list = r.txnsBetween(range.start, range.end).where(match).toList();
+    final list = shownBetween(r, range.start, range.end).where(match).toList();
     final ex = list
         .where((t) => t.kind == TxKind.expense && t.personal)
         .toList();
@@ -870,7 +883,7 @@ class _StatsScreenState extends State<StatsScreen> {
       if (same.isBefore(prevEnd)) prevEnd = same;
     }
     // Pembanding memakai pencarian yang sama supaya persentasenya sebanding.
-    final before = r.txnsBetween(prev.start, prevEnd).where(match).toList();
+    final before = shownBetween(r, prev.start, prevEnd).where(match).toList();
     final pe = sumKind(before, TxKind.expense);
     // Catatan bertanggal nanti belum punya pembanding di periode lalu.
     final soFar = running
@@ -1018,6 +1031,14 @@ class _StatsScreenState extends State<StatsScreen> {
       ),
       onChanged: (v) => setState(() => q = v),
     );
+    // Semua buku berarti semua buku pribadi, sama seperti Beranda.
+    final apart = shownTxns(r).length == r.txns.length
+        ? null
+        : Text(
+            'Buku usaha tidak ikut dihitung di sini. Pilih bukunya di Beranda '
+            'untuk melihat angkanya.',
+            style: TextStyle(color: context.c.mute, fontSize: 13),
+          );
     // Musim kilas balik atau saat melihat setahun penuh.
     final recap = per == PeriodType.year && range.start.year <= now.year
         ? RecapBanner(year: range.start.year, closable: false)
@@ -1045,6 +1066,7 @@ class _StatsScreenState extends State<StatsScreen> {
             FadeIn(child: hero),
             ?cause,
             find,
+            ?apart,
             ?recap,
             ?when,
             ...cats,
@@ -1067,6 +1089,7 @@ class _StatsScreenState extends State<StatsScreen> {
                 ...stack([
                   FadeIn(child: hero),
                   find,
+                  ?apart,
                   ?recap,
                   if (charts.isEmpty)
                     ...cats

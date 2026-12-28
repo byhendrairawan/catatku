@@ -10,6 +10,7 @@ import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../domain/auto_rule.dart';
 import '../../domain/calc.dart';
+import '../../domain/month.dart';
 import '../../domain/extras.dart';
 import '../../domain/habits.dart';
 import '../../domain/invest.dart';
@@ -412,7 +413,7 @@ class NoSpendCard extends StatelessWidget {
     final now = DateTime.now();
     final ns = r.memo(
       'nospend:${r.settings.selectedBookId}:${ymd(now)}',
-      () => noSpend(r.txns, now),
+      () => noSpend(shownTxns(r), now),
     );
     if (ns.empty) {
       return const SectionCard(

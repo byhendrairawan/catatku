@@ -117,7 +117,7 @@ Future<void> refreshHomeWidget(Repository r) async {
   final s = r.settings;
   final now = DateTime.now();
   final ins = currentMonthInsight(r, now);
-  final spent = sumKind(r.txnsBetween(now, now), TxKind.expense);
+  final spent = sumKind(shownBetween(r, now, now), TxKind.expense);
   final m = Money(s);
   final hide = s.hideAmounts || s.pin.isNotEmpty;
   await updateHomeWidget(

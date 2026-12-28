@@ -174,6 +174,7 @@ List<Txn> salaryCandidates(Repository r, Salary s, DateTime now) {
           t.reimburseOf == null &&
           t.invoiceId == null &&
           t.investId == null &&
+          t.loanOf == null &&
           t.extra['debt_id'] == null &&
           t.amount <= left &&
           t.occurredAt.isAfter(from))

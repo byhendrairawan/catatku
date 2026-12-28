@@ -79,7 +79,8 @@ class RecordsScreen extends StatelessWidget {
     // Pengeluaran pribadi 7 hari terakhir (hari ini paling kanan).
     final today = DateTime.utc(now.year, now.month, now.day);
     final week = List.filled(7, 0);
-    for (final t in r.txnsBetween(
+    for (final t in shownBetween(
+      r,
       today.subtract(const Duration(days: 6)),
       now,
     )) {

@@ -136,6 +136,13 @@ class TxnDetail extends StatelessWidget {
         ('Dompet', withPocket(r.account(t.accountId), t.pocketId)),
       ('Buku', r.book(t.bookId)?.name ?? '—'),
       if (t.memo.isNotEmpty) ('Catatan', t.memo),
+      if (t.loan)
+        (
+          'Pinjaman',
+          t.kind == TxKind.income
+              ? 'Tidak dihitung sebagai pemasukan'
+              : 'Tidak dihitung sebagai belanja',
+        ),
       if (t.reimburse == 1)
         ('Reimburse', paid.isEmpty ? 'Menunggu diganti' : 'Diganti sebagian'),
       if (t.reimburse == 2) ('Reimburse', 'Sudah diganti'),

@@ -477,7 +477,22 @@ class Txn extends Entity {
   }
 
   /// Tidak dihitung sebagai belanja/pemasukan pribadi (uang kantor).
-  bool get personal => reimburse == 0 && reimburseOf == null && equity == null;
+  bool get personal =>
+      reimburse == 0 && reimburseOf == null && equity == null && !loan;
+
+  /// Pokok pinjaman: uang yang dipinjam atau dipinjamkan, dan pelunasannya.
+  /// Saldo dompet berubah, tetapi kekayaan tidak, jadi bukan pemasukan atau
+  /// belanja. Cicilan barang tetap belanja karena barangnya tidak dicatat.
+  bool get loan =>
+      loanOf != null ||
+      extra['debt_id'] != null &&
+          (kind == TxKind.income || extra['pokok'] == true);
+
+  /// Utang atau piutang yang uangnya keluar atau masuk lewat catatan ini
+  /// (saat dipinjamkan, bukan saat dibayar).
+  String? get loanOf => extra['pinjam_id'] as String?;
+  set loanOf(String? v) =>
+      v == null ? extra.remove('pinjam_id') : extra['pinjam_id'] = v;
 
   /// Setoran modal ('capital') atau ambil pribadi/prive ('drawing') di buku usaha.
   /// Bukan pendapatan/biaya, jadi tidak masuk laba rugi atau statistik.

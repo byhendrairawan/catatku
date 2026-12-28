@@ -34,7 +34,7 @@ Map<String, dynamic> buildBotSummary(Repository r, DateTime now) {
     };
   }
 
-  final accounts = [for (final x in r.accounts) (x, r.balanceOf(x))]
+  final accounts = [for (final x in r.accounts) (x, r.balanceToday(x))]
     ..sort((p, q) => q.$2.compareTo(p.$2));
   final month = a.range(PeriodType.month, 0);
   final ins = currentMonthInsight(r, now);
@@ -90,13 +90,14 @@ Map<String, dynamic> buildBotSummary(Repository r, DateTime now) {
         'k': 'arisan',
       },
     for (final c in cardBills(r.accounts, r.allTxns, now))
-      {
-        'id': 'kartu:${c.account.id}',
-        'n': 'Tagihan ${c.account.name}',
-        'amt': c.amount,
-        'd': ymd(c.due),
-        'k': 'kartu',
-      },
+      if (!c.due.isBefore(today))
+        {
+          'id': 'kartu:${c.account.id}',
+          'n': 'Tagihan ${c.account.name}',
+          'amt': c.amount,
+          'd': ymd(c.due),
+          'k': 'kartu',
+        },
   ]..sort((p, q) => (p['d'] as String).compareTo(q['d'] as String));
 
   return {
@@ -127,8 +128,7 @@ Map<String, dynamic> buildBotSummary(Repository r, DateTime now) {
       period(a.range(PeriodType.week, -2)),
     ],
     'month': {
-      'label': '${bulanPanjang[now.month - 1]} ${now.year}',
-      // Semua buku, sama seperti hari dan minggu; jatahnya hanya buku pribadi.
+      'label': '${bulanPanjang[month.start.month - 1]} ${month.start.year}',
       'out': sumKind(a.inRange(month), TxKind.expense),
       'in': sumKind(a.inRange(month), TxKind.income),
       'safe': ins.safePerDay,

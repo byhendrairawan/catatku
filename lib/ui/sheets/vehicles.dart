@@ -945,7 +945,7 @@ List<UrgentItem> urgentItems(BuildContext context) {
         title: 'Tagihan ${b.account.name}',
         amount: m(b.amount),
         status: dueLabel(b.due),
-        tone: context.c.gold,
+        tone: b.due.isBefore(today) ? context.c.expense : context.c.gold,
         open: pay,
         pay: pay,
       ),

@@ -41,6 +41,10 @@ String runQuery(
 }) {
   final at = now ?? DateTime.now();
   final f = q.filter;
+
+  /// Awal bulan keuangan yang memuat [d], mengikuti tanggal mulai bulan.
+  DateTime monthOf(DateTime d) =>
+      DateTime(d.year, d.month - (d.day < r.settings.monthStart ? 1 : 0));
   final cats = f.categoryId == null
       ? null
       : {f.categoryId, for (final c in r.childrenOf(f.categoryId)) c.id};
@@ -114,7 +118,8 @@ String runQuery(
           : start;
       final end = f.range?.end ?? at;
       final to = end.isAfter(at) ? at : end;
-      final months = (to.year - from.year) * 12 + to.month - from.month + 1;
+      final a = monthOf(from), b = monthOf(to);
+      final months = (b.year - a.year) * 12 + b.month - a.month + 1;
       final n = months < 1 ? 1 : months;
       final list = out.isNotEmpty ? out : into;
       return 'Rata-rata $subject ${q.label}: ${money((sum(list) / n).round())} '
@@ -130,7 +135,7 @@ String runQuery(
         case QueryGroup.month:
           final m = <DateTime, int>{};
           for (final t in list) {
-            final k = DateTime(t.occurredAt.year, t.occurredAt.month);
+            final k = monthOf(t.occurredAt);
             m[k] = (m[k] ?? 0) + value(t);
           }
           return [

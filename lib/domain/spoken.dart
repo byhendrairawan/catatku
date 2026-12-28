@@ -65,6 +65,7 @@ final _numeral = RegExp(r'^(?:rp\.?)?(\d+(?:[.,]\d+)*)$', caseSensitive: false);
   var any = false, scaled = false, spoken = false;
   var last = 0.0; // kelipatan terakhir, untuk "dua juta setengah"
   var i = from;
+  var mark = from; // letak kata setelah kelipatan terakhir
   var tail = '';
   for (; i < words.length && tail.isEmpty; i++) {
     final m = RegExp(r'^(.*?)([.,;!?]*)$').firstMatch(words[i].toLowerCase())!;
@@ -107,15 +108,25 @@ final _numeral = RegExp(r'^(?:rp\.?)?(\d+(?:[.,]\d+)*)$', caseSensitive: false);
       }
       spoken = true;
     } else if (_scales[w] case final k? when any) {
+      // "50 ribu 20 ribu" dua harga, bukan satu bilangan.
+      if (last > 0 && k >= last) {
+        i = mark;
+        group = 0;
+        pending = 0;
+        break;
+      }
       total += (group + pending) * k;
       last = k.toDouble();
+      mark = i + 1;
       group = 0;
       pending = 0;
       scaled = true;
     } else if (w == 'seribu' || w == 'sejuta') {
-      if (pending > 0 || group > 0) break;
-      last = w == 'seribu' ? 1000 : 1000000;
+      final k = w == 'seribu' ? 1000.0 : 1000000.0;
+      if (pending > 0 || group > 0 || last > 0 && k >= last) break;
+      last = k;
       total += last;
+      mark = i + 1;
       any = scaled = spoken = true;
     } else if (_numeral.firstMatch(w) case final n?
         when group == 0 && pending == 0) {
@@ -126,7 +137,12 @@ final _numeral = RegExp(r'^(?:rp\.?)?(\d+(?:[.,]\d+)*)$', caseSensitive: false);
           ? words[i + 1].toLowerCase().replaceAll(RegExp(r'[.,;!?]+$'), '')
           : '';
       final followed = _scales.containsKey(next) || next == 'setengah';
-      if (v == null || any && !followed) break;
+      // "2 juta 500" di akhir ucapan berarti 2,5 juta.
+      final short =
+          last == 1000000 &&
+          _halfMillion(v) &&
+          (next.isEmpty || m[2]!.isNotEmpty);
+      if (v == null || any && !followed && !short) break;
       group = v;
       any = true;
     } else {
@@ -134,12 +150,19 @@ final _numeral = RegExp(r'^(?:rp\.?)?(\d+(?:[.,]\d+)*)$', caseSensitive: false);
     }
     tail = m[2]!;
   }
-  final v = (total + group + pending).round();
+  // "Dua juta lima ratus" berarti 2.500.000, bukan 2.000.500.
+  final rest = group + pending;
+  final v =
+      (total + (last == 1000000 && _halfMillion(rest) ? rest * 1000 : rest))
+          .round();
   // Tanpa kata yang diterjemahkan, tulisan aslinya sudah benar.
   if (!any || !scaled || v <= 0) return null;
   if (!spoken && last == 0) return null;
   return (v, i, tail);
 }
+
+/// Sisa di belakang "juta" yang dimaksud ribuan: ratusan bulat.
+bool _halfMillion(num? v) => v != null && v >= 100 && v < 1000 && v % 50 == 0;
 
 final _token = RegExp(
   r'(?:rp\.?\s*)?\d+(?:[.,]\d+)*\s*(?:rb|ribu|k|jt|juta|miliar|milyar)?\b',
