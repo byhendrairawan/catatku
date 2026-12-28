@@ -635,7 +635,7 @@ class _StatsScreenState extends State<StatsScreen> {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: i == cur
-                                  ? FontWeight.w800
+                                  ? FontWeight.w700
                                   : FontWeight.w600,
                               color: i == cur ? context.c.ink : context.c.mute,
                             ),
@@ -649,7 +649,7 @@ class _StatsScreenState extends State<StatsScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        Text('Rata-rata ${m(avg)} per minggu'),
+        Text('Rata-rata ${m.tight(avg)} per minggu'),
       ],
     );
   }
@@ -740,7 +740,7 @@ class _StatsScreenState extends State<StatsScreen> {
     return SectionCard(
       title: diff > 0 ? 'Kenapa naik?' : 'Kenapa turun?',
       subtitle:
-          '${diff > 0 ? 'Naik' : 'Turun'} ${m(diff.abs())}, paling banyak dari sini',
+          '${diff > 0 ? 'Naik' : 'Turun'} ${m.tight(diff.abs())}, paling banyak dari sini',
       // Lembarnya membandingkan per bulan dan tanpa pencarian.
       footer: per == PeriodType.month && q.isEmpty && off <= 0
           ? LinkButton(
@@ -758,7 +758,7 @@ class _StatsScreenState extends State<StatsScreen> {
                 final name = cat?.name ?? 'Tanpa kategori';
                 final tone = cat?.color ?? 0xFF64748B;
                 final amount = Text(
-                  '${x.diff > 0 ? '+' : '−'}${m(x.diff.abs())}',
+                  '${x.diff > 0 ? '+' : '−'}${m.tight(x.diff.abs())}',
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontFeatures: moneyFeatures,

@@ -135,7 +135,7 @@ class StreakBanner extends StatelessWidget {
                   on ? '${s.current} hari berturut-turut' : 'Mulai rangkaianmu',
                   style: TextStyle(
                     fontSize: 18,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: on ? Colors.white : c.ink,
                   ),
                 ),

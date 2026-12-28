@@ -289,7 +289,7 @@ class MascotPainter extends CustomPainter {
         text: 'z',
         style: TextStyle(
           fontSize: s,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
           color: const Color(0xFF5B6475).withValues(alpha: 1 - p * .8),
         ),
       ),

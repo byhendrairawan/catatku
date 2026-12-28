@@ -249,9 +249,9 @@ class _TaxSheetState extends State<TaxSheet> {
         else
           Text(
             y.due > 0
-                ? 'Kurang bayar ${m(y.due)}'
+                ? 'Kurang bayar ${m.tight(y.due)}'
                 : y.due < 0
-                ? 'Lebih bayar ${m(-y.due)}'
+                ? 'Lebih bayar ${m.tight(-y.due)}'
                 : 'Nihil, semua sudah dipotong',
             style: TextStyle(
               fontWeight: FontWeight.w600,
@@ -263,16 +263,16 @@ class _TaxSheetState extends State<TaxSheet> {
           _Line(
             'Gaji neto',
             m(y.jobNet),
-            hint: 'Setelah biaya jabatan ${m(y.jobCost)}',
+            hint: 'Setelah biaya jabatan ${m.tight(y.jobCost)}',
           ),
         if (y.freeNet > 0) _Line('Neto pekerjaan bebas', m(y.freeNet)),
         if (y.otherNet > 0) _Line('Neto lainnya', m(y.otherNet)),
-        if (y.zakat > 0) _Line('Zakat', '-${m(y.zakat)}'),
-        _Line('PTKP ${t.ptkp}', '-${m(y.ptkp)}'),
+        if (y.zakat > 0) _Line('Zakat', '-${m.tight(y.zakat)}'),
+        _Line('PTKP ${t.ptkp}', '-${m.tight(y.ptkp)}'),
         Divider(height: 16, color: context.c.line),
         _Line('Penghasilan kena pajak', m(y.taxable), bold: true),
         for (final (pct, part, tax) in y.layers)
-          _Line('$pct% dari ${m(part)}', m(tax)),
+          _Line('$pct% dari ${m.tight(part)}', m(tax)),
         if (y.credit > 0) _Line('Sudah dipotong atau disetor', m(y.credit)),
       ]),
       card('Status keluarga', [
@@ -679,7 +679,7 @@ class _TaxTile extends StatelessWidget {
           [
             '${t.code} ${taxCodes[t.code]}',
             if (t.note.isNotEmpty) t.note,
-            if (t.cost != null && t.cost != t.value) 'beli ${m(t.cost!)}',
+            if (t.cost != null && t.cost != t.value) 'beli ${m.tight(t.cost!)}',
           ].join(', '),
       value: t.value == null ? 'Isi sendiri' : m(t.value!),
       mute: t.value == null,

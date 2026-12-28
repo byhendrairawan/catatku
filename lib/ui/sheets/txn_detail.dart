@@ -42,8 +42,8 @@ Future<bool> confirmDeleteTxn(BuildContext context, Txn t) async {
       title: const Text('Hapus catatan ini?'),
       content: Text(
         '${t.kind == TxKind.transfer ? transferName(t) : (ctx.repo.category(t.categoryId)?.name ?? 'Catatan')} '
-        '${m(t.amount)} pada ${fdate(t.occurredAt)} akan dihapus dari semua perangkat.'
-        '${incomes.isEmpty ? '' : ' Uang penggantian ${m(incomes.fold(0, (a, x) => a + x.amount))} yang sudah dicatat masuk${incomes.length == 1 ? ' ke ${r.account(incomes.single.accountId)?.name ?? 'dompet'}' : ' dalam ${incomes.length} cicilan'} ikut dihapus.'}'
+        '${m.tight(t.amount)} pada ${fdate(t.occurredAt)} akan dihapus dari semua perangkat.'
+        '${incomes.isEmpty ? '' : ' Uang penggantian ${m.tight(incomes.fold(0, (a, x) => a + x.amount))} yang sudah dicatat masuk${incomes.length == 1 ? ' ke ${r.account(incomes.single.accountId)?.name ?? 'dompet'}' : ' dalam ${incomes.length} cicilan'} ikut dihapus.'}'
         '${t.investId == null ? '' : ' Catatan investasinya ikut dihapus.'}'
         '${salaryOf(r, t) == null ? '' : ' Sisa gaji yang belum dibayar bertambah lagi sebesar itu.'}'
         '${isRefund ? ' Reimburse-nya kembali menunggu diganti sebesar itu.' : ''}',

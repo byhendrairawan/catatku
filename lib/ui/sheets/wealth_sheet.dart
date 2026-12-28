@@ -113,7 +113,7 @@ class WealthSheet extends StatelessWidget {
               title: level.name,
               line: next == null
                   ? 'Ini level tertinggi'
-                  : '${m(next.from * adults - n.net)} lagi jadi ${next.name}',
+                  : '${m.tight(next.from * adults - n.net)} lagi jadi ${next.name}',
             ),
             const SizedBox(height: 16),
             SumRow('Total aset', m(n.assets)),
@@ -213,7 +213,7 @@ class WealthSheet extends StatelessWidget {
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 4),
-            Text('Sekitar ${m(perPerson)} per orang sebulan.'),
+            Text('Sekitar ${m.tight(perPerson)} per orang sebulan.'),
             _Stepper(
               label: 'Pengeluaran ini untuk',
               unit: 'orang',

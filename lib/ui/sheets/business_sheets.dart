@@ -412,7 +412,7 @@ class InvoiceDetail extends StatelessWidget {
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         Text(
-                          '${fmtQty(l.qty)} × ${m(l.price)}',
+                          '${fmtQty(l.qty)} × ${m.tight(l.price)}',
                           style: TextStyle(color: context.c.mute, fontSize: 13),
                         ),
                       ],
@@ -426,21 +426,22 @@ class InvoiceDetail extends StatelessWidget {
               ),
             ),
           const Divider(),
-          if (inv.discount > 0) _kv(context, 'Diskon', '-${m(inv.discount)}'),
+          if (inv.discount > 0)
+            _kv(context, 'Diskon', '-${m.tight(inv.discount)}'),
           if (inv.shipping > 0) _kv(context, 'Ongkir', m(inv.shipping)),
           _kv(context, 'Total', m(inv.total), strong: true),
           if (sale && inv.cogs > 0)
             _kv(
               context,
               'Laba kotor',
-              '${m(inv.total - inv.cogs)} (HPP ${m(inv.cogs)})',
+              '${m.tight(inv.total - inv.cogs)} (HPP ${m.tight(inv.cogs)})',
             ),
           _kv(context, 'Dibayar', m(inv.paid)),
           if (inv.change > 0)
             _kv(
               context,
               'Kembalian',
-              '${m(inv.change)} dari ${m(inv.cashGiven)}',
+              '${m.tight(inv.change)} dari ${m.tight(inv.cashGiven)}',
             ),
           if (!inv.settled)
             _kv(context, 'Sisa', m(inv.remaining), strong: true),
@@ -921,7 +922,7 @@ class _InvoiceEditorState extends State<InvoiceEditor> {
                 Text(
                   m(inv.total),
                   style: const TextStyle(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     fontSize: 18,
                     fontFeatures: moneyFeatures,
                   ),
@@ -950,7 +951,7 @@ class _InvoiceEditorState extends State<InvoiceEditor> {
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
-                'Perkiraan laba kotor ${m(inv.total - inv.cogs)}',
+                'Perkiraan laba kotor ${m.tight(inv.total - inv.cogs)}',
                 style: TextStyle(
                   color: context.c.income,
                   fontSize: 13,

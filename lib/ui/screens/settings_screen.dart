@@ -1468,7 +1468,7 @@ class CopySheet extends StatelessWidget {
           child: SingleChildScrollView(
             child: SelectableText(
               text,
-              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+              style: const TextStyle(fontFamily: kMono, fontSize: 12),
             ),
           ),
         ),
@@ -1859,7 +1859,7 @@ class _ThemeSample extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                NotebookCover(
+                                const NotebookCover(
                                   vivid: true,
                                   child: SizedBox(
                                     width: double.infinity,
@@ -1867,9 +1867,8 @@ class _ThemeSample extends StatelessWidget {
                                       'Rp 125.000',
                                       textScaler: TextScaler.noScaling,
                                       style: TextStyle(
-                                        fontFamily: look.font,
-                                        letterSpacing: look.spacing,
-                                        fontSize: 27,
+                                        letterSpacing: -.5,
+                                        fontSize: 28,
                                         fontWeight: FontWeight.w700,
                                         color: Colors.white,
                                       ),
@@ -1919,7 +1918,7 @@ class _ThemeSample extends StatelessWidget {
                               fontFamily: look.font,
                               color: ac.ink,
                               fontWeight: FontWeight.w700,
-                              fontSize: 17,
+                              fontSize: 16,
                             ),
                           ),
                         ),

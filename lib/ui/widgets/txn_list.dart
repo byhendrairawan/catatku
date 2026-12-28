@@ -56,7 +56,7 @@ class TxnTile extends StatelessWidget {
       if (t.reimburse == 1) ...[
         ?t.reimburseFrom,
         if (r.reimbursementsOf(t.id).isNotEmpty)
-          'sisa ${m(r.reimburseLeft(t))}',
+          'sisa ${m.tight(r.reimburseLeft(t))}',
       ],
       if (t.splits.isNotEmpty)
         'Split ${t.splits.length} kategori'

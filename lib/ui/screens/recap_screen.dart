@@ -349,7 +349,7 @@ class _RecapScreenState extends State<RecapScreen> {
     fontSize: 40,
     height: 1.12,
     fontWeight: FontWeight.w700,
-    letterSpacing: -1.2,
+    letterSpacing: -.8,
     fontFeatures: moneyFeatures,
   );
   static const _head = TextStyle(
@@ -517,7 +517,7 @@ class _RecapScreenState extends State<RecapScreen> {
             for (var i = 0; i < 12; i++)
               Expanded(
                 child: Semantics(
-                  label: '${bulanPanjang[i]}: ${m(x.monthly[i])}',
+                  label: '${bulanPanjang[i]}: ${m.tight(x.monthly[i])}',
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
@@ -553,7 +553,10 @@ class _RecapScreenState extends State<RecapScreen> {
         ),
       ),
       const SizedBox(height: 20),
-      Text('Pengeluaranmu ${m(x.monthly[k])} di bulan itu.', style: _body),
+      Text(
+        'Pengeluaranmu ${m.tight(x.monthly[k])} di bulan itu.',
+        style: _body,
+      ),
     ]);
   }
 
@@ -588,7 +591,7 @@ class _RecapScreenState extends State<RecapScreen> {
         fact(
           'Paling sering dicatat',
           x.favorite!,
-          '${x.favoriteCount} kali, total ${m(x.favoriteTotal)}',
+          '${x.favoriteCount} kali, total ${m.tight(x.favoriteTotal)}',
         ),
       if (b != null)
         fact(

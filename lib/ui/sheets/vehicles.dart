@@ -273,7 +273,7 @@ class VehicleDetail extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        'Sisa ${m(debt.remaining)}',
+                        'Sisa ${m.tight(debt.remaining)}',
                         style: TextStyle(color: context.c.mute),
                       ),
                     ],
@@ -297,7 +297,7 @@ class VehicleDetail extends StatelessWidget {
                 child: LinkButton(
                   own == null
                       ? 'Catat nilai dan penyusutannya'
-                      : 'Nilai sekarang ${m(assetValue(own, now))}',
+                      : 'Nilai sekarang ${m.tight(assetValue(own, now))}',
                   icon: own == null ? PhB.plus : PhB.caretRight,
                   onPressed: () => own == null
                       ? openAssetEditor(context, draft: assetFromVehicle(v))
@@ -882,7 +882,7 @@ List<UrgentItem> urgentItems(BuildContext context) {
         title: x.memo.isNotEmpty
             ? x.memo
             : r.category(x.categoryId)?.name ?? 'Tagihan',
-        amount: 'sekitar ${m(x.amount)}',
+        amount: 'sekitar ${m.tight(x.amount)}',
         status: dueLabel(x.nextDate),
         tone: daysTo(x.nextDate) < 0 && x.kind == TxKind.expense
             ? context.c.expense
@@ -1000,6 +1000,15 @@ class UrgentListCard extends StatelessWidget {
   /// Tombol "Ringkas"; null = tidak bisa diringkas.
   final VoidCallback? onFold;
 
+  Widget _pay(UrgentItem x) => FilledButton(
+    onPressed: x.pay,
+    style: FilledButton.styleFrom(
+      minimumSize: const Size(0, 40),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+    ),
+    child: Text('Bayar', semanticsLabel: 'Bayar ${x.title}'),
+  );
+
   @override
   Widget build(BuildContext context) => SectionCard(
     title: 'Perlu diurus',
@@ -1028,26 +1037,26 @@ class UrgentListCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          [?x.amount, x.status].join(' · '),
+                          [
+                            ?x.amount?.replaceAll(' ', '\u00A0'),
+                            x.status,
+                          ].join(' · '),
                           style: TextStyle(
                             color: x.tone,
                             fontWeight: FontWeight.w500,
                             fontSize: 13,
                           ),
                         ),
+                        if (x.pay != null && isBigText(context)) ...[
+                          const SizedBox(height: 8),
+                          _pay(x),
+                        ],
                       ],
                     ),
                   ),
-                  if (x.pay case final pay?) ...[
+                  if (x.pay != null && !isBigText(context)) ...[
                     const SizedBox(width: 8),
-                    FilledButton(
-                      onPressed: pay,
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 40),
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                      ),
-                      child: Text('Bayar', semanticsLabel: 'Bayar ${x.title}'),
-                    ),
+                    _pay(x),
                   ],
                 ],
               ),

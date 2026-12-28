@@ -7,7 +7,11 @@ import 'ph.dart';
 
 /// Sistem desain Catatku: netral sejuk, hijau zamrud tua sebagai warna merek,
 /// emas sebagai aksen kecil. Semua teks utama lolos kontras WCAG AA.
-const kFont = 'PlusJakartaSans';
+const kFont = 'Figtree';
+
+/// Huruf berlebar tetap untuk kode dan catatan teknis. Dibawa sendiri karena nama
+/// `monospace` tidak dikenal di iOS, macOS, dan Windows.
+const kMono = 'StrukMono';
 
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
@@ -178,7 +182,7 @@ extension HeadingX on BuildContext {
       fontFamily: kFont,
       fontSize: 16,
       fontWeight: FontWeight.w700,
-      letterSpacing: -.2,
+      letterSpacing: -.1,
       color: c.ink,
     ),
   );
@@ -755,19 +759,19 @@ ThemeData _buildTheme(
     textTheme: base.textTheme
         .apply(bodyColor: ac.ink, displayColor: ac.ink, fontFamily: kFont)
         .copyWith(
-          displaySmall: look.title(t(34, FontWeight.w700, ls: -1, h: 1.1)),
-          headlineMedium: look.title(t(28, FontWeight.w700, ls: -.6, h: 1.15)),
-          headlineSmall: look.title(t(22, FontWeight.w700, ls: -.4)),
-          titleLarge: look.title(t(19, FontWeight.w700, ls: -.3)),
+          displaySmall: look.title(t(32, FontWeight.w700, ls: -.6, h: 1.1)),
+          headlineMedium: look.title(t(28, FontWeight.w700, ls: -.5, h: 1.15)),
+          headlineSmall: look.title(t(22, FontWeight.w700, ls: -.3)),
+          titleLarge: look.title(t(20, FontWeight.w700, ls: -.2)),
           // Juga dipakai isi kolom pilihan (dropdown), jadi hurufnya huruf isi.
           // Judul kecil memakai [HeadingX.heading].
           titleMedium: t(16, FontWeight.w600),
           titleSmall: t(14, FontWeight.w700),
           bodyLarge: t(16, FontWeight.w500),
           bodyMedium: t(14, FontWeight.w500),
-          bodySmall: t(12.5, FontWeight.w500, c: ac.mute),
+          bodySmall: t(13, FontWeight.w500, c: ac.mute),
           labelLarge: t(14, FontWeight.w600),
-          labelMedium: t(12.5, FontWeight.w600, c: ac.mute),
+          labelMedium: t(13, FontWeight.w600, c: ac.mute),
         ),
     // Tombol kembali dan tutup memakai keluarga ikon yang sama dengan aplikasi.
     actionIconTheme: ActionIconThemeData(
@@ -901,7 +905,7 @@ ThemeData _buildTheme(
         color: ac.ink,
         borderRadius: BorderRadius.circular(8),
       ),
-      textStyle: t(12.5, FontWeight.w600, c: ac.bg),
+      textStyle: t(13, FontWeight.w600, c: ac.bg),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,

@@ -315,8 +315,8 @@ void openLicenses(BuildContext c) => showLicensePage(
 void registerAssetLicenses() {
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(const [
-      'Plus Jakarta Sans',
-    ], await rootBundle.loadString('assets/fonts/OFL-PlusJakartaSans.txt'));
+      'Figtree',
+    ], await rootBundle.loadString('assets/fonts/OFL-Figtree.txt'));
     yield LicenseEntryWithLineBreaks(const [
       'Struk Mono (IBM Plex Mono)',
     ], await rootBundle.loadString('assets/fonts/OFL-IBMPlexMono.txt'));

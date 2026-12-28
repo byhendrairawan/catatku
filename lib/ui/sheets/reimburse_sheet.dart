@@ -185,12 +185,12 @@ class _ReimbursePaySheetState extends State<ReimbursePaySheet> {
     }
     final v = parseAmount(amount.text);
     if (v <= 0) return toast(context, 'Isi jumlahnya');
-    if (v > left) return toast(context, 'Sisanya tinggal ${m(left)}');
+    if (v > left) return toast(context, 'Sisanya tinggal ${m.tight(left)}');
     await settleReimburse(r, t, account, amount: v);
     if (!mounted) return;
     toast(
       context,
-      v == left ? 'Reimburse lunas' : 'Tercatat, sisa ${m(left - v)}',
+      v == left ? 'Reimburse lunas' : 'Tercatat, sisa ${m.tight(left - v)}',
     );
     Navigator.pop(context);
   }
@@ -246,8 +246,8 @@ class _ReimbursePaySheetState extends State<ReimbursePaySheet> {
           ],
           Text(
             paid.isEmpty
-                ? 'Belum diganti ${m(left)}'
-                : 'Sisa ${m(left)} dari ${m(t.amount)}',
+                ? 'Belum diganti ${m.tight(left)}'
+                : 'Sisa ${m.tight(left)} dari ${m.tight(t.amount)}',
             style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
           ),
           const SizedBox(height: 12),
@@ -261,7 +261,7 @@ class _ReimbursePaySheetState extends State<ReimbursePaySheet> {
                 v > left
                     ? 'Lebih besar dari sisanya'
                     : v > 0 && v < left
-                    ? 'Dicicil, masih sisa ${m(left - v)} setelah ini'
+                    ? 'Dicicil, masih sisa ${m.tight(left - v)} setelah ini'
                     : 'Dibayar sebagian? Ubah jumlahnya, sisanya tetap menunggu.',
                 style: mute,
               );

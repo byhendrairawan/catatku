@@ -359,7 +359,7 @@ class GoalDetail extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Sisihkan ${m(need)} per bulan agar tercapai pada ${fdate(g.deadline!)}.',
+                      'Sisihkan ${m.tight(need)} per bulan agar tercapai pada ${fdate(g.deadline!)}.',
                       style: const TextStyle(
                         fontWeight: FontWeight.w500,
                         fontSize: 14,
@@ -539,8 +539,8 @@ class _GoalMoveState extends State<_GoalMove> {
             Text(
               [
                 if (acc != null)
-                  'Saldo ${acc.name} ${m(r.balanceOf(acc))}'
-                      '${kept > 0 ? ', ${m(kept)} di antaranya untuk target' : ''}.',
+                  'Saldo ${acc.name} ${m.tight(r.balanceOf(acc))}'
+                      '${kept > 0 ? ', ${m.tight(kept)} di antaranya untuk target' : ''}.',
                 put
                     ? 'Uangnya tetap di dompet ini, tetapi tidak lagi masuk jatah belanja harian.'
                     : 'Uangnya kembali masuk jatah belanja harian.',
@@ -1088,7 +1088,7 @@ class _DebtPaySheetState extends State<DebtPaySheet> {
           ),
           const SizedBox(height: 12),
           Text(
-            'Sisa utang ${m(d.remaining)}. Pembayaran dicatat sebagai pengeluaran.',
+            'Sisa utang ${m.tight(d.remaining)}. Pembayaran dicatat sebagai pengeluaran.',
             style: TextStyle(color: context.c.mute, fontSize: 13),
           ),
           const SizedBox(height: 16),
@@ -1279,7 +1279,7 @@ class _DebtEditorState extends State<DebtEditor> {
                 final i = parseAmount(inst.text);
                 return Text(
                   t > 0 && i > 0
-                      ? 'Total ${m(t * i)} selama $t bulan'
+                      ? 'Total ${m.tight(t * i)} selama $t bulan'
                       : 'Isi tenor dan cicilan per bulan',
                   style: TextStyle(color: context.c.mute, fontSize: 13),
                 );
@@ -1353,12 +1353,12 @@ class _DebtEditorState extends State<DebtEditor> {
                     children: [
                       Expanded(
                         child: Text(
-                          'Sudah dibayar ${m(d.paid)}',
+                          'Sudah dibayar ${m.tight(d.paid)}',
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                       ),
                       Text(
-                        'Sisa ${m(d.remaining)}',
+                        'Sisa ${m.tight(d.remaining)}',
                         style: TextStyle(
                           color: context.c.mute,
                           fontWeight: FontWeight.w600,
@@ -1390,7 +1390,7 @@ class _DebtEditorState extends State<DebtEditor> {
                       FilledButton.tonal(
                         onPressed: () => pay(nextInstallmentPay(d)),
                         child: Text(
-                          'Bayar cicilan ke-${d.paidCount + 1} (${m(nextInstallmentPay(d))})',
+                          'Bayar cicilan ke-${d.paidCount + 1} (${m.tight(nextInstallmentPay(d))})',
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -1429,8 +1429,8 @@ class _DebtEditorState extends State<DebtEditor> {
                       onChanged: (v) => setState(() => recordTxn = v!),
                       title: Text(
                         d.kind == DebtKind.owe
-                            ? 'Catat ${m(pending.fold(0, (a, b) => a + b))} sebagai pengeluaran'
-                            : 'Catat ${m(pending.fold(0, (a, b) => a + b))} sebagai uang masuk',
+                            ? 'Catat ${m.tight(pending.fold(0, (a, b) => a + b))} sebagai pengeluaran'
+                            : 'Catat ${m.tight(pending.fold(0, (a, b) => a + b))} sebagai uang masuk',
                       ),
                     ),
                     if (recordTxn)

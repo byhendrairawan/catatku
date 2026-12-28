@@ -217,7 +217,7 @@ class _TelegramSheetState extends State<TelegramSheet> {
                 '/start $code',
                 style: const TextStyle(
                   fontSize: 24,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   letterSpacing: 2,
                 ),
               ),

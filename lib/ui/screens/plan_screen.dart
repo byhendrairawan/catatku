@@ -194,7 +194,7 @@ class _PlanScreenState extends State<PlanScreen> {
         0xFF0CA678,
         r.goals.isEmpty
             ? 'Nabung terarah, misalnya dana darurat'
-            : '${r.goals.length} target, ${m(saved)} terkumpul',
+            : '${r.goals.length} target, ${m.tight(saved)} terkumpul',
         const GoalGrid(),
         progress: target > 0 ? saved / target : null,
         color: c.income,
@@ -231,7 +231,7 @@ class _PlanScreenState extends State<PlanScreen> {
             : owe == 0 && lend == 0
             ? 'Semua sudah lunas'
             : [
-                if (owe > 0) 'Sisa utang ${m(owe)}',
+                if (owe > 0) 'Sisa utang ${m.tight(owe)}',
                 if (lend > 0) 'piutang ${m.tight(lend)}',
               ].join(', '),
         r.debts.isEmpty
@@ -301,7 +301,9 @@ class _PlanScreenState extends State<PlanScreen> {
         'Reimburse',
         'receipt',
         0xFF7048E8,
-        reimb > 0 ? '${m(reimb)} menunggu diganti' : 'Tidak ada yang menunggu',
+        reimb > 0
+            ? '${m.tight(reimb)} menunggu diganti'
+            : 'Tidak ada yang menunggu',
         const ReimburseView(),
       ),
     ];

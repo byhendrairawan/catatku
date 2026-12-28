@@ -156,7 +156,7 @@ class AssetsScreen extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(top: 8, bottom: 4),
           child: Text(
-            '${long ? 'Jangka panjang' : 'Jangka pendek'}, ${m(list.fold(0, (a, l) => a + l.value))}',
+            '${long ? 'Jangka panjang' : 'Jangka pendek'}, ${m.tight(list.fold(0, (a, l) => a + l.value))}',
             style: TextStyle(
               color: c.mute,
               fontWeight: FontWeight.w600,
@@ -327,7 +327,7 @@ class _HealthCard extends StatelessWidget {
       final d = after - before;
       return line(
         label,
-        d == 0 ? 'Tetap' : '${d > 0 ? '+' : '-'}${m(d.abs())}',
+        d == 0 ? 'Tetap' : '${d > 0 ? '+' : '-'}${m.tight(d.abs())}',
         color: d == 0
             ? c.mute
             : (d > 0) != owed
@@ -356,8 +356,8 @@ class _HealthCard extends StatelessWidget {
           if (soon > 0)
             line(
               'Uang untuk utang jangka pendek',
-              n.cash >= soon ? 'Cukup' : 'Kurang ${m(soon - n.cash)}',
-              note: '${m(n.cash)} di dompet, utangnya ${m(soon)}',
+              n.cash >= soon ? 'Cukup' : 'Kurang ${m.tight(soon - n.cash)}',
+              note: '${m.tight(n.cash)} di dompet, utangnya ${m.tight(soon)}',
               color: n.cash >= soon ? null : c.spend,
             ),
           if (old != null) ...[
