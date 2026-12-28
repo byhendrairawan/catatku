@@ -208,14 +208,23 @@ Map<String?, int> rollUp(Map<String?, int> agg, Map<String, String> parents) {
 }
 
 class BudgetUsage {
-  BudgetUsage(this.range, this.spent, this.items, {this.carry = 0});
+  BudgetUsage(
+    this.range,
+    this.spent,
+    this.items, {
+    this.carry = 0,
+    this.shift = 0,
+  });
   final DateRange range;
   final int spent;
   final Map<String, int> items; // categoryId -> terpakai
 
   /// Sisa periode lalu yang dibawa (anggaran bergulir).
   final int carry;
-  int cap(int limit) => limit + carry;
+
+  /// Jatah yang digeser dari (+) atau ke (-) anggaran lain periode ini.
+  final int shift;
+  int cap(int limit) => limit + carry + shift;
   double ratio(int limit) => cap(limit) <= 0 ? 0 : spent / cap(limit);
 }
 
@@ -268,10 +277,11 @@ BudgetUsage budgetUsage(
         .fold<DateTime?>(null, (a, d) => a == null || d.isBefore(a) ? d : a);
     if (since != null && !dayOf(since).isAfter(prev.end)) {
       final (ps, _) = tally(prev);
-      carry = (b.limit - ps).clamp(0, b.limit);
+      final limit = b.limit + b.shiftAt(prev.start);
+      carry = (limit - ps).clamp(0, limit < 0 ? 0 : limit);
     }
   }
-  return BudgetUsage(r, spent, per, carry: carry);
+  return BudgetUsage(r, spent, per, carry: carry, shift: b.shiftAt(r.start));
 }
 
 /// Anggaran bulanan menyeluruh (tanpa pilihan kategori) untuk acuan "aman

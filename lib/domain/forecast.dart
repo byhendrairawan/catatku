@@ -262,3 +262,49 @@ Forecast forecastBalance({
     hasIncome: events.any((e) => e.amount > 0 && !e.date.isAfter(until)),
   );
 }
+
+/// Satu pengandaian: beli sesuatu, tagihan baru, atau pemasukan tambahan.
+class WhatIf {
+  const WhatIf(this.label, this.amount, this.date, {this.monthly = false});
+  final String label;
+
+  /// Positif = uang masuk, negatif = uang keluar.
+  final int amount;
+  final DateTime date;
+  final bool monthly;
+}
+
+/// Perkiraan [f] bila semua [ideas] terjadi dan belanja harian dikurangi
+/// [cut] persen. Tidak menyimpan apa pun.
+Forecast tryWhatIf(Forecast f, List<WhatIf> ideas, {int cut = 0}) {
+  final today = f.days.first, last = f.days.last;
+  final extra = <ForecastEvent>[];
+  for (final x in ideas) {
+    // Yang dipilih hari ini atau sudah lewat dianggap terjadi besok.
+    var d = dayOf(x.date);
+    if (!d.isAfter(today)) d = DateTime(today.year, today.month, today.day + 1);
+    final anchor = d.day;
+    while (!d.isAfter(last)) {
+      extra.add(ForecastEvent(d, x.label, x.amount));
+      if (!x.monthly) break;
+      d = advance(d, Frequency.month, anchorDay: anchor);
+    }
+  }
+  final saved = f.dailySpend * cut ~/ 100;
+  final balances = [
+    for (final (i, d) in f.days.indexed)
+      f.balances[i] +
+          saved * i +
+          extra
+              .where((e) => !e.date.isAfter(d))
+              .fold<int>(0, (a, e) => a + e.amount),
+  ];
+  return Forecast(
+    start: f.start,
+    days: f.days,
+    balances: balances,
+    events: [...f.events, ...extra]..sort((a, b) => a.date.compareTo(b.date)),
+    dailySpend: f.dailySpend - saved,
+    hasIncome: f.hasIncome || extra.any((e) => e.amount > 0),
+  );
+}

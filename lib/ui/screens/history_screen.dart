@@ -10,6 +10,7 @@ import '../../data/repository.dart';
 import '../../data/txn_links.dart';
 import '../../domain/calc.dart';
 import '../../domain/txn_filter.dart';
+import '../sheets/guard_sheet.dart';
 import '../sheets/extras.dart' show chooseAccount;
 import '../sheets/managers.dart' show choose, panelBody, parseAmount;
 import '../sheets/pickers.dart';
@@ -555,6 +556,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         expense: expense,
                       ),
                     ],
+                    if (!filtering && !picking && oddNotes(r).isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4),
+                        child: LinkRow(
+                          child: LinkButton(
+                            '${oddNotes(r).length} hal perlu dicek',
+                            onPage: true,
+                            onPressed: () => openGuard(context),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),

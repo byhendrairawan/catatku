@@ -6,7 +6,7 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 
 ## Fitur
 
-- **Beranda**: sisa uang bulan ini, batas aman belanja per hari (sudah dikurangi tagihan yang akan datang), **perkiraan saldo** 30 sampai 90 hari ke depan, insight bulanan, tagihan terdekat, ringkasan anggaran, dan hari tanpa belanja.
+- **Beranda**: sisa uang bulan ini, batas aman belanja per hari (sudah dikurangi tagihan yang akan datang), **perkiraan saldo** 30 sampai 90 hari ke depan (bisa mencoba "bagaimana kalau" beli sesuatu, ada tagihan baru, atau lebih hemat), insight bulanan, tagihan terdekat, ringkasan anggaran, dan hari tanpa belanja.
 - **Catat**:
   - **Scan struk otomatis** di HP: foto struk, lalu total, tanggal, dan nama toko terisi sendiri (dibaca di perangkat, tanpa internet).
   - Pengeluaran, pemasukan, dan transfer, dengan keypad kalkulator.
@@ -15,8 +15,9 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 - **Riwayat**: cari di semua waktu, saring menurut jenis, kategori, dompet, tanggal, dan jumlah, lalu **pilih banyak** untuk mengganti kategori atau dompet, memberi tag, atau menghapus sekaligus.
   - **Tempat sampah**: catatan terhapus bisa dikembalikan selama 90 hari, dihapus permanen satu per satu, atau dikosongkan sekaligus.
 - **Asisten**: mencatat lewat obrolan, menjawab dari **seluruh riwayat** di perangkat ("berapa kali beli kopi tahun ini?", "kapan terakhir servis motor?", "belanja di atas 500 ribu bulan lalu"), dan **menjalankan perintah** ("buat anggaran makan 1,5 juta", "pindahkan semua Gojek ke Transportasi", "tambah tagihan internet 350 ribu tiap tanggal 5"). Setiap perintah ditampilkan dulu untuk disetujui dan bisa dibatalkan.
+- **Penjaga catatan**: menandai catatan kembar, nol yang kurang atau lebih, dan belanja jauh di atas kebiasaan. Tidak ada yang diubah tanpa ditekan.
 - **Kilas balik**: cerita keuangan setahun dengan gambar yang bisa dibagikan (nominal disembunyikan kecuali diminta).
-- **Rencana**: target tabungan, utang & piutang, tagihan & langganan, anggaran (bisa **bergulir**), dan **reimburse**.
+- **Rencana**: target tabungan, utang & piutang, tagihan & langganan, anggaran (bisa **bergulir**, **dibuatkan dari kebiasaan** tiga bulan terakhir, dan digeser saat ada yang lewat batas), dan **reimburse**.
   - **Tantangan hemat** (hari tanpa belanja, batas kategori, batas harian, sisihkan uang), **rangkaian hari mencatat**, dan 12 **lencana**.
   - Reimburse tidak dihitung ke statistik pribadi. Bisa diberi nama siapa yang mengganti, dan dicicil sampai lunas.
   - Saat ditandai diganti, uang masuknya tercatat otomatis.
