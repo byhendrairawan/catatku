@@ -7,6 +7,7 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart';
+import '../../domain/reflect.dart';
 import '../../domain/spend_level.dart';
 import '../widgets/common.dart';
 import '../widgets/level_badge.dart';
@@ -102,6 +103,7 @@ class _LevelSheetState extends State<LevelSheet> {
     final l = x.level;
     final month = '${_month(x)} ${x.range.start.year}';
     final saved = x.income - x.spent;
+    final worth = worthSum(r, x.range);
     String cat(String? id) => r.category(id)?.name ?? 'Tanpa kategori';
 
     // Langkah berikutnya: sisa ruang untuk bulan yang berjalan, atau yang
@@ -201,6 +203,13 @@ class _LevelSheetState extends State<LevelSheet> {
                 m(saved.abs()),
                 bold: true,
               ),
+            if (worth.yes + worth.no > 0) ...[
+              const SizedBox(height: 12),
+              Text('Kata hatimu', style: text.titleSmall),
+              const SizedBox(height: 4),
+              SumRow('Belanja yang memuaskan', m(worth.yes)),
+              SumRow('Belanja yang disesali', m(worth.no)),
+            ],
             if (next != null) ...[
               const SizedBox(height: 12),
               Container(

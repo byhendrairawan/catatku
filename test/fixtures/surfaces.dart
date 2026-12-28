@@ -18,6 +18,7 @@ import 'package:catatku/ui/sheets/feature_hub.dart';
 import 'package:catatku/ui/sheets/forecast_sheet.dart';
 import 'package:catatku/ui/sheets/patungan_sheet.dart';
 import 'package:catatku/ui/sheets/reimburse_sheet.dart';
+import 'package:catatku/ui/sheets/story_sheet.dart';
 import 'package:catatku/ui/sheets/struk_sheet.dart';
 import 'package:catatku/ui/sheets/tax_sheet.dart';
 import 'package:catatku/ui/screens/assets_screen.dart';
@@ -206,6 +207,13 @@ final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
     c,
     (_) => GoalDetail(r.goals.firstWhere((g) => g.extra['weeks'] != null).id),
   ),
+  'surat': (c, r) => showPanel(
+    c,
+    (_) => GoalDetail(
+      r.goals.firstWhere((g) => g.done && g.extra['surat'] != null).id,
+    ),
+  ),
+  'cerita': (c, _) => openWeekStory(c),
   'riwayat': (c, _) => openHistory(c),
   'sampah': (c, _) => openTrash(c),
   'profil': (c, _) => openUserProfile(c),
@@ -239,6 +247,7 @@ bool surfaceReady(String k, Repository r) => switch (k) {
   'keranjang' ||
   'rekap' ||
   'produk' => r.businessBooks.isNotEmpty,
+  'surat' => r.goals.any((g) => g.done && g.extra['surat'] != null),
   'papan52' => r.goals.any((g) => g.extra['weeks'] != null),
   _ => true,
 };

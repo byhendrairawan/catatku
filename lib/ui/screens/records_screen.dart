@@ -25,6 +25,7 @@ import '../sheets/extras.dart';
 import '../sheets/feature_hub.dart';
 import '../sheets/forecast_sheet.dart';
 import '../sheets/patungan_sheet.dart';
+import '../sheets/story_sheet.dart';
 import '../sheets/struk_sheet.dart';
 import 'history_screen.dart';
 import 'recap_screen.dart';
@@ -362,6 +363,9 @@ class RecordsScreen extends StatelessWidget {
               level ??
               _reminderBanner(context, now) ??
               _paydayBanner(context, now) ??
+              worthBanner(context, now) ??
+              weekStoryBanner(context, now) ??
+              memoryBanner(context, now) ??
               (recap != null && s.recapHidden != recap
                   ? RecapBanner(year: recap)
                   : null);

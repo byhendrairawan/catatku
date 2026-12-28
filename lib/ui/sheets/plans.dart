@@ -17,6 +17,7 @@ import '../../domain/vehicle.dart';
 import '../widgets/common.dart';
 import '../widgets/fx.dart';
 import 'goal_extras.dart';
+import 'story_sheet.dart';
 import 'subs_sheet.dart';
 import 'managers.dart';
 
@@ -411,6 +412,12 @@ class GoalDetail extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 12),
+          CoinJarCard(g),
+          if (g.extra['surat'] != null) ...[
+            const SizedBox(height: 12),
+            LetterCard(g),
+          ],
           if (g.extra['weeks'] != null) ...[
             const SizedBox(height: 20),
             WeekBoard(g),
@@ -685,6 +692,10 @@ class _GoalEditorState extends State<GoalEditor> {
   late final int savedBefore = g.saved;
   late final Uint8List? photoBefore = context.repo.goalPhoto(g.id);
   late Uint8List? photo = photoBefore;
+
+  /// Surat yang sudah ada tidak diperlihatkan sebelum targetnya tercapai.
+  late bool rewrite = '${g.extra['surat'] ?? ''}'.isEmpty;
+  final letter = TextEditingController();
   @override
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
@@ -724,6 +735,29 @@ class _GoalEditorState extends State<GoalEditor> {
         moneyField(context, saved, 'Sudah terkumpul'),
         const SizedBox(height: 8),
         DreamField(photo: photo, onChanged: (v) => setState(() => photo = v)),
+        const SizedBox(height: 8),
+        if (rewrite)
+          TextField(
+            controller: letter,
+            minLines: 2,
+            maxLines: 5,
+            maxLength: 1000,
+            decoration: const InputDecoration(
+              labelText: 'Surat untuk diri sendiri (opsional)',
+              hintText: 'Kenapa kamu ingin mencapai ini?',
+              helperText: 'Tersegel sampai targetnya tercapai',
+              counterText: '',
+            ),
+          )
+        else
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => setState(() => rewrite = true),
+              icon: const Icon(PhR.pencilSimple, size: 18),
+              label: const Text('Tulis ulang suratnya'),
+            ),
+          ),
         const SizedBox(height: 12),
         dateChip(
           context,
@@ -746,6 +780,9 @@ class _GoalEditorState extends State<GoalEditor> {
               ..target = parseAmount(target.text);
             if (g.name.isEmpty || g.target <= 0) {
               return toast(context, 'Isi nama dan jumlah target');
+            }
+            if (letter.text.trim().isNotEmpty) {
+              g.extra['surat'] = letter.text.trim();
             }
             // Setoran yang masuk dari perangkat lain selama lembar ini terbuka
             // tidak boleh hilang.

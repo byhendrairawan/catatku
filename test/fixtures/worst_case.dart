@@ -240,6 +240,19 @@ Future<void> _worst(Repository r) async {
           'shape': 'up',
           'done': [0, 1],
         },
+        'receh': {'to': 10000, 'since': ymd(_ago(30)), 'taken': 0},
+        'surat': 'Supaya bisa pulang bersama.',
+      },
+    ),
+    Goal(
+      id: 'w-g5',
+      name: 'Laptop baru untuk pekerjaan sampingan',
+      target: 12500000,
+      saved: 12500000,
+      extra: {
+        'surat':
+            'Untuk aku yang membaca ini: kamu berhasil menahan diri. '
+            'Pakai laptop ini baik-baik, dan jangan lupa istirahat.',
       },
     ),
     Goal(id: 'w-g3', name: '🏠', target: 9750000000),

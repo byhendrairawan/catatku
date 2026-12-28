@@ -39,6 +39,7 @@ import 'sedekah_sheet.dart';
 import 'shared_sheet.dart';
 import 'shop_sheet.dart';
 import 'statement_sheet.dart';
+import 'story_sheet.dart';
 import 'struk_sheet.dart';
 import 'tax_sheet.dart';
 import 'txn_editor.dart';
@@ -154,6 +155,7 @@ class _FeatureHubState extends State<FeatureHub> {
         ('Cek kesehatan', 'health', 0xFFE64980, openHealth),
         ('Level belanja', 'medal', 0xFFF59F00, openSpendLevel),
         ('Struk bulanan', 'receipt', 0xFF0F5C4D, openStruk),
+        ('Cerita mingguan', 'book', 0xFF0CA678, openWeekStory),
         ('Kilas balik', 'sparkle', 0xFF9C2A6E, openRecap),
         ('Bandingkan bulan', 'scales', 0xFF1C7ED6, openCompare),
         ('Perkiraan', 'trend', 0xFF0CA678, openForecast),
