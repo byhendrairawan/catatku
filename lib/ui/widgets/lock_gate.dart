@@ -88,7 +88,7 @@ class LockGateState extends State<LockGate> with WidgetsBindingObserver {
   bool? _hidden;
 
   /// Android: isi aplikasi tidak tampil di daftar aplikasi terakhir selama PIN
-  /// aktif (lihat MainActivity.kt).
+  /// aktif (lihat CatatkuActivity.kt).
   void _syncPrivacy() {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
     final hide = _repo.settings.pin.isNotEmpty;

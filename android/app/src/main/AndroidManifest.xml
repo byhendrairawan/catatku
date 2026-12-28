@@ -14,7 +14,7 @@
         android:usesCleartextTraffic="false"
         android:icon="@mipmap/ic_launcher">
         <activity
-            android:name=".MainActivity"
+            android:name=".CatatkuActivity"
             android:exported="true"
             android:launchMode="singleTop"
             android:taskAffinity=""
@@ -33,13 +33,59 @@
             <!-- Alamat catatku:// dari widget dan pintasan dibaca aplikasi
                  sendiri, bukan dijadikan rute Flutter. -->
             <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
-            <!-- Tekan lama ikon: catat pengeluaran, pemasukan, suara, atau scan struk -->
+        </activity>
+        <!-- Ikon yang bisa dipilih di Pengaturan (AppIcon.kt); selalu satu yang
+             menyala. Bawaannya bernama MainActivity, nama layar utama sampai
+             v1.77, supaya ikon yang sudah ada di layar HP tidak hilang.
+             Tekan lama ikonnya: catat pengeluaran, pemasukan, suara, atau struk. -->
+        <activity-alias
+            android:name=".MainActivity"
+            android:targetActivity=".CatatkuActivity"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher">
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias
+            android:name=".IkonMalam"
+            android:targetActivity=".CatatkuActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_malam">
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IkonKertas"
+            android:targetActivity=".CatatkuActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_kertas">
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IkonCipi"
+            android:targetActivity=".CatatkuActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_cipi">
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
         <!-- Bagikan ke Catatku: foto struk, bukti transfer, atau teks -->
         <activity
             android:name=".ShareActivity"
@@ -64,6 +110,17 @@
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService"/>
+            </intent-filter>
+        </service>
+        <!-- Tombol "Catat" di pengaturan cepat -->
+        <service
+            android:name=".QuickTile"
+            android:exported="true"
+            android:icon="@drawable/ic_tile"
+            android:label="@string/tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
             </intent-filter>
         </service>
         <!-- Widget layar utama -->

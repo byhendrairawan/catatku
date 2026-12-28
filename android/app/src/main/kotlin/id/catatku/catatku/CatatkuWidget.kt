@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
+import android.view.View
 import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import es.antonborri.home_widget.HomeWidgetProvider
@@ -11,7 +12,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** Widget layar utama: sisa bulan ini, belanja hari ini, dan tombol catat cepat. */
+/** Widget layar utama: sisa bulan ini, belanja hari ini, rangkaian hari, dan tombol catat cepat. */
 class CatatkuWidget : HomeWidgetProvider() {
   override fun onUpdate(
       context: Context,
@@ -30,18 +31,23 @@ class CatatkuWidget : HomeWidgetProvider() {
     val amount =
         if (until.isNotEmpty() && now > until) "Buka Catatku"
         else widgetData.getString("amount", "Buka Catatku")
+    // Rangkaian hari mencatat, selama masih menyala.
+    val streak = widgetData.getString("streak", "") ?: ""
+    val alive = streak.isNotEmpty() && now <= (widgetData.getString("streak_until", "") ?: "")
     for (id in appWidgetIds) {
       val views = RemoteViews(context.packageName, R.layout.catatku_widget).apply {
         setTextViewText(R.id.w_label, widgetData.getString("label", "Sisa bulan ini"))
         setTextViewText(R.id.w_amount, amount)
         setTextViewText(R.id.w_today, today)
+        setTextViewText(R.id.w_streak, streak)
+        setViewVisibility(R.id.w_streak, if (alive) View.VISIBLE else View.GONE)
         setOnClickPendingIntent(
             R.id.w_root,
-            HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java, Uri.parse("catatku://beranda")),
+            HomeWidgetLaunchIntent.getActivity(context, CatatkuActivity::class.java, Uri.parse("catatku://beranda")),
         )
         setOnClickPendingIntent(
             R.id.w_add,
-            HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java, Uri.parse("catatku://catat")),
+            HomeWidgetLaunchIntent.getActivity(context, CatatkuActivity::class.java, Uri.parse("catatku://catat")),
         )
       }
       appWidgetManager.updateAppWidget(id, views)

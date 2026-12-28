@@ -10,12 +10,13 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 // FragmentActivity dibutuhkan untuk buka kunci sidik jari/wajah (local_auth).
-class MainActivity : FlutterFragmentActivity() {
+class CatatkuActivity : FlutterFragmentActivity() {
   /** true selama PIN aktif: isi aplikasi tidak tampil di daftar aplikasi terakhir. */
   private var hideInRecents = false
 
   override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
     super.configureFlutterEngine(flutterEngine)
+    device(flutterEngine)
     MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "catatku/privacy")
         .setMethodCallHandler { call, result ->
           if (call.method == "hideInRecents") {
@@ -55,6 +56,18 @@ class MainActivity : FlutterFragmentActivity() {
           }
         }
   }
+
+  private fun device(engine: FlutterEngine) =
+      MethodChannel(engine.dartExecutor.binaryMessenger, "catatku/device")
+          .setMethodCallHandler { call, result ->
+            when (call.method) {
+              "addTile" -> QuickTile.ask(this) { result.success(it) }
+              "icon" -> result.success(AppIcon.current(this))
+              "setIcon" ->
+                  result.success(runCatching { AppIcon.choose(this, "${call.arguments}") }.getOrDefault(false))
+              else -> result.notImplemented()
+            }
+          }
 
   override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
     ShareInbox.onNew = null
