@@ -18,7 +18,9 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 - **Penjaga catatan**: menandai catatan kembar, nol yang kurang atau lebih, dan belanja jauh di atas kebiasaan. Tidak ada yang diubah tanpa ditekan.
 - **Kilas balik**: cerita keuangan setahun dengan gambar yang bisa dibagikan (nominal disembunyikan kecuali diminta).
 - **Rencana**: target tabungan, utang & piutang (uangnya ikut mengubah saldo dompet tanpa dihitung sebagai pemasukan atau belanja), tagihan & langganan, anggaran (bisa **bergulir**, **dibuatkan dari kebiasaan** tiga bulan terakhir, dan digeser saat ada yang lewat batas), dan **reimburse**.
-  - **Tantangan hemat** (hari tanpa belanja, batas kategori, batas harian, sisihkan uang), **rangkaian hari mencatat**, dan 12 **lencana**.
+  - **Tantangan hemat** (hari tanpa belanja, batas kategori, batas harian, sisihkan uang), **rangkaian hari mencatat**, dan 12 **lencana**. Hari tanpa belanja bisa ditandai supaya rangkaian tidak putus, dan tiap 7 hari mencatat memberi satu jatah libur.
+  - **Foto impian** di target tabungan: buram di awal, makin jelas seiring terkumpul.
+  - **Nabung 52 minggu**: papan 52 kotak dengan jumlah naik, turun, atau tetap.
   - Reimburse tidak dihitung ke statistik pribadi. Bisa diberi nama siapa yang mengganti, dan dicicil sampai lunas.
   - Saat ditandai diganti, uang masuknya tercatat otomatis.
 - **Dompet**:
@@ -67,7 +69,7 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
   - **Database terenkripsi AES-256** di HP dan desktop (kunci di Keystore/Keychain/keyring/Windows); data lama dipindahkan otomatis.
   - **Konfirmasi PIN** sebelum ekspor, pulihkan, hapus semua data, dan ganti kata sandi sinkron.
   - **Peringatan** bila catatan berisi PIN, kata sandi, atau nomor kartu.
-  - **Notifikasi** pengingat mencatat harian, serta pengingat H-1 untuk tagihan, utang, kartu kredit, paylater, dan arisan, dan laporan level di hari terakhir bulan (Android, iOS, macOS, Windows; di Linux selama aplikasi terbuka). Pengingat tagihan punya tombol **Sudah dibayar** dan **Ingatkan besok**.
+  - **Notifikasi** pengingat mencatat harian (diam di hari yang sudah dicatat, dengan tombol **Tidak belanja**), serta pengingat H-1 untuk tagihan, utang, kartu kredit, paylater, dan arisan, dan laporan level di hari terakhir bulan (Android, iOS, macOS, Windows; di Linux selama aplikasi terbuka). Pengingat tagihan punya tombol **Sudah dibayar** dan **Ingatkan besok**.
 - **Pembaruan**: aplikasi memberi tahu bila ada rilis baru dan memilihkan file yang cocok (APK per arsitektur HP, .deb/.tar.gz, pemasang Windows).
 - **Responsif**: kapsul navigasi mengambang di bawah pada HP; menu samping penuh dengan profil di aplikasi Windows dan Linux; kapsul tegak di kiri pada tablet dan web; pintasan keyboard (N = catat, Q = catat cepat, 1–5 = pindah tab) di semua layar lebar.
 

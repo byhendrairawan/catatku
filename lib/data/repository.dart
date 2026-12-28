@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show ChangeNotifier, debugPrint;
 import 'package:sembast/sembast.dart';
@@ -32,7 +33,9 @@ const tBooks = 'books',
     tAssets = 'assets',
     tTaxYears = 'spt',
     tRules = 'aturan',
-    tSalaries = 'gaji';
+    tSalaries = 'gaji',
+    tFreeDays = 'hari_bebas',
+    tGoalPhotos = 'foto_target';
 
 /// Semua tabel lokal (dipakai saat memuat, mencadangkan, dan memulihkan).
 const dataTables = [
@@ -60,6 +63,8 @@ const dataTables = [
   tTaxYears,
   tRules,
   tSalaries,
+  tFreeDays,
+  tGoalPhotos,
 ];
 
 Entity entityFromJson(String table, Json j) => switch (table) {
@@ -87,6 +92,8 @@ Entity entityFromJson(String table, Json j) => switch (table) {
   tTaxYears => TaxYear.fromJson(j),
   tRules => AutoRule.fromJson(j),
   tSalaries => Salary.fromJson(j),
+  tFreeDays => FreeDay.fromJson(j),
+  tGoalPhotos => GoalPhoto.fromJson(j),
   _ => throw ArgumentError(table),
 };
 
@@ -115,6 +122,8 @@ String tableOf(Entity e) => switch (e) {
   TaxYear() => tTaxYears,
   AutoRule() => tRules,
   Salary() => tSalaries,
+  FreeDay() => tFreeDays,
+  GoalPhoto() => tGoalPhotos,
   _ => throw ArgumentError(e.runtimeType.toString()),
 };
 
@@ -743,6 +752,32 @@ class Repository extends ChangeNotifier {
 
   OwnedAsset? asset(String? id) => _data[tAssets]![id] as OwnedAsset?;
 
+  /// Hari yang ditandai tidak belanja.
+  Set<DateTime> get freeDays =>
+      _m('freeDays', () => {for (final d in _live<FreeDay>(tFreeDays)) d.day});
+
+  Future<void> setFreeDay(DateTime day, bool on) async {
+    final old = byId(tFreeDays, FreeDay.idOf(day)) as FreeDay?;
+    if (!on && (old == null || old.deleted)) return;
+    await upsert((old ?? FreeDay(day: day))..deleted = !on);
+  }
+
+  /// Foto impian target [goalId], atau null.
+  Uint8List? goalPhoto(String goalId) {
+    final p = _data[tGoalPhotos]![goalId] as GoalPhoto?;
+    return p == null || p.deleted ? null : p.photo;
+  }
+
+  Future<void> setGoalPhoto(String goalId, Uint8List? photo) async {
+    final old = _data[tGoalPhotos]![goalId] as GoalPhoto?;
+    if (photo == null && old == null) return;
+    await upsert(
+      (old ?? GoalPhoto(id: goalId))
+        ..photo = photo
+        ..deleted = photo == null,
+    );
+  }
+
   /// Profil pemilik catatan, atau null bila belum pernah diisi.
   UserProfile? get profile => _live<UserProfile>(tProfile).firstOrNull;
   Investment? investment(String? id) => _data[tInvestments]![id] as Investment?;
@@ -1179,6 +1214,7 @@ class Repository extends ChangeNotifier {
       _data[tShopLists]!.isEmpty &&
       _data[tEvents]!.isEmpty &&
       _data[tKas]!.isEmpty &&
+      _data[tFreeDays]!.isEmpty &&
       _data[tAssets]!.isEmpty &&
       _data[tTaxYears]!.isEmpty &&
       _data[tRules]!.isEmpty &&

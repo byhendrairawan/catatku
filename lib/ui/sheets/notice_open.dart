@@ -42,6 +42,11 @@ void openNotice(BuildContext context, String key, {bool paid = false}) {
   switch (part.first) {
     case 'daily':
       openTxnEditor(context);
+    case 'week':
+      final x = find<Goal>(tGoals);
+      x == null
+          ? openGoals(context)
+          : showPanel(context, (_) => GoalDetail(x.id));
     case 'bill':
       final x = find<RecurringRule>(tRecurring);
       if (x == null) {

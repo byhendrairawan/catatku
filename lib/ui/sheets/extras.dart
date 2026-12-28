@@ -22,6 +22,7 @@ import '../../platform/report.dart';
 import '../../platform/voice.dart';
 import '../widgets/common.dart';
 import '../widgets/txn_list.dart';
+import 'game.dart' show FreeDayButton;
 import 'managers.dart';
 import 'voice_sheet.dart';
 import 'plans.dart';
@@ -450,39 +451,45 @@ class NoSpendCard extends StatelessWidget {
           Text(' hari', style: TextStyle(color: context.c.mute, fontSize: 13)),
         ],
       ),
-      child: Wrap(
-        spacing: 5,
-        runSpacing: 5,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (var d = 1; d <= last; d++)
-            Container(
-              width: 26,
-              height: 26,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: d > now.day
-                    ? Colors.transparent
-                    : ns.days.contains(d)
-                    ? context.c.income.withValues(alpha: .16)
-                    : context.c.soft,
-                borderRadius: BorderRadius.circular(8),
-                border: d == now.day
-                    ? Border.all(color: context.c.brand, width: 1.5)
-                    : null,
-              ),
-              child: Text(
-                '$d',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: d > now.day
-                      ? context.c.faint
-                      : ns.days.contains(d)
-                      ? context.c.income
-                      : context.c.mute,
+          Wrap(
+            spacing: 5,
+            runSpacing: 5,
+            children: [
+              for (var d = 1; d <= last; d++)
+                Container(
+                  width: 26,
+                  height: 26,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: d > now.day
+                        ? Colors.transparent
+                        : ns.days.contains(d)
+                        ? context.c.income.withValues(alpha: .16)
+                        : context.c.soft,
+                    borderRadius: BorderRadius.circular(8),
+                    border: d == now.day
+                        ? Border.all(color: context.c.brand, width: 1.5)
+                        : null,
+                  ),
+                  child: Text(
+                    '$d',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: d > now.day
+                          ? context.c.faint
+                          : ns.days.contains(d)
+                          ? context.c.income
+                          : context.c.mute,
+                    ),
+                  ),
                 ),
-              ),
-            ),
+            ],
+          ),
+          const FreeDayButton(),
         ],
       ),
     );

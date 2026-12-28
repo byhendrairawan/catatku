@@ -152,6 +152,16 @@ class ShellState extends State<Shell> {
         }, notice: true);
         return;
       }
+      if (action == NoticeAction.free) {
+        // Harinya diambil dari kuncinya: notifikasi kemarin bisa baru ditekan
+        // hari ini.
+        final r = context.repo;
+        unawaited(r.setFreeDay(keyDay(key) ?? DateTime.now(), true));
+        LockGate.whenUnlocked(() {
+          if (mounted) toast(context, 'Ditandai tidak belanja');
+        }, notice: true);
+        return;
+      }
       LockGate.whenUnlocked(() {
         if (mounted) openNotice(context, key, paid: action != null);
       });

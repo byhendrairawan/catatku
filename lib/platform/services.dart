@@ -11,6 +11,7 @@ import '../domain/salary.dart' show salaryDue;
 import '../domain/budget_alert.dart';
 import '../domain/calc.dart';
 import '../domain/extras.dart' show cardBills;
+import '../domain/game.dart' show recordStreak;
 import '../domain/month.dart';
 import '../domain/spend_level.dart';
 import '../domain/tax_recap.dart' show taxFiled;
@@ -158,6 +159,10 @@ Future<void> rescheduleReminders(Repository r) async {
     final shown = log is Map && log['d'] == today
         ? {...(log['k'] as List? ?? const []).cast<String>()}
         : <String>{};
+    final streak = r.memo(
+      'streak:$today',
+      () => recordStreak(r.allTxns, DateTime.now(), free: r.freeDays),
+    );
     await Notifier.reschedule(
       settings: r.settings,
       rules: r.recurring,
@@ -188,6 +193,9 @@ Future<void> rescheduleReminders(Repository r) async {
           : const [],
       assets: r.assets,
       taxYear: r.settings.remindTax ? _openTaxYear(r, DateTime.now()) : null,
+      recordedToday: streak.today,
+      streak: streak.current,
+      goals: r.goals,
       money: m.plain,
       shown: shown,
       onShown: (key) async {

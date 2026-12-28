@@ -228,6 +228,20 @@ Future<void> _worst(Repository r) async {
       deadline: _ahead(900),
     ),
     Goal(id: 'w-g2', name: 'HP', target: 100, saved: 142, deadline: _ago(12)),
+    Goal(
+      id: 'w-g4',
+      name: 'Nabung 52 minggu untuk mudik sekeluarga besar',
+      target: 50000 * 1378,
+      saved: 50000 * 3,
+      extra: {
+        'weeks': {
+          'step': 50000,
+          'start': ymd(_ago(40)),
+          'shape': 'up',
+          'done': [0, 1],
+        },
+      },
+    ),
     Goal(id: 'w-g3', name: '🏠', target: 9750000000),
     Debt(
         id: 'w-d1',

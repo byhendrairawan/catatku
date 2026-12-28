@@ -52,7 +52,8 @@ void main() {
       money: rp,
       now: DateTime(2026, 12, 18, 21),
     );
-    expect(late.single.at, DateTime(2026, 12, 19, 20));
+    expect(late.first.at, DateTime(2026, 12, 19, 20));
+    expect(late, hasLength(remindDays));
   });
 
   test('pengingat tagihan mati: hanya harian', () {
@@ -66,7 +67,7 @@ void main() {
       money: rp,
       now: DateTime(2026, 12, 18, 7),
     );
-    expect(p.length, 1);
-    expect(p.single.daily, isTrue);
+    expect(p, hasLength(remindDays));
+    expect(p.every((r) => r.daily), isTrue);
   });
 }

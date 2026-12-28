@@ -50,6 +50,7 @@ Map<String, (int, int)> badgeProgressOf(Repository r) {
       now: now,
       challengeCats: (c) => challengeCats(r, c),
       challengeTxns: challengeTxns(r),
+      free: r.freeDays,
     ),
   );
 }
@@ -57,7 +58,72 @@ Map<String, (int, int)> badgeProgressOf(Repository r) {
 /// Rangkaian hari mencatat (disimpan sampai data atau tanggal berubah).
 Streak streakOf(Repository r) {
   final now = DateTime.now();
-  return r.memo('streak:${ymd(now)}', () => recordStreak(r.allTxns, now));
+  return r.memo(
+    'streak:${ymd(now)}',
+    () => recordStreak(r.allTxns, now, free: r.freeDays),
+  );
+}
+
+/// Menandai hari ini tidak belanja, atau membatalkannya.
+Future<void> markFree(BuildContext context, bool on) async {
+  final r = context.repo;
+  final day = DateTime.now();
+  haptic(context);
+  await r.setFreeDay(day, on);
+  if (!context.mounted || !on) return;
+  sfx(context, Sfx.pop);
+  final n = streakOf(r).current;
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text('Hari ini tidak belanja. Rangkaianmu $n hari.'),
+        action: SnackBarAction(
+          label: 'Batalkan',
+          onPressed: () => r.setFreeDay(day, false),
+        ),
+      ),
+    );
+}
+
+/// Tombol "Hari ini tidak belanja". Hilang bila hari ini sudah ada catatan.
+class FreeDayButton extends StatelessWidget {
+  const FreeDayButton({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final r = context.repo;
+    final marked = r.freeDays.contains(dayOf(DateTime.now()));
+    if (!marked && streakOf(r).today) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: marked
+          ? Row(
+              children: [
+                Icon(PhB.check, size: 18, color: context.c.income),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'Hari ini ditandai tidak belanja',
+                    style: TextStyle(fontWeight: FontWeight.w500),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () =>
+                      once(context, () => markFree(context, false)),
+                  child: const Text('Batalkan'),
+                ),
+              ],
+            )
+          : SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => once(context, () => markFree(context, true)),
+                icon: const Icon(PhB.check, size: 18),
+                label: const Text('Hari ini tidak belanja'),
+              ),
+            ),
+    );
+  }
 }
 
 // ================================================================ pencapaian
@@ -83,6 +149,7 @@ class AchievementsView extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         StreakBanner(streak: s),
+        const FreeDayButton(),
         const SizedBox(height: 14),
         LayoutBuilder(
           builder: (context, box) {
@@ -151,6 +218,16 @@ class StreakBanner extends StatelessWidget {
                     color: on ? Colors.white.withValues(alpha: .92) : c.mute,
                   ),
                 ),
+                if (on)
+                  Text(
+                    s.rest > 0
+                        ? 'Punya ${s.rest} jatah libur bila terlewat.'
+                        : 'Tiap $restEvery hari mencatat dapat 1 jatah libur.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Colors.white.withValues(alpha: .92),
+                    ),
+                  ),
               ],
             ),
           ),

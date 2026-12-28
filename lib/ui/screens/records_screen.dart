@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'dart:math' show max;
 
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +16,8 @@ import '../../domain/month.dart';
 import '../../domain/recap.dart';
 import '../../domain/schedule.dart';
 import '../../domain/bank_notice.dart';
+import '../../platform/notify.dart';
+import '../../platform/services.dart' show rescheduleReminders;
 import '../sheets/bank_sheet.dart';
 import '../sheets/due.dart';
 import '../sheets/assistant_sheet.dart';
@@ -357,6 +360,7 @@ class RecordsScreen extends StatelessWidget {
         ? const _SampleBanner()
         : _bankBanner(context) ??
               level ??
+              _reminderBanner(context, now) ??
               _paydayBanner(context, now) ??
               (recap != null && s.recapHidden != recap
                   ? RecapBanner(year: recap)
@@ -467,6 +471,45 @@ class RecordsScreen extends StatelessWidget {
 }
 
 /// Ajakan menyamakan awal bulan dengan tanggal gajian, sekali saja.
+/// Menawarkan pengingat harian setelah beberapa catatan pertama, sekali saja.
+Widget? _reminderBanner(BuildContext context, DateTime now) {
+  final r = context.repo;
+  final s = r.settings;
+  if (s.remindDaily || !Notifier.supported || Notifier.whileOpenOnly) {
+    return null;
+  }
+  if (s.extra['remind_asked'] == true) return null;
+  if ((badgeProgressOf(r)['count100']?.$1 ?? 0) < 3) return null;
+  void done() {
+    s.extra['remind_asked'] = true;
+    r.saveSettings();
+  }
+
+  return AskBanner(
+    icon: 'bell',
+    text:
+        'Mau diingatkan mencatat tiap malam? Di hari yang sudah kamu catat, '
+        'pengingatnya diam.',
+    no: 'Tidak usah',
+    yes: 'Ingatkan pukul ${two(s.remindHour)}.00',
+    onNo: done,
+    onYes: () async {
+      final ok = await Notifier.requestPermission();
+      if (ok) s.remindDaily = true;
+      done();
+      unawaited(rescheduleReminders(r));
+      if (context.mounted) {
+        toast(
+          context,
+          ok
+              ? 'Sampai nanti malam. Jamnya bisa diubah di Pengaturan'
+              : 'Izinkan notifikasi Catatku di pengaturan HP',
+        );
+      }
+    },
+  );
+}
+
 Widget? _paydayBanner(BuildContext context, DateTime now) {
   final r = context.repo;
   final s = r.settings;
@@ -493,51 +536,16 @@ Widget? _paydayBanner(BuildContext context, DateTime now) {
     );
   }
 
-  return Container(
-    padding: const EdgeInsets.fromLTRB(14, 12, 6, 6),
-    decoration: BoxDecoration(
-      color: context.c.brandSoft,
-      borderRadius: context.look.small,
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ArtIcon('cal', size: 22, color: context.c.brand),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Gajimu biasanya masuk sekitar tanggal $day. Mulai hitungan '
-                'bulan dari tanggal itu supaya jatah belanja pas dari gajian '
-                'ke gajian?',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: context.c.ink,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-          ],
-        ),
-        Wrap(
-          alignment: WrapAlignment.end,
-          spacing: 8,
-          children: [
-            TextButton(
-              onPressed: () => done(null),
-              child: const Text('Tidak usah'),
-            ),
-            FilledButton.tonal(
-              onPressed: () => done(day),
-              child: Text('Mulai tanggal $day'),
-            ),
-          ],
-        ),
-      ],
-    ),
+  return AskBanner(
+    icon: 'cal',
+    text:
+        'Gajimu biasanya masuk sekitar tanggal $day. Mulai hitungan '
+        'bulan dari tanggal itu supaya jatah belanja pas dari gajian '
+        'ke gajian?',
+    no: 'Tidak usah',
+    yes: 'Mulai tanggal $day',
+    onNo: () => done(null),
+    onYes: () => done(day),
   );
 }
 
@@ -720,6 +728,62 @@ class UpcomingCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [for (final d in due.take(4)) DueRow(d, now)],
             ),
+    );
+  }
+}
+
+/// Pertanyaan ringan di Beranda dengan dua tombol.
+class AskBanner extends StatelessWidget {
+  const AskBanner({
+    super.key,
+    required this.icon,
+    required this.text,
+    required this.no,
+    required this.yes,
+    required this.onNo,
+    required this.onYes,
+  });
+  final String icon, text, no, yes;
+  final VoidCallback onNo, onYes;
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 6, 6),
+      decoration: BoxDecoration(
+        color: context.c.brandSoft,
+        borderRadius: context.look.small,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ArtIcon(icon, size: 22, color: context.c.brand),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  text,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: context.c.ink,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+            ],
+          ),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 8,
+            children: [
+              TextButton(onPressed: onNo, child: Text(no)),
+              FilledButton.tonal(onPressed: onYes, child: Text(yes)),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

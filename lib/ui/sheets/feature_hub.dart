@@ -30,6 +30,7 @@ import 'level_sheet.dart';
 import 'loan_sheet.dart';
 import 'managers.dart';
 import 'patungan_sheet.dart';
+import 'goal_extras.dart';
 import 'plans.dart';
 import 'rule_sheet.dart';
 import 'salary_pay_sheet.dart';
@@ -137,6 +138,7 @@ class _FeatureHubState extends State<FeatureHub> {
         ('Bagi gaji', 'brief', 0xFF7048E8, openSalarySplit),
         ('Gaji dicicil', 'coins', 0xFF0CA678, openSalaries),
         ('Target', 'piggy', 0xFF0CA678, openGoals),
+        ('52 minggu', 'calcheck', 0xFF0CA678, openWeekSave),
         ('Anggaran', 'pie', 0xFF0F5C4D, openBudgets),
         ('Keinginan', 'bag', 0xFFE64980, openWishes),
         ('Tagihan', 'cal', 0xFF1C7ED6, openBills),
