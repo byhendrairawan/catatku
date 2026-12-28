@@ -21,9 +21,12 @@ int compareVersions(String a, String b) {
 }
 
 class ReleaseAsset {
-  const ReleaseAsset(this.name, this.url, this.size);
+  const ReleaseAsset(this.name, this.url, this.size, {this.sha256 = ''});
   final String name, url;
   final int size;
+
+  /// Sidik SHA-256 dari GitHub (huruf kecil), kosong bila tidak ada.
+  final String sha256;
 }
 
 class ReleaseInfo {
@@ -58,10 +61,23 @@ ReleaseInfo? parseRelease(Object? j) {
             a['name'] as String,
             a['browser_download_url'] as String,
             (a['size'] as num?)?.toInt() ?? 0,
+            sha256: _sha256(a['digest']),
           ),
     ],
   );
 }
+
+/// "sha256:<64 heksa>" menjadi heksanya saja; bentuk lain dianggap tidak ada.
+String _sha256(Object? digest) => digest is! String
+    ? ''
+    : RegExp(r'^sha256:([0-9a-f]{64})$')
+              .firstMatch(digest.toLowerCase())
+              ?.group(1) ??
+          '';
+
+/// Versi di dalam nama berkas unduhan, mis. "Catatku-v1.77.0.apk" → "1.77.0".
+String? versionInName(String name) =>
+    RegExp(r'\d+\.\d+\.\d+').firstMatch(name)?.group(0);
 
 /// Jenis pemasangan aplikasi yang sedang berjalan.
 enum InstallKind {
@@ -72,6 +88,7 @@ enum InstallKind {
   deb,
   tarball,
   windows,
+  windowsZip,
   other,
 }
 
@@ -103,6 +120,7 @@ ReleaseAsset? assetFor(ReleaseInfo r, InstallKind kind) {
     InstallKind.deb => find((n) => n.endsWith('.deb')),
     InstallKind.tarball => find((n) => n.endsWith('linux-x64.tar.gz')),
     InstallKind.windows => find((n) => n.endsWith('setup.exe')),
+    InstallKind.windowsZip => find((n) => n.endsWith('windows-x64.zip')),
     InstallKind.other => null,
   };
 }

@@ -54,10 +54,30 @@ class MainActivity : FlutterFragmentActivity() {
             else -> result.notImplemented()
           }
         }
+    val update = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "catatku/update")
+    update.setMethodCallHandler { call, result ->
+      when (call.method) {
+        "allowed" -> result.success(AppUpdate.allowed(this))
+        "openAccess" -> result.success(AppUpdate.openAccess(this))
+        "install" ->
+            AppUpdate.install(this, call.arguments as String) { error ->
+              runOnUiThread {
+                if (error == null) result.success(null)
+                else result.error("install", error.message, null)
+              }
+            }
+        else -> result.notImplemented()
+      }
+    }
+    AppUpdate.onStatus = { status, message ->
+      update.invokeMethod("status", mapOf("status" to status, "message" to message))
+    }
+    AppUpdate.clearNotice(this)
   }
 
   override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
     ShareInbox.onNew = null
+    AppUpdate.onStatus = null
     super.cleanUpFlutterEngine(flutterEngine)
   }
 
