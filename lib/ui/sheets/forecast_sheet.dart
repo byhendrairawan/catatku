@@ -9,6 +9,7 @@ import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../domain/arisan.dart' show arisanPayIds, arisanUnpaid;
 import '../../domain/forecast.dart';
+import '../../domain/salary.dart' show salaryEvents;
 import '../widgets/common.dart';
 import 'managers.dart' show RecurringEditor, panelBody, parseAmount;
 import 'plans.dart' show fmtInput, moneyField;
@@ -27,6 +28,11 @@ Forecast _forecast(Repository r, int days, {bool withDaily = true}) {
       days: days,
       withDaily: withDaily,
       arisanPayments: arisanPayIds(r),
+      salaries: salaryEvents(
+        r,
+        now,
+        DateTime(now.year, now.month, now.day + days),
+      ),
       arisans: arisanUnpaid(
         r,
         now,

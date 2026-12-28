@@ -148,6 +148,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       weekStart: s.weekStart,
     );
     final month = per(PeriodType.month, 0);
+    final first = context.repo.txns.lastOrNull?.occurredAt.year ?? now.year;
     final v = await choose<Object?>(context, 'Rentang tanggal', [
       (month, 'Bulan ini'),
       (per(PeriodType.month, -1), 'Bulan lalu'),
@@ -157,6 +158,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
       ),
       (per(PeriodType.year, 0), 'Tahun ini'),
       (per(PeriodType.year, -1), 'Tahun lalu'),
+      // Langsung ke tahun yang jauh, tanpa menggulir ribuan catatan.
+      for (var y = now.year - 2; y >= first && y > now.year - 30; y--)
+        (DateRange(DateTime(y), DateTime(y, 12, 31)), 'Tahun $y'),
       ('custom', 'Pilih tanggal sendiri'),
     ], f.range);
     if (!mounted || v == null) return;

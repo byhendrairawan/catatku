@@ -24,10 +24,20 @@ class Streak {
 }
 
 Streak recordStreak(Iterable<Txn> txns, DateTime now) {
-  final days = <DateTime>{
-    for (final t in txns)
-      if (_manual(t)) _day(t.occurredAt),
-  };
+  final days = <DateTime>{};
+  // Catatan sehari biasanya berurutan: tanggal yang sama cukup sekali dihitung,
+  // supaya tetap ringan untuk catatan bertahun-tahun.
+  DateTime? last;
+  for (final t in txns) {
+    final at = t.occurredAt;
+    if (last != null &&
+        at.day == last.day &&
+        at.month == last.month &&
+        at.year == last.year) {
+      continue;
+    }
+    if (_manual(t)) days.add(last = _day(at));
+  }
   final today = _day(now);
   var current = 0;
   var d = days.contains(today)

@@ -10,10 +10,12 @@ import '../../domain/asset.dart';
 import '../../domain/calc.dart';
 import '../../domain/invest.dart';
 import '../../domain/month.dart' show goalMoneyByAccount;
+import '../../domain/pocket.dart' show pocketsOf;
 import '../sheets/statement_sheet.dart';
 import '../sheets/extras.dart';
 import '../sheets/managers.dart';
 import '../sheets/plans.dart' show openDebts, openGoals;
+import '../sheets/pocket_sheet.dart';
 import '../sheets/txn_editor.dart';
 import '../sheets/wealth_sheet.dart';
 import '../widgets/common.dart';
@@ -131,7 +133,10 @@ class _AccountsScreenState extends State<AccountsScreen> {
         account: a,
         balance: v,
         variant: variant,
-        onTap: () => showPanel(context, (_) => AccountEditor(existing: a)),
+        // Yang saldonya dibagi langsung menampilkan isi kantongnya.
+        onTap: () => pocketsOf(a).isNotEmpty
+            ? openPockets(context, a)
+            : showPanel(context, (_) => AccountEditor(existing: a)),
       ),
     );
 
@@ -291,11 +296,12 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 const SizedBox(height: 16),
                 Padding(
                   padding: const EdgeInsets.only(left: 2, bottom: 10),
-                  child: Row(
+                  // Dengan huruf besar tombolnya turun ke baris berikutnya.
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Expanded(
-                        child: Text('Semua dompet', style: context.heading),
-                      ),
+                      Text('Semua dompet', style: context.heading),
                       LinkButton(
                         'Impor mutasi',
                         icon: PhB.arrowDownLeft,
@@ -326,6 +332,10 @@ class _AccountsScreenState extends State<AccountsScreen> {
                     ),
                   ),
                 ),
+                if (r.accounts.any((a) => pocketsOf(a).isNotEmpty)) ...[
+                  const SizedBox(height: 16),
+                  const FadeIn(delay: 2, child: PocketCards()),
+                ],
                 const SizedBox(height: 16),
                 if (context.wide)
                   Row(

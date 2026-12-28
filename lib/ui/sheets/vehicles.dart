@@ -10,6 +10,7 @@ import '../../data/repository.dart';
 import '../../domain/arisan.dart';
 import '../../domain/extras.dart' show cardBills;
 import '../../domain/asset.dart';
+import '../../domain/salary.dart';
 import '../../domain/vehicle.dart';
 import '../widgets/common.dart';
 import '../widgets/txn_list.dart';
@@ -18,6 +19,7 @@ import 'asset_sheets.dart';
 import 'bill_pay.dart';
 import 'managers.dart';
 import 'plans.dart';
+import 'salary_pay_sheet.dart';
 import 'txn_editor.dart' show openTxnEditor;
 
 String vehicleIcon(Vehicle v) => v.kind == VehicleKind.motor ? 'motor' : 'car';
@@ -963,6 +965,23 @@ List<UrgentItem> urgentItems(BuildContext context) {
         status: dueLabel(a.date),
         tone: context.c.gold,
         open: () => openArisans(context),
+      ),
+    );
+  }
+  for (final d in salaryDue(
+    r,
+    DateTime(today.year, today.month, today.day + 7),
+  )) {
+    rows.add(
+      UrgentItem(
+        icon: 'brief',
+        color: 0xFF0CA678,
+        title: '${d.salary.name}, cicilan ke-${d.step.n}',
+        amount: m(d.step.left),
+        status: dueLabel(d.date),
+        // Uang masuk, bukan tagihan: terlambat pun bukan salah pengguna.
+        tone: context.c.gold,
+        open: () => openSalary(context, d.salary.id),
       ),
     );
   }

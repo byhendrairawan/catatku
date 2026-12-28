@@ -111,7 +111,7 @@ void main() {
         'mudik lebaran 1jt': 'Hari raya › Mudik',
         'simpan di laci 5rb': 'Tanpa kategori',
         'takziah 50rb': 'Sosial › Takziah & layat',
-        'vaksin kucing 200rb': 'Hewan › Dokter hewan',
+        'vaksin kucing 200rb': 'Hewan › Vaksin & steril hewan',
         'vaksin 200rb': 'Kesehatan › Vaksin',
         'tambal ban 15rb': 'Kendaraan › Tambal ban',
         'bukber kantor 80rb': 'Makanan › Buka puasa & sahur',

@@ -32,6 +32,7 @@ import 'managers.dart';
 import 'patungan_sheet.dart';
 import 'plans.dart';
 import 'rule_sheet.dart';
+import 'salary_pay_sheet.dart';
 import 'salary_sheet.dart';
 import 'sedekah_sheet.dart';
 import 'shared_sheet.dart';
@@ -53,6 +54,7 @@ typedef _Tool = (String, String, int, void Function(BuildContext));
 
 /// Kata lain yang mungkin dicari untuk satu alat.
 const _alias = {
+  'Gaji dicicil': 'upah bertahap sisa belum dibayar cicil kantor payroll',
   'Catat cepat': 'kalimat tempel',
   'Catat suara': 'bicara mikrofon rekam ucap',
   'Aturan otomatis': 'kategori tag dompet kata indomaret alfamart gojek robot',
@@ -133,6 +135,7 @@ class _FeatureHubState extends State<FeatureHub> {
       'Rencanakan',
       [
         ('Bagi gaji', 'brief', 0xFF7048E8, openSalarySplit),
+        ('Gaji dicicil', 'coins', 0xFF0CA678, openSalaries),
         ('Target', 'piggy', 0xFF0CA678, openGoals),
         ('Anggaran', 'pie', 0xFF0F5C4D, openBudgets),
         ('Keinginan', 'bag', 0xFFE64980, openWishes),

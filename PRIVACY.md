@@ -23,7 +23,11 @@ Kontak: lihat bagian 9.
 Tanpa akun dan tanpa internet, Catatku menyimpan di perangkat:
 
 - transaksi, akun/dompet, kategori, anggaran, target, utang, tagihan,
-  kendaraan, data usaha (produk, kontak, nota), dan pengaturan;
+  kendaraan, gaji yang dicicil, data usaha (produk, kontak, nota), dan
+  pengaturan;
+- nomor rekening, nomor akun e-wallet, atau nomor kartu e-money yang Anda isi
+  di dompet, dan pembagian kantongnya. Semuanya opsional, tampil tersamar di
+  kartu dompet, dan tidak dikirim ke asisten AI maupun bot Telegram;
 - profil yang Anda isi sendiri: foto, nama, tanggal lahir, dan jenis
   kelamin. Foto profil diperkecil dan keterangan di dalamnya (mis. lokasi) tidak
   disimpan. Semuanya opsional, bisa dikosongkan kapan saja, dan tidak dikirim ke asisten

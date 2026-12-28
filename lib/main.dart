@@ -60,6 +60,14 @@ Future<void> boot() async {
       await RateService.instance.updateGold(repo);
     }),
   );
+  // Merapikan catatan lama setelah aplikasi siap dipakai.
+  Future.delayed(const Duration(seconds: 15), () async {
+    try {
+      await repo.packOld();
+    } catch (e) {
+      debugPrint('Merapikan catatan lama gagal: $e');
+    }
+  });
   // Beri waktu aplikasi tampil dulu sebelum memeriksa pembaruan.
   Future.delayed(const Duration(seconds: 8), () => autoCheckUpdate(repo));
 }

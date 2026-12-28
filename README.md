@@ -23,6 +23,8 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
   - Saat ditandai diganti, uang masuknya tercatat otomatis.
 - **Dompet**:
   - Jenis dompet: tunai, bank, e-wallet, e-money (Mandiri e-money, Flazz, Brizzi, TapCash, JakCard, Kartu Multi Trip), investasi, kartu kredit, dan paylater, dengan pilihan cepat bank/e-wallet Indonesia.
+  - **Nomor rekening** bank, nomor akun e-wallet, dan nomor kartu e-money bisa disimpan di dompetnya, tampil tersamar di kartunya, dan disalin sekali ketuk.
+  - **Kantong**: saldo satu dompet dibagi ke beberapa kantong seperti di bank digital, bisa diberi target, dan dipilih saat mencatat. Saldo dompetnya tidak berubah.
   - **Grafik kekayaan bersih** 12 bulan.
   - **Aset & liabilitas**: catat HP, laptop, sepeda, motor, rumah, tanah, dan jenis lain. Penyusutannya dihitung tiap bulan, nilainya bisa diperbarui sendiri, dan hasil jualnya masuk dompet. Utang bisa diberi jenis (KPR, kredit kendaraan, dan lainnya). Neracanya dibandingkan dengan akhir tahun lalu, dan masa garansi bisa diingatkan.
   - **Rekap SPT Tahunan**: harta dan utang per 31 Desember menurut kode dan tabel Coretax, perkiraan PPh Pasal 17 dan PPh final UMKM, pemeriksaan sebelum lapor, dan ekspor Excel atau PDF.
@@ -48,12 +50,14 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 - **Profil**: foto, nama, tanggal lahir (umurnya dihitung otomatis), dan jenis kelamin. Semuanya opsional, ikut cadangan dan sinkron terenkripsi.
 - **Tagihan & langganan**: biaya rutin per bulan dan per tahun, pembayaran berulang yang belum tercatat, dan yang harganya naik.
 - **Bandingkan bulan** per kategori, dan **simulasi masa depan** (dana sekolah, pensiun, nabung rutin).
+- **Gaji dicicil**: gaji yang dibayar bertahap (mis. 2 juta menjadi 800, 800, 400 ribu), lengkap dengan yang sudah dibayar, sisanya, dan pengingat cicilan berikutnya.
 - **Arisan**: kocok pemenang, catat iuran dan uang yang didapat, salin giliran untuk grup.
 - **Hitung sedekah**: dari pemasukan sebulan, berapa yang wajib (zakat penghasilan, nisab BAZNAS) dan berapa yang sukarela. Untuk sedekah, pilih persen dari pemasukan (2,5%, 5%, 10%, atau sendiri), lihat nominalnya, yang sudah diberikan bulan ini, dan sisanya.
 - **Alat**: kalkulator **zakat** (harta, penghasilan, fitrah), ringkasan tag, bookmark.
 - **Sinkronisasi (opsional)**: satu akun untuk HP, laptop, dan browser, terenkripsi ujung-ke-ujung, dengan kode pemulihan, ganti kata sandi sinkron, dan hapus akun dari aplikasi.
 - **Bot Telegram (opsional)**: catat lewat chat ("makan 25rb") atau foto struk, cek `/saldo` dan `/budget`, serta ringkasan harian, peringatan anggaran, dan pengingat tagihan. Lihat [docs/telegram.md](docs/telegram.md).
 - **Data**:
+  - Catatan yang lebih dari setahun disimpan ringkas, supaya aplikasi tetap ringan setelah bertahun-tahun. Semuanya tetap ada di Riwayat dan tetap bisa diubah.
   - **Laporan PDF** bulanan/tahunan.
   - **Impor mutasi bank** dari e-statement PDF (termasuk yang berkata sandi), Excel, CSV, atau teks tempel. Dibaca di perangkat, catatan ganda dikenali, transfer antar dompet digabung, dan semua baris ditinjau sebelum disimpan.
   - **Impor CSV** dari aplikasi lain, ekspor **Excel (.xlsx)** dan CSV.

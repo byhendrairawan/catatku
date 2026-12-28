@@ -9,6 +9,7 @@ import '../data/models.dart';
 import '../domain/arisan.dart' show ArisanDue;
 import '../domain/extras.dart' show CardBill;
 import '../domain/reminders.dart';
+import '../domain/salary.dart' show SalaryDue;
 
 /// Pengingat lokal (tanpa server): catat harian, tagihan H-1, utang jatuh tempo.
 /// - Android, iOS, macOS, Windows: dijadwalkan di sistem, muncul walau
@@ -263,6 +264,7 @@ class Notifier {
     List<Investment> investments = const [],
     List<CardBill> cards = const [],
     List<ArisanDue> arisans = const [],
+    List<SalaryDue> salaries = const [],
     List<DateTime> levelReports = const [],
     List<OwnedAsset> assets = const [],
     int? taxYear,
@@ -282,6 +284,7 @@ class Notifier {
         investments: investments,
         cards: cards,
         arisans: arisans,
+        salaries: salaries,
         levelReports: levelReports,
         assets: assets,
         taxYear: taxYear,
@@ -303,6 +306,7 @@ class Notifier {
     required List<Investment> investments,
     required List<CardBill> cards,
     required List<ArisanDue> arisans,
+    required List<SalaryDue> salaries,
     required List<DateTime> levelReports,
     required List<OwnedAsset> assets,
     required int? taxYear,
@@ -319,6 +323,7 @@ class Notifier {
       investments: investments,
       cards: cards,
       arisans: arisans,
+      salaries: salaries,
       levelReports: levelReports,
       assets: assets,
       taxYear: taxYear,

@@ -104,7 +104,14 @@ String runQuery(
         if (hits.length > 12) 'dan ${hits.length - 12} lainnya.',
       ].join('\n');
     case QueryOp.average:
-      final from = f.range?.start ?? dayOf(hits.last.occurredAt);
+      // Bulan sebelum mulai mencatat tidak ikut membagi.
+      final first = dayOf((r.txns.lastOrNull ?? hits.last).occurredAt);
+      final start = f.range?.start;
+      final from = start == null
+          ? dayOf(hits.last.occurredAt)
+          : start.isBefore(first)
+          ? first
+          : start;
       final end = f.range?.end ?? at;
       final to = end.isAfter(at) ? at : end;
       final months = (to.year - from.year) * 12 + to.month - from.month + 1;

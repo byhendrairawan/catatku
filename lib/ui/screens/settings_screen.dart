@@ -1076,6 +1076,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               }
             },
           ),
+          item(
+            'folder',
+            0xFF5C7CFA,
+            '${r.txns.length} catatan tersimpan',
+            r.packedCount > 0
+                ? '${r.packedCount} catatan yang lebih dari setahun disimpan ringkas. Semuanya tetap ada di Riwayat.'
+                : 'Yang lebih dari setahun nanti disimpan ringkas supaya aplikasi tetap ringan, dan tetap ada di Riwayat',
+            onTap: () =>
+                pushScreen<void>(context, (_) => const HistoryScreen()),
+          ),
           ...more(
             'data',
             'Impor dan ekspor berkas',

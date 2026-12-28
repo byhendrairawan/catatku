@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 import '../domain/calc.dart';
 import 'models.dart';
 import 'seed.dart';
+import 'txn_pack.dart';
 
 const tBooks = 'books',
     tAccounts = 'accounts',
@@ -30,7 +31,8 @@ const tBooks = 'books',
     tProfile = 'profil',
     tAssets = 'assets',
     tTaxYears = 'spt',
-    tRules = 'aturan';
+    tRules = 'aturan',
+    tSalaries = 'gaji';
 
 /// Semua tabel lokal (dipakai saat memuat, mencadangkan, dan memulihkan).
 const dataTables = [
@@ -57,6 +59,7 @@ const dataTables = [
   tAssets,
   tTaxYears,
   tRules,
+  tSalaries,
 ];
 
 Entity entityFromJson(String table, Json j) => switch (table) {
@@ -83,6 +86,7 @@ Entity entityFromJson(String table, Json j) => switch (table) {
   tAssets => OwnedAsset.fromJson(j),
   tTaxYears => TaxYear.fromJson(j),
   tRules => AutoRule.fromJson(j),
+  tSalaries => Salary.fromJson(j),
   _ => throw ArgumentError(table),
 };
 
@@ -110,6 +114,7 @@ String tableOf(Entity e) => switch (e) {
   OwnedAsset() => tAssets,
   TaxYear() => tTaxYears,
   AutoRule() => tRules,
+  Salary() => tSalaries,
   _ => throw ArgumentError(e.runtimeType.toString()),
 };
 
@@ -135,14 +140,15 @@ class Repository extends ChangeNotifier {
 
   Future<void> _load() async {
     final db = _db!;
+    await _loadPacks(db);
     for (final t in dataTables) {
       final recs = await stringMapStoreFactory.store(t).find(db);
       for (final r in recs) {
         try {
-          _data[t]![r.key] = entityFromJson(
-            t,
-            Map<String, dynamic>.from(r.value),
-          );
+          final e = entityFromJson(t, Map<String, dynamic>.from(r.value));
+          // Baris biasa selalu lebih baru dari isi paketnya.
+          _data[t]![r.key] = e;
+          if (t == tTxns) _shadowPack(r.key);
         } catch (e) {
           // Satu baris rusak (atau dari versi lebih baru) tidak boleh membuat
           // seluruh aplikasi gagal dibuka. Barisnya dibiarkan di penyimpanan.
@@ -170,10 +176,12 @@ class Repository extends ChangeNotifier {
     }
     if (_data[tBooks]!.isEmpty) {
       await seedDefaults(this, withSamples: true);
-    } else if (settings.extra['catV7'] != true) {
+    } else if (settings.extra['catV8'] != true) {
       await migrateCategories(
         this,
-        since: settings.extra['catV6'] == true
+        since: settings.extra['catV7'] == true
+            ? 7
+            : settings.extra['catV6'] == true
             ? 6
             : settings.extra['catV5'] == true
             ? 5
@@ -182,11 +190,12 @@ class Repository extends ChangeNotifier {
             : 0,
       );
     }
-    if (settings.extra['catV7'] != true) {
+    if (settings.extra['catV8'] != true) {
       settings.extra['catV4'] = true;
       settings.extra['catV5'] = true;
       settings.extra['catV6'] = true;
       settings.extra['catV7'] = true;
+      settings.extra['catV8'] = true;
       await saveSettings();
     }
     await mergeDuplicateCategories(this);
@@ -196,11 +205,201 @@ class Repository extends ChangeNotifier {
     await purgeTombstones();
   }
 
+  // ---------- catatan lama yang dipadatkan (lihat txn_pack.dart)
+  final _packs = stringMapStoreFactory.store('catatan_lama');
+
+  /// Catatan yang isinya ada di paket → nama paketnya.
+  final Map<String, String> _packed = {};
+
+  /// Catatan di [_packed] yang juga punya baris biasa, karena diubah setelah
+  /// dipadatkan. Baris biasanya yang berlaku.
+  final Set<String> _shadowed = {};
+
+  /// Paket yang tidak terbaca (mis. dari versi lebih baru): jangan ditimpa.
+  final Set<String> _badPacks = {};
+  bool _packing = false;
+
+  /// Banyaknya catatan yang tersimpan padat.
+  int get packedCount => _packed.length - _shadowed.length;
+
+  void _shadowPack(String id) {
+    if (_packed.containsKey(id)) _shadowed.add(id);
+  }
+
+  /// Naik setiap kali seluruh data diganti, untuk membatalkan [packOld] yang
+  /// sedang berjalan.
+  int _packGen = 0;
+
+  void _forgetPacks() {
+    _packGen++;
+    _packed.clear();
+    _shadowed.clear();
+    _badPacks.clear();
+  }
+
+  Future<void> _loadPacks(Database db) async {
+    for (final rec in await _packs.find(db)) {
+      try {
+        if (rec.value['v'] != packVersion) throw const FormatException('versi');
+        for (final t in unpackTxns(rec.value['z'] as String)) {
+          _data[tTxns]![t.id] = t;
+          _packed[t.id] = rec.key;
+        }
+      } catch (e) {
+        _badPacks.add(rec.key);
+        debugPrint('Paket ${rec.key} dilewati: $e');
+      }
+    }
+  }
+
+  /// Memadatkan catatan yang lebih tua dari setahun dan sudah lama tidak
+  /// diubah, sebulan demi sebulan. Semua catatan tetap ada dan bisa dicari
+  /// atau diubah seperti biasa. Hasilnya banyaknya catatan yang baru
+  /// dipadatkan.
+  ///
+  /// Paket dan penghapusan baris aslinya satu transaksi, jadi bila aplikasi
+  /// tertutup di tengah jalan tidak ada catatan yang hilang.
+  Future<int> packOld({DateTime? now, int min = 300}) async {
+    final db = _db;
+    if (db == null || _packing) return 0;
+    _packing = true;
+    final gen = _packGen;
+    final add = <String>[];
+    try {
+      final at = now ?? DateTime.now();
+      final before = DateTime(at.year - 1, at.month);
+      final still = at.toUtc().subtract(const Duration(days: 30));
+      // Yang diubah setelah dipadatkan dikeluarkan dari paketnya.
+      final months = <String, List<String>>{
+        for (final id in _shadowed) ?_packed[id]: [],
+      };
+      final old = <String, List<String>>{};
+      var n = 0;
+      for (final t in _data[tTxns]!.values.cast<Txn>()) {
+        if (t.deleted ||
+            t.foreign ||
+            !t.occurredAt.isBefore(before) ||
+            !t.updatedAt.isBefore(still) ||
+            _packed.containsKey(t.id)) {
+          continue;
+        }
+        final d = t.occurredAt;
+        final key = '${d.year}-${d.month.toString().padLeft(2, '0')}';
+        if (_badPacks.contains(key)) continue;
+        (old[key] ??= []).add(t.id);
+        n++;
+      }
+      // Sedikit catatan tidak perlu dirapikan setiap kali aplikasi dibuka.
+      if (n >= min) {
+        for (final MapEntry(:key, :value) in old.entries) {
+          months[key] = value;
+        }
+      }
+      if (months.isEmpty) return 0;
+
+      final write = <(String, int, String)>[];
+      final drop = <String>[];
+      for (final MapEntry(:key, value: ids) in months.entries) {
+        final had = await _packs.record(key).get(db);
+        final all = <Txn>[];
+        if (had != null) {
+          for (final t in unpackTxns(had['z'] as String)) {
+            // Datanya sudah diganti seluruhnya (mis. pulihkan cadangan).
+            if (_packed[t.id] != key) continue;
+            _shadowed.contains(t.id) ? drop.add(t.id) : all.add(t);
+          }
+        }
+        for (final id in ids) {
+          final t = _data[tTxns]![id];
+          if (t is! Txn || t.deleted) continue;
+          all.add(t);
+          add.add(id);
+          // Ditandai sebelum ditulis: bila diubah sebelum paketnya tersimpan,
+          // baris barunya yang menang (lihat [_shadowPack]).
+          _packed[id] = key;
+        }
+        write.add((key, all.length, all.isEmpty ? '' : packTxns(all)));
+        // Beri giliran ke layar di antara dua bulan.
+        await Future<void>.delayed(Duration.zero);
+      }
+      var saved = false;
+      await db.transaction((tx) async {
+        if (gen != _packGen) return;
+        saved = true;
+        for (final (key, n, z) in write) {
+          n == 0
+              ? await _packs.record(key).delete(tx)
+              : await _packs.record(key).put(tx, {
+                  'v': packVersion,
+                  'n': n,
+                  'z': z,
+                });
+        }
+        await stringMapStoreFactory
+            .store(tTxns)
+            .records([
+              for (final id in add)
+                if (_packed.containsKey(id) && !_shadowed.contains(id)) id,
+            ])
+            .delete(tx);
+      });
+      if (!saved) return 0;
+      for (final id in drop) {
+        _packed.remove(id);
+        _shadowed.remove(id);
+      }
+      return add.length;
+    } catch (_) {
+      for (final id in add) {
+        _packed.remove(id);
+        _shadowed.remove(id);
+      }
+      rethrow;
+    } finally {
+      _packing = false;
+    }
+  }
+
   // ---------- akses (hasil di-cache sampai ada perubahan, supaya build tetap ringan)
   final Map<String, Object> _memo = {};
   T _m<T extends Object>(String k, T Function() f) =>
       _memo.putIfAbsent(k, f) as T;
-  void _invalidate() => _memo.clear();
+  void _invalidate() {
+    _memo.clear();
+    _all = null;
+  }
+
+  /// Seperti [_invalidate] setelah [list] disimpan. Daftar semua catatan yang
+  /// sudah urut cukup disisipi, tidak disusun ulang: dengan puluhan ribu
+  /// catatan, mengurutkannya setiap kali menyimpan terasa tersendat.
+  void _invalidateFor(List<(String, Entity)> list) {
+    final all = _all;
+    final txns = <String, Txn>{
+      for (final (_, e) in list)
+        if (e is Txn) e.id: e,
+    };
+    _memo.clear();
+    if (all == null || txns.isEmpty) return;
+    if (txns.length > 500) {
+      _all = null;
+      return;
+    }
+    final add = [
+      for (final t in txns.values)
+        if (!t.deleted && !t.foreign) t,
+    ]..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
+    final out = <Txn>[];
+    var k = 0;
+    for (final t in all) {
+      if (txns.containsKey(t.id)) continue;
+      while (k < add.length && !add[k].occurredAt.isBefore(t.occurredAt)) {
+        out.add(add[k++]);
+      }
+      out.add(t);
+    }
+    // Daftar baru, karena layar bisa masih memegang yang lama.
+    _all = out..addAll(add.skip(k));
+  }
 
   /// Pengaturan berubah, catatannya tidak: daftar yang sudah diurutkan dan
   /// saldo tetap dipakai, hanya hitungan layar yang diulang.
@@ -347,12 +546,10 @@ class Repository extends ChangeNotifier {
 
   /// Semua catatan sendiri, terbaru di atas. Milik anggota lain di buku bersama
   /// tidak termasuk (lihat [foreignTxns]).
-  List<Txn> get allTxns => _m(
-    'allTxns',
-    () =>
-        _live<Txn>(tTxns).where((t) => !t.foreign).toList()
-          ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt)),
-  );
+  List<Txn> get allTxns =>
+      _all ??= _live<Txn>(tTxns).where((t) => !t.foreign).toList()
+        ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
+  List<Txn>? _all;
 
   /// Catatan anggota lain di buku bersama.
   List<Txn> get foreignTxns => _m(
@@ -388,6 +585,26 @@ class Repository extends ChangeNotifier {
         }
         return out;
       })[expenseId] ??
+      const [];
+
+  /// Gaji yang dicicil, terbaru di atas.
+  List<Salary> get salaries => _m(
+    'salaries',
+    () =>
+        _live<Salary>(tSalaries).toList()
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
+  );
+
+  /// Uang gaji [salaryId] yang sudah masuk, terbaru di atas.
+  List<Txn> salaryPayments(String salaryId) =>
+      _m('salaryIn', () {
+        final out = <String, List<Txn>>{};
+        for (final t in allTxns) {
+          final of = t.salaryId;
+          if (of != null && t.kind == TxKind.income) (out[of] ??= []).add(t);
+        }
+        return out;
+      })[salaryId] ??
       const [];
 
   /// Sisa yang belum diganti dari pengeluaran reimburse [t]. Nol bila sudah
@@ -702,7 +919,8 @@ class Repository extends ChangeNotifier {
 
   Future<void> _put(String table, Entity e) async {
     _data[table]![e.id] = e;
-    _invalidate();
+    if (table == tTxns) _shadowPack(e.id);
+    _invalidateFor([(table, e)]);
     final db = _db;
     if (db != null) {
       await stringMapStoreFactory.store(table).record(e.id).put(db, e.toJson());
@@ -716,8 +934,9 @@ class Repository extends ChangeNotifier {
     if (list.isEmpty) return;
     for (final (table, e) in list) {
       _data[table]![e.id] = e;
+      if (table == tTxns) _shadowPack(e.id);
     }
-    _invalidate();
+    _invalidateFor(list);
     final db = _db;
     if (db == null) return;
     // Dibaca sekarang, bukan di dalam transaksi: entitas bisa diubah lagi
@@ -869,6 +1088,7 @@ class Repository extends ChangeNotifier {
     for (final t in dataTables) {
       _data[t]!.clear();
     }
+    _forgetPacks();
     for (final (table, e) in next.values) {
       _data[table]![e.id] = e;
     }
@@ -879,6 +1099,7 @@ class Repository extends ChangeNotifier {
       for (final (table, e) in next.values) (table, e.id, e.toJson()),
     ];
     await db.transaction((tx) async {
+      await _packs.delete(tx);
       for (final t in dataTables) {
         await stringMapStoreFactory.store(t).delete(tx);
       }
@@ -920,6 +1141,8 @@ class Repository extends ChangeNotifier {
         for (final e in _data[t]!.values)
           if (e.deleted &&
               e.updatedAt.isBefore(cutoff) &&
+              // Isi paketnya akan muncul lagi; tunggu dirapikan [packOld].
+              !_packed.containsKey(e.id) &&
               (!synced || !e.dirty) &&
               !(e is Txn && e.recurringId != null))
             e.id,
@@ -958,7 +1181,8 @@ class Repository extends ChangeNotifier {
       _data[tKas]!.isEmpty &&
       _data[tAssets]!.isEmpty &&
       _data[tTaxYears]!.isEmpty &&
-      _data[tRules]!.isEmpty;
+      _data[tRules]!.isEmpty &&
+      _data[tSalaries]!.isEmpty;
 
   /// Ada isian pengguna yang layak dicadangkan. Lebih ketat dari [isPristine]:
   /// saldo dompet, anggaran, dan tagihan yang diisi sendiri ikut dihitung.
@@ -975,6 +1199,8 @@ class Repository extends ChangeNotifier {
       _data[t]!.clear();
       if (db != null) await stringMapStoreFactory.store(t).drop(db);
     }
+    if (db != null) await _packs.drop(db);
+    _forgetPacks();
     _invalidate();
     if (notify) notifyListeners();
   }

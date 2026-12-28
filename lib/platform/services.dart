@@ -7,6 +7,7 @@ import '../core/format.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import '../domain/arisan.dart';
+import '../domain/salary.dart' show salaryDue;
 import '../domain/budget_alert.dart';
 import '../domain/calc.dart';
 import '../domain/extras.dart' show cardBills;
@@ -172,6 +173,7 @@ Future<void> rescheduleReminders(Repository r) async {
         DateTime.now(),
         DateTime.now().add(const Duration(days: 40)),
       ).toList(),
+      salaries: salaryDue(r, DateTime.now().add(const Duration(days: 40))),
       // Tanpa catatan yang bisa dinilai, laporannya kosong: jangan ditawarkan.
       levelReports:
           r.settings.remindLevel &&
