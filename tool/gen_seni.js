@@ -1,6 +1,8 @@
 // Lukisan tema "Lukisan" (assets/seni), digambar seluruhnya dari kode ini.
-//   node tool/gen_seni.js        perlu paket playwright (Chromium)
-// Halaman: <malam|kertas>-hp dan -lebar; sampul kartu utama: -sampul.
+//   node tool/gen_seni.js [awalan]   perlu paket playwright (Chromium)
+// [awalan] membatasi berkas yang dibuat, misalnya kertas-sampul-pagi.
+// Halaman: <malam|kertas>-hp dan -lebar; sampul kartu utama: -sampul, dengan
+// -pagi, -siang, -sore, -malam untuk waktu selain bawaannya.
 // Halaman dibuat kalem karena ada teks langsung di atasnya; test/v163_test.dart
 // mengukur kontrasnya.
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -12,6 +14,8 @@ const rad=(stops)=>{const id='g'+uid++;return[id,`<radialGradient id="${id}">${s
 
 // Kabut tipis di bagian halaman yang dilewati teks saat digulir.
 function haze(W,H,c,a,y0,y1){const [g,gd]=lin([[0,c,0],[.04,c,a],[.93,c,a],[1,c,0]]);return `<defs>${gd}</defs><rect y="${y0}" width="${W}" height="${y1-y0}" fill="url(#${g})"/>`}
+// Kabut pagi yang menebal ke bawah, tanpa garis tepi.
+function mist(W,c,a,y0,y1){const [g,gd]=lin([[0,c,0],[.55,c,a],[1,c,a]]);return `<defs>${gd}</defs><rect y="${y0}" width="${W}" height="${y1-y0}" fill="url(#${g})"/>`}
 // ---------- MALAM ----------
 function moon(x,y,r){
  const [h,hd]=rad([[.45,'#ffd58a',.55],[.7,'#e9a95a',.16],[1,'#e9a95a',0]]);
@@ -83,8 +87,11 @@ function lotus(x,y,s){const [g,gd]=lin([[0,'#fbd3cc'],[1,'#cf6076']]);let o=`<g 
 function pad(x,y,s){return `<g transform="translate(${x},${y}) scale(${s},${s*.45})"><path d="M0,0L40,-22A46,46 0 1 0 44,14Z" fill="#1d2a2a" stroke="#b98d50" stroke-width="1.4"/>${[0,40,80,120,160,200,240,280].map(a=>`<path d="M0,0L${f(Math.cos(a/57.3)*-42)},${f(Math.sin(a/57.3)*42)}" stroke="#b98d50" stroke-opacity=".5"/>`).join('')}</g>`}
 const defsN=`<filter id="crater" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="4" seed="4"/><feColorMatrix values="0 0 0 0 .55  0 0 0 0 .32  0 0 0 0 .13  1.9 0 0 0 -.75"/></filter><filter id="soft"><feGaussianBlur stdDeviation="5"/></filter>`;
 const N={far:['#4b5265','#262f42','#5a6074'],mid:['#2a3a55','#141d2e','#35496a'],near:['#1b2a42','#0a101b','#2a4060'],water:['#16253c','#070c15','#2b4568']};
-function malam(kind,W,H){
- const [s,sd]=lin([[0,'#0a0f1a'],[.6,'#1a2334'],[1,'#3a3a45']]);let o='',d=sd;
+// Langit fajar dan senja untuk sampul malam: [warna langit, kabut].
+const NT={pagi:[[[0,'#18213c'],[.4,'#4a4a70'],[.72,'#d99a92'],[1,'#f3cda6']],'#e9c3c0'],sore:[[[0,'#1b1733'],[.4,'#5a2f56'],[.7,'#d9694a'],[1,'#f6b562']],'#e88a5a']};
+function malam(kind,W,H,part){
+ const nt=NT[part];
+ const [s,sd]=lin(nt?nt[0]:[[0,'#0a0f1a'],[.6,'#1a2334'],[1,'#3a3a45']]);let o='',d=sd;
  const stars=n=>{const R=rng(5);let t='';for(let i=0;i<n;i++)t+=`<circle cx="${f(R()*W)}" cy="${f(R()*H*.4)}" r="${f(.4+R()*.7)}" fill="#ffe9c0" opacity="${f(.3+R()*.6)}"/>`;return t};
  const sky=h=>`<rect width="${W}" height="${H}" fill="#0a101a"/><rect width="${W}" height="${h}" fill="url(#${s})"/>`;
  const B=H;
@@ -105,8 +112,8 @@ function malam(kind,W,H){
   +haze(W,H,'#0c1320',.52,96,H-80)+koi(300,B-60,1.3,-6,3)+koi(1010,B-46,1.2,8,9,-1)+pad(1200,B-70,1.6)+lotus(1200,B-76,1.3)+pad(60,B-40,1.5)+lotus(56,B-46,1.25)+petal(620,B-60,8,20)+petal(760,B-30,7,-30)
   +bird(700,80,1.1)+bird(735,58,.8)+bird(670,104,.7)+sakura(985,-34,.95,-1);
  }else{ // sampul: gambar di kanan, kiri tenang
-  o=sky(H)+stars(40)+moon(W*.83,H*.38,H*.25)+cloudN(W*.62,H*.27,.7,.45)
-  +hill(W,H,H*.74,[[W*.6,50,60],[W*.8,40,60]],N.far,{n:5,edge:.6})+pagoda(W*.925,H*.82,.8)
+  o=sky(nt?H*.8:H)+stars(nt?16:40)+moon(W*.83,H*(nt?.52:.38),H*(nt?.2:.25))+cloudN(W*.62,H*.27,.7,.45)
+  +hill(W,H,H*.74,[[W*.6,50,60],[W*.8,40,60]],N.far,{n:5,edge:.6})+(nt?mist(W,nt[1],part=='pagi'?.4:.16,H*.42,H*.95):'')+pagoda(W*.925,H*.82,.8)
   +hill(W,H,H*.86,[[W*.45,40,90],[W*.99,30,60]],N.mid)+hill(W,H,H*1.0,[[W*.7,30,100],[W*.2,40,140]],N.near)
   +bird(W*.77,H*.36,.8)+bird(W*.8,H*.28,.55)+`<g transform="translate(${W},0)">${sakura(8,-34,.62,-1)}</g>`+koi(W*.795,H*.92,.45,-6,3);
  }
@@ -129,9 +136,17 @@ function pine(x,y,h,c='#1f5a5c'){let o=`<g transform="translate(${x},${y}) scale
  [[-10,30],[-28,26],[-45,22],[-61,17],[-76,12]].forEach(([t,w],i)=>o+=`<path d="M0,${t-30}L${w},${t}L${w*.45},${t-4}L0,${t+3}L${-w*.45},${t-4}L${-w},${t}Z" fill="${c}" stroke="#fff" stroke-opacity=".16"/><path d="M0,${t-30}L${w},${t}L${w*.45},${t-4}L0,${t+3}Z" fill="#000" opacity=".12"/>`);return o+'</g>'}
 function cloudP(x,y,s){return `<g transform="translate(${x},${y}) scale(${s})" filter="url(#cs)"><path d="M-62,20C-84,20 -80,-4 -58,-3C-56,-26 -22,-30 -14,-14C-4,-36 34,-30 34,-6C58,-14 78,6 60,20Z" fill="#fff4ea"/><path d="M-40,20C-50,4 -26,-8 -16,6C-6,-10 22,-6 22,12C34,4 48,10 46,20Z" fill="#fbdccb"/></g>`}
 function leaf(x,y,s,rot,c){let o=`<g transform="translate(${x},${y}) rotate(${rot}) scale(${s})" filter="url(#cs)">`;for(const [a,l] of [[-64,34],[64,34],[-36,44],[36,44],[0,52]])o+=`<g transform="rotate(${a})"><path d="M0,0C${-l*.34},${-l*.4} ${-l*.2},${-l*.85} 0,${-l}C${l*.2},${-l*.85} ${l*.34},${-l*.4} 0,0Z" fill="${c[0]}" stroke="#fff" stroke-opacity=".4"/><path d="M0,0C${l*.34},${-l*.4} ${l*.2},${-l*.85} 0,${-l}Z" fill="${c[1]}"/></g>`;return o+'</g>'}
-function kertas(kind,W,H){
- const [s,sd]=lin(kind=='sampul'?[[0,'#f3a07e'],[.35,'#f8c39c'],[1,'#fbe9d4']]:[[0,'#f5ab8b'],[.16,'#fad0b4'],[.34,'#fce0ca'],[1,'#fcecdb']]);const sun=(x,y,r)=>{const [g,gd]=rad([[0,'#fff0b0'],[.8,'#ffdf8a'],[1,'#ffd377']]);return `<defs>${gd}</defs><circle cx="${x}" cy="${y}" r="${r*1.5}" fill="#ffe6a8" opacity=".25"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#${g})" filter="url(#cs)"/>`};
- const lil=['#a79bcf','#d9cbe6','#6f64a6'],pin=['#ee9a93','#f8d2bd','#c45f77'],cor=['#f3b09a','#fbe3cd','#d9777a'];
+// Langit sampul kertas selain sore: langit, tinggi dan warna matahari, tiga
+// warna gunung, dan pinus.
+const KT={
+ pagi:{sky:[[0,'#b9c4e6'],[.4,'#ecd3df'],[1,'#fdf0df']],y:.5,r:.16,sun:['#fffdf0','#fff0c4','#ffe6b0'],lil:['#b9b5dc','#e2dcee','#8f88bd'],pin:['#e9b3b8','#f7dfd6','#c98a9d'],cor:['#efc4b8','#fbeadc','#d79a9b']},
+ siang:{sky:[[0,'#6dbad8'],[.45,'#aedde6'],[1,'#f1f4e2']],y:.27,r:.17,sun:['#fffbe0','#ffeb9a','#ffdf73'],lil:['#8fa9d6','#d3e0f0','#5c7ab0'],pin:['#7fc0b0','#d6ecdc','#3f8f86'],cor:['#a5cf9f','#e6f2d8','#5f9f74']},
+ malam:{sky:[[0,'#171d45'],[.5,'#3d3b75'],[1,'#a3789c']],y:.32,r:.17,sun:['#fffdf2','#f6ecd0','#e6d6b0'],lil:['#4a4a86','#7d76ac','#2c2d5c'],pin:['#6a4f8a','#a98bb5','#432f66'],cor:['#8a628f','#c79ab0','#5b3c6c'],pine:'#123c44',stars:1}};
+function kertas(kind,W,H,part){
+ const kt=KT[part];
+ const [s,sd]=lin(kt?kt.sky:kind=='sampul'?[[0,'#f3a07e'],[.35,'#f8c39c'],[1,'#fbe9d4']]:[[0,'#f5ab8b'],[.16,'#fad0b4'],[.34,'#fce0ca'],[1,'#fcecdb']]);const sun=(x,y,r)=>{const q=kt?kt.sun:['#fff0b0','#ffdf8a','#ffd377'];const [g,gd]=rad([[0,q[0]],[.8,q[1]],[1,q[2]]]);return `<defs>${gd}</defs><circle cx="${x}" cy="${y}" r="${r*1.5}" fill="#ffe6a8" opacity=".25"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#${g})" filter="url(#cs)"/>`};
+ const {lil,pin,cor}=kt??{lil:['#a79bcf','#d9cbe6','#6f64a6'],pin:['#ee9a93','#f8d2bd','#c45f77'],cor:['#f3b09a','#fbe3cd','#d9777a']};
+ const R=rng(9);const stars=()=>[...Array(26)].map(()=>`<circle cx="${f(W*(.7+R()*.3))}" cy="${f(R()*H*.45)}" r="${f(.5+R()*.8)}" fill="#fff6dc" opacity="${f(.4+R()*.6)}"/>`).join('');
  const sky=h=>`<rect width="${W}" height="${H}" fill="#fbf1e3"/><rect width="${W}" height="${h}" fill="url(#${s})"/>`;let o='';
  if(kind=='hp'){
   o=sky(330)+cloudP(70,34,.5)+cloudP(300,30,.55)
@@ -149,9 +164,10 @@ function kertas(kind,W,H){
   +wave(W,H,H-170,20,11,['#cbe3d9','#dcebe2'])+wave(W,H,H-110,14,12,['#b3d6cb','#c6e0d6'])+pine(290,H-70,100)+pine(1240,H-76,110)+pine(1200,H-66,70,'#2f7270')
   +haze(W,H,'#fef6ea',.52,96,H-50)+wave(W,H,H-44,8,14,['#2b7479','#1f5a63'])+wave(W,H,H-20,6,17,['#f2b48c','#f7d3ae'])+leaf(286,H+4,1.5,12,['#ef8a5b','#d9683f'])+leaf(340,H+10,1.1,-10,['#c9677f','#a94c69'])+leaf(1240,H+4,1.6,-14,['#f0b04a','#da8f2c'])+leaf(1180,H+12,1.1,10,['#c9677f','#a94c69']);
  }else{
-  o=`<rect width="${W}" height="${H}" fill="url(#${s})"/>`+sun(W*.84,H*.34,H*.2)+cloudP(W*.76,H*.42,.35)
+  o=`<rect width="${W}" height="${H}" fill="url(#${s})"/>`+(kt?.stars?stars():'')+sun(W*.84,H*(kt?.y??.34),H*(kt?.r??.2))+(kt?.stars?'':cloudP(W*.76,H*.42,.35))+(part=='siang'?cloudP(W*.95,H*.16,.4):'')
   +mount(W*.72,H*.85,W*.36,H*.42,lil,3)+mount(W*.96,H*.85,W*.4,H*.5,pin,5)+mount(W*.84,H*.88,W*.3,H*.36,cor,8)
-  +wave(W,H,H*.78,12,2,['#8fc0b4','#cfe3d6'])+pine(W*.95,H*.76,64)+pine(W*.9,H*.76,42,'#2f7270')+wave(W,H,H*.88,10,14,['#2b7479','#1f5a63'])
+  +(part=='pagi'?mist(W,'#fff6f0',.66,H*.36,H*.8):'')
+  +wave(W,H,H*.78,12,2,kt?.stars?['#3a6a78','#6f9aa0']:['#8fc0b4','#cfe3d6'])+pine(W*.95,H*.76,64,kt?.pine)+pine(W*.9,H*.76,42,kt?.pine??'#2f7270')+wave(W,H,H*.88,10,14,['#2b7479','#1f5a63'])
   +[[.775,'#8fc0b4'],[.742,'#4f9a96'],[.705,'#1d5560']].map(([k,c])=>`<path d="M-20,-20H${W*(k-.03)}C${W*(k+.05)},${H*.2} ${W*(k-.08)},${H*.36} ${W*(k-.02)},${H*.56}C${W*(k+.03)},${H*.74} ${W*(k+.12)},${H*.7} ${W*1.05},${H*(.69+(.775-k)*1.1)}V${H+30}H-20Z" fill="${c}" filter="url(#ps)" stroke="#fff" stroke-opacity=".45"/>`).join('');
  }
  return svg(W,H,sd+defsK,o+`<rect width="${W}" height="${H}" filter="url(#grain)" opacity=".16"/>`)}
@@ -165,9 +181,12 @@ const path = require('path');
   const b = await chromium.launch();
   const enc = await b.newPage();
   for (const [name, draw] of Object.entries({ malam, kertas })) {
-    for (const [kind, w, h, scale] of [['hp', 390, 844, 2], ['lebar', 1280, 900, 1.5], ['sampul', 560, 300, 2]]) {
+    const covers = Object.keys(name === 'kertas' ? KT : NT).map((p) => ['sampul', 560, 300, 2, p]);
+    for (const [kind, w, h, scale, part] of [['hp', 390, 844, 2], ['lebar', 1280, 900, 1.5], ['sampul', 560, 300, 2], ...covers]) {
+      const file = `${name}-${kind}${part ? '-' + part : ''}`;
+      if (process.argv[2] && !file.startsWith(process.argv[2])) continue;
       const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: scale });
-      await p.setContent(`<body style="margin:0">${draw(kind, w, h)}`);
+      await p.setContent(`<body style="margin:0">${draw(kind, w, h, part)}`);
       const png = (await p.screenshot()).toString('base64');
       await p.close();
       const webp = await enc.evaluate(async (src) => {
@@ -179,7 +198,7 @@ const path = require('path');
         c.getContext('2d').drawImage(i, 0, 0);
         return c.toDataURL('image/webp', 0.86).split(',')[1];
       }, png);
-      const f = path.join(out, `${name}-${kind}.webp`);
+      const f = path.join(out, `${file}.webp`);
       fs.writeFileSync(f, Buffer.from(webp, 'base64'));
       console.log(path.basename(f), fs.statSync(f).size);
     }

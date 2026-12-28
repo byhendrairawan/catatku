@@ -10,6 +10,7 @@ import '../../data/repository.dart';
 import '../../domain/game.dart';
 import '../widgets/common.dart';
 import '../widgets/fx.dart';
+import 'cipi_sheet.dart';
 import 'managers.dart';
 import 'plans.dart';
 
@@ -165,6 +166,9 @@ class AchievementsView extends StatelessWidget {
             );
           },
         ),
+        const SizedBox(height: 14),
+        const WardrobeCard(),
+        const GardenCard(),
       ],
     );
   }

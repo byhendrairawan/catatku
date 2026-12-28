@@ -223,6 +223,32 @@ ChallengeState evaluateChallenge(
   }
 }
 
+// ---------------------------------------------------------------- lukisan
+
+/// Jumlah hari yang pernah dicatat, termasuk hari tanpa belanja yang ditandai.
+/// Hari yang terlewat tidak mengurangi apa pun.
+int recordedDays(Iterable<Txn> txns, {Iterable<DateTime> free = const []}) => {
+  for (final t in txns)
+    if (_manual(t)) _day(t.occurredAt),
+  for (final d in free) _day(d),
+}.length;
+
+/// Tahap tumbuhnya lukisan Beranda: (hari mencatat, yang tumbuh).
+const gardenStages = [
+  (1, 'Tunas'),
+  (3, 'Rumput dan bunga'),
+  (7, 'Bunga warna-warni'),
+  (14, 'Semak'),
+  (30, 'Pohon muda'),
+  (60, 'Pohon rindang'),
+  (100, 'Rumah kecil'),
+  (200, 'Kawanan burung'),
+  (365, 'Pohon berbunga emas'),
+];
+
+/// Tahap yang sudah dicapai, 0 sampai jumlah [gardenStages].
+int gardenStage(int days) => gardenStages.where((s) => days >= s.$1).length;
+
 // ---------------------------------------------------------------- lencana
 
 class BadgeDef {

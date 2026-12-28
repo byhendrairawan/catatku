@@ -25,6 +25,7 @@ import '../sheets/extras.dart';
 import '../sheets/feature_hub.dart';
 import '../sheets/forecast_sheet.dart';
 import '../sheets/patungan_sheet.dart';
+import '../sheets/cipi_sheet.dart';
 import '../sheets/story_sheet.dart';
 import '../sheets/struk_sheet.dart';
 import 'history_screen.dart';
@@ -361,6 +362,7 @@ class RecordsScreen extends StatelessWidget {
         ? const _SampleBanner()
         : _bankBanner(context) ??
               level ??
+              greetingBanner(context, now) ??
               _reminderBanner(context, now) ??
               _paydayBanner(context, now) ??
               worthBanner(context, now) ??

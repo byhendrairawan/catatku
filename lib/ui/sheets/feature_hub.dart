@@ -39,6 +39,7 @@ import 'sedekah_sheet.dart';
 import 'shared_sheet.dart';
 import 'shop_sheet.dart';
 import 'statement_sheet.dart';
+import 'cipi_sheet.dart';
 import 'story_sheet.dart';
 import 'struk_sheet.dart';
 import 'tax_sheet.dart';
@@ -162,6 +163,7 @@ class _FeatureHubState extends State<FeatureHub> {
         ('Riwayat', 'list', 0xFF1C7ED6, openHistory),
         ('Penjaga catatan', 'shield', 0xFF0CA678, openGuard),
         if (!simple) ('Asisten', 'asisten', 0xFF7048E8, openAssistant),
+        ('Baju Cipi', 'shirt', 0xFF0CA678, openWardrobe),
         ('Tag', 'hash', 0xFF7048E8, openTags),
         (
           'Laporan PDF',

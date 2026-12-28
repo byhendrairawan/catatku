@@ -266,6 +266,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             (v) => set(() => s.extra['worth_off'] = !v),
           ),
           sw(
+            'sparkle',
+            0xFFF59F00,
+            'Suasana hari raya',
+            'Hiasan dan ucapan di Ramadan, Lebaran, Agustus, dan ulang tahunmu',
+            s.extra['season_off'] != true,
+            (v) => set(() => s.extra['season_off'] = !v),
+          ),
+          sw(
             'image',
             0xFF1C7ED6,
             'Kenangan di Beranda',

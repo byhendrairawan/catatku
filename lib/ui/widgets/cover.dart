@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/look.dart';
 import '../../core/theme.dart';
+import 'live_cover.dart';
 import 'painting.dart';
 import 'scene.dart';
 
@@ -108,7 +109,11 @@ class NotebookCover extends StatelessWidget {
               ),
               if (art != null)
                 Positioned.fill(
-                  child: RepaintBoundary(child: CoverArt(art, vivid: vivid)),
+                  child: RepaintBoundary(
+                    child: vivid
+                        ? const LiveCover()
+                        : CoverArt(art, vivid: false),
+                  ),
                 )
               else if (look.scene != Scene.none)
                 Positioned.fill(

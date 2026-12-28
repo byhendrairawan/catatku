@@ -18,6 +18,7 @@ import 'package:catatku/ui/sheets/feature_hub.dart';
 import 'package:catatku/ui/sheets/forecast_sheet.dart';
 import 'package:catatku/ui/sheets/patungan_sheet.dart';
 import 'package:catatku/ui/sheets/reimburse_sheet.dart';
+import 'package:catatku/ui/sheets/cipi_sheet.dart';
 import 'package:catatku/ui/sheets/story_sheet.dart';
 import 'package:catatku/ui/sheets/struk_sheet.dart';
 import 'package:catatku/ui/sheets/tax_sheet.dart';
@@ -213,6 +214,7 @@ final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
       r.goals.firstWhere((g) => g.done && g.extra['surat'] != null).id,
     ),
   ),
+  'baju': (c, _) => openWardrobe(c),
   'cerita': (c, _) => openWeekStory(c),
   'riwayat': (c, _) => openHistory(c),
   'sampah': (c, _) => openTrash(c),

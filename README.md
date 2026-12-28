@@ -19,6 +19,8 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 - **Kilas balik**: cerita keuangan setahun dengan gambar yang bisa dibagikan (nominal disembunyikan kecuali diminta).
 - **Cerita mingguan** dari Cipi, **kenangan** di tanggal yang sama tahun lalu, dan pertanyaan **puas atau menyesal** beberapa hari setelah belanja besar.
 - **Harga dalam jam kerja**: saat mencatat belanja, terlihat berapa jam atau hari kerja nilainya.
+- **Lukisan yang hidup** di Beranda (tema Lukisan): langitnya mengikuti pagi, siang, sore, dan malam; tanamannya tumbuh seiring hari mencatat dan tidak pernah layu; ada hiasan di Ramadan, Lebaran, bulan Agustus, dan ulang tahunmu.
+- **Baju Cipi**: topi, kacamata, dan syal yang terbuka lewat lencana.
 - **Rencana**: target tabungan, utang & piutang (uangnya ikut mengubah saldo dompet tanpa dihitung sebagai pemasukan atau belanja), tagihan & langganan, anggaran (bisa **bergulir**, **dibuatkan dari kebiasaan** tiga bulan terakhir, dan digeser saat ada yang lewat batas), dan **reimburse**.
   - **Tantangan hemat** (hari tanpa belanja, batas kategori, batas harian, sisihkan uang), **rangkaian hari mencatat**, dan 12 **lencana**. Hari tanpa belanja bisa ditandai supaya rangkaian tidak putus, dan tiap 7 hari mencatat memberi satu jatah libur.
   - **Foto impian** di target tabungan: buram di awal, makin jelas seiring terkumpul.

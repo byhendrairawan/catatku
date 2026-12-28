@@ -21,8 +21,9 @@ import 'managers.dart' show choose, panelBody;
 import 'txn_detail.dart' show TxnDetail;
 
 /// Ajakan di Beranda dengan Cipi atau foto kecil di kirinya.
-class _Nudge extends StatelessWidget {
-  const _Nudge({
+class Nudge extends StatelessWidget {
+  const Nudge({
+    super.key,
     required this.lead,
     required this.eyebrow,
     required this.title,
@@ -112,7 +113,7 @@ Widget? weekStoryBanner(BuildContext context, DateTime now) {
   );
   final key = ymd(x.range.start);
   if (!x.ready || s.extra['story_hidden'] == key) return null;
-  return _Nudge(
+  return Nudge(
     lead: const Mascot(mood: Mood.wave, size: 56),
     eyebrow: 'Cerita mingguan',
     title: weekHeadline(x),
@@ -295,7 +296,7 @@ Widget? worthBanner(BuildContext context, DateTime now) {
       );
     }
   });
-  return _Nudge(
+  return Nudge(
     lead: const Mascot(mood: Mood.think, size: 56),
     eyebrow: '${m(t.amount)}, ${fshort(t.occurredAt)}',
     title: '$name, puas dengan belanja ini?',
@@ -330,7 +331,7 @@ Widget? memoryBanner(BuildContext context, DateTime now) {
   final m = moneyOf(context);
   final t = x.txn;
   final cat = r.category(t.categoryId);
-  return _Nudge(
+  return Nudge(
     lead: t.attachment == null
         ? IconTile(
             icon: cat?.icon ?? 'heart',

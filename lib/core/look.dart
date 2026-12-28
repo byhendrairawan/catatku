@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/season.dart';
 import 'theme.dart';
 
 /// Bentuk kartu di satu tema.
@@ -210,6 +211,18 @@ final toskaLook = Look(
 extension PaintingX on AppColors {
   /// Sampul kartu utama.
   String? get coverArt => look.painted ? _art('sampul') : null;
+
+  /// Sampul untuk [part] hari ini. Kertas digambar sore, malam digambar malam,
+  /// jadi keduanya memakai berkas bawaan. Mode gelap tidak punya siang supaya
+  /// tetap teduh di mata.
+  String? coverArtAt(DayPart part) => !look.painted
+      ? null
+      : switch ((dark, part)) {
+          (false, DayPart.dusk) ||
+          (true, DayPart.night) ||
+          (true, DayPart.day) => coverArt,
+          _ => _art('sampul-${part.file}'),
+        };
 
   /// Latar halaman. Latar hitam pekat (AMOLED) tetap hitam.
   String? pageArt({required bool wide}) =>
