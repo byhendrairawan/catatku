@@ -17,8 +17,7 @@ import '../widgets/common.dart';
 import 'invest_screen.dart';
 
 Future<void> openAssets(BuildContext context) =>
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const AssetsScreen()));
+    pushScreen<void>(context, (_) => const AssetsScreen());
 
 /// Neraca pribadi: semua yang dimiliki dan semua yang harus dibayar.
 class AssetsScreen extends StatelessWidget {

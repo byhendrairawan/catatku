@@ -81,7 +81,7 @@ class HealthSheet extends StatelessWidget {
                                   : (score >= 80
                                         ? 'Keuanganmu sehat'
                                         : 'Lumayan, masih bisa dikuatkan')),
-                        style: Theme.of(context).textTheme.titleMedium,
+                        style: context.heading,
                       ),
                       const SizedBox(height: 4),
                       Text(

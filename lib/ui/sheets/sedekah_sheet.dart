@@ -208,33 +208,43 @@ class _SedekahSheetState extends State<SedekahSheet> {
         alignment: Alignment.centerLeft,
         child: TextButton.icon(
           onPressed: () => setState(() => rules = !rules),
-          icon: Icon(rules ? PhB.caretUp : PhB.caretDown, size: 16),
+          icon: FoldCaret(PhB.caretDown, open: rules),
           label: const Text('Dasar aturannya'),
         ),
       ),
-      if (rules) ...[
-        const SizedBox(height: 4),
-        const _Rule(
-          'Zakat penghasilan wajib',
-          'Gaji, honor, upah, dan jasa yang halal wajib dizakati 2,5% bila mencapai nisab senilai 85 gram emas. Sumber: Fatwa MUI No. 3 Tahun 2003 dan PMA No. 31 Tahun 2019.',
+      Reveal(
+        open: rules,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 4),
+            const _Rule(
+              'Zakat penghasilan wajib',
+              'Gaji, honor, upah, dan jasa yang halal wajib dizakati 2,5% bila mencapai nisab senilai 85 gram emas. Sumber: Fatwa MUI No. 3 Tahun 2003 dan PMA No. 31 Tahun 2019.',
+            ),
+            _Rule(
+              'Nisab 2026',
+              '${m(nisabPenghasilan2026)} sebulan atau ${m(nisabPenghasilan2026 * 12)} setahun, dihitung dari penghasilan kotor. Sumber: SK Ketua BAZNAS No. 15 Tahun 2026.${nisab == nisabPenghasilan2026 ? '' : ' Di sini dipakai angka yang kamu ubah di kalkulator zakat.'}',
+            ),
+            const _Rule(
+              'Bila sebulan belum mencapai nisab',
+              'Penghasilan dikumpulkan setahun, lalu dizakati bila penghasilan bersihnya mencapai nisab. Sumber: Fatwa MUI No. 3 Tahun 2003.',
+            ),
+            const _Rule(
+              'Infak dan sedekah sunnah',
+              'Tidak ada nisab dan tidak ada persen yang wajib. Zakat harta dan zakat fitrah dihitung terpisah.',
+            ),
+            Text(
+              'Ini perkiraan dari catatanmu. Keluarkan dulu uang yang bukan penghasilan, misalnya dapat arisan atau pinjaman. Pendapat ulama bisa berbeda, jadi tanyakan ke amil zakat atau ustaz untuk kepastian.',
+              style: TextStyle(
+                color: context.c.mute,
+                fontSize: 13,
+                height: 1.45,
+              ),
+            ),
+          ],
         ),
-        _Rule(
-          'Nisab 2026',
-          '${m(nisabPenghasilan2026)} sebulan atau ${m(nisabPenghasilan2026 * 12)} setahun, dihitung dari penghasilan kotor. Sumber: SK Ketua BAZNAS No. 15 Tahun 2026.${nisab == nisabPenghasilan2026 ? '' : ' Di sini dipakai angka yang kamu ubah di kalkulator zakat.'}',
-        ),
-        const _Rule(
-          'Bila sebulan belum mencapai nisab',
-          'Penghasilan dikumpulkan setahun, lalu dizakati bila penghasilan bersihnya mencapai nisab. Sumber: Fatwa MUI No. 3 Tahun 2003.',
-        ),
-        const _Rule(
-          'Infak dan sedekah sunnah',
-          'Tidak ada nisab dan tidak ada persen yang wajib. Zakat harta dan zakat fitrah dihitung terpisah.',
-        ),
-        Text(
-          'Ini perkiraan dari catatanmu. Keluarkan dulu uang yang bukan penghasilan, misalnya dapat arisan atau pinjaman. Pendapat ulama bisa berbeda, jadi tanyakan ke amil zakat atau ustaz untuk kepastian.',
-          style: TextStyle(color: context.c.mute, fontSize: 13, height: 1.45),
-        ),
-      ],
+      ),
     ];
   }
 

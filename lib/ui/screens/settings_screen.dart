@@ -177,7 +177,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (words.isNotEmpty) return rows();
       final on = open.contains(key);
       return [
-        if (on) ...rows(),
+        Reveal(
+          open: on,
+          child: Column(children: rows()),
+        ),
         LinkRow(
           child: LinkButton(
             on ? 'Ringkas' : label,

@@ -501,7 +501,7 @@ class HeldSheet extends StatelessWidget {
                 tooltip: 'Batalkan pesanan ${h.name}',
                 icon: const Icon(PhR.trash),
                 onPressed: () async {
-                  final yes = await showDialog<bool>(
+                  final yes = await showPop<bool>(
                     context: context,
                     builder: (d) => AlertDialog(
                       title: const Text('Batalkan pesanan?'),
@@ -944,7 +944,7 @@ class _RecapSheetState extends State<RecapSheet> {
                 child: Text(
                   relDay(day),
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleMedium,
+                  style: context.heading,
                 ),
               ),
               IconButton(

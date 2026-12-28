@@ -137,7 +137,7 @@ class _LevelSheetState extends State<LevelSheet> {
                 child: Text(
                   month,
                   textAlign: TextAlign.center,
-                  style: text.titleMedium,
+                  style: context.heading,
                 ),
               ),
               IconButton(

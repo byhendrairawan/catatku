@@ -503,7 +503,7 @@ class InvoiceDetail extends StatelessWidget {
             style: TextButton.styleFrom(foregroundColor: context.c.expense),
             onPressed: () async {
               final nav = Navigator.of(context);
-              final yes = await showDialog<bool>(
+              final yes = await showPop<bool>(
                 context: context,
                 builder: (d) => AlertDialog(
                   title: const Text('Hapus nota?'),

@@ -82,7 +82,7 @@ class _PlanScreenState extends State<PlanScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final (i, x) in _sections(context, now).indexed) ...[
-            if (i > 0) Divider(height: 1, color: context.c.line),
+            if (i > 0) Divider(height: 1, indent: 52, color: context.c.line),
             _FoldRow(
               x,
               open: open.contains(x.title),
@@ -399,32 +399,31 @@ class _FoldRow extends StatelessWidget {
                             color: x.alert ? c.expense : c.mute,
                           ),
                         ),
-                        if (x.progress != null && !open) ...[
-                          const SizedBox(height: 6),
-                          ProgressBar(
-                            value: x.progress!,
-                            color: x.color ?? c.brand,
-                            height: 6,
+                        if (x.progress != null)
+                          Reveal(
+                            open: !open,
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: ProgressBar(
+                                value: x.progress!,
+                                color: x.color ?? c.brand,
+                                height: 6,
+                              ),
+                            ),
                           ),
-                        ],
                       ],
                     ),
                   ),
                   const SizedBox(width: 12),
-                  AnimatedRotation(
-                    turns: open ? .5 : 0,
-                    duration: MediaQuery.disableAnimationsOf(context)
-                        ? Duration.zero
-                        : const Duration(milliseconds: 200),
-                    child: Icon(PhB.caretDown, size: 16, color: c.mute),
-                  ),
+                  FoldCaret(PhB.caretDown, open: open, color: c.mute),
                 ],
               ),
             ),
           ),
         ),
-        if (open)
-          Padding(
+        Reveal(
+          open: open,
+          child: Padding(
             padding: const EdgeInsets.only(bottom: 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -443,6 +442,7 @@ class _FoldRow extends StatelessWidget {
               ],
             ),
           ),
+        ),
       ],
     );
   }

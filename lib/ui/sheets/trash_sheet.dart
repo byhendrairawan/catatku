@@ -135,7 +135,7 @@ class TrashSheet extends StatelessWidget {
     final r = context.repo;
     final gone = withTrashedPair(r, list);
     final what = all ? '${gone.length} catatan' : 'Catatan ini';
-    final ok = await showDialog<bool>(
+    final ok = await showPop<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(all ? 'Kosongkan tempat sampah?' : 'Hapus permanen?'),

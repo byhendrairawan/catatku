@@ -269,10 +269,9 @@ class _StatsScreenState extends State<StatsScreen> {
                                         horizontal: 15,
                                         vertical: 10,
                                       ),
-                                      child: Icon(
-                                        expanded.contains(s.id)
-                                            ? PhB.caretUp
-                                            : PhB.caretDown,
+                                      child: FoldCaret(
+                                        PhB.caretDown,
+                                        open: expanded.contains(s.id),
                                         size: 14,
                                         color: context.c.mute,
                                       ),
@@ -296,56 +295,62 @@ class _StatsScreenState extends State<StatsScreen> {
                 ),
               ),
             ),
-            if (expanded.contains(s.id))
-              for (final e in subsOf(raw, parents, s.id))
-                InkWell(
-                  borderRadius: BorderRadius.circular(10),
-                  onTap: () => openTxnSheet(
-                    context,
-                    '${e.key == s.id ? '${s.label} (umum)' : r.category(e.key)?.name} · ${label(range)}',
-                    (r) => r.txns
-                        .where(
-                          (t) =>
-                              t.parts.any((p) => p.$1 == e.key) &&
-                              t.kind == kind &&
-                              t.personal &&
-                              range.contains(t.occurredAt),
-                        )
-                        .toList(),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(54, 4, 0, 4),
-                    child: Row(
-                      children: [
-                        Glyph(
-                          r.category(e.key)?.icon ?? 'dots',
-                          size: 16,
-                          color: toneOf(s.color, dark: context.c.dark),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            e.key == s.id
-                                ? 'Umum'
-                                : (r.category(e.key)?.name ?? '-'),
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: context.c.mute,
+            Reveal(
+              open: expanded.contains(s.id),
+              child: Column(
+                children: [
+                  for (final e in subsOf(raw, parents, s.id))
+                    InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: () => openTxnSheet(
+                        context,
+                        '${e.key == s.id ? '${s.label} (umum)' : r.category(e.key)?.name} · ${label(range)}',
+                        (r) => r.txns
+                            .where(
+                              (t) =>
+                                  t.parts.any((p) => p.$1 == e.key) &&
+                                  t.kind == kind &&
+                                  t.personal &&
+                                  range.contains(t.occurredAt),
+                            )
+                            .toList(),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(54, 4, 0, 4),
+                        child: Row(
+                          children: [
+                            Glyph(
+                              r.category(e.key)?.icon ?? 'dots',
+                              size: 16,
+                              color: toneOf(s.color, dark: context.c.dark),
                             ),
-                          ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                e.key == s.id
+                                    ? 'Umum'
+                                    : (r.category(e.key)?.name ?? '-'),
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: context.c.mute,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              m(e.value),
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                fontFeatures: moneyFeatures,
+                              ),
+                            ),
+                          ],
                         ),
-                        Text(
-                          m(e.value),
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            fontFeatures: moneyFeatures,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
+                ],
+              ),
+            ),
           ],
         ],
       ),
@@ -575,7 +580,7 @@ class _StatsScreenState extends State<StatsScreen> {
           child: TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: 1),
             duration: const Duration(milliseconds: 750),
-            curve: Curves.easeOutBack,
+            curve: Motion.curve,
             builder: (_, t, _) => Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -683,11 +688,14 @@ class _StatsScreenState extends State<StatsScreen> {
             ),
             const SizedBox(height: 16),
           ],
-          switch (now) {
-            _TimeView.calendar => calendar(list, range),
-            _TimeView.week => weekly(list, range),
-            _TimeView.day => trend(list, range, m),
-          },
+          SwapView(
+            id: (now, now == _TimeView.day && line),
+            child: switch (now) {
+              _TimeView.calendar => calendar(list, range),
+              _TimeView.week => weekly(list, range),
+              _TimeView.day => trend(list, range, m),
+            },
+          ),
         ],
       ),
     );
@@ -957,7 +965,7 @@ class _StatsScreenState extends State<StatsScreen> {
           : Text(
               change == 0
                   ? 'Sama dengan periode sebelumnya'
-                  : '${change > 0 ? 'Naik' : 'Turun'} ${change.abs()}% dibanding ${running ? 'periode lalu sampai hari yang sama' : 'periode sebelumnya'}',
+                  : '${change > 0 ? 'Naik' : 'Turun'} ${change.abs()}% dari ${running ? 'periode lalu s.d. hari yang sama' : 'periode sebelumnya'}',
             ),
       stats: [
         HeroStat(

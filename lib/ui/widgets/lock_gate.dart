@@ -9,6 +9,7 @@ import '../../data/repository.dart';
 import '../screens/settings_screen.dart' show LockScreen;
 import '../sheets/update_sheet.dart' show appMessenger;
 import 'guard.dart';
+import 'motion.dart';
 
 /// Navigator utama aplikasi (dipakai [LockGate] untuk menahan tombol kembali).
 final appNavigator = GlobalKey<NavigatorState>();
@@ -176,7 +177,41 @@ class LockGateState extends State<LockGate> with WidgetsBindingObserver {
           offstage: locked,
           child: ExcludeFocus(excluding: locked, child: widget.child),
         ),
-        if (locked) LockScreen(onUnlock: _unlock),
+        // Mengunci seketika supaya isinya tidak sempat terlihat; membuka
+        // kunci memudar pelan ke layar di bawahnya.
+        AnimatedSwitcher(
+          duration: Duration.zero,
+          reverseDuration: Motion.of(context, Motion.page),
+          layoutBuilder: (now, before) =>
+              Stack(fit: StackFit.expand, children: [?now, ...before]),
+          transitionBuilder: (child, anim) => AnimatedBuilder(
+            animation: anim,
+            builder: (_, child) {
+              final leaving = anim.status == AnimationStatus.reverse;
+              final t = Curves.easeOut.transform(anim.value);
+              return IgnorePointer(
+                ignoring: leaving,
+                child: ExcludeSemantics(
+                  excluding: leaving,
+                  child: ExcludeFocus(
+                    excluding: leaving,
+                    child: Opacity(
+                      opacity: t,
+                      child: Transform.scale(
+                        scale: 1.04 - .04 * t,
+                        child: child,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+            child: child,
+          ),
+          child: locked
+              ? LockScreen(onUnlock: _unlock)
+              : const IgnorePointer(child: SizedBox.expand()),
+        ),
       ],
     ),
   );

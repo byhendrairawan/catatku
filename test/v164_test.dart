@@ -53,6 +53,7 @@ void main() {
       final screen = Offset.zero & Size(width, 760);
       for (final name in ['Statistik', 'Rencana', 'Dompet', 'Beranda']) {
         await t.tap(tab(name));
+        await t.pump();
         await t.pump(const Duration(seconds: 1));
         expect(selected(t, name), isTrue);
         // Hanya tab yang dibuka yang menampilkan namanya.

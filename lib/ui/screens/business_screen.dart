@@ -1,4 +1,3 @@
-import 'package:animations/animations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/look.dart';
@@ -24,19 +23,7 @@ Future<void> openBusiness(BuildContext context) async {
     if (ok != true || !context.mounted) return;
   }
   if (!context.mounted) return;
-  await Navigator.of(context).push(
-    PageRouteBuilder<void>(
-      transitionDuration: const Duration(milliseconds: 380),
-      reverseTransitionDuration: const Duration(milliseconds: 300),
-      pageBuilder: (_, _, _) => const BusinessScreen(),
-      transitionsBuilder: (_, a, b, child) => SharedAxisTransition(
-        animation: a,
-        secondaryAnimation: b,
-        transitionType: SharedAxisTransitionType.horizontal,
-        child: child,
-      ),
-    ),
-  );
+  await pushScreen<void>(context, (_) => const BusinessScreen());
 }
 
 class BusinessScreen extends StatefulWidget {
@@ -65,9 +52,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
     return DefaultTabController(
       length: 5,
       child: Scaffold(
-        backgroundColor: context.c.bg,
         appBar: AppBar(
-          backgroundColor: context.c.bg,
           surfaceTintColor: Colors.transparent,
           title: books.length == 1
               ? Text(book.shopName)

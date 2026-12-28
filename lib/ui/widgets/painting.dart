@@ -35,6 +35,60 @@ class PaintedPage extends StatelessWidget {
   }
 }
 
+/// Latar lukisan untuk layar penuh yang dibuka di atas tab, supaya tidak
+/// terasa seperti aplikasi lain. Kerangka dan bilah atasnya jadi bening.
+class PaintedScreen extends StatelessWidget {
+  const PaintedScreen({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    if (c.pageArt(wide: context.wide) == null) return child;
+    final t = Theme.of(context);
+    return ColoredBox(
+      color: c.bg,
+      child: PaintedPage(
+        child: Theme(
+          data: t.copyWith(
+            scaffoldBackgroundColor: Colors.transparent,
+            appBarTheme: t.appBarTheme.copyWith(
+              backgroundColor: Colors.transparent,
+            ),
+          ),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // Gambar di balik bilah atas diredupkan: tulisan dan tombolnya
+              // tidak beradu dengan awan atau bunga.
+              Align(
+                alignment: Alignment.topCenter,
+                child: IgnorePointer(
+                  child: Container(
+                    height: MediaQuery.paddingOf(context).top + 96,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: const [0, .6, 1],
+                        colors: [
+                          c.bg.withValues(alpha: .86),
+                          c.bg.withValues(alpha: .78),
+                          c.bg.withValues(alpha: 0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              child,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Lukisan di sampul kartu utama. [vivid]: pemandangan utuh di sisi kanan;
 /// selain itu diredupkan karena teksnya selebar sampul.
 class CoverArt extends StatelessWidget {

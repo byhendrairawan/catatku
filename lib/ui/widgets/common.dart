@@ -6,7 +6,7 @@ import '../../core/ph.dart';
 import 'dart:math' as math;
 
 import 'package:animated_flip_counter/animated_flip_counter.dart';
-import 'package:animations/animations.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:lottie/lottie.dart';
 import 'package:flutter/services.dart';
@@ -21,12 +21,14 @@ import '../../data/models.dart';
 import '../../platform/sfx.dart';
 import 'cover.dart';
 import 'mascot.dart';
+import 'motion.dart';
 import 'painting.dart';
 
 export '../../platform/sfx.dart' show Sfx;
 
 export 'cover.dart' show KawungPainter, Motif, NotebookCover;
 export 'mascot.dart' show Mascot, Mood;
+export 'motion.dart';
 export 'segmented.dart' show Segmented;
 
 /// Format uang sesuai pengaturan (bawaan bila belum ada data, mis. di uji).
@@ -69,13 +71,8 @@ Future<T?> showPanel<T>(
   double maxWidth = 640,
 }) {
   if (c.wide) {
-    return showModal<T>(
+    return showPop<T>(
       context: c,
-      configuration: FadeScaleTransitionConfiguration(
-        barrierColor: Colors.black.withValues(alpha: .45),
-        transitionDuration: const Duration(milliseconds: 220),
-        reverseTransitionDuration: const Duration(milliseconds: 160),
-      ),
       builder: (ctx) => Dialog(
         insetPadding: const EdgeInsets.all(24),
         clipBehavior: Clip.antiAlias,
@@ -94,6 +91,7 @@ Future<T?> showPanel<T>(
     isScrollControlled: true,
     useSafeArea: true,
     clipBehavior: Clip.antiAlias,
+    sheetAnimationStyle: Motion.sheet,
     // Pegangan digambar sendiri: bawaan Material menyisakan 48 px kosong di
     // atas judul setiap laci.
     showDragHandle: false,
@@ -118,7 +116,16 @@ Future<T?> showPanel<T>(
                 ),
               ),
             ),
-            Flexible(child: builder(ctx)),
+            Flexible(
+              // Isi yang bertambah atau berkurang membuat lacinya naik turun
+              // pelan, bukan melompat.
+              child: AnimatedSize(
+                duration: Motion.of(ctx, Motion.base),
+                curve: Motion.curve,
+                alignment: Alignment.topCenter,
+                child: builder(ctx),
+              ),
+            ),
           ],
         ),
       ),
@@ -646,7 +653,7 @@ class SectionTitle extends StatelessWidget {
     final head = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(text, style: Theme.of(context).textTheme.titleMedium),
+        Text(text, style: context.heading),
         if (subtitle != null)
           Padding(
             padding: const EdgeInsets.only(top: 2),
@@ -750,6 +757,7 @@ class MenuCard extends StatelessWidget {
                 height: 1,
                 thickness: 1,
                 indent: 72,
+                endIndent: 16,
                 color: context.c.line,
               ),
             x,
@@ -1175,8 +1183,10 @@ class Sparkline extends StatelessWidget {
           tween: Tween(begin: 0, end: 1),
           duration: const Duration(milliseconds: 1000),
           curve: Curves.easeOutCubic,
-          builder: (_, t, _) =>
-              CustomPaint(painter: _SparkPainter(values, color, t)),
+          builder: (_, t, _) => MorphSeries(
+            values: values,
+            builder: (_, v) => CustomPaint(painter: _SparkPainter(v, color, t)),
+          ),
         ),
       ),
     );
@@ -1500,8 +1510,9 @@ class _PressableState extends State<Pressable> {
     onTap: widget.onTap,
     child: AnimatedScale(
       scale: down ? .96 : 1,
-      duration: const Duration(milliseconds: 120),
-      curve: Curves.easeOut,
+      // Turun cepat mengikuti jari, kembali lebih pelan.
+      duration: down ? const Duration(milliseconds: 90) : Motion.base,
+      curve: down ? Curves.easeOut : Motion.curve,
       child: widget.child,
     ),
   );
@@ -1518,8 +1529,8 @@ class FadeIn extends StatelessWidget {
     if (MediaQuery.disableAnimationsOf(context)) return child;
     return child
         .animate(delay: Duration(milliseconds: delay * 40))
-        .fadeIn(duration: 200.ms, curve: Curves.easeOutCubic)
-        .moveY(begin: 10, end: 0, duration: 240.ms, curve: Curves.easeOutCubic);
+        .fadeIn(duration: 220.ms, curve: Curves.easeOut)
+        .moveY(begin: 12, end: 0, duration: 340.ms, curve: Motion.curve);
   }
 }
 
@@ -1662,11 +1673,7 @@ class EmptyState extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          Text(
-            title,
-            style: Theme.of(context).textTheme.titleMedium,
-            textAlign: TextAlign.center,
-          ),
+          Text(title, style: context.heading, textAlign: TextAlign.center),
           const SizedBox(height: 4),
           Text(
             subtitle,
@@ -1813,26 +1820,33 @@ class _DonutState extends State<Donut> {
           tween: Tween(end: sel == null ? 0 : 1),
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOut,
-          builder: (_, pop, _) => CustomPaint(
-            painter: _DonutPainter(
-              slices,
-              context.c.soft,
-              context.c.dark,
-              t,
-              sel: sel,
-              pop: pop,
-            ),
-            child: center == null
-                ? null
-                : Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(widget.size * .2),
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 180),
-                        child: KeyedSubtree(key: ValueKey(sel), child: center),
+          builder: (_, pop, _) => Morph<_Shares>(
+            value: _Shares.of(slices, dark: context.c.dark),
+            lerp: _Shares.lerp,
+            same: (a, b) => a == b,
+            builder: (context, shares) => CustomPaint(
+              painter: _DonutPainter(
+                shares,
+                context.c.soft,
+                t,
+                sel: sel,
+                pop: pop,
+              ),
+              child: center == null
+                  ? null
+                  : Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(widget.size * .2),
+                        child: AnimatedSwitcher(
+                          duration: Motion.of(context, Motion.quick),
+                          child: KeyedSubtree(
+                            key: ValueKey(sel),
+                            child: center,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+            ),
           ),
         ),
       ),
@@ -1852,21 +1866,52 @@ class _DonutState extends State<Donut> {
   }
 }
 
+/// Porsi tiap irisan (jumlahnya 1) beserta warnanya, supaya donat dan batang
+/// bertumpuk bisa mengalir dari satu periode ke periode lain.
+@immutable
+class _Shares {
+  const _Shares(this.parts, this.colors);
+  factory _Shares.of(List<Slice> slices, {required bool dark}) {
+    final total = slices.fold<int>(0, (a, x) => a + x.value);
+    return _Shares([
+      for (final s in slices) total == 0 ? 0 : s.value / total,
+    ], sliceColors(slices, dark: dark));
+  }
+  final List<double> parts;
+  final List<Color> colors;
+
+  static _Shares lerp(_Shares a, _Shares b, double t) {
+    final n = math.max(a.parts.length, b.parts.length);
+    double part(_Shares s, int i) => i < s.parts.length ? s.parts[i] : 0;
+    return _Shares(
+      [for (var i = 0; i < n; i++) part(a, i) * (1 - t) + part(b, i) * t],
+      [
+        for (var i = 0; i < n; i++)
+          Color.lerp(
+            i < a.colors.length ? a.colors[i] : b.colors[i],
+            i < b.colors.length ? b.colors[i] : a.colors[i],
+            t,
+          )!,
+      ],
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Shares &&
+      listEquals(other.parts, parts) &&
+      listEquals(other.colors, colors);
+  @override
+  int get hashCode =>
+      Object.hash(Object.hashAll(parts), Object.hashAll(colors));
+}
+
 class _DonutPainter extends CustomPainter {
-  _DonutPainter(
-    this.slices,
-    this.empty,
-    this.dark,
-    this.t, {
-    this.sel,
-    this.pop = 0,
-  });
-  final List<Slice> slices;
+  _DonutPainter(this.shares, this.empty, this.t, {this.sel, this.pop = 0});
+  final _Shares shares;
   final Color empty;
-  final bool dark;
   final double t, pop;
   final int? sel;
-  late final colors = sliceColors(slices, dark: dark);
   @override
   void paint(Canvas canvas, Size size) {
     final r = size.width / 2;
@@ -1875,7 +1920,6 @@ class _DonutPainter extends CustomPainter {
       center: Offset(r, r),
       radius: r - stroke / 2 - 3,
     );
-    final total = slices.fold<int>(0, (s, x) => s + x.value);
     canvas.drawArc(
       rect,
       0,
@@ -1886,15 +1930,15 @@ class _DonutPainter extends CustomPainter {
         ..strokeWidth = stroke
         ..color = empty,
     );
-    if (total == 0) return;
-    final gap = slices.length > 1 ? stroke / (r - stroke / 2) * 1.05 : 0.0;
+    final shown = shares.parts.where((p) => p > 0).length;
+    final gap = shown > 1 ? stroke / (r - stroke / 2) * 1.05 : 0.0;
     var a = -math.pi / 2;
-    for (final (i, s) in slices.indexed) {
-      final sweep = s.value / total * math.pi * 2 * t;
+    for (final (i, part) in shares.parts.indexed) {
+      final sweep = part * math.pi * 2 * t;
       if (sweep - gap > 0.001) {
         final on = sel == i;
         final dim = sel != null && !on;
-        final col = colors[i];
+        final col = shares.colors[i];
         canvas.drawArc(
           on ? rect.inflate(3 * pop) : rect,
           a + gap / 2,
@@ -1914,8 +1958,8 @@ class _DonutPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _DonutPainter o) =>
       o.t != t ||
-      o.slices != slices ||
-      o.dark != dark ||
+      o.shares != shares ||
+      o.empty != empty ||
       o.sel != sel ||
       o.pop != pop;
 }
@@ -2102,20 +2146,23 @@ class LineChart extends StatelessWidget {
         tween: Tween(begin: 0, end: 1),
         duration: const Duration(milliseconds: 900),
         curve: Curves.easeOutCubic,
-        builder: (_, t, _) => CustomPaint(
-          size: Size.infinite,
-          painter: _LinePainter(
-            values,
-            labels,
-            color,
-            context.c.mute,
-            context.c.line,
-            context.c.surface,
-            zeroBased,
-            format ?? (v) => '$v',
-            t,
-            lowest: markLowest,
-            warn: context.c.expense,
+        builder: (_, t, _) => MorphSeries(
+          values: values,
+          builder: (context, v) => CustomPaint(
+            size: Size.infinite,
+            painter: _LinePainter(
+              v,
+              labels,
+              color,
+              context.c.mute,
+              context.c.line,
+              context.c.surface,
+              zeroBased,
+              format ?? (v) => '$v',
+              t,
+              lowest: markLowest,
+              warn: context.c.expense,
+            ),
           ),
         ),
       ),
@@ -2305,9 +2352,32 @@ class Histogram extends StatelessWidget {
   final Color color;
   final int? highlight;
   final double height;
+
+  /// Batang bergradasi lembut: pekat di puncak, ringan di kaki.
+  BoxDecoration _bar(BuildContext context, int i, int v) {
+    final on = highlight == null || highlight == i;
+    final surface = context.c.surface;
+    return BoxDecoration(
+      color: v == 0 ? context.c.soft : null,
+      gradient: v == 0
+          ? null
+          : LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color.lerp(surface, color, on ? 1 : .45)!,
+                Color.lerp(surface, color, on ? .62 : .25)!,
+              ],
+            ),
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(values.length > 20 ? 3 : 6),
+        bottom: const Radius.circular(2),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final mx = values.isEmpty ? 1 : math.max(1, values.reduce(math.max));
     final step = (labels.length / 6).ceil().clamp(1, 999);
     final style = TextStyle(
       fontSize: 12,
@@ -2323,32 +2393,29 @@ class Histogram extends StatelessWidget {
             tween: Tween(begin: 0, end: 1),
             duration: const Duration(milliseconds: 700),
             curve: Curves.easeOutCubic,
-            builder: (_, t, _) => Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                for (var i = 0; i < values.length; i++)
-                  Expanded(
-                    child: Tooltip(
-                      message: '${labels[i]}: ${m(values[i])}',
-                      child: Container(
-                        margin: EdgeInsets.symmetric(
-                          horizontal: values.length > 20 ? 1.2 : 3,
-                        ),
-                        height: math.max(4, height * values[i] / mx * t),
-                        decoration: BoxDecoration(
-                          color: values[i] == 0
-                              ? context.c.soft
-                              : (highlight == null || highlight == i
-                                    ? color
-                                    : color.withValues(alpha: .45)),
-                          borderRadius: BorderRadius.circular(
-                            values.length > 20 ? 3 : 6,
+            builder: (_, t, _) => MorphSeries(
+              values: values,
+              builder: (context, v) {
+                final top = v.isEmpty ? 1 : math.max(1, v.reduce(math.max));
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    for (var i = 0; i < v.length; i++)
+                      Expanded(
+                        child: Tooltip(
+                          message: '${labels[i]}: ${m(values[i])}',
+                          child: Container(
+                            margin: EdgeInsets.symmetric(
+                              horizontal: values.length > 20 ? 1.2 : 3,
+                            ),
+                            height: math.max(4, height * v[i] / top * t),
+                            decoration: _bar(context, i, v[i]),
                           ),
                         ),
                       ),
-                    ),
-                  ),
-              ],
+                  ],
+                );
+              },
             ),
           ),
         ),
@@ -2427,37 +2494,38 @@ class StackedBar extends StatelessWidget {
     final list = slices.where((s) => s.value > 0).toList();
     final total = list.fold(0, (a, s) => a + s.value);
     if (total == 0) return SizedBox(height: height);
-    final colors = sliceColors(list, dark: context.c.dark);
     return LayoutBuilder(
-      builder: (context, box) {
-        const gap = 3.0, least = 4.0;
-        final room = math.max(0.0, box.maxWidth - gap * (list.length - 1));
-        // Bagian kecil tetap terlihat; sisanya dibagi sesuai nilainya.
-        final raw = [
-          for (final s in list) math.max(least, room * s.value / total),
-        ];
-        final k = room / raw.fold(0.0, (a, b) => a + b);
-        return Row(
-          children: [
-            for (final (i, _) in list.indexed) ...[
-              if (i > 0) const SizedBox(width: gap),
-              Container(
-                width: raw[i] * k,
-                height: height,
-                decoration: BoxDecoration(
-                  color: colors[i],
-                  borderRadius: BorderRadius.horizontal(
-                    left: Radius.circular(i == 0 ? height / 2 : 3),
-                    right: Radius.circular(
-                      i == list.length - 1 ? height / 2 : 3,
+      builder: (context, box) => Morph<_Shares>(
+        value: _Shares.of(list, dark: context.c.dark),
+        lerp: _Shares.lerp,
+        same: (a, b) => a == b,
+        builder: (context, shares) {
+          const gap = 3.0, least = 4.0;
+          final n = shares.parts.length;
+          final room = math.max(0.0, box.maxWidth - gap * (n - 1));
+          // Bagian kecil tetap terlihat; sisanya dibagi sesuai nilainya.
+          final raw = [for (final p in shares.parts) math.max(least, room * p)];
+          final k = room / raw.fold(0.0, (a, b) => a + b);
+          return Row(
+            children: [
+              for (var i = 0; i < n; i++) ...[
+                if (i > 0) const SizedBox(width: gap),
+                Container(
+                  width: raw[i] * k,
+                  height: height,
+                  decoration: BoxDecoration(
+                    color: shares.colors[i],
+                    borderRadius: BorderRadius.horizontal(
+                      left: Radius.circular(i == 0 ? height / 2 : 3),
+                      right: Radius.circular(i == n - 1 ? height / 2 : 3),
                     ),
                   ),
                 ),
-              ),
+              ],
             ],
-          ],
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

@@ -390,6 +390,7 @@ class _TxnEditorState extends State<TxnEditor> {
   Future<void> _scan() async {
     final src = await showModalBottomSheet<bool>(
       context: context,
+      sheetAnimationStyle: Motion.sheet,
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -501,7 +502,7 @@ class _TxnEditorState extends State<TxnEditor> {
       return toast(context, 'Dompet asal dan tujuan harus berbeda');
     }
     if (secret != null) {
-      final keep = await showDialog<bool>(
+      final keep = await showPop<bool>(
         context: context,
         builder: (c) => AlertDialog(
           icon: Icon(PhF.shieldWarning, color: c.c.gold, size: 32),
@@ -873,6 +874,7 @@ class _TxnEditorState extends State<TxnEditor> {
     ];
     final a = await showModalBottomSheet<String>(
       context: context,
+      sheetAnimationStyle: Motion.sheet,
       builder: (ctx) => SafeArea(
         child: SingleChildScrollView(
           child: Column(

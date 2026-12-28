@@ -135,7 +135,7 @@ class _DriveSheetState extends State<DriveSheet> {
       info = inspectBackup(data!);
     });
     if (info == null || !mounted) return;
-    final ok = await showDialog<bool>(
+    final ok = await showPop<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Pulihkan cadangan ini?'),
@@ -165,7 +165,7 @@ class _DriveSheetState extends State<DriveSheet> {
   }
 
   Future<void> _deletePhotos() async {
-    final ok = await showDialog<bool>(
+    final ok = await showPop<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Hapus foto struk di Drive?'),
@@ -199,7 +199,7 @@ class _DriveSheetState extends State<DriveSheet> {
   }
 
   Future<void> _delete(DriveFile f) async {
-    final ok = await showDialog<bool>(
+    final ok = await showPop<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Hapus cadangan ini?'),

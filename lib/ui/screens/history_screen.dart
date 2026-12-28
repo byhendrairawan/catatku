@@ -1,4 +1,3 @@
-import 'package:animations/animations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
@@ -23,19 +22,7 @@ import '../widgets/txn_list.dart';
 Future<void> openHistory(
   BuildContext context, {
   TxnFilter filter = const TxnFilter(),
-}) => Navigator.of(context).push(
-  PageRouteBuilder<void>(
-    transitionDuration: const Duration(milliseconds: 380),
-    reverseTransitionDuration: const Duration(milliseconds: 300),
-    pageBuilder: (_, _, _) => HistoryScreen(filter: filter),
-    transitionsBuilder: (_, a, b, child) => SharedAxisTransition(
-      animation: a,
-      secondaryAnimation: b,
-      transitionType: SharedAxisTransitionType.horizontal,
-      child: child,
-    ),
-  ),
-);
+}) => pushScreen<void>(context, (_) => HistoryScreen(filter: filter));
 
 /// Riwayat semua catatan: cari di semua waktu, saring, dan ubah atau hapus
 /// banyak sekaligus. Barisnya dibangun saat terlihat, jadi puluhan ribu
@@ -88,18 +75,21 @@ class _HistoryScreenState extends State<HistoryScreen> {
     });
   }
 
-  static List<Object> _rows(List<Txn> list) {
+  final _moves = RowMoves();
+
+  static List<Object> _rows(List<Txn> list, Set<String> gone) {
     final out = <Object>[];
     _Day? day;
     for (var i = 0; i < list.length; i++) {
       final t = list[i], d = dayOf(t.occurredAt);
       final first = day == null || day.date != d;
       if (first) out.add(day = _Day(d));
+      final last = i == list.length - 1 || dayOf(list[i + 1].occurredAt) != d;
+      out.add(_Row(t, first: first, last: last));
+      if (gone.contains(t.id)) continue;
       day.count++;
       if (t.kind == TxKind.income) day.income += t.amount;
       if (t.kind == TxKind.expense) day.expense += t.amount;
-      final last = i == list.length - 1 || dayOf(list[i + 1].occurredAt) != d;
-      out.add(_Row(t, first: first, last: last));
     }
     return out;
   }
@@ -329,7 +319,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final linked = sel.any(
       (t) => t.reimburseOf != null || r.reimbursementsOf(t.id).isNotEmpty,
     );
-    final ok = await showDialog<bool>(
+    final ok = await showPop<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('Hapus ${sel.length} catatan?'),
@@ -439,7 +429,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final m = moneyOf(context);
     final c = context.c;
     final list = f.apply(r, r.txns);
-    final rows = _rows(list);
+    final rows = _rows(
+      _moves.track(list, still: MediaQuery.disableAnimationsOf(context)),
+      _moves.gone,
+    );
     var income = 0, expense = 0;
     for (final t in list) {
       if (t.kind == TxKind.income) income += t.amount;
@@ -472,7 +465,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
         if (!did) stopPicking();
       },
       child: Scaffold(
-        backgroundColor: c.bg,
         appBar: picking
             ? AppBar(
                 backgroundColor: c.brandSoft,
@@ -500,7 +492,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 ],
               )
             : AppBar(
-                backgroundColor: c.bg,
                 title: const Text('Riwayat'),
                 actions: [
                   if (list.isNotEmpty)
@@ -600,38 +591,48 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 itemCount: rows.length,
                 itemBuilder: (context, i) => switch (rows[i]) {
                   final _Day d => center(
-                    Padding(
-                      // Total hari sejajar dengan kolom nominal di kartunya.
-                      padding: const EdgeInsets.fromLTRB(4, 20, 16, 8),
-                      child: DayHeader(
-                        day: d.date,
-                        count: d.count,
-                        onPage: true,
-                        totals: dayTotals(context, d.income, d.expense),
+                    Reveal(
+                      key: ValueKey(d.date),
+                      open: d.count > 0,
+                      child: Padding(
+                        // Total hari sejajar dengan kolom nominal di kartunya.
+                        padding: const EdgeInsets.fromLTRB(4, 20, 16, 8),
+                        child: DayHeader(
+                          day: d.date,
+                          count: d.count,
+                          onPage: true,
+                          totals: dayTotals(context, d.income, d.expense),
+                        ),
                       ),
                     ),
                   ),
                   final _Row x => center(
-                    _CardRow(
-                      first: x.first,
-                      last: x.last,
-                      selected: picking && picked.contains(x.t.id),
-                      child: picking
-                          ? TxnTile(
-                              x.t,
-                              key: ValueKey(x.t.id),
-                              selected: picked.contains(x.t.id),
-                              onTap: () => toggle(x.t),
-                              onLongPress: () => toggle(x.t),
-                            )
-                          : SwipeTxn(
-                              x.t,
-                              key: ValueKey(x.t.id),
-                              child: TxnTile(
+                    Reveal(
+                      key: ValueKey('baris:${x.t.id}'),
+                      open: !_moves.gone.contains(x.t.id),
+                      appear: _moves.fresh.contains(x.t.id),
+                      onClosed: () => setState(() => _moves.done(x.t.id)),
+                      child: _CardRow(
+                        first: x.first,
+                        last: x.last,
+                        selected: picking && picked.contains(x.t.id),
+                        child: picking
+                            ? TxnTile(
                                 x.t,
+                                key: ValueKey(x.t.id),
+                                selected: picked.contains(x.t.id),
+                                onTap: () => toggle(x.t),
                                 onLongPress: () => toggle(x.t),
+                              )
+                            : SwipeTxn(
+                                x.t,
+                                key: ValueKey(x.t.id),
+                                child: TxnTile(
+                                  x.t,
+                                  onLongPress: () => toggle(x.t),
+                                ),
                               ),
-                            ),
+                      ),
                     ),
                   ),
                   _ => null,

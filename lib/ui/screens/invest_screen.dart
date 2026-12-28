@@ -11,8 +11,7 @@ import '../sheets/invest_sheets.dart';
 import '../widgets/common.dart';
 
 Future<void> openInvestments(BuildContext context) =>
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const InvestScreen()));
+    pushScreen<void>(context, (_) => const InvestScreen());
 
 /// Semua aset investasi: nilai sekarang, untung/rugi, dan susunannya.
 class InvestScreen extends StatelessWidget {

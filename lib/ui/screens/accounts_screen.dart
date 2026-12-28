@@ -293,10 +293,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                   child: Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          'Semua dompet',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
+                        child: Text('Semua dompet', style: context.heading),
                       ),
                       LinkButton(
                         'Impor mutasi',

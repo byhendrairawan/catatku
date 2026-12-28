@@ -89,7 +89,7 @@ class _UpdateSheetState extends State<UpdateSheet> {
             else if (u.available) ...[
               Text(
                 'Catatku ${rel!.version} sudah tersedia.',
-                style: Theme.of(context).textTheme.titleMedium,
+                style: context.heading,
               ),
               if (rel.notes.isNotEmpty) ...[
                 const SizedBox(height: 8),

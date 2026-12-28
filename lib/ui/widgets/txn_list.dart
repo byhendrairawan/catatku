@@ -276,6 +276,62 @@ class SwipeTxn extends StatelessWidget {
   }
 }
 
+/// Mencatat baris yang baru hilang atau baru muncul di antara dua gambar,
+/// supaya yang dihapus melipat pelan dan yang ditambah membuka tempatnya.
+/// Perubahan besar (mis. mengganti saringan) langsung ditampilkan.
+class RowMoves {
+  static const _most = 3;
+  List<Txn>? _before;
+  final _gone = <String, (int, Txn)>{};
+
+  /// Baris yang sudah tidak ada datanya tetapi masih melipat.
+  Set<String> get gone => _gone.keys.toSet();
+  final fresh = <String>{};
+
+  /// Daftar [now] ditambah baris yang masih melipat, di tempat semula.
+  List<Txn> track(List<Txn> now, {required bool still}) {
+    final old = _before;
+    _before = now;
+    if (still || old == null) {
+      _gone.clear();
+      return now;
+    }
+    // Daftar panjang dibandingkan isinya hanya bila panjangnya berubah sedikit.
+    final by = (old.length - now.length).abs();
+    if (by <= _most && (by > 0 || now.length <= 200)) {
+      final has = {for (final t in now) t.id},
+          had = {for (final t in old) t.id};
+      final left = [
+        for (final (i, t) in old.indexed)
+          if (!has.contains(t.id)) (i, t),
+      ];
+      final came = [
+        for (final id in has)
+          if (!had.contains(id)) id,
+      ];
+      if (left.length <= _most && came.length <= _most) {
+        for (final x in left) {
+          _gone[x.$2.id] = x;
+        }
+        fresh.addAll(came);
+      } else {
+        _gone.clear();
+      }
+      _gone.removeWhere((id, _) => has.contains(id));
+    } else if (by > 0) {
+      _gone.clear();
+    }
+    if (_gone.isEmpty) return now;
+    final all = [...now];
+    for (final (i, t) in _gone.values.toList()..sort((a, b) => a.$1 - b.$1)) {
+      all.insert(math.min(i, all.length), t);
+    }
+    return all;
+  }
+
+  void done(String id) => _gone.remove(id);
+}
+
 /// Daftar transaksi per hari dalam bentuk linimasa: kepala hari dengan
 /// tanggal besar dan total, lalu jam di kiri, garis waktu, dan transaksi di kanan.
 class TxnList extends StatefulWidget {
@@ -295,10 +351,15 @@ class TxnList extends StatefulWidget {
 
 class _TxnListState extends State<TxnList> {
   late int shown = math.min(widget.limit, widget.page);
+  final _moves = RowMoves();
 
   @override
   Widget build(BuildContext context) {
-    final list = widget.list;
+    final list = _moves.track(
+      widget.list,
+      still: MediaQuery.disableAnimationsOf(context),
+    );
+    final gone = _moves.gone;
     if (list.isEmpty) {
       return EmptyState(
         icon: 'list',
@@ -316,8 +377,8 @@ class _TxnListState extends State<TxnList> {
     final c = context.c;
     final sorted = [...list]
       ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
-    final total = math.min(widget.limit, sorted.length);
-    final visible = sorted.take(math.min(shown, total)).toList();
+    final total = math.min(widget.limit + gone.length, sorted.length);
+    final visible = sorted.take(math.min(shown + gone.length, total)).toList();
     final more = total - visible.length;
     final groups = <String, List<Txn>>{};
     for (final t in visible) {
@@ -326,7 +387,7 @@ class _TxnListState extends State<TxnList> {
     final order = {for (final (n, t) in visible.indexed) t.id: n};
     return LayoutBuilder(
       builder: (context, box) =>
-          _build(context, m, r, c, groups, order, more, box.maxWidth),
+          _build(context, m, r, c, groups, order, more, box.maxWidth, gone),
     );
   }
 
@@ -339,7 +400,16 @@ class _TxnListState extends State<TxnList> {
     Map<String, int> order,
     int more,
     double width,
+    Set<String> gone,
   ) {
+    List<Txn> live(List<Txn> l) => [
+      for (final t in l)
+        if (!gone.contains(t.id)) t,
+    ];
+    final top = groups.entries
+        .where((g) => live(g.value).isNotEmpty)
+        .firstOrNull
+        ?.key;
     // Di layar sempit kolom jam dilepas (jam pindah ke baris keterangan)
     // supaya judul transaksi tidak terpotong.
     final compact = width < 400;
@@ -349,97 +419,116 @@ class _TxnListState extends State<TxnList> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final (gi, g) in groups.entries.indexed) ...[
-          Padding(
-            padding: EdgeInsets.fromLTRB(0, gi == 0 ? 0 : 16, 4, 8),
-            child: DayHeader(
-              day: parseYmd(g.key),
-              count: g.value.length,
-              // Satu transaksi: totalnya sama dengan barisnya, tidak diulang.
-              totals: g.value.length > 1
-                  ? _dayTotal(context, m, g.value)
-                  : const SizedBox.shrink(),
+          Reveal(
+            key: ValueKey('hari:${g.key}'),
+            open: live(g.value).isNotEmpty,
+            appear: g.value.every((t) => _moves.fresh.contains(t.id)),
+            child: AnimatedPadding(
+              duration: Motion.of(context, Motion.base),
+              curve: Motion.curve,
+              padding: EdgeInsets.fromLTRB(
+                0,
+                gi == 0 || g.key == top ? 0 : 16,
+                4,
+                8,
+              ),
+              child: DayHeader(
+                day: parseYmd(g.key),
+                count: live(g.value).length,
+                // Satu transaksi: totalnya sama dengan barisnya, tidak
+                // diulang.
+                totals: live(g.value).length > 1
+                    ? _dayTotal(context, m, live(g.value))
+                    : const SizedBox.shrink(),
+              ),
             ),
           ),
           for (final (i, t) in g.value.indexed)
-            _stagger(
-              context,
-              order[t.id] ?? 0,
+            Reveal(
               key: ValueKey(t.id),
-              child: Stack(
-                children: [
-                  // Garis waktu: separuh atas & bawah dari titik di tengah baris,
-                  // mengikuti tinggi baris sebenarnya (catatan/tag bisa membuat
-                  // baris lebih tinggi).
-                  if (g.value.length > 1)
-                    Positioned(
-                      left: timeW + railW / 2 - 1,
-                      top: 0,
-                      bottom: 0,
-                      width: 2,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            child: i == 0
-                                ? const SizedBox.shrink()
-                                : ColoredBox(color: c.line),
-                          ),
-                          Expanded(
-                            child: i == g.value.length - 1
-                                ? const SizedBox.shrink()
-                                : ColoredBox(color: c.line),
-                          ),
-                        ],
+              open: !gone.contains(t.id),
+              appear: _moves.fresh.contains(t.id),
+              onClosed: () => setState(() => _moves.done(t.id)),
+              child: _stagger(
+                context,
+                order[t.id] ?? 0,
+                still: _moves.fresh.contains(t.id),
+                child: Stack(
+                  children: [
+                    // Garis waktu: separuh atas & bawah dari titik di tengah baris,
+                    // mengikuti tinggi baris sebenarnya (catatan/tag bisa membuat
+                    // baris lebih tinggi).
+                    if (g.value.length > 1)
+                      Positioned(
+                        left: timeW + railW / 2 - 1,
+                        top: 0,
+                        bottom: 0,
+                        width: 2,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              child: i == 0
+                                  ? const SizedBox.shrink()
+                                  : ColoredBox(color: c.line),
+                            ),
+                            Expanded(
+                              child: i == g.value.length - 1
+                                  ? const SizedBox.shrink()
+                                  : ColoredBox(color: c.line),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  Row(
-                    children: [
-                      if (!compact)
-                        SizedBox(
-                          width: timeW,
-                          child: Text(
-                            ftime(t.occurredAt),
-                            textAlign: TextAlign.right,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: c.faint,
-                              fontFeatures: moneyFeatures,
+                    Row(
+                      children: [
+                        if (!compact)
+                          SizedBox(
+                            width: timeW,
+                            child: Text(
+                              ftime(t.occurredAt),
+                              textAlign: TextAlign.right,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: c.faint,
+                                fontFeatures: moneyFeatures,
+                              ),
                             ),
                           ),
-                        ),
-                      SizedBox(
-                        width: railW,
-                        child: Center(
-                          child: Container(
-                            width: 10,
-                            height: 10,
-                            decoration: BoxDecoration(
-                              color: c.surface,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                width: 2.5,
-                                color: t.kind == TxKind.transfer
-                                    ? toneOf(0xFF6366F1, dark: c.dark)
-                                    : toneOf(
-                                        r.category(t.categoryId)?.color ??
-                                            0xFF94A3B8,
-                                        dark: c.dark,
-                                      ),
+                        SizedBox(
+                          width: railW,
+                          child: Center(
+                            child: Container(
+                              width: 10,
+                              height: 10,
+                              decoration: BoxDecoration(
+                                color: c.surface,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  width: 2.5,
+                                  color: t.kind == TxKind.transfer
+                                      ? toneOf(0xFF6366F1, dark: c.dark)
+                                      : toneOf(
+                                          r.category(t.categoryId)?.color ??
+                                              0xFF94A3B8,
+                                          dark: c.dark,
+                                        ),
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                      Expanded(
-                        child: SwipeTxn(
-                          t,
-                          child: TxnTile(t, showTime: compact),
+                        Expanded(
+                          child: SwipeTxn(
+                            t,
+                            child: TxnTile(t, showTime: compact),
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
         ],
@@ -463,16 +552,14 @@ class _TxnListState extends State<TxnList> {
   Widget _stagger(
     BuildContext context,
     int n, {
-    required Key key,
+    required bool still,
     required Widget child,
   }) {
-    if (MediaQuery.disableAnimationsOf(context)) {
-      return KeyedSubtree(key: key, child: child);
-    }
+    if (still || MediaQuery.disableAnimationsOf(context)) return child;
     return child
-        .animate(key: key, delay: (math.min(n, 8) * 20).ms)
-        .fadeIn(duration: 180.ms)
-        .moveX(begin: 10, end: 0, duration: 220.ms, curve: Curves.easeOutCubic);
+        .animate(delay: (math.min(n, 8) * 24).ms)
+        .fadeIn(duration: 200.ms, curve: Curves.easeOut)
+        .moveY(begin: 10, end: 0, duration: 320.ms, curve: Motion.curve);
   }
 
   Widget _dayTotal(BuildContext c, Money m, List<Txn> l) =>

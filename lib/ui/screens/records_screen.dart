@@ -630,13 +630,13 @@ class InsightCard extends StatelessWidget {
               : ch > 0
               ? 'Belanja naik ${(ch * 100).round()}%'
               : 'Belanja turun ${(-ch * 100).round()}%',
-          'dibanding periode lalu pada hari yang sama',
+          'dari periode lalu s.d. hari yang sama',
         ),
       (
         'bulb',
         0xFF7048E8,
         'Proyeksi ${m(ins.projected)}',
-        'perkiraan total pengeluaran sampai akhir periode',
+        'perkiraan belanja sampai akhir periode',
       ),
       (
         'cal',

@@ -81,7 +81,7 @@ class _LockedDbAppState extends State<LockedDbApp> {
   );
 
   Future<void> _fresh(BuildContext context) async {
-    final ok = await showDialog<bool>(
+    final ok = await showPop<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Mulai baru?'),
