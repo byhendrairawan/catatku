@@ -296,6 +296,8 @@ void main() {
     Future<void> settle(WidgetTester t) async {
       await t.pump();
       await t.pump(const Duration(seconds: 1));
+      // Lembar yang isinya bertambah tinggi menyusul setelah datanya masuk.
+      await t.pump(const Duration(seconds: 1));
     }
 
     testWidgets('belanja dari ketikan sampai tercatat', (t) async {

@@ -246,10 +246,7 @@ class _ForecastSheetState extends State<ForecastSheet> {
             ),
             const SizedBox(height: 12),
           ],
-          Text(
-            'Yang akan terjadi',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
+          Text('Yang akan terjadi', style: context.heading),
           const SizedBox(height: 4),
           if (f.events.isEmpty)
             Padding(

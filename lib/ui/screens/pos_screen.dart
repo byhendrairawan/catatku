@@ -14,8 +14,8 @@ import '../widgets/common.dart';
 import '../widgets/fx.dart';
 
 /// Membuka kasir untuk buku usaha [book].
-Future<void> openPos(BuildContext context, Book book) => Navigator.of(context)
-    .push(MaterialPageRoute<void>(builder: (_) => PosScreen(bookId: book.id)));
+Future<void> openPos(BuildContext context, Book book) =>
+    pushScreen<void>(context, (_) => PosScreen(bookId: book.id));
 
 /// Kasir: ketuk barang, bayar, cetak struk.
 class PosScreen extends StatefulWidget {
@@ -294,9 +294,7 @@ class _PosScreenState extends State<PosScreen> {
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.f2): () => pay(book)},
       child: Scaffold(
-        backgroundColor: context.c.bg,
         appBar: AppBar(
-          backgroundColor: context.c.bg,
           surfaceTintColor: Colors.transparent,
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

@@ -16,8 +16,7 @@ import '../sheets/pickers.dart';
 import '../widgets/common.dart';
 
 Future<void> openStatementReview(BuildContext c, Statement s) =>
-    Navigator.of(c)
-        .push(MaterialPageRoute<void>(builder: (_) => StatementScreen(s)));
+    pushScreen<void>(c, (_) => StatementScreen(s));
 
 /// Meninjau hasil bacaan mutasi sebelum masuk ke catatan.
 class StatementScreen extends StatefulWidget {

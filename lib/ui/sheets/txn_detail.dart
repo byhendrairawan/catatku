@@ -31,7 +31,7 @@ Future<bool> confirmDeleteTxn(BuildContext context, Txn t) async {
       ? r.reimbursementsOf(t.id)
       : const <Txn>[];
   final isRefund = t.reimburseOf != null;
-  final ok = await showDialog<bool>(
+  final ok = await showPop<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: const Text('Hapus catatan ini?'),

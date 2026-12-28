@@ -140,8 +140,48 @@ class AppColors extends ThemeExtension<AppColors> {
     look: look ?? this.look,
   );
   @override
-  AppColors lerp(ThemeExtension<AppColors>? other, double t) =>
-      t < .5 ? this : (other as AppColors? ?? this);
+  AppColors lerp(ThemeExtension<AppColors>? other, double t) {
+    if (other is! AppColors || identical(other, this) || t <= 0) return this;
+    if (t >= 1) return other;
+    Color mix(Color a, Color b) => Color.lerp(a, b, t)!;
+    // Warnanya mengalir; bentuk dan gambar temanya berganti di tengah jalan.
+    final near = t < .5 ? this : other;
+    return AppColors(
+      bg: mix(bg, other.bg),
+      surface: mix(surface, other.surface),
+      soft: mix(soft, other.soft),
+      line: mix(line, other.line),
+      ink: mix(ink, other.ink),
+      mute: mix(mute, other.mute),
+      faint: mix(faint, other.faint),
+      brand: mix(brand, other.brand),
+      brandSoft: mix(brandSoft, other.brandSoft),
+      onBrand: mix(onBrand, other.onBrand),
+      expense: mix(expense, other.expense),
+      spend: mix(spend, other.spend),
+      income: mix(income, other.income),
+      gold: mix(gold, other.gold),
+      hero: [
+        for (final (i, x) in hero.indexed)
+          i < other.hero.length ? mix(x, other.hero[i]) : x,
+      ],
+      dark: near.dark,
+      look: near.look,
+    );
+  }
+}
+
+extension HeadingX on BuildContext {
+  /// Judul kartu dan bagian, dengan huruf judul tema.
+  TextStyle get heading => c.look.title(
+    TextStyle(
+      fontFamily: kFont,
+      fontSize: 16,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -.2,
+      color: c.ink,
+    ),
+  );
 }
 
 extension ColorsX on BuildContext {
@@ -719,7 +759,9 @@ ThemeData _buildTheme(
           headlineMedium: look.title(t(28, FontWeight.w700, ls: -.6, h: 1.15)),
           headlineSmall: look.title(t(22, FontWeight.w700, ls: -.4)),
           titleLarge: look.title(t(19, FontWeight.w700, ls: -.3)),
-          titleMedium: look.title(t(16, FontWeight.w700, ls: -.2)),
+          // Juga dipakai isi kolom pilihan (dropdown), jadi hurufnya huruf isi.
+          // Judul kecil memakai [HeadingX.heading].
+          titleMedium: t(16, FontWeight.w600),
           titleSmall: t(14, FontWeight.w700),
           bodyLarge: t(16, FontWeight.w500),
           bodyMedium: t(14, FontWeight.w500),
@@ -731,6 +773,23 @@ ThemeData _buildTheme(
     actionIconTheme: ActionIconThemeData(
       backButtonIconBuilder: (_) => const Icon(PhB.arrowLeft),
       closeButtonIconBuilder: (_) => const Icon(PhB.x),
+    ),
+    // Satu gerak untuk semua layar penuh. Di Android gestur kembali mengintip
+    // layar di bawahnya, di Apple geserannya mengikuti jari.
+    pageTransitionsTheme: PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: PredictiveBackPageTransitionsBuilder(
+          fallbackColor: ac.bg,
+        ),
+        for (final p in const [TargetPlatform.iOS, TargetPlatform.macOS])
+          p: const PageTransitionsTheme().builders[p]!,
+        for (final p in const [
+          TargetPlatform.windows,
+          TargetPlatform.linux,
+          TargetPlatform.fuchsia,
+        ])
+          p: FadeForwardsPageTransitionsBuilder(backgroundColor: ac.bg),
+      },
     ),
     // Bilah atas menyatu dengan latar halaman di bawahnya.
     appBarTheme: AppBarThemeData(

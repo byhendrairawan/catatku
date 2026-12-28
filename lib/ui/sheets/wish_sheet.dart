@@ -86,10 +86,7 @@ class WishSheet extends StatelessWidget {
           ),
           if (done.isNotEmpty) ...[
             const SizedBox(height: 20),
-            Text(
-              'Sudah diputuskan',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
+            Text('Sudah diputuskan', style: context.heading),
             for (final w in done)
               ListTile(
                 contentPadding: EdgeInsets.zero,

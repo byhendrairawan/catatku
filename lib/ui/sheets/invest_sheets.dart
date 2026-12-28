@@ -161,7 +161,7 @@ class _InvestmentEditorState extends State<InvestmentEditor> {
     final nav = Navigator.of(context);
     final ms = ScaffoldMessenger.of(context);
     final n = i.trades.where((t) => tradeTxn(r, t.id) != null).length;
-    final ok = await showDialog<bool>(
+    final ok = await showPop<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('Hapus ${i.name}?'),

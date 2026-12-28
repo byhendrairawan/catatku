@@ -326,7 +326,7 @@ class _SharedBookSheetState extends State<SharedBookSheet> {
   });
 
   Future<bool> _ask(String title, String body, String yes) async =>
-      await showDialog<bool>(
+      await showPop<bool>(
         context: context,
         builder: (c) => AlertDialog(
           title: Text(title),

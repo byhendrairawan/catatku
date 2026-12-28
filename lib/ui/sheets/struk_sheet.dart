@@ -86,7 +86,7 @@ class _StrukSheetState extends State<StrukSheet> {
                 child: Text(
                   month,
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleMedium,
+                  style: context.heading,
                 ),
               ),
               IconButton(

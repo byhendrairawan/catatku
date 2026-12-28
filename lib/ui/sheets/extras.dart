@@ -1055,7 +1055,7 @@ Future<(String, double, double)?> askForeign(
   var cur = code ?? 'USD';
   final amt = TextEditingController(text: amount == null ? '' : _num(amount));
   final rt = TextEditingController(text: rate == null ? '' : _num(rate));
-  return showDialog<(String, double, double)>(
+  return showPop<(String, double, double)>(
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, set) {
@@ -1310,7 +1310,7 @@ Future<List<TxSplit>?> editSplits(
 
 // ================================================================ foto struk
 
-Future<void> showReceipt(BuildContext context, String ref) => showDialog(
+Future<void> showReceipt(BuildContext context, String ref) => showPop(
   context: context,
   builder: (ctx) => Dialog(
     clipBehavior: Clip.antiAlias,
@@ -1355,6 +1355,7 @@ Future<ProofAction?> askProof(
   ];
   return showModalBottomSheet<ProofAction>(
     context: context,
+    sheetAnimationStyle: Motion.sheet,
     builder: (ctx) => SafeArea(
       child: SingleChildScrollView(
         child: Column(

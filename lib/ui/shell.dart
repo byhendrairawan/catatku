@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:animations/animations.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -40,6 +39,8 @@ import 'widgets/painting.dart';
 import 'widgets/scene.dart';
 
 part 'desktop_nav.dart';
+part 'nav_motion.dart';
+part 'tab_stack.dart';
 
 class _Tab {
   const _Tab(this.label, this.icon, this.art, this.color);
@@ -184,6 +185,8 @@ class ShellState extends State<Shell> {
     });
   }
 
+  final _stack = GlobalKey<_TabStackState>();
+
   /// Titik fokus kerangka, tempat pintasan keyboard didengarkan.
   final _focus = FocusNode(debugLabel: 'Shell');
 
@@ -196,11 +199,14 @@ class ShellState extends State<Shell> {
   };
 
   void go(int i) {
-    if (i == tab) return;
+    if (i == tab) {
+      _stack.currentState?.toTop();
+      return;
+    }
     haptic(context);
     // Kolom yang tadi diketik ikut tersembunyi bersama tabnya; kembalikan
     // fokus ke kerangka supaya pintasan keyboard tetap bekerja.
-    if (_desktop && (ModalRoute.isCurrentOf(context) ?? true)) {
+    if (ModalRoute.isCurrentOf(context) ?? true) {
       final focus = FocusManager.instance.primaryFocus?.context;
       if (!_focus.hasFocus ||
           focus?.findAncestorWidgetOfExactType<_KeptTab>() != null) {
@@ -242,63 +248,18 @@ class ShellState extends State<Shell> {
 
   @override
   Widget build(BuildContext context) {
-    if (onboarding) {
-      return OnboardingScreen(onDone: _finishOnboarding);
-    }
-    final wide = context.wide;
-    if (_desktop) {
-      return Focus(
-        focusNode: _focus,
-        autofocus: true,
-        onKeyEvent: _onKey,
-        child: _DesktopFrame(tab: tab, onTab: go, page: _page),
-      );
-    }
-    // Fade-through ala Material: halaman lama memudar, yang baru muncul
-    // sambil sedikit membesar.
-    final body = PageTransitionSwitcher(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 320),
-      transitionBuilder: (child, a, b) => FadeThroughTransition(
-        animation: a,
-        secondaryAnimation: b,
-        fillColor: Colors.transparent,
-        child: child,
-      ),
-      child: _TabWorld(key: ValueKey(tab), tab: tab, child: _page(tab)),
+    return AnimatedSwitcher(
+      duration: Motion.of(context, Motion.data),
+      child: onboarding ? OnboardingScreen(onDone: _finishOnboarding) : _home(),
     );
+  }
+
+  Widget _home() {
     return Focus(
       focusNode: _focus,
       autofocus: true,
       onKeyEvent: _onKey,
-      child: wide
-          ? Scaffold(
-              body: PaintedPage(
-                child: Row(
-                  children: [
-                    Theme(
-                      data: _tabTheme(context, tab),
-                      child: _SideBar(
-                        tab: tab,
-                        onTab: go,
-                        dock: _themeOf(
-                          context,
-                          tab,
-                          dock: true,
-                        ).extension<AppColors>()!,
-                      ),
-                    ),
-                    Expanded(child: body),
-                  ],
-                ),
-              ),
-            )
-          : Scaffold(
-              extendBody: true,
-              body: PaintedPage(child: body),
-              bottomNavigationBar: _bottomBar(context, tab, go),
-            ),
+      child: _Frame(tab: tab, onTab: go, page: _page, stack: _stack),
     );
   }
 }
@@ -341,28 +302,6 @@ int _tabTint(BuildContext context, int tab) {
   if (tab == 4) return _tabs[4].color;
   final own = s.tabColors && tab >= 1 && tab <= p.tabs.length;
   return (own ? p.tabs[tab - 1] : p.light.brand).toARGB32();
-}
-
-/// Latar satu tab: warnanya sendiri, dengan sapuan warna lembut dari atas.
-/// Lembar dan dialog yang dibuka dari sini ikut memakai warnanya.
-class _TabWorld extends StatelessWidget {
-  const _TabWorld({super.key, required this.tab, required this.child});
-  final int tab;
-  final Widget child;
-  @override
-  Widget build(BuildContext context) => Theme(
-    data: _tabTheme(context, tab),
-    child: Builder(
-      builder: (context) {
-        final c = context.c;
-        final page = SceneBackdrop(
-          child: SafeArea(bottom: context.wide, child: child),
-        );
-        if (c.look.painted) return page;
-        return DecoratedBox(decoration: _wash(c), child: page);
-      },
-    ),
-  );
 }
 
 /// Sapuan warna tab dari atas layar.
@@ -454,19 +393,27 @@ class _SideBar extends StatelessWidget {
 
   /// Warna kapsul; latarnya memakai warna halaman.
   final AppColors dock;
+  static const _w = 68.0, _h = 56.0, _openH = 84.0;
+
   @override
-  Widget build(BuildContext context) {
-    final page = context.c;
-    final calm = MediaQuery.disableAnimationsOf(context);
+  Widget build(BuildContext context) => _NavMotion(
+    tab: tab,
+    dock: dock,
+    builder: (context, nav) => _bar(context, nav),
+  );
+
+  Widget _bar(BuildContext context, _NavPose nav) {
+    final dock = nav.dock;
     final (fill, ink) = _picked(dock);
 
-    Widget item(int i, {double height = 56}) {
-      final on = i == tab;
+    Widget item(int i) {
+      final open = nav.open[i];
+      final foot = i == 4;
       return Tooltip(
         message: '${_tabs[i].label}  (${i + 1})',
         excludeFromSemantics: true,
         child: Semantics(
-          selected: on,
+          selected: i == tab,
           button: true,
           label: _tabs[i].label,
           excludeSemantics: true,
@@ -476,33 +423,32 @@ class _SideBar extends StatelessWidget {
             child: InkWell(
               customBorder: const StadiumBorder(),
               onTap: () => onTab(i),
-              child: AnimatedContainer(
-                duration: Duration(milliseconds: calm ? 0 : 220),
-                curve: Curves.easeOutCubic,
-                width: 68,
-                height: on && i < 4 ? 84 : height,
-                decoration: ShapeDecoration(
-                  color: on ? fill : fill.withValues(alpha: 0),
-                  shape: const StadiumBorder(),
-                ),
+              child: SizedBox(
+                width: _w,
+                height: foot ? 52 : _h + (_openH - _h) * open,
                 child: Center(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: on && i < 4
-                        ? Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              _NavIcon(
-                                index: i,
-                                on: true,
-                                dock: dock,
-                                size: 38,
-                              ),
-                              const SizedBox(height: 5),
-                              _NavLabel(i, color: ink, size: 12),
-                            ],
-                          )
-                        : _NavIcon(index: i, on: on, dock: dock, size: 34),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _MorphIcon(
+                          index: i,
+                          open: open,
+                          dock: dock,
+                          size: foot ? 34 : 38,
+                        ),
+                        if (!foot && open > 0)
+                          _Unfold(
+                            open: open,
+                            axis: Axis.vertical,
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 5),
+                              child: _NavLabel(i, color: ink, size: 12),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -530,8 +476,18 @@ class _SideBar extends StatelessWidget {
                     decoration: _capsule(dock),
                     child: Padding(
                       padding: const EdgeInsets.all(6),
-                      child: Column(
-                        children: [for (var i = 0; i < 4; i++) item(i)],
+                      child: Stack(
+                        children: [
+                          Positioned(
+                            top: nav.at * _h,
+                            width: _w,
+                            height: _openH,
+                            child: _NavPill(fill, opacity: nav.shown),
+                          ),
+                          Column(
+                            children: [for (var i = 0; i < 4; i++) item(i)],
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -549,7 +505,17 @@ class _SideBar extends StatelessWidget {
                   const Spacer(),
                   DecoratedBox(
                     decoration: _capsule(dock),
-                    child: SizedBox(width: 52, child: item(4, height: 52)),
+                    child: SizedBox(
+                      width: 52,
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: _NavPill(fill, opacity: nav.open[4]),
+                          ),
+                          item(4),
+                        ],
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -558,16 +524,7 @@ class _SideBar extends StatelessWidget {
         ],
       ),
     );
-    return SizedBox(
-      width: _railW,
-      child: page.look.painted
-          ? bar
-          : AnimatedContainer(
-              duration: Duration(milliseconds: calm ? 0 : 320),
-              decoration: _wash(page),
-              child: bar,
-            ),
-    );
+    return SizedBox(width: _railW, child: bar);
   }
 }
 
@@ -597,8 +554,8 @@ class _BottomBarState extends State<_BottomBar>
   late final AnimationController _fan =
       AnimationController(
         vsync: this,
-        duration: const Duration(milliseconds: 420),
-        reverseDuration: const Duration(milliseconds: 240),
+        duration: const Duration(milliseconds: 460),
+        reverseDuration: const Duration(milliseconds: 220),
       )..addStatusListener((s) {
         if (s == AnimationStatus.dismissed) _portal.hide();
         if (mounted) setState(() {});
@@ -665,16 +622,14 @@ class _BottomBarState extends State<_BottomBar>
   @override
   Widget build(BuildContext context) {
     final page = context.c;
-    final c = widget.dock;
     final calm = MediaQuery.disableAnimationsOf(context);
-    final dur = Duration(milliseconds: calm ? 0 : 240);
-    final (fill, ink) = _picked(c);
     final compact = MediaQuery.sizeOf(context).width < 380;
     final side = compact ? 12.0 : 16.0;
 
-    Widget tabItem(int i, double width) {
+    Widget tabItem(_NavPose nav, int i, double width, bool stacked) {
       final on = i == widget.tab;
-      final icon = _NavIcon(index: i, on: on, dock: c, size: compact ? 30 : 34);
+      final open = nav.open[i];
+      final ink = _picked(nav.dock).$2;
       void tap() {
         if (!on) HapticFeedback.selectionClick();
         widget.onTab(i);
@@ -689,40 +644,48 @@ class _BottomBarState extends State<_BottomBar>
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: tap,
-          child: AnimatedContainer(
-            duration: dur,
-            curve: Curves.easeOutCubic,
+          child: Container(
             width: width,
             height: 50,
-            padding: EdgeInsets.symmetric(horizontal: on ? 6 : 0),
-            decoration: ShapeDecoration(
-              color: on ? fill : fill.withValues(alpha: 0),
-              shape: const StadiumBorder(),
-            ),
-            child: Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: !on
-                    ? icon
-                    // HP sangat sempit: nama di bawah ikon.
-                    : width < 100
-                    ? Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _NavIcon(index: i, on: true, dock: c, size: 26),
-                          const SizedBox(height: 2),
-                          _NavLabel(i, color: ink, size: 12),
-                        ],
-                      )
-                    : Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          icon,
-                          const SizedBox(width: 6),
-                          _NavLabel(i, color: ink, size: compact ? 13 : 14),
-                          const SizedBox(width: 4),
-                        ],
+            padding: EdgeInsets.symmetric(horizontal: 6 * open),
+            alignment: Alignment.center,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Flex(
+                // HP sangat sempit: nama di bawah ikon.
+                direction: stacked ? Axis.vertical : Axis.horizontal,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _MorphIcon(
+                    index: i,
+                    open: open,
+                    dock: nav.dock,
+                    size: stacked
+                        ? 26
+                        : compact
+                        ? 30
+                        : 34,
+                  ),
+                  if (open > 0)
+                    _Unfold(
+                      open: open,
+                      axis: stacked ? Axis.vertical : Axis.horizontal,
+                      child: Padding(
+                        padding: stacked
+                            ? const EdgeInsets.only(top: 2)
+                            : const EdgeInsets.only(left: 6, right: 4),
+                        child: _NavLabel(
+                          i,
+                          color: ink,
+                          size: stacked
+                              ? 12
+                              : compact
+                              ? 13
+                              : 14,
+                        ),
                       ),
+                    ),
+                ],
               ),
             ),
           ),
@@ -730,32 +693,52 @@ class _BottomBarState extends State<_BottomBar>
       );
     }
 
-    final tabs = LayoutBuilder(
-      builder: (context, box) {
-        const small = 48.0;
-        final w = box.maxWidth;
-        // Di Pengaturan tidak ada tab yang terbuka: keempatnya sama lebar.
-        final open = widget.tab < 4;
-        return OverflowBox(
-          // Saat lebarnya beranimasi, jumlahnya bisa lebih sedikit dari [w].
-          maxWidth: double.infinity,
-          alignment: Alignment.centerLeft,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (var i = 0; i < 4; i++)
-                tabItem(
-                  i,
-                  !open
-                      ? w / 4
-                      : i == widget.tab
-                      ? w - small * 3
-                      : small,
+    final tabs = _NavMotion(
+      tab: widget.tab,
+      dock: widget.dock,
+      builder: (context, nav) => Container(
+        height: _navH,
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        decoration: _capsule(nav.dock),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            const small = 48.0;
+            final w = box.maxWidth, wide = w - small * 3;
+            // Di Pengaturan tidak ada tab yang terbuka: keempatnya sama
+            // lebar. Selama bergerak jumlah lebarnya selalu tepat [w].
+            final some = nav.shown;
+            final rest = w / 4 + (small - w / 4) * some;
+            return Stack(
+              alignment: Alignment.centerLeft,
+              children: [
+                Positioned(
+                  left: nav.at * small,
+                  width: wide,
+                  height: 50,
+                  child: _NavPill(_picked(nav.dock).$1, opacity: some),
                 ),
-            ],
-          ),
-        );
-      },
+                OverflowBox(
+                  // Pembulatan pecahan bisa lebih sehelai rambut dari [w].
+                  maxWidth: double.infinity,
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (var i = 0; i < 4; i++)
+                        tabItem(
+                          nav,
+                          i,
+                          rest + (wide - small) * nav.open[i],
+                          wide < 100,
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
     );
 
     return PopScope(
@@ -807,14 +790,7 @@ class _BottomBarState extends State<_BottomBar>
                   ),
                   Row(
                     children: [
-                      Expanded(
-                        child: Container(
-                          height: _navH,
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                          decoration: _capsule(c),
-                          child: tabs,
-                        ),
-                      ),
+                      Expanded(child: RepaintBoundary(child: tabs)),
                       SizedBox(width: compact ? 8 : 10),
                       CompositedTransformTarget(
                         link: _link,
@@ -916,7 +892,7 @@ class _AddButton extends StatelessWidget {
             child: AnimatedBuilder(
               animation: anim,
               builder: (_, child) => Transform.rotate(
-                angle: Curves.easeOut.transform(anim.value) * math.pi / 4,
+                angle: Motion.curve.transform(anim.value) * math.pi / 4,
                 child: child,
               ),
               child: Icon(
@@ -1038,12 +1014,19 @@ class _AddMenu extends StatelessWidget {
 
   Widget _step(double t, int order, Widget child) {
     final start = order * .14;
-    final e = Curves.easeOutCubic.transform(
+    final e = Motion.curve.transform(
       ((t - start) / (.72 - start + order * .14)).clamp(0.0, 1.0),
     );
     return Opacity(
       opacity: e,
-      child: Transform.translate(offset: Offset(0, 20 * (1 - e)), child: child),
+      child: Transform.translate(
+        offset: Offset(0, 28 * (1 - e)),
+        child: Transform.scale(
+          scale: .9 + .1 * e,
+          alignment: Alignment.bottomRight,
+          child: child,
+        ),
+      ),
     );
   }
 }

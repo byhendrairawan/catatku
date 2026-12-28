@@ -61,10 +61,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void next() {
     if (page == steps.length - 1) return widget.onDone(true);
-    ctl.nextPage(
-      duration: const Duration(milliseconds: 380),
-      curve: Curves.easeOutCubic,
-    );
+    ctl.nextPage(duration: Motion.data, curve: Motion.curve);
   }
 
   @override
@@ -84,10 +81,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     children: [
                       const BrandMark(size: 32),
                       const SizedBox(width: 10),
-                      Text(
-                        'Catatku',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
+                      Text('Catatku', style: context.heading),
                       const Spacer(),
                       if (!last)
                         TextButton(

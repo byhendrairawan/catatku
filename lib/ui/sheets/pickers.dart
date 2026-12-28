@@ -82,10 +82,7 @@ class _CategoryPickerState extends State<_CategoryPicker> {
                 if (x is! Category) {
                   return Padding(
                     padding: const EdgeInsets.only(top: 12, bottom: 4),
-                    child: Text(
-                      x as String,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
+                    child: Text(x as String, style: context.heading),
                   );
                 }
                 final sub = x.parentId != null && q.trim().isEmpty;

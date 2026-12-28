@@ -155,7 +155,7 @@ class _PatunganSheetState extends State<PatunganSheet> {
               ],
             ),
           const SizedBox(height: 16),
-          Text('Siapa saja', style: Theme.of(context).textTheme.titleMedium),
+          Text('Siapa saja', style: context.heading),
           const SizedBox(height: 8),
           for (final (i, n) in people.indexed)
             Padding(

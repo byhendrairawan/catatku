@@ -574,10 +574,9 @@ class _CategoriesSheetState extends State<CategoriesSheet> {
                                 tooltip: open.contains(c.id)
                                     ? 'Tutup subkategori'
                                     : 'Lihat subkategori',
-                                icon: Icon(
-                                  open.contains(c.id)
-                                      ? PhB.caretUp
-                                      : PhB.caretDown,
+                                icon: FoldCaret(
+                                  PhB.caretDown,
+                                  open: open.contains(c.id),
                                   size: 18,
                                 ),
                                 onPressed: () => setState(
@@ -601,22 +600,29 @@ class _CategoriesSheetState extends State<CategoriesSheet> {
                           (_) => CategoryEditor(existing: c, kind: kind),
                         ),
                       ),
-                      if (open.contains(c.id))
-                        for (final sc in r.childrenOf(c.id))
-                          ListTile(
-                            dense: true,
-                            contentPadding: const EdgeInsets.only(left: 36),
-                            leading: IconTile(
-                              icon: sc.icon,
-                              color: sc.color,
-                              size: 30,
-                            ),
-                            title: Text(sc.name),
-                            onTap: () => showPanel(
-                              context,
-                              (_) => CategoryEditor(existing: sc, kind: kind),
-                            ),
-                          ),
+                      Reveal(
+                        open: open.contains(c.id),
+                        child: Column(
+                          children: [
+                            for (final sc in r.childrenOf(c.id))
+                              ListTile(
+                                dense: true,
+                                contentPadding: const EdgeInsets.only(left: 36),
+                                leading: IconTile(
+                                  icon: sc.icon,
+                                  color: sc.color,
+                                  size: 30,
+                                ),
+                                title: Text(sc.name),
+                                onTap: () => showPanel(
+                                  context,
+                                  (_) =>
+                                      CategoryEditor(existing: sc, kind: kind),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
               ],
@@ -1474,7 +1480,7 @@ class _RecurringEditorState extends State<RecurringEditor> {
     final past = dueRecurring(RecurringRule.fromJson(x.toJson()), now);
     if (past.length < 2) return true;
     final more = past.length >= 400 ? 'Lebih dari ' : '';
-    final all = await showDialog<bool>(
+    final all = await showPop<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Catat yang sudah lewat?'),
@@ -1844,7 +1850,7 @@ Future<void> openReimburse(BuildContext c) => showPanel(c, (ctx) {
                       name ?? 'Belum ada nama',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(ctx).textTheme.titleMedium,
+                      style: ctx.heading,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -1873,7 +1879,7 @@ Future<void> openReimburse(BuildContext c) => showPanel(c, (ctx) {
         ],
         if (done.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Text('Sudah diganti', style: Theme.of(ctx).textTheme.titleMedium),
+          Text('Sudah diganti', style: ctx.heading),
           for (final t in done) TxnTile(t),
         ],
       ]),

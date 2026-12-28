@@ -121,7 +121,9 @@ void main() {
     final before = t.state(find.byType(SettingsScreen));
 
     await t.tap(tab('Statistik'));
+    await t.pump();
     await t.pump(const Duration(seconds: 1));
+    await t.pump();
     expect(find.byType(SettingsScreen), findsNothing);
     final hidden = find.byType(SettingsScreen, skipOffstage: false);
     expect(t.state(hidden), same(before));
