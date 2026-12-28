@@ -61,13 +61,9 @@ List<DueItem> moneySchedule(Repository r, DateTime now, {int days = 30}) {
       }
       continue;
     }
-    var left = d.remaining;
-    for (var n = d.paidCount + 1; n <= d.tenor && left > 0; n++) {
-      final date = installmentDate(d, n);
-      if (!inside(date)) break;
-      final pay = d.installment < left ? d.installment : left;
-      out.add(DebtDue(d, date, pay, number: n));
-      left -= pay;
+    for (final x in installmentsLeft(d)) {
+      if (!inside(x.date)) break;
+      out.add(DebtDue(d, x.date, x.pay, number: x.n));
     }
   }
   return out..sort((a, b) => a.date.compareTo(b.date));

@@ -293,6 +293,12 @@ List<Txn> trashedTxns(
 Future<void> restoreFromTrash(Repository r, Txn t) async {
   if (!t.deleted || t.purged) return;
   final out = <Entity>{};
+  final from = r.txn(t.reimburseOf ?? '');
+  if (from != null && !from.purged && from.reimburse == 0) {
+    // Reimburse-nya sudah dimatikan: uangnya kembali sebagai pemasukan biasa,
+    // bukan menyalakan reimburse itu lagi.
+    t.reimburseOf = null;
+  }
   final expense = t.reimburseOf == null
       ? (t.kind == TxKind.expense && t.reimburse > 0 ? t : null)
       : r.txn(t.reimburseOf!);

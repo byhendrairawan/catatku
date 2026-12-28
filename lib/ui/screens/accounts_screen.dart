@@ -9,10 +9,11 @@ import '../../core/presets.dart';
 import '../../domain/asset.dart';
 import '../../domain/calc.dart';
 import '../../domain/invest.dart';
+import '../../domain/month.dart' show goalMoneyByAccount;
 import '../sheets/statement_sheet.dart';
 import '../sheets/extras.dart';
 import '../sheets/managers.dart';
-import '../sheets/plans.dart' show openDebts;
+import '../sheets/plans.dart' show openDebts, openGoals;
 import '../sheets/txn_editor.dart';
 import '../sheets/wealth_sheet.dart';
 import '../widgets/common.dart';
@@ -41,8 +42,12 @@ class _AccountsScreenState extends State<AccountsScreen> {
     final goods = belongings(r.assets, DateTime.now());
     // Utang dan piutang yang dicatat di Rencana juga bagian dari kekayaan.
     final (:owe, :lent) = openDebtTotals(r.debts);
+    // Berhenti di hari ini, sama seperti grafik kekayaan bersih. Kartu dompet
+    // tetap menampilkan saldo dengan catatan bertanggal nanti.
+    final settled = [for (final a in r.accounts) r.balanceToday(a)];
+    final ahead = r.accounts.any((a) => r.balanceToday(a) != bal[a]);
     final (:assets, :debts) = netWorthParts([
-      ...bal.values,
+      ...settled,
       invest,
       goods,
       lent,
@@ -152,7 +157,9 @@ class _AccountsScreenState extends State<AccountsScreen> {
           ),
         ],
       ),
-      label: 'Aset dikurangi utang',
+      label: ahead
+          ? 'Aset dikurangi utang sampai hari ini'
+          : 'Aset dikurangi utang',
       amount: assets - debts,
       stats: [
         HeroStat(
@@ -201,12 +208,29 @@ class _AccountsScreenState extends State<AccountsScreen> {
       ),
     );
 
+    final kept = goalMoneyByAccount(r.goals);
+    final saved = [
+      for (final e in ordered)
+        if (kept[e.key.id] case final v?) (e.key.name, v),
+    ];
+
     // Tujuan yang setara jadi satu kartu, bukan tumpukan kartu berisi satu
     // baris.
     final places = MenuCard(
       children: [
         const InvestRow(),
         const AssetsRow(),
+        if (saved.isNotEmpty)
+          MenuRow(
+            icon: 'piggy',
+            color: 0xFF0CA678,
+            title: 'Disisihkan untuk target',
+            line: [
+              for (final (name, v) in saved.take(3)) '$name ${m.tight(v)}',
+              if (saved.length > 3) '${saved.length - 3} dompet lain',
+            ].join(' · '),
+            onTap: () => openGoals(context),
+          ),
         if (owe > 0 || lent > 0)
           MenuRow(
             icon: 'handcoins',

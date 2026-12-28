@@ -7,7 +7,8 @@ import '../data/repository.dart';
 import 'calc.dart';
 
 /// Pencarian catatan: catatan/memo, nama kategori (termasuk induk dan bagian
-/// split), nama akun, dan jumlah (boleh diketik dengan titik ribuan).
+/// split), nama akun, dan jumlah (boleh diketik dengan titik ribuan). Tiap
+/// kata harus cocok, urutannya bebas: "kopi budi" menemukan "kopi sama budi".
 bool txnMatches(Repository r, Txn t, String query) =>
     TxnQuery(r, query).matches(t);
 
@@ -15,8 +16,25 @@ bool txnMatches(Repository r, Txn t, String query) =>
 /// akun yang namanya cocok dicari lebih dulu, jadi mengetik tetap lancar
 /// walau catatannya puluhan ribu.
 class TxnQuery {
-  TxnQuery(Repository r, String query) : _q = query.trim().toLowerCase() {
-    if (_q.isEmpty) return;
+  TxnQuery(Repository r, String query) {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return;
+    final whole = _Term(r, q);
+    final words = q.split(RegExp(r'\s+'));
+    // "Rp 25.000" adalah satu jumlah, bukan dua kata.
+    if (words.length > 1 && whole._digits == null) {
+      _terms.addAll([for (final w in words.toSet()) _Term(r, w)]);
+    } else {
+      _terms.add(whole);
+    }
+  }
+  final _terms = <_Term>[];
+
+  bool matches(Txn t) => _terms.every((x) => x.matches(t));
+}
+
+class _Term {
+  _Term(Repository r, this._q) {
     for (final c in r.allCategories) {
       if (r.catLabel(c.id).toLowerCase().contains(_q)) _cats.add(c.id);
     }
@@ -33,7 +51,6 @@ class TxnQuery {
   String? _digits;
 
   bool matches(Txn t) {
-    if (_q.isEmpty) return true;
     if (t.memo.toLowerCase().contains(_q)) return true;
     if (t.kind == TxKind.transfer) {
       if ('transfer'.contains(_q)) return true;

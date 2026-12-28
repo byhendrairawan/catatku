@@ -566,6 +566,25 @@ class Repository extends ChangeNotifier {
       _m('balances', () => accountBalances(accounts, allTxns))[a.id] ??
       _m('bal:${a.id}', () => accountBalance(a, allTxns));
 
+  /// Saldo akhir hari ini, tanpa catatan bertanggal nanti. Dipakai untuk
+  /// kekayaan bersih, supaya sama dengan grafiknya.
+  int balanceToday(Account a) {
+    final n = DateTime.now();
+    final tomorrow = DateTime(n.year, n.month, n.day + 1);
+    // Terbaru di atas: tanpa catatan nanti, saldonya sama saja.
+    if (allTxns.isEmpty || allTxns.first.occurredAt.isBefore(tomorrow)) {
+      return balanceOf(a);
+    }
+    return _m(
+          'balances:${ymd(n)}',
+          () => accountBalances(
+            accounts,
+            allTxns.where((t) => t.occurredAt.isBefore(tomorrow)),
+          ),
+        )[a.id] ??
+        0;
+  }
+
   /// Pemakaian anggaran [b] pada periode yang memuat [now].
   BudgetUsage usageOf(Budget b, DateTime now) => memo(
     'use:${b.id}:${dayOf(now)}',

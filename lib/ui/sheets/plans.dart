@@ -1,5 +1,3 @@
-import 'dart:math' show min;
-
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +12,7 @@ import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../domain/asset.dart' show loanKindOf, loanKinds;
 import '../../domain/calc.dart';
+import '../../domain/month.dart';
 import '../../domain/vehicle.dart';
 import '../widgets/common.dart';
 import '../widgets/fx.dart';
@@ -409,7 +408,12 @@ class GoalDetail extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        d.amount >= 0 ? 'Setoran' : 'Penarikan',
+                        [
+                          d.amount >= 0 ? 'Setoran' : 'Penarikan',
+                          ?r.account(d.accountId)?.name,
+                        ].join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w500),
                       ),
                     ),
@@ -436,11 +440,14 @@ class GoalDetail extends StatelessWidget {
   }
 
   Future<void> _move(BuildContext context, Goal g, int sign) async {
-    final v = await askAmount(
+    final move = await showPanel<(int, String?)>(
       context,
-      sign > 0 ? 'Setor ke ${g.name}' : 'Tarik dari ${g.name}',
+      maxWidth: 420,
+      (_) => _GoalMove(g, sign),
     );
-    if (v == null || v <= 0 || !context.mounted) return;
+    if (move == null || !context.mounted) return;
+    final (v, account) = move;
+    if (v <= 0) return;
     // Sinkron bisa mengganti isinya selagi jumlahnya diketik.
     if (context.repo.byId(tGoals, g.id) case final Goal now) g = now;
     if (g.deleted) return;
@@ -451,7 +458,7 @@ class GoalDetail extends StatelessWidget {
     final wasDone = g.done;
     g
       ..saved = (g.saved + amt).clamp(0, 999999999999999)
-      ..deposits.add(GoalDeposit(DateTime.now(), amt));
+      ..deposits.add(GoalDeposit(DateTime.now(), amt, accountId: account));
     await context.repo.upsert(g);
     if (context.mounted && !wasDone && g.done) {
       showCelebration(
@@ -460,6 +467,99 @@ class GoalDetail extends StatelessWidget {
         subtitle: '"${g.name}" sudah terkumpul penuh. Hebat!',
       );
     }
+  }
+}
+
+/// Setor atau tarik: jumlahnya dan dompet tempat uangnya disimpan.
+class _GoalMove extends StatefulWidget {
+  const _GoalMove(this.goal, this.sign);
+  final Goal goal;
+  final int sign;
+  @override
+  State<_GoalMove> createState() => _GoalMoveState();
+}
+
+class _GoalMoveState extends State<_GoalMove> {
+  final amount = TextEditingController();
+  late String? account = _first();
+
+  /// Menarik: dompet yang menyimpan uangnya. Menyetor: dompet setoran terakhir.
+  String? _first() {
+    final r = context.repo;
+    bool live(String? id) => r.accounts.any((a) => a.id == id);
+    final kept = widget.goal.byAccount.keys.where(live);
+    if (widget.sign < 0 && kept.isNotEmpty) return kept.first;
+    final last = widget.goal.deposits.reversed
+        .map((d) => d.accountId)
+        .where(live)
+        .firstOrNull;
+    return last ?? r.accounts.firstOrNull?.id;
+  }
+
+  @override
+  void dispose() {
+    amount.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = context.repo;
+    final m = moneyOf(context);
+    final put = widget.sign > 0;
+    final acc = r.account(account);
+    final kept = goalMoneyByAccount(r.goals)[account] ?? 0;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PanelHeader(
+          put
+              ? 'Setor ke ${widget.goal.name}'
+              : 'Tarik dari ${widget.goal.name}',
+        ),
+        panelBody([
+          moneyField(context, amount, 'Jumlah', autofocus: true),
+          if (r.accounts.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              isExpanded: true,
+              icon: const Icon(PhB.caretDown, size: 16),
+              initialValue: account,
+              decoration: const InputDecoration(
+                labelText: 'Disimpan di dompet',
+              ),
+              items: [
+                for (final a in r.accounts)
+                  DropdownMenuItem(value: a.id, child: Text(a.name)),
+              ],
+              onChanged: (v) => setState(() => account = v),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              [
+                if (acc != null)
+                  'Saldo ${acc.name} ${m(r.balanceOf(acc))}'
+                      '${kept > 0 ? ', ${m(kept)} di antaranya untuk target' : ''}.',
+                put
+                    ? 'Uangnya tetap di dompet ini, tetapi tidak lagi masuk jatah belanja harian.'
+                    : 'Uangnya kembali masuk jatah belanja harian.',
+              ].join(' '),
+              style: TextStyle(color: context.c.mute, fontSize: 13),
+            ),
+          ],
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: () {
+              final v = parseAmount(amount.text);
+              if (v <= 0) return toast(context, 'Isi jumlahnya');
+              Navigator.pop(context, (v, account));
+            },
+            child: Text(put ? 'Setor' : 'Tarik'),
+          ),
+        ]),
+      ],
+    );
   }
 }
 
@@ -925,7 +1025,7 @@ class _DebtPaySheetState extends State<DebtPaySheet> {
   late final amount = TextEditingController(
     text: fmtInput(
       widget.debt.isInstallment
-          ? min(widget.debt.installment, widget.debt.remaining)
+          ? nextInstallmentPay(widget.debt)
           : widget.debt.remaining,
     ),
   );
@@ -1288,9 +1388,9 @@ class _DebtEditorState extends State<DebtEditor> {
                     const SizedBox(height: 12),
                     if (d.isInstallment) ...[
                       FilledButton.tonal(
-                        onPressed: () => pay(d.installment),
+                        onPressed: () => pay(nextInstallmentPay(d)),
                         child: Text(
-                          'Bayar cicilan ke-${d.paidCount + 1} (${m(min(d.installment, d.remaining))})',
+                          'Bayar cicilan ke-${d.paidCount + 1} (${m(nextInstallmentPay(d))})',
                         ),
                       ),
                       const SizedBox(height: 8),

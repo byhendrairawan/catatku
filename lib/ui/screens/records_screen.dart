@@ -1,3 +1,5 @@
+import 'dart:math' show max;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/look.dart';
@@ -10,6 +12,8 @@ import '../../data/models.dart';
 import '../../domain/calc.dart';
 import '../../domain/month.dart';
 import '../../domain/recap.dart';
+import '../../domain/schedule.dart';
+import '../sheets/due.dart';
 import '../sheets/assistant_sheet.dart';
 import '../sheets/extras.dart';
 import '../sheets/feature_hub.dart';
@@ -113,8 +117,8 @@ class RecordsScreen extends StatelessWidget {
       color: 0xFFE5484D,
     );
     final MosaicStat aside = (
-      label: 'Untuk tagihan',
-      value: m(ins.reserved),
+      label: ins.setAside > 0 ? 'Disisihkan' : 'Untuk tagihan',
+      value: m(ins.reserved + max(0, ins.setAside)),
       icon: 'calcheck',
       color: 0xFF1C7ED6,
     );
@@ -153,15 +157,17 @@ class RecordsScreen extends StatelessWidget {
             caption: Text(
               ins.net < 0
                   ? 'Pengeluaran melebihi pemasukan bulan ini'
-                  : ins.net > 0 && ins.reserved >= ins.net
-                  ? 'Sisa uang sudah terpakai untuk tagihan ${m(ins.reserved)}'
+                  : ins.net > 0 && ins.reserved + ins.setAside >= ins.net
+                  ? ins.setAside > 0
+                        ? 'Sisa uang sudah disisihkan untuk tagihan dan target'
+                        : 'Sisa uang sudah terpakai untuk tagihan ${m(ins.reserved)}'
                   : '${ins.daysLeft} hari lagi menuju akhir periode',
             ),
           );
     final mosaic = HomeMosaic(
       hero: hero,
       stats: daily
-          ? [leftover, ins.reserved > 0 ? aside : spent]
+          ? [leftover, ins.reserved + ins.setAside > 0 ? aside : spent]
           : [income, spent],
       showDue: !s.homeHidden.contains('due'),
     );
@@ -578,88 +584,26 @@ class InsightCard extends StatelessWidget {
   }
 }
 
-/// Tagihan & langganan yang jatuh tempo dalam 14 hari.
+/// Semua yang harus dibayar dalam 14 hari: tagihan, cicilan, utang, kartu, dan
+/// arisan. Daftarnya sama dengan Jadwal uang di Rencana.
 class UpcomingCard extends StatelessWidget {
   const UpcomingCard({super.key, required this.onMore});
   final VoidCallback onMore;
   @override
   Widget build(BuildContext context) {
-    final r = context.repo;
-    final m = moneyOf(context);
-    final up = upcomingBills(
-      r.recurring,
-      DateTime.now(),
-      days: 14,
-    ).take(4).toList();
+    final now = DateTime.now();
+    final due = moneySchedule(context.repo, now, days: 14);
     return SectionCard(
       title: 'Tagihan mendatang',
       trailing: LinkButton('Semua', onPressed: onMore),
-      child: up.isEmpty
+      child: due.isEmpty
           ? Text(
               'Tidak ada tagihan dalam 14 hari ke depan.',
               style: TextStyle(color: context.c.mute, fontSize: 14),
             )
           : Column(
-              children: [
-                for (final u in up)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Row(
-                      children: [
-                        IconTile(
-                          icon:
-                              r.category(u.rule.categoryId)?.icon ?? 'receipt',
-                          color:
-                              r.category(u.rule.categoryId)?.color ??
-                              0xFF1C7ED6,
-                          size: 40,
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                u.rule.memo.isNotEmpty
-                                    ? u.rule.memo
-                                    : (r.category(u.rule.categoryId)?.name ??
-                                          'Tagihan'),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              Text(
-                                '${fshort(u.date)} · ${dueLabel(u.date)}',
-                                style: TextStyle(
-                                  color: context.c.mute,
-                                  fontSize: 13,
-                                ),
-                              ),
-                              if (isBigText(context))
-                                Text(
-                                  m(u.rule.amount),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontFeatures: moneyFeatures,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        if (!isBigText(context)) ...[
-                          const SizedBox(width: 12),
-                          Text(
-                            m(u.rule.amount),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontFeatures: moneyFeatures,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-              ],
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [for (final d in due.take(4)) DueRow(d, now)],
             ),
     );
   }

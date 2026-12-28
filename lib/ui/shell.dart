@@ -16,6 +16,7 @@ import '../core/theme.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import '../platform/home_widget.dart';
+import '../platform/notify.dart';
 import 'screens/accounts_screen.dart';
 import 'screens/onboarding.dart';
 import 'sheets/assistant_sheet.dart';
@@ -26,6 +27,7 @@ import 'screens/settings_screen.dart';
 import 'screens/stats_screen.dart';
 import 'sheets/extras.dart';
 import 'sheets/game.dart';
+import 'sheets/notice_open.dart';
 import 'sheets/txn_editor.dart';
 import 'sheets/user_profile_sheet.dart';
 import 'widgets/common.dart';
@@ -75,6 +77,7 @@ class ShellState extends State<Shell> {
     _repo = AppScope.read(context)..addListener(_onRepo);
     WidgetsBinding.instance.addPostFrameCallback((_) => _onRepo());
     listenHomeWidget(_fromWidget);
+    Notifier.onOpen(_fromNotice);
     final r = AppScope.read(context);
     // Pengguna lama yang sudah punya catatan sendiri tidak perlu perkenalan.
     final fresh = r.hasSamples && r.isPristine;
@@ -111,6 +114,18 @@ class ShellState extends State<Shell> {
         if (mounted) openTxnEditor(context);
       });
     });
+  }
+
+  /// Notifikasi yang diketuk membuka hal yang diingatkan, setelah kuncinya
+  /// dibuka.
+  void _fromNotice(String key) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || onboarding) return;
+      LockGate.whenUnlocked(() {
+        if (mounted) openNotice(context, key);
+      });
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   @override

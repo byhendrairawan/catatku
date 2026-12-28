@@ -1335,29 +1335,31 @@ String exportCsv(Repository r) {
   final list = [...r.allTxns]
     ..sort((a, b) => a.occurredAt.compareTo(b.occurredAt));
   for (final t in list) {
-    rows.add([
-      ymd(t.occurredAt),
-      ftime(t.occurredAt),
-      {
-        TxKind.expense: 'Pengeluaran',
-        TxKind.income: 'Pemasukan',
-        TxKind.transfer: 'Transfer',
-      }[t.kind]!,
-      _catPath(r, t.categoryId ?? _mainPart(t)),
-      r.account(t.accountId)?.name ?? '',
-      r.account(t.toAccountId)?.name ?? '',
-      '${t.amount}',
-      r.book(t.bookId)?.name ?? '',
-      t.memo,
-    ]);
+    // Satu baris per kategori bila dibagi, sama seperti di Excel, supaya
+    // jumlah per kategorinya benar.
+    final parts = t.kind == TxKind.transfer
+        ? [(t.categoryId, t.amount)]
+        : t.parts;
+    for (final (cat, amount) in parts) {
+      rows.add([
+        ymd(t.occurredAt),
+        ftime(t.occurredAt),
+        {
+          TxKind.expense: 'Pengeluaran',
+          TxKind.income: 'Pemasukan',
+          TxKind.transfer: 'Transfer',
+        }[t.kind]!,
+        _catPath(r, cat),
+        r.account(t.accountId)?.name ?? '',
+        r.account(t.toAccountId)?.name ?? '',
+        '$amount',
+        r.book(t.bookId)?.name ?? '',
+        t.memo,
+      ]);
+    }
   }
   return rows.map((x) => x.map(csvEscape).join(',')).join('\n');
 }
-
-/// Kategori bagian terbesar bila transaksinya dibagi beberapa kategori.
-String? _mainPart(Txn t) => t.splits.isEmpty
-    ? null
-    : t.splits.reduce((a, b) => b.amount > a.amount ? b : a).categoryId;
 
 /// "Induk/Sub" supaya bisa dibaca lagi oleh impor CSV.
 String _catPath(Repository r, String? id) {

@@ -345,7 +345,7 @@ NetWorth netWorth(Repository r, DateTime now) {
   var cash = 0;
   final out = <Liability>[];
   for (final a in r.accounts) {
-    final v = r.balanceOf(a);
+    final v = r.balanceToday(a);
     if (v >= 0) {
       cash += v;
       continue;

@@ -93,6 +93,18 @@ Future<void> refreshHomeWidget(Repository r) async {
         : spent == 0
         ? 'Belum ada belanja hari ini'
         : 'Belanja hari ini ${m.plain(spent)}',
+    day: hide ? '' : ymd(now),
+    until: hide
+        ? ''
+        : ymd(
+            periodRange(
+              PeriodType.month,
+              0,
+              now,
+              monthStart: s.monthStart,
+              weekStart: s.weekStart,
+            ).end,
+          ),
   );
 }
 

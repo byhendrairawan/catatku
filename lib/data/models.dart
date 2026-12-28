@@ -663,6 +663,17 @@ class Goal extends Entity {
 
   bool get done => saved >= target && target > 0;
 
+  /// Berapa uang target ini yang masih ada di tiap dompet.
+  Map<String, int> get byAccount {
+    final out = <String, int>{};
+    for (final d in deposits) {
+      final id = d.accountId;
+      if (id != null) out[id] = (out[id] ?? 0) + d.amount;
+    }
+    // Penarikan boleh lebih besar dari setoran di dompet itu (uang lama).
+    return out..removeWhere((_, v) => v <= 0);
+  }
+
   static const _k = [
     'name',
     'icon',
@@ -704,14 +715,21 @@ class Goal extends Entity {
 }
 
 class GoalDeposit {
-  GoalDeposit(this.at, this.amount);
+  GoalDeposit(this.at, this.amount, {this.accountId});
   DateTime at;
+
+  /// Dompet tempat uangnya disisihkan. Null = setoran lama atau uang yang
+  /// sudah terkumpul sebelumnya.
+  String? accountId;
 
   /// Positif = setor, negatif = tarik.
   int amount;
-  Json toJson() => {'at': ymd(at), 'amount': amount};
-  factory GoalDeposit.fromJson(Json j) =>
-      GoalDeposit(parseYmd(j['at']), (j['amount'] as num).toInt());
+  Json toJson() => {'at': ymd(at), 'amount': amount, 'account_id': ?accountId};
+  factory GoalDeposit.fromJson(Json j) => GoalDeposit(
+    parseYmd(j['at']),
+    (j['amount'] as num).toInt(),
+    accountId: j['account_id'] as String?,
+  );
 }
 
 enum DebtKind {

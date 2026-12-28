@@ -49,6 +49,37 @@ class Notifier {
     windows: WindowsNotificationDetails(),
   );
 
+  static void Function(String key)? _onOpen;
+  static String? _tapped;
+
+  /// [fn] dipanggil dengan kunci pengingat yang diketuk (lihat
+  /// [PlannedReminder.key]), termasuk bila ketukannya yang membuka aplikasi.
+  static void onOpen(void Function(String key) fn) {
+    _onOpen = fn;
+    final key = _tapped;
+    _tapped = null;
+    if (key != null) fn(key);
+  }
+
+  static void _tap(String? key) {
+    if (key == null || key.isEmpty) return;
+    final fn = _onOpen;
+    fn == null ? _tapped = key : fn(key);
+  }
+
+  /// Menampilkan satu notifikasi sekarang juga. Tidak melakukan apa-apa bila
+  /// perangkatnya tidak mendukung atau izinnya belum diberikan.
+  static Future<void> showNow(String key, String title, String body) async {
+    if (!await _init()) return;
+    await _p.show(
+      id: key.hashCode & 0x7fffffff,
+      title: title,
+      body: body,
+      notificationDetails: _details,
+      payload: key,
+    );
+  }
+
   static Future<bool> _init() async {
     if (!supported) return false;
     if (_ready) return true;
@@ -75,8 +106,20 @@ class Notifier {
           guid: '6f1d3c3e-8a43-4b0e-9f0b-2c7d5a1e4b21',
         ),
       ),
+      onDidReceiveNotificationResponse: (x) => _tap(x.payload),
     );
     _ready = true;
+    // Linux tidak bisa membuka aplikasi yang tertutup lewat notifikasi.
+    if (!_linux) {
+      try {
+        final from = await _p.getNotificationAppLaunchDetails();
+        if (from?.didNotificationLaunchApp ?? false) {
+          _tap(from!.notificationResponse?.payload);
+        }
+      } catch (e) {
+        debugPrint('Asal pembukaan aplikasi tidak terbaca: $e');
+      }
+    }
     return true;
   }
 
@@ -216,6 +259,7 @@ class Notifier {
           title: r.title,
           body: r.body,
           notificationDetails: _details,
+          payload: r.key,
         );
         await onShown?.call(r.key);
       }
@@ -278,6 +322,7 @@ class Notifier {
             body: r.body,
             scheduledDate: at.add(Duration(days: i)),
             notificationDetails: _details,
+            payload: r.key,
             androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           );
         }
@@ -289,6 +334,7 @@ class Notifier {
         body: r.body,
         scheduledDate: at,
         notificationDetails: _details,
+        payload: r.key,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         matchDateTimeComponents: r.daily ? DateTimeComponents.time : null,
       );

@@ -172,22 +172,16 @@ Forecast forecastBalance({
   for (final d in debts) {
     if (d.deleted || d.settled || d.kind != DebtKind.owe) continue;
     if (d.isInstallment) {
-      var left = d.remaining;
-      var due = nextInstallmentDue(d);
-      var n = d.paidCount;
-      while (due != null && left > 0 && n < d.tenor && !due.isAfter(until)) {
-        final pay = d.installment < left ? d.installment : left;
+      for (final (:n, date: due, :pay) in installmentsLeft(d)) {
+        if (due.isAfter(until)) break;
         events.add(
           ForecastEvent(
             // Yang sudah lewat dianggap dibayar besok.
             due.isAfter(today) ? due : tomorrow,
-            'Cicilan ${d.person} ke-${n + 1}',
+            'Cicilan ${d.person} ke-$n',
             -pay,
           ),
         );
-        left -= pay;
-        n++;
-        due = _dayIn(DateTime(due.year, due.month + 1), d.payDay);
       }
     } else if (d.due != null && !d.due!.isAfter(until)) {
       events.add(
@@ -250,9 +244,4 @@ Forecast forecastBalance({
     dailySpend: daily,
     hasIncome: events.any((e) => e.amount > 0 && !e.date.isAfter(until)),
   );
-}
-
-DateTime _dayIn(DateTime month, int day) {
-  final last = DateTime(month.year, month.month + 1, 0).day;
-  return DateTime(month.year, month.month, day > last ? last : day);
 }

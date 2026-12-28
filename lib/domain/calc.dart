@@ -401,6 +401,7 @@ class MonthInsight {
     required this.topCategoryId,
     required this.topAmount,
     this.reserved = 0,
+    this.setAside = 0,
     this.cap = 0,
     this.spentToday = 0,
     this.todayQuota = 0,
@@ -418,7 +419,7 @@ class MonthInsight {
 
   /// Jatah per hari mulai besok; 0 di hari terakhir atau bila uangnya habis.
   int get tomorrowQuota {
-    final room = cap - spent - reserved;
+    final room = cap - spent - reserved - setAside;
     return daysLeft < 2 || room <= 0 ? 0 : room ~/ (daysLeft - 1);
   }
 
@@ -428,6 +429,10 @@ class MonthInsight {
   /// Tagihan, cicilan, dan utang yang masih harus dibayar sampai akhir
   /// periode; sudah dikurangkan dari [safePerDay].
   final int reserved;
+
+  /// Uang yang disisihkan untuk target tabungan periode ini; minus bila lebih
+  /// banyak yang ditarik.
+  final int setAside;
   final int spent,
       income,
       prevSpentToDate,
@@ -451,6 +456,8 @@ class MonthInsight {
 /// Ringkasan cerdas untuk periode berjalan:
 /// proyeksi akhir periode, rata-rata harian, batas aman per hari, dan kategori terbesar.
 /// [reserved] = kewajiban yang belum dibayar sampai akhir periode.
+/// [setAside] = uang yang disisihkan untuk target tabungan. [paidAhead] = id
+/// catatan yang uangnya sudah disisihkan lebih dulu (iuran arisan).
 /// [budget] bila diisi dipakai sebagai acuan batas aman; tanpa itu dipakai pemasukan periode ini.
 MonthInsight monthInsight(
   Iterable<Txn> txns,
@@ -459,6 +466,8 @@ MonthInsight monthInsight(
   DateTime now, {
   int? budget,
   int reserved = 0,
+  int setAside = 0,
+  Set<String> paidAhead = const {},
 }) {
   final today = DateTime(now.year, now.month, now.day);
   final elapsed = today.difference(cur.start).inDays + 1;
@@ -497,7 +506,7 @@ MonthInsight monthInsight(
   );
   final dailyAvg = (sofar / elapsed.clamp(1, total)).round();
   final cap = budget ?? income;
-  final room = cap - spent - reserved;
+  final room = cap - spent - reserved - setAside;
   final safe = room <= 0 ? 0 : (room / daysLeft).floor();
   // Tagihan dan cicilan yang dibayar hari ini bukan belanja harian: kemarin
   // uangnya sudah disisihkan, jadi jatah hari ini tidak ikut termakan.
@@ -506,7 +515,8 @@ MonthInsight monthInsight(
       (t) =>
           dayOf(t.occurredAt) == today &&
           t.recurringId == null &&
-          t.extra['debt_id'] == null,
+          t.extra['debt_id'] == null &&
+          !paidAhead.contains(t.id),
     ),
     TxKind.expense,
   );
@@ -527,6 +537,7 @@ MonthInsight monthInsight(
     topCategoryId: top?.key,
     topAmount: top?.value ?? 0,
     reserved: reserved,
+    setAside: setAside,
   );
 }
 
