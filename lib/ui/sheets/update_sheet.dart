@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -9,6 +12,7 @@ import '../../data/repository.dart';
 import '../../domain/update.dart';
 import '../../platform/update_check.dart';
 import '../widgets/common.dart';
+import '../widgets/lock_gate.dart';
 import 'managers.dart' show panelBody;
 
 /// Untuk menampilkan pemberitahuan pembaruan dari luar layar mana pun.
@@ -17,18 +21,38 @@ final appMessenger = GlobalKey<ScaffoldMessengerState>();
 /// Dipanggil saat aplikasi dibuka: cek otomatis (sehari sekali) lalu beri tahu
 /// bila ada versi baru yang belum dilewati.
 Future<void> autoCheckUpdate(Repository r) async {
-  final rel = await Updater.instance.check(r);
+  final u = Updater.instance;
+  if (await u.justUpdated(r)) {
+    _tell('Catatku sudah diperbarui ke versi $appVersion');
+  }
+  final rel = await u.check(r);
   if (rel == null || Updater.skipped(r, rel.version)) return;
-  appMessenger.currentState?.showSnackBar(
-    SnackBar(
-      duration: const Duration(seconds: 12),
-      content: Text('Catatku ${rel.version} sudah tersedia'),
-      action: SnackBarAction(
-        label: 'Unduh',
-        onPressed: () => _open(Updater.instance.downloadUrl),
-      ),
-    ),
+  _tell(
+    'Catatku ${rel.version} sudah tersedia',
+    label: u.inApp ? 'Perbarui' : 'Lihat',
+    onPressed: () => _openAnywhere(start: u.inApp),
   );
+}
+
+/// Pemberitahuan di bawah layar. Saat terkunci ditahan sampai kunci dibuka.
+void _tell(String text, {String? label, VoidCallback? onPressed}) =>
+    LockGate.whenUnlocked(
+      notice: true,
+      () => appMessenger.currentState?.showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 12),
+          persist: false,
+          content: Text(text),
+          action: label == null
+              ? null
+              : SnackBarAction(label: label, onPressed: onPressed!),
+        ),
+      ),
+    );
+
+void _openAnywhere({bool start = false}) {
+  final c = appNavigator.currentContext;
+  if (c != null) unawaited(openUpdate(c, start: start));
 }
 
 Future<void> _open(String url) => launchUrl(
@@ -39,28 +63,179 @@ Future<void> _open(String url) => launchUrl(
 String updateLabel() {
   final u = Updater.instance;
   if (u.checking) return 'Memeriksa…';
+  if (u.phase == UpdatePhase.downloading) {
+    return 'Mengunduh ${(u.progress * 100).floor()}%';
+  }
+  if (u.phase == UpdatePhase.ready) return 'Siap dipasang';
   if (u.available) return 'Versi ${u.latest!.version} tersedia';
   return 'Versi $appVersion';
 }
 
-Future<void> openUpdate(BuildContext c) =>
-    showPanel(c, (_) => const UpdateSheet());
+/// [start]: pengguna sudah menekan "Perbarui", jadi langsung mengunduh.
+Future<void> openUpdate(BuildContext c, {bool start = false}) =>
+    showPanel(c, (_) => UpdateSheet(start: start));
 
 class UpdateSheet extends StatefulWidget {
-  const UpdateSheet({super.key});
+  const UpdateSheet({super.key, this.start = false, this.updater});
+  final bool start;
+
+  /// Untuk tes: pengganti [Updater.instance].
+  final Updater? updater;
   @override
   State<UpdateSheet> createState() => _UpdateSheetState();
 }
 
-class _UpdateSheetState extends State<UpdateSheet> {
-  final u = Updater.instance;
+class _UpdateSheetState extends State<UpdateSheet> with WidgetsBindingObserver {
+  late final u = widget.updater ?? Updater.instance;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) u.check(context.repo, force: true);
+      if (!mounted) return;
+      if (widget.start && u.available) {
+        unawaited(_update());
+      } else if (!u.busy && u.phase == UpdatePhase.idle) {
+        unawaited(u.check(context.repo, force: true));
+      }
     });
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    _waiting?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  Timer? _waiting;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _waiting?.cancel();
+    if (state != AppLifecycleState.resumed) return;
+    if (u.phase == UpdatePhase.permission) {
+      // Kembali dari layar izin: lanjutkan sendiri bila sudah diizinkan.
+      unawaited(_resumeAfterAccess());
+    } else if (u.phase == UpdatePhase.installing &&
+        defaultTargetPlatform == TargetPlatform.android) {
+      _waiting = Timer(const Duration(seconds: 20), u.giveUpWaiting);
+    }
+  }
+
+  Future<void> _resumeAfterAccess() async {
+    if (await u.installer.allowed() && mounted) await u.install(context.repo);
+  }
+
+  Future<void> _update() async {
+    final r = context.repo;
+    if (u.phase == UpdatePhase.idle && !await u.download()) return;
+    // Memasang menutup aplikasi, jadi hanya bila layar ini masih dilihat.
+    final front = WidgetsBinding.instance.lifecycleState;
+    if (mounted &&
+        !LockGate.isLocked &&
+        (front == null || front == AppLifecycleState.resumed)) {
+      await u.install(r);
+    } else {
+      _tell(
+        'Pembaruan Catatku siap dipasang',
+        label: 'Pasang',
+        onPressed: _openAnywhere,
+      );
+    }
+  }
+
+  List<Widget> _actions(BuildContext context, ReleaseInfo rel) {
+    final mute = TextStyle(color: context.c.mute, fontSize: 13);
+    final asset = assetFor(rel, u.kind);
+    final mb = asset == null || asset.size <= 0
+        ? ''
+        : ' (${(asset.size / 1048576).round()} MB)';
+    Widget browser() => TextButton(
+      onPressed: () => _open(u.downloadUrl),
+      child: const Text('Unduh lewat peramban'),
+    );
+    if (!u.inApp) {
+      return [
+        FilledButton(
+          onPressed: () => _open(u.downloadUrl),
+          child: Text(
+            asset == null ? 'Buka halaman rilis' : 'Unduh ${asset.name}$mb',
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Setelah terunduh, buka berkasnya untuk memasang. Data Anda '
+          'tetap aman karena tersimpan terpisah dari aplikasi.',
+          style: mute,
+        ),
+      ];
+    }
+    final android = defaultTargetPlatform == TargetPlatform.android;
+    return [
+      if (u.failure != null) ...[
+        Text(u.failure!, style: TextStyle(color: context.c.expense)),
+        const SizedBox(height: 8),
+      ],
+      ...switch (u.phase) {
+        UpdatePhase.downloading => [
+          LinearProgressIndicator(value: u.progress),
+          const SizedBox(height: 8),
+          Text(
+            'Mengunduh ${(u.progress * 100).floor()}%$mb',
+            style: TextStyle(color: context.c.ink),
+          ),
+          TextButton(onPressed: u.cancelDownload, child: const Text('Batal')),
+        ],
+        UpdatePhase.installing || UpdatePhase.restarting => [
+          const LinearProgressIndicator(),
+          const SizedBox(height: 8),
+          Text(
+            u.phase == UpdatePhase.restarting
+                ? 'Membuka ulang Catatku…'
+                : u.kind == InstallKind.deb
+                ? 'Memasang… Masukkan kata sandi komputer bila diminta.'
+                : 'Memasang…',
+            style: TextStyle(color: context.c.ink),
+          ),
+        ],
+        UpdatePhase.permission => [
+          Text(
+            'Android perlu izin Anda sekali saja supaya Catatku bisa memasang '
+            'pembaruannya sendiri. Nyalakan "Izinkan dari sumber ini", lalu '
+            'kembali ke sini.',
+            style: TextStyle(color: context.c.ink),
+          ),
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: u.installer.openAccess,
+            child: const Text('Buka izin'),
+          ),
+          browser(),
+        ],
+        UpdatePhase.ready => [
+          FilledButton(
+            onPressed: () => u.install(context.repo),
+            child: const Text('Pasang sekarang'),
+          ),
+          if (u.failure != null) browser(),
+        ],
+        UpdatePhase.idle => [
+          FilledButton(onPressed: _update, child: Text('Perbarui sekarang$mb')),
+          if (u.failure != null) browser(),
+        ],
+      },
+      const SizedBox(height: 6),
+      Text(
+        android
+            ? 'Catatku menutup sebentar saat dipasang. Ketuk pemberitahuannya '
+                  'untuk membuka lagi. Data Anda tetap aman.'
+            : 'Catatku menutup sebentar lalu terbuka lagi sendiri. Data Anda '
+                  'tetap aman.',
+        style: mute,
+      ),
+    ];
   }
 
   @override
@@ -69,7 +244,6 @@ class _UpdateSheetState extends State<UpdateSheet> {
     builder: (context, _) {
       final r = context.repo;
       final rel = u.latest;
-      final asset = rel == null ? null : assetFor(rel, u.kind);
       return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -91,7 +265,8 @@ class _UpdateSheetState extends State<UpdateSheet> {
                 'Catatku ${rel!.version} sudah tersedia.',
                 style: context.heading,
               ),
-              if (rel.notes.isNotEmpty) ...[
+              // Isinya petunjuk mengunduh, tidak perlu bila dipasang dari sini.
+              if (!u.inApp && rel.notes.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Container(
                   constraints: const BoxConstraints(maxHeight: 220),
@@ -109,22 +284,8 @@ class _UpdateSheetState extends State<UpdateSheet> {
                 ),
               ],
               const SizedBox(height: 12),
-              FilledButton(
-                onPressed: () => _open(u.downloadUrl),
-                child: Text(
-                  asset == null
-                      ? 'Buka halaman rilis'
-                      : 'Unduh ${asset.name}'
-                            '${asset.size > 0 ? ' (${(asset.size / 1048576).toStringAsFixed(0)} MB)' : ''}',
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Setelah terunduh, buka berkasnya untuk memasang. Data Anda '
-                'tetap aman karena tersimpan terpisah dari aplikasi.',
-                style: TextStyle(color: context.c.mute, fontSize: 13),
-              ),
-              if (!Updater.skipped(r, rel.version))
+              ..._actions(context, rel),
+              if (!u.busy && !Updater.skipped(r, rel.version))
                 TextButton(
                   onPressed: () async {
                     await Updater.skip(r, rel.version);

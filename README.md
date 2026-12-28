@@ -76,7 +76,7 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
   - **Konfirmasi PIN** sebelum ekspor, pulihkan, hapus semua data, dan ganti kata sandi sinkron.
   - **Peringatan** bila catatan berisi PIN, kata sandi, atau nomor kartu.
   - **Notifikasi** pengingat mencatat harian (diam di hari yang sudah dicatat, dengan tombol **Tidak belanja**), serta pengingat H-1 untuk tagihan, utang, kartu kredit, paylater, dan arisan, dan laporan level di hari terakhir bulan (Android, iOS, macOS, Windows; di Linux selama aplikasi terbuka). Pengingat tagihan punya tombol **Sudah dibayar** dan **Ingatkan besok**.
-- **Pembaruan**: aplikasi memberi tahu bila ada rilis baru dan memilihkan file yang cocok (APK per arsitektur HP, .deb/.tar.gz, pemasang Windows).
+- **Pembaruan**: aplikasi memberi tahu bila ada rilis baru, lalu mengunduh dan memasangnya langsung dari dalam aplikasi (Android, Linux .deb/.tar.gz, pemasang Windows). Versi .zip Windows dan perangkat lain diarahkan ke halaman unduhan.
 - **Responsif**: kapsul navigasi mengambang di bawah pada HP; menu samping penuh dengan profil di aplikasi Windows dan Linux; kapsul tegak di kiri pada tablet dan web; pintasan keyboard (N = catat, Q = catat cepat, 1–5 = pindah tab) di semua layar lebar.
 
 ## Privasi dan sinkronisasi

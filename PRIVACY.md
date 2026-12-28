@@ -176,7 +176,9 @@ cadangan.
 Di HP dan desktop, Catatku membaca daftar rilis terbaru dari GitHub
 (api.github.com) paling sering sehari sekali saat aplikasi dibuka. Tidak ada
 data keuangan atau akun yang dikirim; GitHub hanya melihat alamat IP dan
-waktu permintaan, seperti saat membuka situs web biasa. Bisa dimatikan di
+waktu permintaan, seperti saat membuka situs web biasa. Berkas pembaruannya
+baru diunduh dari GitHub setelah Anda menekan "Perbarui", lalu dicocokkan
+dengan sidik SHA-256 rilisnya sebelum dipasang. Bisa dimatikan di
 Pengaturan › Pembaruan aplikasi › Periksa otomatis.
 
 ### Kurs dan harga emas
