@@ -29,7 +29,8 @@ const tBooks = 'books',
     tKas = 'kas',
     tProfile = 'profil',
     tAssets = 'assets',
-    tTaxYears = 'spt';
+    tTaxYears = 'spt',
+    tRules = 'aturan';
 
 /// Semua tabel lokal (dipakai saat memuat, mencadangkan, dan memulihkan).
 const dataTables = [
@@ -55,6 +56,7 @@ const dataTables = [
   tProfile,
   tAssets,
   tTaxYears,
+  tRules,
 ];
 
 Entity entityFromJson(String table, Json j) => switch (table) {
@@ -80,6 +82,7 @@ Entity entityFromJson(String table, Json j) => switch (table) {
   tProfile => UserProfile.fromJson(j),
   tAssets => OwnedAsset.fromJson(j),
   tTaxYears => TaxYear.fromJson(j),
+  tRules => AutoRule.fromJson(j),
   _ => throw ArgumentError(table),
 };
 
@@ -106,6 +109,7 @@ String tableOf(Entity e) => switch (e) {
   UserProfile() => tProfile,
   OwnedAsset() => tAssets,
   TaxYear() => tTaxYears,
+  AutoRule() => tRules,
   _ => throw ArgumentError(e.runtimeType.toString()),
 };
 
@@ -471,6 +475,14 @@ class Repository extends ChangeNotifier {
     () =>
         _live<Wish>(tWishes).toList()
           ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
+  );
+
+  /// Aturan otomatis, yang terbaru di atas.
+  List<AutoRule> get autoRules => _m(
+    'rules',
+    () =>
+        _live<AutoRule>(tRules).toList()
+          ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt)),
   );
   List<Arisan> get arisans => _m(
     'arisans',
@@ -945,7 +957,8 @@ class Repository extends ChangeNotifier {
       _data[tEvents]!.isEmpty &&
       _data[tKas]!.isEmpty &&
       _data[tAssets]!.isEmpty &&
-      _data[tTaxYears]!.isEmpty;
+      _data[tTaxYears]!.isEmpty &&
+      _data[tRules]!.isEmpty;
 
   /// Ada isian pengguna yang layak dicadangkan. Lebih ketat dari [isPristine]:
   /// saldo dompet, anggaran, dan tagihan yang diisi sendiri ikut dihitung.
@@ -1016,6 +1029,8 @@ class Repository extends ChangeNotifier {
     'bank_on',
     'bank_inbox',
     'bank_wallet',
+    'bank_auto',
+    'bank_done',
     'subs_ignored',
     'txn_draft',
     'bankAccounts',

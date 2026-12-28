@@ -36,4 +36,16 @@
             android:targetClass="id.catatku.catatku.MainActivity"
             android:data="catatku://catat?jenis=struk" />
     </shortcut>
+    <shortcut
+        android:shortcutId="voice"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_voice"
+        android:shortcutShortLabel="@string/shortcut_voice"
+        android:shortcutLongLabel="@string/shortcut_voice_long">
+        <intent
+            android:action="es.antonborri.home_widget.action.LAUNCH"
+            android:targetPackage="id.catatku.catatku"
+            android:targetClass="id.catatku.catatku.MainActivity"
+            android:data="catatku://catat?jenis=suara" />
+    </shortcut>
 </shortcuts>

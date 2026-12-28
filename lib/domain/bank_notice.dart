@@ -1,10 +1,12 @@
-/// Membaca notifikasi bank dan dompet digital menjadi calon catatan. Tidak ada
-/// yang tercatat tanpa disetujui satu per satu.
+/// Membaca notifikasi bank dan dompet digital menjadi calon catatan. Hanya
+/// aplikasi yang dipercaya sendiri yang langsung dicatat; selain itu menunggu
+/// disetujui satu per satu.
 library;
 
 import '../core/format.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
+import 'auto_rule.dart';
 import 'habits.dart';
 
 /// Aplikasi yang notifikasinya dibaca. Harus sama dengan `APPS` di
@@ -217,7 +219,37 @@ extension BankInbox on Settings {
   set bankInbox(List<BankNotice> v) => v.isEmpty
       ? extra.remove('bank_inbox')
       : extra['bank_inbox'] = [for (final x in v.take(100)) x.toJson()];
+
+  /// Aplikasi yang transaksinya langsung dicatat.
+  Set<String> get bankTrusted => {
+    for (final x in (extra['bank_auto'] as List?) ?? const [])
+      if (x is String) x,
+  };
+  set bankTrusted(Set<String> v) =>
+      v.isEmpty ? extra.remove('bank_auto') : extra['bank_auto'] = v.toList();
+
+  /// Yang baru dicatat otomatis: id catatannya dan notifikasi asalnya, terbaru
+  /// di atas.
+  List<({String txn, BankNotice notice})> get bankDone => [
+    for (final j in (extra['bank_done'] as List?) ?? const [])
+      if (j is Map)
+        if (BankNotice.fromJson(j['notice']) case final n?)
+          (txn: '${j['txn']}', notice: n),
+  ];
+  set bankDone(List<({String txn, BankNotice notice})> v) => v.isEmpty
+      ? extra.remove('bank_done')
+      : extra['bank_done'] = [
+          for (final x in v.take(20))
+            {'txn': x.txn, 'notice': x.notice.toJson()},
+        ];
 }
+
+/// Id semua aplikasi yang bernama sama: GoPay punya dua.
+Set<String> sameApp(String app) => {
+  app,
+  for (final e in bankApps.entries)
+    if (e.value == bankApps[app]) e.key,
+};
 
 /// Dompet untuk aplikasi [app]: yang terakhir dipakai untuk aplikasi itu, lalu
 /// yang namanya memuat nama banknya. Null bila belum diketahui.
@@ -262,7 +294,9 @@ Txn draftOf(Repository r, BankNotice n, String id) {
     accountId: transfer ? null : wallet,
     toAccountId: transfer ? wallet : null,
     occurredAt: n.at,
-    memo: transfer ? '' : (n.memo.isEmpty ? n.appName : n.memo),
+    memo: transfer
+        ? ''
+        : ruleMemo(r, n.kind, n.memo.isEmpty ? n.appName : n.memo),
   );
 }
 
@@ -279,3 +313,30 @@ Txn? alreadyNoted(Repository r, BankNotice n) => r
           (t.kind == n.kind || t.kind == TxKind.transfer),
     )
     .firstOrNull;
+
+/// Nominal berbeda yang disebut di [text], tanpa saldo dan biaya admin.
+int _amounts(String text) => {
+  for (final m in _money.allMatches(text))
+    if (!_notAmount.hasMatch(text.substring(0, m.start))) ?_amount(m[1]!),
+}.length;
+
+/// Catatan untuk [n] bila cukup jelas untuk langsung dicatat, null bila harus
+/// ditanyakan. [waiting] adalah notifikasi lain yang belum dicatat.
+Txn? autoTxn(Repository r, BankNotice n, List<BankNotice> waiting) {
+  if (!r.settings.bankTrusted.contains(n.app)) return null;
+  // Isi saldo: dompet asalnya belum tentu diketahui.
+  if (n.kind == TxKind.transfer || _amounts(n.text) != 1) return null;
+  final t = draftOf(r, n, newId());
+  if (t.accountId == null || t.categoryId == null) return null;
+  if (alreadyNoted(r, n) != null) return null;
+  bool near(DateTime at) => at.difference(n.at).abs() < const Duration(days: 1);
+  // Jumlah sama dengan arah berlawanan: mungkin pindah uang antar dompet
+  // sendiri, bukan belanja.
+  if (r.allTxns.any(
+        (t) => t.amount == n.amount && t.kind != n.kind && near(t.occurredAt),
+      ) ||
+      waiting.any((w) => w.amount == n.amount && near(w.at))) {
+    return null;
+  }
+  return t;
+}

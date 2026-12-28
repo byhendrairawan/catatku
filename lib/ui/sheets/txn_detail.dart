@@ -14,7 +14,9 @@ import '../../platform/attach.dart';
 import '../../platform/sync.dart';
 import '../widgets/common.dart';
 import '../widgets/paper.dart';
+import '../widgets/sum_row.dart';
 import 'extras.dart' show ProofAction, askProof, pickProof, showReceipt;
+import 'items_sheet.dart' show itemLabel;
 import 'reimburse_sheet.dart';
 import 'txn_editor.dart';
 
@@ -144,6 +146,7 @@ class TxnDetail extends StatelessWidget {
         ('Split · ${r.category(s.categoryId)?.name ?? '—'}', m(s.amount)),
       if (t.archived) ('Status', 'Diarsipkan'),
     ];
+    final items = t.items;
 
     Future<void> toggle(void Function() f, String msg) async {
       f();
@@ -305,6 +308,15 @@ class TxnDetail extends StatelessWidget {
                           ],
                         ),
                       ),
+                    if (items.isNotEmpty) ...[
+                      const DashedRule(),
+                      Text(
+                        '${items.length} barang',
+                        style: TextStyle(color: context.c.mute),
+                      ),
+                      const SizedBox(height: 4),
+                      for (final i in items) SumRow(itemLabel(i), m(i.price)),
+                    ],
                     if (t.reimburse == 1)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),

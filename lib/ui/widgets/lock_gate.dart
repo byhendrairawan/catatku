@@ -38,11 +38,12 @@ class LockGate extends StatefulWidget {
   static bool get isLocked => _current?.locked ?? false;
 
   /// Menjalankan [fn] sekarang, atau setelah kunci dibuka bila sedang terkunci.
-  /// Hanya permintaan terakhir yang diingat.
-  static void whenUnlocked(VoidCallback fn) {
+  /// Hanya satu yang ditahan: yang terakhir diminta pengguna. Sekadar
+  /// pemberitahuan ([notice]) tidak menggesernya.
+  static void whenUnlocked(VoidCallback fn, {bool notice = false}) {
     final g = _current;
     if (g != null && g.locked) {
-      g._pending = fn;
+      if (!notice || g._pending == null) g._pending = fn;
     } else {
       fn();
     }

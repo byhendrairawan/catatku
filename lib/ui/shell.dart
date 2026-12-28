@@ -33,6 +33,7 @@ import 'sheets/game.dart';
 import 'sheets/notice_open.dart';
 import 'sheets/txn_editor.dart';
 import 'sheets/user_profile_sheet.dart';
+import 'sheets/voice_sheet.dart';
 import 'widgets/common.dart';
 import 'widgets/lock_gate.dart';
 import 'widgets/painting.dart';
@@ -114,7 +115,7 @@ class ShellState extends State<Shell> {
   }
 
   /// Dibuka dari widget layar utama atau pintasan ikon: catatku://catat membuka
-  /// layar catat, `?jenis=` memilih isinya (keluar, masuk, atau struk).
+  /// layar catat, `?jenis=` memilih isinya (keluar, masuk, struk, atau suara).
   void _fromWidget(Uri uri) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -123,6 +124,7 @@ class ShellState extends State<Shell> {
       final what = uri.queryParameters['jenis'];
       LockGate.whenUnlocked(() {
         if (!mounted) return;
+        if (what == 'suara') return unawaited(openVoice(context));
         openTxnEditor(
           context,
           kind: what == 'masuk' ? TxKind.income : TxKind.expense,
@@ -158,9 +160,34 @@ class ShellState extends State<Shell> {
   late final AppLifecycleListener _life;
   void _takeBank() {
     // Data dihapus dari perangkat ini: layanannya ikut dimatikan.
-    unawaited(
-      _repo.settings.bankOn ? takeBankNotices(_repo) : BankNotices.setOn(false),
-    );
+    if (!_repo.settings.bankOn) {
+      unawaited(BankNotices.setOn(false));
+      return;
+    }
+    unawaited(takeBankNotices(_repo).then(_tellBank));
+  }
+
+  /// Memberi tahu yang dicatat tanpa bertanya, setelah kuncinya dibuka.
+  void _tellBank(List<Txn> saved) {
+    if (saved.isEmpty || !mounted) return;
+    LockGate.whenUnlocked(() {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              saved.length == 1
+                  ? '1 transaksi bank dicatat otomatis'
+                  : '${saved.length} transaksi bank dicatat otomatis',
+            ),
+            action: SnackBarAction(
+              label: 'Lihat',
+              onPressed: () => openBankInbox(context),
+            ),
+          ),
+        );
+    }, notice: true);
   }
 
   @override

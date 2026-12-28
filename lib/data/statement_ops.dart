@@ -15,6 +15,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart' show md5;
 
 import '../core/presets.dart' show bankMarkOf, isPrepaid;
+import '../domain/auto_rule.dart';
 import '../domain/extras.dart' show parseQuick;
 import '../domain/statement.dart';
 import 'models.dart';
@@ -198,6 +199,11 @@ String? guessCategory(
   Map<String, String> past = const {},
 ]) {
   final kind = i.incoming ? TxKind.income : TxKind.expense;
+  // Keterangan bank yang asli ikut dilihat: nama tokonya bisa hilang saat
+  // dirapikan.
+  final ruled =
+      ruleCategory(r, kind, i.memo) ?? ruleCategory(r, kind, i.row.raw);
+  if (ruled != null) return ruled;
   final known = past['${kind.name}|${memoKey(i.memo)}'];
   if (known != null) return known;
   final q = parseQuick('${i.incoming ? '+' : '-'}1 ${i.memo}', r.categories);

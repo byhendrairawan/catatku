@@ -362,6 +362,15 @@ class Txn extends Entity {
       ? extra.remove('splits')
       : extra['splits'] = v.map((e) => e.toJson()).toList();
 
+  /// Barang yang terbaca dari struknya.
+  List<BoughtItem> get items => [
+    for (final e in (extra['items'] as List? ?? const []))
+      if (e is Map) BoughtItem.fromJson(e),
+  ];
+  set items(List<BoughtItem> v) => v.isEmpty
+      ? extra.remove('items')
+      : extra['items'] = [for (final i in v) i.toJson()];
+
   /// Tag diambil dari #kata di catatan.
   List<String> get tags => tagsOf(memo);
 
@@ -519,6 +528,31 @@ class Txn extends Entity {
     dirty: j['dirty'] ?? false,
     extra: _extra(j, _k),
   );
+}
+
+/// Satu barang di struk. [price] adalah harga seluruhnya, bukan per buah.
+class BoughtItem {
+  BoughtItem(this.name, this.price, {this.qty = 1, this.categoryId});
+  factory BoughtItem.fromJson(Map<Object?, Object?> j) => BoughtItem(
+    '${j['name'] ?? ''}',
+    (j['price'] as num?)?.toInt() ?? 0,
+    qty: (j['qty'] as num?)?.toDouble() ?? 1,
+    categoryId: j['cat'] as String?,
+  );
+  String name;
+  int price;
+  double qty;
+  String? categoryId;
+
+  /// Harga satu buah, untuk dibandingkan dengan belanja berikutnya.
+  int get unit => qty > 0 ? (price / qty).round() : price;
+
+  Json toJson() => {
+    'name': name,
+    'price': price,
+    if (qty != 1) 'qty': qty,
+    if (categoryId != null) 'cat': categoryId,
+  };
 }
 
 class TxSplit {
@@ -1909,6 +1943,54 @@ class Wish extends Entity {
     status: WishStatus.values.asNameMap()[j['status']] ?? WishStatus.waiting,
     decidedAt: j['decided_at'] == null ? null : parseYmd(j['decided_at']),
     categoryId: j['category_id'],
+    updatedAt: _ts(j['updated_at']),
+    deleted: j['deleted'] ?? false,
+    dirty: j['dirty'] ?? false,
+    extra: _extra(j, _k),
+  );
+}
+
+/// Aturan buatan sendiri: catatan yang memuat salah satu kata di [match] diberi
+/// kategori, dompet, dan tag ini.
+class AutoRule extends Entity {
+  AutoRule({
+    required super.id,
+    required this.match,
+    this.kind = TxKind.expense,
+    this.categoryId,
+    this.accountId,
+    this.tag = '',
+    super.updatedAt,
+    super.deleted,
+    super.dirty,
+    super.extra,
+  });
+
+  /// Kata atau frasa, dipisah koma: "indomaret, alfamart".
+  String match;
+  TxKind kind;
+  String? categoryId;
+  String? accountId;
+
+  /// Tanpa tanda pagar.
+  String tag;
+
+  static const _k = ['match', 'kind', 'category_id', 'account_id', 'tag'];
+  @override
+  Json fields() => {
+    'match': match,
+    'kind': kind.name,
+    'category_id': categoryId,
+    'account_id': accountId,
+    'tag': tag,
+  };
+  factory AutoRule.fromJson(Json j) => AutoRule(
+    id: j['id'],
+    match: j['match'] ?? '',
+    kind: TxKind.values.asNameMap()[j['kind']] ?? TxKind.expense,
+    categoryId: j['category_id'],
+    accountId: j['account_id'],
+    tag: j['tag'] ?? '',
     updatedAt: _ts(j['updated_at']),
     deleted: j['deleted'] ?? false,
     dirty: j['dirty'] ?? false,
