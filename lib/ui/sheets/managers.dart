@@ -985,7 +985,7 @@ class _AccountEditorState extends State<AccountEditor> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                'Saldo sekarang: ${m(r.balanceOf(widget.existing!))}',
+                'Saldo sekarang: ${m.tight(r.balanceOf(widget.existing!))}',
                 style: TextStyle(color: context.c.mute),
               ),
             ),
@@ -1166,8 +1166,8 @@ class BudgetList extends StatelessWidget {
                         ),
                         Text(
                           left >= 0
-                              ? '${m(left)} tersisa'
-                              : '${m(-left)} lewat',
+                              ? '${m.tight(left)} tersisa'
+                              : '${m.tight(-left)} lewat',
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 14,
@@ -1192,10 +1192,10 @@ class BudgetList extends StatelessWidget {
                           ),
                           Text(
                             u.shift != 0
-                                ? '${m(u.spent)} dari ${m(u.cap(b.limit))} (${m.short(u.shift.abs())} ${u.shift > 0 ? 'digeser ke sini' : 'digeser keluar'})'
+                                ? '${m.tight(u.spent)} dari ${m.tight(u.cap(b.limit))} (${m.short(u.shift.abs())} ${u.shift > 0 ? 'digeser ke sini' : 'digeser keluar'})'
                                 : u.carry > 0
-                                ? '${m(u.spent)} dari ${m(u.cap(b.limit))} (+${m.short(u.carry)} bergulir)'
-                                : '${m(u.spent)} dari ${m(b.limit)}',
+                                ? '${m.tight(u.spent)} dari ${m.tight(u.cap(b.limit))} (+${m.short(u.carry)} bergulir)'
+                                : '${m.tight(u.spent)} dari ${m.tight(b.limit)}',
                             style: TextStyle(
                               fontSize: 12,
                               color: context.c.mute,

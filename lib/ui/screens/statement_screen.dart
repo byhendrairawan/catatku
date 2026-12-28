@@ -223,7 +223,7 @@ class _StatementScreenState extends State<StatementScreen> {
                             ? 'Pilih dompet dulu'
                             : picked.isEmpty
                             ? canSave
-                                  ? 'Samakan saldo ${m(s.closing ?? 0)}'
+                                  ? 'Samakan saldo ${m.tight(s.closing ?? 0)}'
                                   : 'Tidak ada yang perlu disimpan'
                             : 'Simpan ${picked.length} transaksi',
                       ),
@@ -309,7 +309,10 @@ class _StatementScreenState extends State<StatementScreen> {
             ),
             const SizedBox(height: 4),
             if (fresh.isNotEmpty)
-              Text('Masuk ${m(inflow)} · keluar ${m(outflow)}', style: mute),
+              Text(
+                'Masuk ${m.tight(inflow)} · keluar ${m.tight(outflow)}',
+                style: mute,
+              ),
             if (fresh.isNotEmpty && old > 0)
               Text('$old sudah tercatat, jadi tidak dicentang', style: mute),
             if (s.guessedSigns > 0) ...[
@@ -327,7 +330,7 @@ class _StatementScreenState extends State<StatementScreen> {
                 context,
                 PhF.checkCircle,
                 context.c.income,
-                'Saldo akan cocok dengan bank: ${m(s.closing!)}',
+                'Saldo akan cocok dengan bank: ${m.tight(s.closing!)}',
               ),
             ] else if (gap != null) ...[
               const SizedBox(height: 4),
@@ -336,8 +339,8 @@ class _StatementScreenState extends State<StatementScreen> {
                 title: const Text('Samakan saldo dengan bank'),
                 subtitle: Text(
                   adjust
-                      ? 'Saldo awal digeser ${m(gap, sign: gap > 0 ? '+' : '')} supaya hasilnya ${m(s.closing!)}'
-                      : 'Saldo bank ${m(s.closing!)}, di Catatku ${m(s.closing! - gap)}',
+                      ? 'Saldo awal digeser ${m.tight(gap, sign: gap > 0 ? '+' : '')} supaya hasilnya ${m.tight(s.closing!)}'
+                      : 'Saldo bank ${m.tight(s.closing!)}, di Catatku ${m.tight(s.closing! - gap)}',
                 ),
                 value: adjust,
                 onChanged: (v) => setState(() => adjust = v),

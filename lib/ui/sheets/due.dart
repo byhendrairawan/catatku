@@ -113,6 +113,8 @@ class DueRow extends StatelessWidget {
                   ),
                   if (slim)
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
                       children: [
                         status,
                         const SizedBox(width: 10),

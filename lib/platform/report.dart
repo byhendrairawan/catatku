@@ -17,10 +17,10 @@ Future<Uint8List> buildReport(
   bool yearly = false,
 }) async {
   final regular = pw.Font.ttf(
-    await rootBundle.load('assets/fonts/PlusJakartaSans-500.ttf'),
+    await rootBundle.load('assets/fonts/Figtree-500.ttf'),
   );
   final bold = pw.Font.ttf(
-    await rootBundle.load('assets/fonts/PlusJakartaSans-700.ttf'),
+    await rootBundle.load('assets/fonts/Figtree-700.ttf'),
   );
   final m = Money(r.settings);
   String money(int v) => m.plain(v);
@@ -79,9 +79,7 @@ Future<Uint8List> buildReport(
             [
               r.category(e.key)?.name ?? 'Tanpa kategori',
               money(e.value),
-              total == 0
-                  ? '-'
-                  : '${(e.value / total * 100).toStringAsFixed(1)}%',
+              total == 0 ? '-' : fmtPercent(e.value / total),
             ],
         ],
         headerStyle: pw.TextStyle(
@@ -91,6 +89,7 @@ Future<Uint8List> buildReport(
         ),
         headerDecoration: const pw.BoxDecoration(color: brand),
         cellStyle: const pw.TextStyle(fontSize: 9),
+        headerAlignment: pw.Alignment.centerLeft,
         cellAlignments: {
           1: pw.Alignment.centerRight,
           2: pw.Alignment.centerRight,
@@ -194,6 +193,7 @@ Future<Uint8List> buildReport(
             ),
             headerDecoration: const pw.BoxDecoration(color: brand),
             cellStyle: const pw.TextStyle(fontSize: 9),
+            headerAlignment: pw.Alignment.centerLeft,
             cellAlignments: {
               1: pw.Alignment.centerRight,
               2: pw.Alignment.centerRight,
@@ -208,8 +208,10 @@ Future<Uint8List> buildReport(
         ],
         catTable('Pengeluaran per kategori', byExp, exp),
         pw.SizedBox(height: 18),
-        catTable('Pemasukan per sumber', byInc, inc),
-        pw.SizedBox(height: 18),
+        if (byInc.isNotEmpty) ...[
+          catTable('Pemasukan per sumber', byInc, inc),
+          pw.SizedBox(height: 18),
+        ],
         if (!yearly) ...[
           pw.Text(
             'Semua transaksi',
@@ -258,6 +260,7 @@ Future<Uint8List> buildReport(
               3: const pw.FlexColumnWidth(2),
               4: const pw.FixedColumnWidth(80),
             },
+            headerAlignment: pw.Alignment.centerLeft,
             cellAlignments: {4: pw.Alignment.centerRight},
             border: null,
             rowDecoration: const pw.BoxDecoration(

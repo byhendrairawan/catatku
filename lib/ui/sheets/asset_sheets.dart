@@ -32,7 +32,7 @@ Future<void> openAssetEditor(
 /// "menyusut Rp 100.000 per bulan", atau null bila nilainya tetap.
 String? changeText(Money m, int perMonth) => perMonth == 0
     ? null
-    : '${perMonth < 0 ? 'menyusut' : 'naik'} ${m(perMonth.abs())} per bulan';
+    : '${perMonth < 0 ? 'menyusut' : 'naik'} ${m.tight(perMonth.abs())} per bulan';
 
 /// Draf barang dari kendaraan yang sudah dicatat di Rencana.
 OwnedAsset assetFromVehicle(Vehicle v) {
@@ -362,7 +362,7 @@ class _AssetEditorState extends State<AssetEditor> {
                 borderRadius: context.look.small,
               ),
               child: Text(
-                'Perkiraan nilai sekarang ${m(value)}${change == null ? '' : ', $change'}',
+                'Perkiraan nilai sekarang ${m.tight(value)}${change == null ? '' : ', $change'}',
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
             ),
@@ -371,7 +371,7 @@ class _AssetEditorState extends State<AssetEditor> {
           if (loans.isNotEmpty) ...[
             _pick('Masih dicicil?', a.debtId, 'Tidak, milik sendiri', [
               for (final d in loans)
-                (d.id, '${d.person}, sisa ${m(d.remaining)}'),
+                (d.id, '${d.person}, sisa ${m.tight(d.remaining)}'),
             ], (v) => a.debtId = v),
             const SizedBox(height: 12),
           ],
@@ -518,7 +518,7 @@ class AssetDetail extends StatelessWidget {
       if (diff != 0)
         (
           diff < 0 ? 'Sudah menyusut' : 'Sudah naik',
-          '${m(diff.abs())} (${fmtPercent(diff.abs() / a.cost)})',
+          '${m.tight(diff.abs())} (${fmtPercent(diff.abs() / a.cost)})',
           null,
         ),
       if (a.trend.falls) ...[
@@ -530,7 +530,7 @@ class AssetDetail extends StatelessWidget {
       if (last != null)
         (
           'Dinilai sendiri',
-          '${m(last.price.round())}\n${fdate(last.at)}',
+          '${m.tight(last.price.round())}\n${fdate(last.at)}',
           null,
         ),
       if (debt != null && owned) ...[

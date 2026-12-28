@@ -87,7 +87,7 @@ String _priceInput(double p) =>
 
 /// "+Rp 120.000 (4,2%)" untuk untung, "−…" untuk rugi.
 String gainText(Money m, int gain, double ratio) =>
-    '${m(gain, sign: gain > 0 ? '+' : '')} (${fmtPercent(ratio.abs())})';
+    '${m.tight(gain, sign: gain > 0 ? '+' : '')} (${fmtPercent(ratio.abs())})';
 
 Color gainColor(BuildContext c, int gain) =>
     gain == 0 ? c.c.mute : (gain > 0 ? c.c.income : c.c.expense);
@@ -531,7 +531,7 @@ class _TradeSheetState extends State<TradeSheet> {
           if (k.byValue && most > 0)
             LinkRow(
               child: LinkButton(
-                'Cairkan semua, ${m((most * (priceAt(i, at) ?? 1)).round())}',
+                'Cairkan semua, ${m.tight((most * (priceAt(i, at) ?? 1)).round())}',
                 onPressed: () => setState(
                   () => total.text = fmtInput(
                     (most * (priceAt(i, at) ?? 1)).round(),
@@ -583,10 +583,10 @@ class _TradeSheetState extends State<TradeSheet> {
                       ? 'Cocok untuk aset yang sudah kamu punya. Saldo dompet tidak berubah.'
                       : 'Saldo dompet tidak berubah.'
                 : kind == TradeKind.buy
-                ? 'Saldo berkurang ${m(cash)}. Tidak dihitung sebagai pengeluaran.'
+                ? 'Saldo berkurang ${m.tight(cash)}. Tidak dihitung sebagai pengeluaran.'
                 : income
-                ? 'Saldo bertambah ${m(cash)} dan dicatat sebagai pemasukan.'
-                : 'Saldo bertambah ${m(cash)}. Tidak dihitung sebagai pemasukan.',
+                ? 'Saldo bertambah ${m.tight(cash)} dan dicatat sebagai pemasukan.'
+                : 'Saldo bertambah ${m.tight(cash)}. Tidak dihitung sebagai pemasukan.',
             style: TextStyle(color: context.c.mute, fontSize: 13),
           ),
           const SizedBox(height: 12),

@@ -58,7 +58,7 @@ class ArisanList extends StatelessWidget {
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         Text(
-                          '${m(a.amount)} · ${a.members.length} orang',
+                          '${m.tight(a.amount)} · ${a.members.length} orang',
                           style: TextStyle(color: context.c.mute, fontSize: 13),
                         ),
                         const SizedBox(height: 8),
@@ -130,7 +130,7 @@ class ArisanDetail extends StatelessWidget {
       children: [
         PanelHeader(
           a.name,
-          subtitle: 'Iuran ${m(a.amount)}, dapat ${m(a.pot)}',
+          subtitle: 'Iuran ${m.tight(a.amount)}, dapat ${m.tight(a.pot)}',
           trailing: IconButton(
             tooltip: 'Ubah',
             onPressed: () =>
@@ -157,7 +157,7 @@ class ArisanDetail extends StatelessWidget {
                 if (acc == null || !context.mounted) return;
                 await cashArisan(r, a, acc.id);
                 if (context.mounted) {
-                  toast(context, '${m(a.pot)} masuk ke ${acc.name}');
+                  toast(context, '${m.tight(a.pot)} masuk ke ${acc.name}');
                 }
               }),
               icon: const Icon(PhB.arrowDownLeft, size: 18),

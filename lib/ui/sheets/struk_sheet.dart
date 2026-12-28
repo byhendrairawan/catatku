@@ -165,7 +165,7 @@ class StrukPoster extends StatelessWidget {
     String part(int v, int of) => of <= 0 ? '-' : fmtPercent(v / of);
     String v(int n) => amounts ? m.number(n) : part(n, x.spent);
     const base = TextStyle(
-      fontFamily: 'StrukMono',
+      fontFamily: kMono,
       fontSize: 13,
       height: 1.5,
       color: _ink,

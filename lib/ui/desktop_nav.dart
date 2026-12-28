@@ -363,7 +363,7 @@ class _MenuProfile extends StatelessWidget {
                               : '${context.repo.allTxns.length} catatan',
                           maxLines: 1,
                           style: TextStyle(
-                            fontSize: 12.5,
+                            fontSize: 13,
                             height: 1.35,
                             fontWeight: FontWeight.w500,
                             color: sideMenuInk(menu),

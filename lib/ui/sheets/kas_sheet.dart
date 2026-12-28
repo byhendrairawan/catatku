@@ -61,7 +61,7 @@ class KasList extends StatelessWidget {
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         Text(
-                          'Saldo ${m(kasTotals(k).balance)}',
+                          'Saldo ${m.tight(kasTotals(k).balance)}',
                           style: TextStyle(color: context.c.mute, fontSize: 13),
                         ),
                         Text(
@@ -117,7 +117,7 @@ class _KasDetailState extends State<KasDetail> {
         PanelHeader(
           k.name,
           subtitle:
-              'Iuran ${m(k.dues)} per ${k.weekly ? 'minggu' : 'bulan'}, ${k.members.length} anggota',
+              'Iuran ${m.tight(k.dues)} per ${k.weekly ? 'minggu' : 'bulan'}, ${k.members.length} anggota',
           trailing: IconButton(
             tooltip: 'Ubah kas',
             onPressed: () => showPanel(context, (_) => KasEditor(existing: k)),
@@ -200,7 +200,7 @@ class _KasDetailState extends State<KasDetail> {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    '${e.amount < 0 ? '−' : '+'}${m(e.amount.abs())}',
+                    '${e.amount < 0 ? '−' : '+'}${m.tight(e.amount.abs())}',
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,

@@ -110,10 +110,10 @@ class _LevelSheetState extends State<LevelSheet> {
     final next = l == null
         ? null
         : x.running && room != null
-        ? 'Masih bisa belanja ${m(room)} lagi sebelum turun ke '
+        ? 'Masih bisa belanja ${m.tight(room)} lagi sebelum turun ke '
               '${SpendLevel.values[l.index - 1].nick}.'
         : up != null
-        ? 'Belanja ${m(up)} lebih sedikit akan membawamu ke '
+        ? 'Belanja ${m.tight(up)} lebih sedikit akan membawamu ke '
               '${SpendLevel.values[l.index + 1].nick}.'
         : null;
 
@@ -228,7 +228,10 @@ class _LevelSheetState extends State<LevelSheet> {
               Text('Paling banyak untuk', style: text.titleSmall),
               const SizedBox(height: 4),
               for (final (id, v) in x.top)
-                SumRow(cat(id), '${m(v)} (${(v / x.spent * 100).round()}%)'),
+                SumRow(
+                  cat(id),
+                  '${m.tight(v)} (${(v / x.spent * 100).round()}%)',
+                ),
             ],
             if (x.changes.isNotEmpty) ...[
               const SizedBox(height: 24),
@@ -236,14 +239,14 @@ class _LevelSheetState extends State<LevelSheet> {
                 x.spent == x.prevSpent
                     ? 'Sama dengan bulan sebelumnya'
                     : '${x.spent > x.prevSpent ? 'Naik' : 'Turun'} '
-                          '${m((x.spent - x.prevSpent).abs())} dari bulan sebelumnya',
+                          '${m.tight((x.spent - x.prevSpent).abs())} dari bulan sebelumnya',
                 style: text.titleSmall,
               ),
               const SizedBox(height: 4),
               for (final e in x.changes)
                 SumRow(
                   cat(e.categoryId),
-                  '${e.diff > 0 ? '+' : '−'}${m(e.diff.abs())}',
+                  '${e.diff > 0 ? '+' : '−'}${m.tight(e.diff.abs())}',
                 ),
               LinkRow(
                 child: LinkButton(

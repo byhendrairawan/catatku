@@ -265,7 +265,7 @@ class _PatunganSheetState extends State<PatunganSheet> {
                   const SizedBox(height: 12),
                   Text(
                     p.ready
-                        ? 'Hanya bagianmu, ${m(p.shares.first)}, yang dihitung sebagai belanja. Sisanya menunggu diganti.'
+                        ? 'Hanya bagianmu, ${m.tight(p.shares.first)}, yang dihitung sebagai belanja. Sisanya menunggu diganti.'
                         : 'Isi tagihan dan tambah minimal satu teman.',
                     style: TextStyle(color: c.mute, fontSize: 13),
                   ),

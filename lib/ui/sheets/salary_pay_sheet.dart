@@ -511,7 +511,7 @@ class _SalaryReceiveSheetState extends State<SalaryReceiveSheet> {
     }
     final v = parseAmount(amount.text);
     if (v <= 0) return toast(context, 'Isi jumlahnya');
-    if (v > left) return toast(context, 'Sisanya tinggal ${m(left)}');
+    if (v > left) return toast(context, 'Sisanya tinggal ${m.tight(left)}');
     final now = DateTime.now();
     final d = day;
     await receiveSalary(
@@ -526,7 +526,7 @@ class _SalaryReceiveSheetState extends State<SalaryReceiveSheet> {
     if (!mounted) return;
     toast(
       context,
-      v == left ? 'Gaji lunas dibayar' : 'Tercatat, sisa ${m(left - v)}',
+      v == left ? 'Gaji lunas dibayar' : 'Tercatat, sisa ${m.tight(left - v)}',
     );
     Navigator.pop(context);
   }

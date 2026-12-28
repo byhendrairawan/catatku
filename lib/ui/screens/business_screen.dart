@@ -192,7 +192,7 @@ class _Overview extends StatelessWidget {
           label: 'Laba bersih ${bulanPanjang[now.month - 1]}',
           amount: pl.netProfit,
           caption: Text(
-            'Omzet ${m(pl.revenue)} · laba kotor ${m(pl.grossProfit)} (${(pl.grossMargin * 100).round()}%)',
+            'Omzet ${m.tight(pl.revenue)} · laba kotor ${m.tight(pl.grossProfit)} (${(pl.grossMargin * 100).round()}%)',
           ),
           stats: [
             HeroStat(
@@ -395,7 +395,7 @@ class ProductsTab extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                '${list.length} produk · nilai stok ${m(stockValue)}',
+                '${list.length} produk · nilai stok ${m.tight(stockValue)}',
                 style: TextStyle(color: context.c.mute),
               ),
             ),
@@ -448,7 +448,7 @@ class ProductsTab extends StatelessWidget {
                                       [
                                         if (p.trackStock)
                                           'Stok ${fmtQty(p.stock)} ${p.unit}',
-                                        'modal ${m(p.cost)}',
+                                        'modal ${m.tight(p.cost)}',
                                         if (p.price > 0 && p.cost > 0)
                                           'margin ${((p.price - p.cost) / p.price * 100).round()}%',
                                       ].join(' · '),
@@ -648,7 +648,7 @@ class _ReportsTabState extends State<ReportsTab> {
             ),
           ),
           Text(
-            neg && v != 0 ? '(${m(v)})' : m(v),
+            neg && v != 0 ? '(${m.tight(v)})' : m(v),
             style: TextStyle(
               fontWeight: strong ? FontWeight.w700 : FontWeight.w600,
               fontFeatures: moneyFeatures,
@@ -802,7 +802,7 @@ class _ReportsTabState extends State<ReportsTab> {
                       SizedBox(width: 44, child: Text(bulan[t.month - 1])),
                       Expanded(
                         child: Text(
-                          'omzet ${m(t.omzet)}',
+                          'omzet ${m.tight(t.omzet)}',
                           style: TextStyle(color: context.c.mute, fontSize: 13),
                         ),
                       ),

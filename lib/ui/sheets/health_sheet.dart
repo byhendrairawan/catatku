@@ -137,7 +137,7 @@ class _ItemCard extends StatelessWidget {
         i.value < 0 ? 'Tekor ${fmtPercent(-i.value)}' : '$pct dari pemasukan',
         good
             ? 'Sudah di atas 20%, pertahankan'
-            : 'Usahakan sisa 20%, sekitar ${m((h.income * .2).round())} per bulan',
+            : 'Usahakan sisa 20%, sekitar ${m.tight((h.income * .2).round())} per bulan',
       ),
       'emergency' => (
         'Dana darurat',
@@ -146,7 +146,7 @@ class _ItemCard extends StatelessWidget {
         'Cukup untuk ${i.value.toStringAsFixed(1).replaceAll('.0', '').replaceAll('.', ',')} bulan',
         good
             ? 'Sudah melewati patokan 6 bulan'
-            : 'Idealnya 6 bulan pengeluaran, yaitu ${m(need)}',
+            : 'Idealnya 6 bulan pengeluaran, yaitu ${m.tight(need)}',
       ),
       'debt' => (
         'Beban cicilan',

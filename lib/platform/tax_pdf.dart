@@ -14,7 +14,7 @@ import '../domain/tax_recap.dart';
 Future<Uint8List> buildTaxPdf(TaxRecap x, TaxYear t, Money m) async {
   final y = taxResult(x, t);
   Future<pw.Font> font(int w) async =>
-      pw.Font.ttf(await rootBundle.load('assets/fonts/PlusJakartaSans-$w.ttf'));
+      pw.Font.ttf(await rootBundle.load('assets/fonts/Figtree-$w.ttf'));
   final regular = await font(500), bold = await font(700);
   const mute = PdfColor.fromInt(0xFF5B6475);
   const line = PdfColor.fromInt(0xFFE4E7EC);

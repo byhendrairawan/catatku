@@ -134,7 +134,7 @@ class _AutoBudgetSheetState extends State<AutoBudgetSheet> {
             ),
           const SizedBox(height: 12),
           Text(
-            'Total ${m(total)} per bulan. Angka kecil di bawah nama adalah '
+            'Total ${m.tight(total)} per bulan. Angka kecil di bawah nama adalah '
             'belanja tiap bulannya.',
             style: TextStyle(color: c.mute, fontSize: 13),
           ),
