@@ -7,8 +7,10 @@ import '../core/format.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import 'calc.dart';
+import 'commands.dart';
 import 'month.dart';
 import 'extras.dart';
+import 'note_query.dart';
 import 'secrets.dart';
 
 class AssistantReply {
@@ -16,8 +18,12 @@ class AssistantReply {
     this.text, {
     this.drafts = const [],
     this.suggestions = const [],
+    this.action,
   });
   final String text;
+
+  /// Perintah yang siap dijalankan (pengguna menekan Jalankan dulu).
+  final AssistantAction? action;
 
   /// Transaksi yang siap dicatat (pengguna menekan Simpan dulu).
   final List<TxDraft> drafts;
@@ -52,6 +58,7 @@ const assistantStarters = [
   'Kategori terbesar bulan ini',
   'Sisa anggaran',
   'Tips hemat',
+  'Kapan terakhir belanja?',
   'makan siang 25rb, parkir 2rb',
 ];
 
@@ -194,7 +201,17 @@ class Assistant {
   AssistantReply answer(String msg) {
     final text = msg.trim();
     if (text.isEmpty) return help();
+    if (parseCommand(r, text, now: now) case final c?) {
+      return AssistantReply(c.text, action: c.action);
+    }
     final drafts = parseQuickMany(text, r.categories);
+    if (parseQuery(r, text, now: now) case final q?
+        when drafts.isEmpty ||
+            q.filter.min != null ||
+            q.filter.max != null ||
+            _asksRe.hasMatch(text)) {
+      return AssistantReply(runQuery(r, q, m.call, now: now));
+    }
     // "makan paket hemat 25rb" itu catatan walau ada kata "hemat".
     // "pengeluaran november 2025" bertanya, bukan mencatat Rp2.025.
     final onlyYear =
@@ -317,7 +334,8 @@ class Assistant {
   AssistantReply help() => AssistantReply(
     'Aku bisa mencatat dan menjawab soal keuanganmu. Contoh:\n'
     '• "makan siang 25rb, parkir 2rb" untuk mencatat\n'
-    '• "pengeluaran kopi bulan ini?"\n'
+    '• "pengeluaran kopi bulan ini?" atau "berapa kali beli kopi tahun ini?"\n'
+    '• "buat anggaran makan 1,5 juta" atau "pindahkan semua Gojek ke Transportasi"\n'
     '• "insight bulan ini" atau "tips hemat"',
     suggestions: assistantStarters,
   );
@@ -411,7 +429,7 @@ class Assistant {
         .fold<Txn?>(null, (a, t) => a == null || t.amount > a.amount ? t : a);
     if (biggest != null) {
       out.add(
-        'Transaksi terbesar: ${biggest.memo.isEmpty ? catName(biggest.categoryId) : biggest.memo} ${m(biggest.amount)} (${fdate(biggest.occurredAt)}).',
+        'Transaksi terbesar: ${biggest.memo.isEmpty || secretKind(biggest.memo) != null ? catName(biggest.categoryId) : biggest.memo} ${m(biggest.amount)} (${fdate(biggest.occurredAt)}).',
       );
     }
     final spentDays = {
@@ -484,8 +502,9 @@ class Assistant {
 
   // -------------------------------------------------------------- untuk AI
 
-  /// Ringkasan data untuk model AI daring: total, kategori, anggaran, saldo,
-  /// dan 60 transaksi terakhir. Tidak berisi id, nomor rekening, atau foto.
+  /// Ringkasan data untuk model AI daring: total, kategori, anggaran, dan
+  /// saldo. Catatannya sendiri tidak ikut: bila perlu, AI meminta pencarian
+  /// yang dijalankan di perangkat (lihat note_query.dart).
   String summaryForAi() {
     final b = StringBuffer();
     final cur = range(PeriodType.month, 0);
@@ -506,13 +525,11 @@ class Assistant {
     b.writeln('Insight: ${monthlyInsights().join(' ')}');
     if (r.budgets.isNotEmpty) b.writeln(budgets().text);
     b.writeln(balances().text);
-    final recent = r.txns.toList()
-      ..sort((a, c) => c.occurredAt.compareTo(a.occurredAt));
-    b.writeln('Transaksi terakhir (tanggal|jenis|jumlah|kategori|catatan):');
-    for (final t in recent.take(60)) {
-      if (t.kind == TxKind.transfer) continue;
+    final first = r.txns.lastOrNull;
+    if (first != null) {
       b.writeln(
-        '${ymd(t.occurredAt)}|${t.kind == TxKind.income ? 'masuk' : 'keluar'}|${t.amount}|${r.catLabel(t.categoryId)}|${secretKind(t.memo) == null ? t.memo.replaceAll('\n', ' ') : '(disembunyikan)'}',
+        'Ada ${r.txns.length} catatan sejak ${ymd(first.occurredAt)}. '
+        'Dompet: ${r.accounts.map((a) => a.name).join(', ')}.',
       );
     }
     return b.toString();

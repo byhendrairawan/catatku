@@ -156,9 +156,13 @@ dihapus saat dimatikan, saat Telegram diputuskan, atau saat akun dihapus.
 Asisten bekerja di perangkat secara bawaan. Bila Anda mengaktifkan AI daring
 dengan kunci API Anda sendiri, setiap pertanyaan dikirim ke penyedia yang
 Anda pilih (Google Gemini atau Anthropic Claude) bersama ringkasan keuangan:
-total per kategori, saldo dompet, anggaran, dan 60 transaksi terakhir
-(tanggal, jumlah, kategori, catatan). Catatan yang tampak berisi PIN atau kata
-sandi diganti "(disembunyikan)". Data itu diproses sesuai kebijakan privasi
+total per kategori, nama dan saldo dompet, anggaran, insight bulan ini
+(termasuk keterangan transaksi terbesarnya), dan percakapan terakhir. Daftar
+catatan tidak ikut. Bila pertanyaan butuh catatan tertentu, pencariannya
+berjalan di perangkat dan hanya hasilnya yang dikirim: angka, atau paling
+banyak 12 catatan yang cocok (tanggal, keterangan, jumlah). Catatan yang tampak
+berisi PIN atau kata sandi diganti "(disembunyikan)". Perintah seperti membuat
+anggaran selalu menunggu persetujuan Anda. Data itu diproses sesuai kebijakan privasi
 penyedia tersebut; paket gratis Gemini boleh dipakai Google untuk meningkatkan
 layanannya. Kunci API disimpan terenkripsi di perangkat dan tidak ikut
 cadangan.

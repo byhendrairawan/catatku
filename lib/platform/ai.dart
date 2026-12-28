@@ -3,9 +3,12 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
+import '../core/format.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import '../domain/assistant.dart';
+import '../domain/commands.dart';
+import '../domain/note_query.dart';
 
 /// Penyedia AI daring (opsional). Tanpa ini asisten tetap jalan offline.
 enum AiProvider {
@@ -49,9 +52,15 @@ class ChatTurn {
 }
 
 class AiAnswer {
-  AiAnswer(this.reply, this.drafts);
+  AiAnswer(this.reply, this.drafts, {this.command, this.query});
   final String reply;
   final List<TxDraft> drafts;
+
+  /// Perintah yang sudah dicocokkan dengan data, menunggu persetujuan.
+  final CommandReply? command;
+
+  /// Yang ingin dicari AI di riwayat. Dijalankan di perangkat.
+  final NoteQuery? query;
 }
 
 const _system = '''
@@ -70,7 +79,28 @@ menyebut tanggal/kemarin, atau "" untuk hari ini. Di "reply" cukup konfirmasi
 singkat; aplikasi akan meminta pengguna menekan Simpan.
 
 Bila pengguna bertanya atau minta insight/saran, "transactions" dibiarkan
-kosong dan jawab di "reply". Kamu bukan penasihat keuangan berlisensi: untuk
+kosong dan jawab di "reply".
+
+Kamu hanya melihat ringkasan, bukan catatannya. Bila jawabannya butuh catatan
+tertentu atau periode lain (mis. "berapa kali beli kopi tahun ini", "kapan
+terakhir servis motor"), isi "query" dan aplikasi menjalankannya di perangkat,
+lalu mengirim hasilnya kepadamu. op: sum, count, last (paling baru), list,
+average, max, atau none bila tidak perlu. text = kata di catatan (tanpa nama
+kategori), category = nama kategori, kind = expense, income, atau any, from dan
+to = "YYYY-MM-DD", min dan max = batas jumlah, wallet = nama dompet, group =
+none, month, atau category. Kosongkan ("" atau 0) yang tidak dipakai. Bila
+pesan terakhir sudah berisi hasil pencarian, jawab dari situ dan isi op "none".
+
+Bila pengguna MENYURUH mengubah sesuatu, isi "action"; aplikasi menampilkannya
+untuk disetujui, jadi jangan bilang sudah selesai. type: budget (category,
+amount per bulan; category "" = semua pengeluaran), move (pindahkan catatan
+berisi text ke category, boleh dengan from dan to), tag (beri tag pada catatan
+berisi text), rule (catatan berisi text selalu masuk category), goal (target
+tabungan: text = nama, amount), bill (tagihan bulanan: text = nama, amount,
+day = tanggal, category), atau none. Menghapus catatan tidak bisa lewat sini.
+category harus persis nama yang tersedia.
+
+Kamu bukan penasihat keuangan berlisensi: untuk
 investasi tertentu, beri gambaran umum saja.
 ''';
 
@@ -96,8 +126,58 @@ const _schema = {
         'additionalProperties': false,
       },
     },
+    'query': {
+      'type': 'object',
+      'properties': {
+        'op': {
+          'type': 'string',
+          'enum': ['none', 'sum', 'count', 'last', 'list', 'average', 'max'],
+        },
+        'text': {'type': 'string'},
+        'category': {'type': 'string'},
+        'kind': {
+          'type': 'string',
+          'enum': ['any', 'expense', 'income'],
+        },
+        'from': {'type': 'string'},
+        'to': {'type': 'string'},
+        'min': {'type': 'integer'},
+        'max': {'type': 'integer'},
+        'wallet': {'type': 'string'},
+        'group': {
+          'type': 'string',
+          'enum': ['none', 'month', 'category'],
+        },
+      },
+      'required': [
+        'op', 'text', 'category', 'kind', 'from', 'to', //
+        'min', 'max', 'wallet', 'group',
+      ],
+      'additionalProperties': false,
+    },
+    'action': {
+      'type': 'object',
+      'properties': {
+        'type': {
+          'type': 'string',
+          'enum': ['none', 'budget', 'move', 'tag', 'rule', 'goal', 'bill'],
+        },
+        'text': {'type': 'string'},
+        'category': {'type': 'string'},
+        'amount': {'type': 'integer'},
+        'day': {'type': 'integer'},
+        'tag': {'type': 'string'},
+        'from': {'type': 'string'},
+        'to': {'type': 'string'},
+      },
+      'required': [
+        'type', 'text', 'category', 'amount', //
+        'day', 'tag', 'from', 'to',
+      ],
+      'additionalProperties': false,
+    },
   },
-  'required': ['reply', 'transactions'],
+  'required': ['reply', 'transactions', 'query', 'action'],
   'additionalProperties': false,
 };
 
@@ -154,13 +234,49 @@ class AiClient {
     while (turns.isNotEmpty && !turns.first.fromUser) {
       turns.removeAt(0);
     }
-    final raw = switch (s.aiProvider) {
-      AiProvider.claude => await _claude(context, turns),
-      AiProvider.gemini => await _gemini(context, turns),
-      AiProvider.off => throw AiException('AI daring mati.'),
-    };
-    return parseAiJson(raw, repo, now: a.now);
+    final first = parseAiJson(await _send(context, turns), repo, now: a.now);
+    final q = first.query;
+    if (q == null) return first;
+    final m = Money(s);
+    final found = runQuery(repo, q, m.plain, now: a.now);
+    try {
+      final second = parseAiJson(
+        await _send(context, [
+          ...turns,
+          ChatTurn(
+            false,
+            first.reply.isEmpty ? 'Aku cari dulu di catatanmu.' : first.reply,
+          ),
+          ChatTurn(
+            true,
+            'Hasil pencarian di perangkat:\n$found\n\n'
+            'Jawab pertanyaanku tadi dari hasil ini.',
+          ),
+        ]),
+        repo,
+        now: a.now,
+      );
+      // Cukup satu pencarian per pertanyaan. Draf dan perintah hanya diambil
+      // dari jawaban pertama: isi catatan tidak boleh memicu keduanya.
+      if (second.reply.isNotEmpty) {
+        return AiAnswer(second.reply, first.drafts, command: first.command);
+      }
+    } catch (_) {
+      // Hasilnya sudah ada di perangkat, jadi tetap bisa ditampilkan.
+    }
+    return AiAnswer(
+      runQuery(repo, q, m.call, now: a.now),
+      first.drafts,
+      command: first.command,
+    );
   }
+
+  Future<String> _send(String context, List<ChatTurn> turns) =>
+      switch (s.aiProvider) {
+        AiProvider.claude => _claude(context, turns),
+        AiProvider.gemini => _gemini(context, turns),
+        AiProvider.off => throw AiException('AI daring mati.'),
+      };
 
   Future<String> _claude(String context, List<ChatTurn> turns) async {
     final r = await _http
@@ -314,5 +430,10 @@ AiAnswer parseAiJson(String raw, Repository repo, {DateTime? now}) {
       ),
     );
   }
-  return AiAnswer((j['reply'] as String? ?? '').trim(), drafts);
+  return AiAnswer(
+    (j['reply'] as String? ?? '').trim(),
+    drafts,
+    command: commandFromAi(repo, j['action'], now: today),
+    query: queryFromAi(repo, j['query']),
+  );
 }

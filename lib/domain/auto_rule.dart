@@ -72,6 +72,16 @@ String ruleMemo(Repository r, TxKind kind, String memo) =>
 String _tagged(String memo, String tag) =>
     tag.isEmpty || tagsOf(memo).contains(tag) ? memo : '$memo #$tag'.trim();
 
+/// Catatan biasa: kategorinya boleh diganti tanpa merusak pasangannya (split,
+/// reimburse, investasi, nota, modal, utang).
+bool plainNote(Txn t) =>
+    t.splits.isEmpty &&
+    t.reimburseOf == null &&
+    t.investId == null &&
+    t.invoiceId == null &&
+    t.equity == null &&
+    t.extra['debt_id'] == null;
+
 /// Catatan lama yang akan berubah bila [x] diterapkan. Dompetnya tidak
 /// disentuh, karena itu mengubah saldo.
 List<Txn> ruleTargets(Repository r, AutoRule x) {
@@ -80,12 +90,7 @@ List<Txn> ruleTargets(Repository r, AutoRule x) {
   return [
     for (final t in r.allTxns)
       if (t.kind == x.kind &&
-          t.splits.isEmpty &&
-          t.reimburseOf == null &&
-          t.investId == null &&
-          t.invoiceId == null &&
-          t.equity == null &&
-          t.extra['debt_id'] == null &&
+          plainNote(t) &&
           (category != null && t.categoryId != category ||
               _tagged(t.memo, x.tag) != t.memo))
         if (t.memo.toLowerCase().replaceAll(_space, ' ') case final text
