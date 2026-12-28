@@ -59,11 +59,21 @@ data ke mana pun:
   di pengaturan HP): Catatku hanya membaca notifikasi dari aplikasi bank dan
   dompet digital yang ada di daftarnya. Yang diambil hanya jumlah, arah uang,
   waktu, dan keterangan singkat, lalu menunggu persetujuan Anda sebelum dicatat.
+  Untuk bank yang Anda izinkan sendiri, transaksi yang jelas langsung dicatat dan
+  bisa dibatalkan.
   Notifikasi lain diabaikan dan tidak ada yang dikirim ke mana pun.
 - **Bagikan ke Catatku**: teks atau gambar yang Anda bagikan dari aplikasi lain
   hanya dipakai untuk mengisi layar Catat.
+- **Aturan otomatis dan barang di struk**: dicocokkan di perangkat, disimpan
+  bersama catatan Anda.
 - **Laporan PDF, ekspor CSV/JSON**: berkas dibuat di perangkat dan hanya
   dibagikan ke tempat yang Anda pilih.
+
+**Catat suara** adalah pengecualian: ucapan diubah menjadi teks oleh pengenal
+suara milik perangkat atau peramban Anda, yang dapat mengirim suaranya ke
+pembuatnya (misalnya Google, Apple, atau Microsoft) menurut kebijakan mereka.
+Mikrofon hanya aktif setelah Anda menekan tombolnya. Catatku tidak menyimpan
+rekaman dan tidak mengirim apa pun sendiri.
 
 Catatku **tidak** memakai iklan, pelacak, analitik, atau pelaporan crash
 pihak ketiga.

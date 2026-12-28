@@ -14,6 +14,7 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../data/txn_links.dart';
+import '../../domain/auto_rule.dart';
 import '../../domain/calc.dart';
 import '../../domain/category_search.dart';
 import '../../domain/extras.dart';
@@ -30,6 +31,7 @@ import 'vehicles.dart';
 import '../../domain/vehicle.dart';
 import 'extras.dart';
 import 'invest_sheets.dart';
+import 'items_sheet.dart';
 import 'managers.dart';
 import 'reimburse_sheet.dart';
 import 'txn_detail.dart';
@@ -154,16 +156,22 @@ class _TxnEditorState extends State<TxnEditor> {
   /// Dompet mengikuti kebiasaan kategorinya selama belum dipilih sendiri.
   void _usualWallet() {
     if (_ownWallet || d.kind == TxKind.transfer) return;
-    d.accountId = usualAccount(_repo, d.kind, d.categoryId);
+    d.accountId = usualAccount(_repo, d.kind, d.categoryId, memo: memo.text);
+  }
+
+  /// Dompet dari aturan otomatis, walau kategorinya tidak berubah.
+  void _ruleWallet() {
+    if (_ownWallet) return;
+    final id = ruleWallet(_repo, d.kind, memo.text);
+    if (id != null && id != d.accountId) setState(() => d.accountId = id);
   }
 
   /// Menebak kategori dari catatan yang sedang diketik.
   void _guess() {
-    if (_ownCategory || d.kind == TxKind.transfer || d.splits.isNotEmpty) {
-      return;
-    }
+    if (d.kind == TxKind.transfer) return;
+    if (_ownCategory || d.splits.isNotEmpty) return _ruleWallet();
     final id = guessCategory(_repo, d.kind, memo.text);
-    if (id == null || id == d.categoryId) return;
+    if (id == null || id == d.categoryId) return _ruleWallet();
     setState(() {
       d.categoryId = id;
       showSubs = true;
@@ -438,11 +446,18 @@ class _TxnEditorState extends State<TxnEditor> {
         if (g.merchant.isNotEmpty && memo.text.trim().isEmpty) {
           memo.text = g.merchant;
         }
+        // Aturan sendiri untuk tokonya menang atas kata di struknya.
         final guess = parseQuick('${g.merchant} ${text ?? ''} 1', r.categories);
-        if (guess?.kind == TxKind.expense && guess?.categoryId != null) {
-          _pickCategory(guess!.categoryId!);
-        }
+        final category =
+            ruleCategory(r, TxKind.expense, memo.text) ??
+            (guess?.kind == TxKind.expense ? guess?.categoryId : null);
+        if (category != null) _pickCategory(category);
       });
+      final items = parseReceiptItems(text ?? '', total: g.total);
+      if (items.length > 1) {
+        guessItems(r, items);
+        return await _openItems(items);
+      }
       toast(
         context,
         g.total == null
@@ -456,6 +471,29 @@ class _TxnEditorState extends State<TxnEditor> {
     } finally {
       if (mounted) setState(() => scanning = false);
     }
+  }
+
+  /// Barang di struk: diperiksa, lalu bisa dibagi per kategori.
+  Future<void> _openItems(List<BoughtItem> items) async {
+    final fallback = d.categoryId ?? _repo.fallbackCategory(TxKind.expense)?.id;
+    if (fallback == null) return;
+    final res = await reviewItems(
+      context,
+      items: items,
+      total: evalExpression(expr),
+      category: fallback,
+    );
+    if (res == null || !mounted) return;
+    setState(() {
+      d
+        ..items = res.items
+        ..splits = res.splits;
+      expr = '${res.total}';
+      if (res.splits.isNotEmpty) {
+        d.categoryId = res.splits.first.categoryId;
+        _ownCategory = true;
+      }
+    });
   }
 
   /// Tombol Bukti: lampirkan bila belum ada, selain itu lihat, ganti, atau lepas.
@@ -526,7 +564,7 @@ class _TxnEditorState extends State<TxnEditor> {
     }
     d
       ..amount = v
-      ..memo = memo.text.trim();
+      ..memo = isNew ? ruleMemo(r, d.kind, memo.text.trim()) : memo.text.trim();
     if (d.kind == TxKind.transfer) {
       d.categoryId = null;
     } else {
@@ -536,6 +574,7 @@ class _TxnEditorState extends State<TxnEditor> {
       d
         ..reimburse = 0
         ..reimburseFrom = null
+        ..items = []
         ..splits = [];
     }
     if (d.kind == TxKind.transfer) {
@@ -1059,6 +1098,8 @@ class _TxnEditorState extends State<TxnEditor> {
         (PhR.notebook, r.book(d.bookId)!.name, _pickBook),
       if (d.splits.isNotEmpty && d.kind == TxKind.expense)
         (PhR.arrowsSplit, 'Split ${d.splits.length} kategori', _split),
+      if (d.items.isNotEmpty && d.kind == TxKind.expense)
+        (PhR.scan, '${d.items.length} barang', () => _openItems(d.items)),
       if (d.fxCurrency != null && d.kind != TxKind.transfer)
         (PhR.currencyCircleDollar, '${d.fxCurrency} ${d.fxAmount}', _foreign),
       if (veh != null && d.kind == TxKind.expense)

@@ -37,6 +37,7 @@ Future<void> applyFixture(Repository r, FixtureState s) async {
     tKas,
     tAssets,
     tTaxYears,
+    tRules,
   ]) {
     for (final e in r.all(t).toList()) {
       e.deleted = true;

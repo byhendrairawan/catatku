@@ -12,6 +12,7 @@ import '../screens/business_screen.dart';
 import '../screens/history_screen.dart';
 import '../screens/invest_screen.dart';
 import '../screens/recap_screen.dart';
+import '../../platform/voice.dart';
 import '../widgets/common.dart';
 import '../widgets/guard.dart';
 import '../widgets/paper_folder.dart';
@@ -29,6 +30,7 @@ import 'loan_sheet.dart';
 import 'managers.dart';
 import 'patungan_sheet.dart';
 import 'plans.dart';
+import 'rule_sheet.dart';
 import 'salary_sheet.dart';
 import 'sedekah_sheet.dart';
 import 'shared_sheet.dart';
@@ -37,6 +39,7 @@ import 'statement_sheet.dart';
 import 'struk_sheet.dart';
 import 'tax_sheet.dart';
 import 'txn_editor.dart';
+import 'voice_sheet.dart';
 import 'wealth_sheet.dart';
 import 'wish_sheet.dart';
 import 'zakat_sheet.dart';
@@ -49,7 +52,9 @@ typedef _Tool = (String, String, int, void Function(BuildContext));
 
 /// Kata lain yang mungkin dicari untuk satu alat.
 const _alias = {
-  'Catat cepat': 'suara kalimat tempel',
+  'Catat cepat': 'kalimat tempel',
+  'Catat suara': 'bicara mikrofon rekam ucap',
+  'Aturan otomatis': 'kategori tag dompet kata indomaret alfamart gojek robot',
   'Transfer': 'pindah saldo top up tarik tunai',
   'Patungan': 'split bill bagi tagihan',
   'Daftar belanja': 'pasar warung',
@@ -107,6 +112,7 @@ class _FeatureHubState extends State<FeatureHub> {
       'Catat',
       [
         ('Catat cepat', 'quick', 0xFFF59F00, openQuickEntry),
+        if (Voice.supported) ('Catat suara', 'mic', 0xFFE5484D, openVoice),
         (
           'Transfer',
           'swap',
@@ -118,6 +124,7 @@ class _FeatureHubState extends State<FeatureHub> {
         ('Kas bersama', 'people', 0xFF1C7ED6, openKas),
         ('Buku bersama', 'book', 0xFF0F5C4D, openSharedBooks),
         ('Impor mutasi', 'bank', 0xFF1C7ED6, openStatementImport),
+        ('Aturan otomatis', 'robot', 0xFF7048E8, openRules),
       ],
     ),
     (

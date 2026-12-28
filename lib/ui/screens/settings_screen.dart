@@ -648,7 +648,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               0xFF0B7285,
               'Notifikasi bank',
               s.bankOn
-                  ? 'Transaksi dari aplikasi bank ditawarkan untuk dicatat'
+                  ? (s.bankTrusted.isEmpty
+                        ? 'Transaksi dari aplikasi bank ditawarkan untuk dicatat'
+                        : 'Bank yang dipercaya langsung dicatat')
                   : 'Mati',
               onTap: () => openBankInbox(context),
             ),

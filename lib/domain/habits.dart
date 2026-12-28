@@ -5,6 +5,7 @@ library;
 
 import '../data/models.dart';
 import '../data/repository.dart';
+import 'auto_rule.dart';
 import 'extras.dart' show parseQuick;
 
 /// Banyaknya catatan terakhir yang dilihat.
@@ -24,9 +25,16 @@ Iterable<Txn> _recent(Repository r) => r.allTxns
           t.extra['sample'] != true,
     );
 
-/// Dompet untuk catatan baru: yang terakhir dipakai untuk kategori ini, lalu
-/// untuk kategori utamanya, selain itu dompet utama.
-String? usualAccount(Repository r, TxKind kind, String? categoryId) {
+/// Dompet untuk catatan baru: dari aturan otomatis untuk [memo], yang terakhir
+/// dipakai untuk kategori ini, lalu untuk kategori utamanya, selain itu dompet
+/// utama.
+String? usualAccount(
+  Repository r,
+  TxKind kind,
+  String? categoryId, {
+  String memo = '',
+}) {
+  if (ruleWallet(r, kind, memo) case final id?) return id;
   if (categoryId != null && kind != TxKind.transfer) {
     final last = r.memo('habit:wallet:${kind.name}', () {
       final out = <String, String>{};
@@ -64,10 +72,11 @@ class _MemoIndex {
   final words = <String, Map<String, int>>{};
 }
 
-/// Menebak kategori dari [memo]: yang pernah dipilih untuk catatan yang sama,
+/// Menebak kategori dari [memo]: aturan otomatis, yang pernah dipilih untuk catatan yang sama,
 /// lalu kata yang hampir selalu masuk satu kategori, lalu kata kunci umum.
 /// Null bila tidak ada petunjuk yang cukup kuat.
 String? guessCategory(Repository r, TxKind kind, String memo) {
+  if (ruleCategory(r, kind, memo) case final id?) return id;
   final q = _phrase(memo);
   if (kind == TxKind.transfer || q.length < 3) return null;
   final x = r.memo('habit:memo:${kind.name}', () {

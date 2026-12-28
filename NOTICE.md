@@ -52,6 +52,7 @@ Paket langsung yang paling penting:
 | cryptography | Apache-2.0 | Enkripsi AES-256-GCM dan PBKDF2 |
 | pdf | Apache-2.0 | Laporan dan nota PDF |
 | google_mlkit_text_recognition | MIT (plugin) | Scan struk di HP |
+| speech_to_text | BSD-3-Clause | Catat suara |
 | flutter_local_notifications, local_auth, image_picker, file_picker, share_plus, url_launcher, home_widget | BSD-3-Clause / Apache-2.0 / MIT | Fitur platform |
 
 ## Komponen native dan layanan
@@ -59,6 +60,7 @@ Paket langsung yang paling penting:
 | Komponen | Lisensi / ketentuan | Catatan |
 |---|---|---|
 | Google ML Kit Text Recognition (Android/iOS) | [Ketentuan Layanan ML Kit](https://developers.google.com/ml-kit/terms) | Berjalan di perangkat. Gambar struk tidak dikirim ke Google. |
+| Pengenal suara sistem (Android, iOS, macOS, Windows, peramban) | Ketentuan pembuat perangkat | Hanya saat Catat suara dipakai. Suaranya bisa diproses di server pembuatnya. |
 | Mesin Flutter dan pustaka pihak ketiganya (Skia, ICU, dll.) | BSD-3-Clause dan lainnya | Tercantum otomatis di halaman Lisensi aplikasi. |
 | Supabase (server sinkron) | [Ketentuan Supabase](https://supabase.com/terms) | Hanya bila sinkronisasi diaktifkan. Lihat [PRIVACY.md](PRIVACY.md). |
 | Inno Setup (pembuat pemasang Windows, hanya saat build) | [Lisensi Inno Setup](https://jrsoftware.org/files/is/license.txt) | Tidak ikut dipaket sebagai pustaka. |

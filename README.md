@@ -37,7 +37,10 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 - **Rencana acara**: nikah, mudik, syukuran, dan lainnya, dengan perkiraan dan pembayaran per pos serta yang perlu disisihkan per bulan.
 - **Buku bersama** (opsional, lewat akun sinkron): satu buku dicatat berdua atau sekeluarga dari HP masing-masing, dengan undangan sekali pakai dan isi terenkripsi. Dompet dan saldo pribadi tidak ikut.
 - **Catat lebih cepat**: tebakan dompet dan kategori dari kebiasaan, geser baris untuk mengubah atau menghapus, pintasan di ikon aplikasi, dan bagikan teks atau foto struk dari aplikasi lain ke Catatku.
-- **Notifikasi bank** (Android, mati secara bawaan): notifikasi bank dan dompet digital menjadi usulan catatan yang menunggu persetujuan.
+- **Notifikasi bank** (Android, mati secara bawaan): notifikasi bank dan dompet digital menjadi usulan catatan yang menunggu persetujuan. Bank yang dipercaya bisa langsung dicatat; yang meragukan tetap bertanya.
+- **Catat suara**: sebut beberapa transaksi sekaligus ("makan siang dua puluh lima ribu pakai GoPay, bensin 50 ribu"), periksa, lalu simpan. Belum tersedia di Linux.
+- **Aturan otomatis**: kata di catatan menentukan kategori, dompet, dan tag, mis. "Indomaret" selalu masuk Belanja. Bisa diterapkan ke catatan lama.
+- **Struk per barang**: barang di foto struk dibaca satu per satu, dibagi ke kategorinya, dan harganya diingat untuk Daftar belanja.
 - **Kas bersama**: iuran anggota RT, kelas, atau komunitas, uang keluar masuk, dan laporan siap tempel di grup. Terpisah dari saldo pribadi.
 - **Jadwal uang**: tagihan, cicilan, utang, kartu, dan arisan sebulan ke depan dalam satu daftar bertanggal, langsung bisa dibayar.
 - **Profil**: foto, nama, tanggal lahir (umurnya dihitung otomatis), dan jenis kelamin. Semuanya opsional, ikut cadangan dan sinkron terenkripsi.

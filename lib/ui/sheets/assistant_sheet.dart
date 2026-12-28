@@ -9,6 +9,7 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart' show newId;
 import '../../domain/assistant.dart';
+import '../../domain/auto_rule.dart';
 import '../../platform/ai.dart';
 import '../widgets/common.dart';
 import 'managers.dart';
@@ -156,10 +157,13 @@ class _AssistantSheetState extends State<AssistantSheet> {
           bookId: r.defaultBookId,
           kind: d.kind,
           amount: d.amount,
-          categoryId: d.categoryId ?? r.fallbackCategory(d.kind)?.id,
+          categoryId:
+              ruleCategory(r, d.kind, d.memo) ??
+              d.categoryId ??
+              r.fallbackCategory(d.kind)?.id,
           accountId: accountId,
           occurredAt: d.date ?? DateTime.now(),
-          memo: d.memo,
+          memo: ruleMemo(r, d.kind, d.memo),
         ),
       );
       m.saved.add(i);

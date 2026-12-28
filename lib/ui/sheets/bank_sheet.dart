@@ -18,17 +18,19 @@ import '../../domain/extras.dart' show parseQuick;
 import '../../platform/incoming.dart';
 import '../widgets/common.dart';
 import 'managers.dart';
+import 'txn_detail.dart' show openTxnDetail;
 import 'txn_editor.dart';
 
 Future<void> openBankInbox(BuildContext c) =>
     showPanel(c, (_) => const BankInboxSheet());
 
-/// Memindahkan titipan layanan Android ke daftar yang menunggu.
-Future<void> takeBankNotices(
+/// Memindahkan titipan layanan Android ke daftar yang menunggu. Yang jelas dari
+/// aplikasi yang dipercaya langsung dicatat dan dikembalikan sebagai hasilnya.
+Future<List<Txn>> takeBankNotices(
   Repository r, {
   Future<List<RawBankNotice>> Function() take = BankNotices.take,
 }) async {
-  if (!r.settings.bankOn) return;
+  if (!r.settings.bankOn) return const [];
   final fresh = <BankNotice>[];
   for (final x in await take()) {
     final p = parseBankText(x.text);
@@ -45,9 +47,31 @@ Future<void> takeBankNotices(
       ),
     );
   }
-  if (fresh.isEmpty || !r.settings.bankOn) return;
-  r.settings.bankInbox = [...fresh.reversed, ...r.settings.bankInbox];
+  if (fresh.isEmpty || !r.settings.bankOn) return const [];
+  final saved = <Txn>[];
+  final ask = <BankNotice>[];
+  final done = r.settings.bankDone;
+  for (final (i, n) in fresh.indexed) {
+    // Satu per satu, supaya notifikasi ganda dari dua aplikasi bank yang sama
+    // dikenali. Yang belum diperiksa ikut dibandingkan.
+    final t = autoTxn(r, n, [
+      ...r.settings.bankInbox,
+      ...ask,
+      ...fresh.skip(i + 1).where((x) => x.kind != n.kind),
+    ]);
+    if (t == null) {
+      ask.add(n);
+      continue;
+    }
+    await r.upsert(t);
+    saved.add(t);
+    done.insert(0, (txn: t.id, notice: n));
+  }
+  r.settings
+    ..bankDone = done
+    ..bankInbox = [...ask.reversed, ...r.settings.bankInbox];
   await r.saveSettings();
+  return saved;
 }
 
 /// Membuka lembar catat dari foto atau teks yang dibagikan aplikasi lain.
@@ -111,7 +135,11 @@ class _BankInboxSheetState extends State<BankInboxSheet> {
     final r = context.repo;
     await BankNotices.setOn(on);
     r.settings.bankOn = on;
-    if (!on) r.settings.bankInbox = [];
+    if (!on) {
+      r.settings
+        ..bankInbox = []
+        ..bankDone = [];
+    }
     await r.saveSettings();
     await _check();
   });
@@ -165,11 +193,47 @@ class _BankInboxSheetState extends State<BankInboxSheet> {
       );
   });
 
+  Future<void> _trust(String app, bool on) async {
+    final r = context.repo;
+    final now = r.settings.bankTrusted;
+    on ? now.addAll(sameApp(app)) : now.removeAll(sameApp(app));
+    r.settings.bankTrusted = now;
+    await r.saveSettings();
+  }
+
+  /// Catatan otomatis dihapus dan notifikasinya kembali menunggu.
+  Future<void> _undoAuto(({String txn, BankNotice notice}) x) =>
+      once(this, () async {
+        final r = context.repo;
+        final t = r.txn(x.txn);
+        if (t != null && !t.deleted) await r.remove(t);
+        r.settings
+          ..bankDone = [
+            for (final d in r.settings.bankDone)
+              if (d.txn != x.txn) d,
+          ]
+          ..bankInbox = [x.notice, ...r.settings.bankInbox];
+        await r.saveSettings();
+      });
+
   @override
   Widget build(BuildContext context) {
     final r = context.repo;
     final s = r.settings;
     final list = s.bankInbox;
+    final done = [
+      for (final x in s.bankDone)
+        if (r.txn(x.txn) case final t? when !t.deleted) (t, x),
+    ];
+    // Satu baris per nama: GoPay punya dua id aplikasi.
+    final seen = <String, String>{
+      for (final app in [
+        ...s.bankTrusted,
+        ...?(s.extra['bank_wallet'] as Map?)?.keys.map((k) => '$k'),
+        for (final n in list) n.app,
+      ])
+        ?bankApps[app]: app,
+    };
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -183,7 +247,8 @@ class _BankInboxSheetState extends State<BankInboxSheet> {
             title: const Text('Baca notifikasi bank'),
             subtitle: const Text(
               'Hanya dari aplikasi bank dan dompet digital yang dikenal. '
-              'Dibaca di HP ini saja dan baru dicatat setelah kamu setujui.',
+              'Dibaca di HP ini saja dan menunggu kamu setujui, kecuali dari '
+              'aplikasi yang kamu izinkan mencatat sendiri.',
             ),
           ),
           if (s.bankOn && !allowed) ...[
@@ -221,6 +286,57 @@ class _BankInboxSheetState extends State<BankInboxSheet> {
                 },
               ),
             ),
+          ],
+          if (s.bankOn && done.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            const SectionTitle('Baru dicatat otomatis'),
+            for (final (t, x) in done)
+              ListTile(
+                key: ValueKey('auto-${t.id}'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  t.memo.isEmpty ? x.notice.appName : t.memo,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                subtitle: Text(
+                  [
+                    moneyOf(context)(
+                      t.amount,
+                      sign: t.kind == TxKind.income ? '+' : '-',
+                    ),
+                    r.category(t.categoryId)?.name ?? 'Tanpa kategori',
+                    fshort(t.occurredAt),
+                  ].join(' · '),
+                ),
+                onTap: () => openTxnDetail(context, t),
+                trailing: TextButton(
+                  onPressed: () => _undoAuto(x),
+                  child: const Text('Batalkan'),
+                ),
+              ),
+          ],
+          if (s.bankOn && seen.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            const SectionTitle(
+              'Langsung catat',
+              subtitle:
+                  'Tanpa bertanya, begitu Catatku dibuka. Yang meragukan '
+                  '(kategori belum dikenal, mungkin ganda, atau pindah uang '
+                  'sendiri) tetap menunggu di atas.',
+            ),
+            for (final e in seen.entries)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: s.bankTrusted.contains(e.value),
+                onChanged: (v) => _trust(e.value, v),
+                title: Text(e.key),
+                subtitle: Text(switch (r.account(walletOfApp(r, e.value))) {
+                  final a? => 'Dompet ${a.name}',
+                  null => 'Dompetnya diingat setelah kamu mencatat satu kali',
+                }),
+              ),
           ],
           const SizedBox(height: 16),
           Text(

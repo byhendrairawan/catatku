@@ -1122,6 +1122,11 @@ Future<int> mergeDuplicateCategories(Repository repo) async {
   for (final w in repo.wishes.where((x) => remap.containsKey(x.categoryId))) {
     changed[w.id] = w..categoryId = to(w.categoryId);
   }
+  for (final x in repo.autoRules) {
+    if (remap.containsKey(x.categoryId)) {
+      changed[x.id] = x..categoryId = to(x.categoryId);
+    }
+  }
   for (final e in repo.events.where((x) => remap.containsKey(x.categoryId))) {
     changed[e.id] = e..categoryId = to(e.categoryId);
   }

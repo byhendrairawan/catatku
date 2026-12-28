@@ -8,6 +8,7 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart';
+import '../../domain/auto_rule.dart';
 import '../../domain/calc.dart';
 import '../../domain/extras.dart';
 import '../../domain/habits.dart';
@@ -16,9 +17,11 @@ import '../../domain/secrets.dart';
 import '../../platform/attach.dart';
 import '../../platform/files.dart';
 import '../../platform/report.dart';
+import '../../platform/voice.dart';
 import '../widgets/common.dart';
 import '../widgets/txn_list.dart';
 import 'managers.dart';
+import 'voice_sheet.dart';
 import 'plans.dart';
 import 'reimburse_sheet.dart';
 import '../../domain/errors.dart';
@@ -167,7 +170,12 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
   String? picked;
   String? accountOf(QuickParse? p) =>
       picked ??
-      usualAccount(context.repo, p?.kind ?? TxKind.expense, p?.categoryId);
+      usualAccount(
+        context.repo,
+        p?.kind ?? TxKind.expense,
+        p?.categoryId,
+        memo: p?.memo ?? '',
+      );
   final saved = <Txn>[];
 
   QuickParse? get parsed {
@@ -200,7 +208,7 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
       categoryId: p.categoryId ?? r.fallbackCategory(p.kind)?.id,
       accountId: accountOf(p),
       occurredAt: DateTime.now(),
-      memo: p.memo,
+      memo: ruleMemo(r, p.kind, p.memo),
     );
     // Dikosongkan sebelum menunggu, supaya ketikan berikutnya tidak terhapus.
     setState(text.clear);
@@ -232,9 +240,16 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
             onChanged: (_) => setState(() {}),
             onSubmitted: (_) => save(),
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               hintText: 'makan siang 25rb',
-              prefixIcon: Icon(PhB.lightning),
+              prefixIcon: const Icon(PhB.lightning),
+              suffixIcon: Voice.supported
+                  ? IconButton(
+                      tooltip: 'Catat suara',
+                      onPressed: () => openVoice(context),
+                      icon: Glyph('mic', color: context.c.brand),
+                    )
+                  : null,
             ),
           ),
           if (r.settings.secretWarn)
@@ -867,6 +882,7 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
           amount: amount,
           categoryId:
               (catName.isEmpty ? null : r.byPath(kind, catName)?.id) ??
+              ruleCategory(r, kind, memo) ??
               (guess?.kind == kind ? guess?.categoryId : null),
           accountId:
               (accName.isEmpty

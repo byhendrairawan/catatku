@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 
 import '../data/models.dart';
 import '../data/repository.dart';
+import 'auto_rule.dart';
 import 'extras.dart';
 import 'receipt.dart';
 
@@ -54,10 +55,13 @@ Txn _txn(
   bookId: r.defaultBookId,
   kind: p.kind,
   amount: p.amount,
-  categoryId: p.categoryId ?? r.fallbackCategory(p.kind)?.id,
-  accountId: defaultAccountId(r),
+  categoryId:
+      ruleCategory(r, p.kind, p.memo) ??
+      p.categoryId ??
+      r.fallbackCategory(p.kind)?.id,
+  accountId: ruleWallet(r, p.kind, p.memo) ?? defaultAccountId(r),
   occurredAt: at,
-  memo: p.memo,
+  memo: ruleMemo(r, p.kind, p.memo),
   extra: {'via': viaTelegram, 'attachment': ?attachment},
 );
 
