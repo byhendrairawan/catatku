@@ -78,6 +78,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
   });
 
   void toggle(Txn t) {
+    if (t.foreign) {
+      return toast(context, 'Catatan ini milik ${t.byName}');
+    }
     haptic(context);
     setState(() {
       picking = true;
@@ -448,6 +451,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
               if (picked.contains(t.id)) t,
           ]
         : const <Txn>[];
+    // Catatan anggota lain di buku bersama tidak bisa dipilih.
+    final own = list.where((t) => !t.foreign).length;
     final filtering = f.active || f.query.trim().isNotEmpty;
     final pad = context.wide ? 28.0 : 16.0;
 
@@ -480,12 +485,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 actions: [
                   TextButton(
                     onPressed: () => setState(() {
-                      sel.length == list.length
+                      sel.length == own
                           ? picked.clear()
-                          : picked.addAll([for (final t in list) t.id]);
+                          : picked.addAll([
+                              for (final t in list)
+                                if (!t.foreign) t.id,
+                            ]);
                     }),
                     child: Text(
-                      sel.length == list.length ? 'Kosongkan' : 'Pilih semua',
+                      sel.length == own ? 'Kosongkan' : 'Pilih semua',
                     ),
                   ),
                   const SizedBox(width: 8),

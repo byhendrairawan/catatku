@@ -64,7 +64,10 @@ class TxnTile extends StatelessWidget {
         // Kata "Transfer" sudah terwakili ikon dan rutenya.
         isTr ? transferName(t) : (cat?.name ?? 'Tanpa kategori'),
       if (t.fxCurrency != null) '${t.fxCurrency} ${fmtUnits(t.fxAmount ?? 0)}',
-      isTr ? transferRoute(r, t) : (r.account(t.accountId)?.name ?? '—'),
+      if (t.foreign)
+        'oleh ${t.byName}'
+      else
+        isTr ? transferRoute(r, t) : (r.account(t.accountId)?.name ?? '—'),
     ].join(' · ');
     final when = showDate
         ? fshort(t.occurredAt)
@@ -226,7 +229,7 @@ class SwipeTxn extends StatelessWidget {
       TargetPlatform.android || TargetPlatform.iOS => true,
       _ => false,
     };
-    if (!touch) return child;
+    if (!touch || t.foreign) return child;
     final c = context.c;
     Widget back(String label, IconData icon, Color color, Alignment at) =>
         Container(

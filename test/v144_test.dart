@@ -49,7 +49,7 @@ void main() {
       rule('dijeda', DateTime(2026, 12, 29))..paused = true,
       rule('gaji', DateTime(2026, 12, 28), kind: TxKind.income),
       rule('jauh', DateTime(2027, 3)),
-      // Dua cicilan: 5 Des lewat tempo, 5 Jan sisanya tinggal 40.
+      // Dua cicilan: 5 Des lewat tempo dan sudah dicicil 60, 5 Jan utuh.
       Debt(id: 'motor', person: 'Leasing', amount: 300, paid: 160)
         ..tenor = 3
         ..installment = 100
@@ -77,7 +77,7 @@ void main() {
       ],
       ['motor 2', 'internet', 'budi null', 'motor 3', 'kartu'],
     );
-    expect(due.map((d) => d.amount), [100, 100, 500, 40, 700]);
+    expect(due.map((d) => d.amount), [40, 100, 500, 100, 700]);
     expect(due.where((d) => d.lateAt(now)).length, 1);
   });
 

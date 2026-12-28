@@ -38,6 +38,7 @@ import 'package:catatku/ui/sheets/salary_sheet.dart';
 import 'package:catatku/ui/sheets/zakat_sheet.dart';
 import 'package:catatku/ui/sheets/managers.dart';
 import 'package:catatku/ui/sheets/plans.dart';
+import 'package:catatku/ui/sheets/shared_sheet.dart';
 import 'package:catatku/ui/sheets/trash_sheet.dart';
 import 'package:catatku/ui/sheets/txn_detail.dart';
 import 'package:catatku/ui/sheets/txn_editor.dart';
@@ -95,6 +96,8 @@ final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
   'tagihan': (c, _) => openBills(c),
   'anggaran': (c, _) => openBudgets(c),
   'buku': (c, _) => openBooks(c),
+  'bersama': (c, _) => openSharedBooks(c),
+  'gabung': (c, _) => showPanel(c, (_) => const JoinBookSheet()),
   'kategori': (c, _) => openCategories(c),
   'reimburse': (c, _) => openReimburse(c),
   'reimbayar': (c, r) => openReimbursePay(c, r.txn('w1') ?? longestTxn(r)!),

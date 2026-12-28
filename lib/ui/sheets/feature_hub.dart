@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/ph.dart';
@@ -30,6 +31,7 @@ import 'patungan_sheet.dart';
 import 'plans.dart';
 import 'salary_sheet.dart';
 import 'sedekah_sheet.dart';
+import 'shared_sheet.dart';
 import 'shop_sheet.dart';
 import 'statement_sheet.dart';
 import 'struk_sheet.dart';
@@ -51,6 +53,7 @@ const _alias = {
   'Transfer': 'pindah saldo top up tarik tunai',
   'Patungan': 'split bill bagi tagihan',
   'Daftar belanja': 'pasar warung',
+  'Buku bersama': 'keluarga pasangan suami istri berbagi undang',
   'Kas bersama': 'iuran rt kelas komunitas',
   'Impor mutasi': 'bank e-statement rekening koran pdf csv',
   'Bagi gaji': '50/30/20 alokasi',
@@ -113,6 +116,7 @@ class _FeatureHubState extends State<FeatureHub> {
         ('Patungan', 'split', 0xFFE64980, openPatungan),
         ('Daftar belanja', 'cart', 0xFFD6336C, openShopping),
         ('Kas bersama', 'people', 0xFF1C7ED6, openKas),
+        ('Buku bersama', 'book', 0xFF0F5C4D, openSharedBooks),
         ('Impor mutasi', 'bank', 0xFF1C7ED6, openStatementImport),
       ],
     ),
@@ -182,9 +186,14 @@ class _FeatureHubState extends State<FeatureHub> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final at = _contents.currentContext;
       if (at == null || !at.mounted) return;
+      // Map di atasnya yang menutup bisa menggeser isi ini ke atas tepi layar.
+      final box = at.findRenderObject()!;
+      final top = RenderAbstractViewport.of(box).getOffsetToReveal(box, 0);
       Scrollable.ensureVisible(
         at,
-        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        alignmentPolicy: Scrollable.of(at).position.pixels > top.offset
+            ? ScrollPositionAlignmentPolicy.keepVisibleAtStart
+            : ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
         duration: MediaQuery.disableAnimationsOf(at)
             ? Duration.zero
             : const Duration(milliseconds: 200),

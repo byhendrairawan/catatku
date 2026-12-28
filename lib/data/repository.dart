@@ -341,12 +341,37 @@ class Repository extends ChangeNotifier {
         categoriesOf(k).lastOrNull;
   }
 
+  /// Semua catatan sendiri, terbaru di atas. Milik anggota lain di buku bersama
+  /// tidak termasuk (lihat [foreignTxns]).
   List<Txn> get allTxns => _m(
     'allTxns',
     () =>
-        _live<Txn>(tTxns).toList()
+        _live<Txn>(tTxns).where((t) => !t.foreign).toList()
           ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt)),
   );
+
+  /// Catatan anggota lain di buku bersama.
+  List<Txn> get foreignTxns => _m(
+    'foreignTxns',
+    () => _live<Txn>(tTxns).where((t) => t.foreign).toList(),
+  );
+
+  /// Seluruh isi buku [id], termasuk catatan anggota lain, terbaru di atas.
+  List<Txn> txnsOfBook(String id) => _m('txns:$id', () {
+    final others = foreignTxns.where((t) => t.bookId == id);
+    final mine = allTxns.where((t) => t.bookId == id);
+    if (others.isEmpty) return mine.toList();
+    return [...mine, ...others]
+      ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
+  });
+
+  /// Menyimpan catatan anggota lain. Tidak pernah dikirim dari perangkat ini.
+  Future<void> putForeign(List<Txn> list) async {
+    if (list.isEmpty) return;
+    await _putAll([for (final t in list) (tTxns, t..dirty = false)]);
+    remoteRev++;
+    notifyListeners();
+  }
 
   /// Uang penggantian yang sudah masuk untuk reimburse [expenseId], terbaru di
   /// atas. Lebih dari satu bila dicicil.
@@ -500,10 +525,7 @@ class Repository extends ChangeNotifier {
     var sel = settings.selectedBookId;
     // Buku terpilih sudah dihapus (mis. dari perangkat lain): tampilkan semua.
     if (sel != null && book(sel)?.deleted != false) sel = null;
-    return _m(
-      'txns:$sel',
-      () => allTxns.where((t) => sel == null || t.bookId == sel).toList(),
-    );
+    return sel == null ? allTxns : txnsOfBook(sel);
   }
 
   /// Transaksi buku terpilih dengan tanggal di antara [from] dan [to]
@@ -610,7 +632,15 @@ class Repository extends ChangeNotifier {
           : cur;
       return budgetUsage(
         b,
-        allBetween(prev.start, cur.end),
+        // Anggaran buku bersama menghitung belanja semua anggotanya.
+        b.bookId == null
+            ? allBetween(prev.start, cur.end)
+            : _between(
+                txnsOfBook(b.bookId!),
+                'book:${b.bookId}',
+                prev.start,
+                cur.end,
+              ),
         now,
         monthStart: s.monthStart,
         weekStart: s.weekStart,
@@ -751,6 +781,9 @@ class Repository extends ChangeNotifier {
   /// diganti atau dilepas di perangkat lain juga dilepas di sini.
   void _keepAttachment(Entity remote, Entity? local) {
     if (remote is! Txn) return;
+    // Diubah di perangkat lain sebelum tahu catatannya sudah dibagikan:
+    // penandanya dibawa, supaya hapusnya sampai ke anggota lain.
+    if (local is Txn) remote.sharedAs ??= local.sharedAs;
     final mine = local is Txn ? local.attachment : null;
     final name = remote.extra['foto'];
     final changed =
@@ -965,6 +998,7 @@ class Repository extends ChangeNotifier {
     'sync_clean',
     'sync_used',
     'sync_photos',
+    'share_cur',
     'photo_day',
     'photo_reset',
     'tg_linked',
@@ -1093,6 +1127,10 @@ class Repository extends ChangeNotifier {
         if (!ids.contains('$t/$id'))
           if (_data[t]?[id] case final e? when !e.deleted) e..deleted = true,
     ];
+    // Status berbagi tidak ada di berkas cadangan: yang di perangkat ini tetap.
+    for (final b in list.whereType<Book>()) {
+      b.share = book(b.id)?.share;
+    }
     await upsertAll([...old, ...list]);
     await ensureBook();
     await mergeDuplicateCategories(this);

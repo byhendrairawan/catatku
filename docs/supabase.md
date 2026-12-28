@@ -47,6 +47,8 @@ dasbor Supabase dan pulihkan (*Restore*) proyeknya. Data tidak hilang.
    - tabel `vault_meta`, `vault_items`, indeks, dan pemicu waktu server;
    - kebijakan RLS "pemilik";
    - fungsi `delete_my_account()` untuk menghapus akun dari aplikasi.
+   Untuk **Buku bersama**, jalankan juga seluruh isi `supabase/shared.sql`
+   dengan cara yang sama, sesudah `sync.sql`. Tanpa itu fitur lain tetap jalan.
 3. **Authentication › Providers › Email**: biarkan aktif. *Confirm email*
    boleh aktif (pengguna membuka tautan sekali setelah daftar).
 4. **Authentication › URL Configuration**: isi *Site URL* dengan alamat apa
@@ -114,7 +116,8 @@ lapis pengaman tambahan.
 ## Menguji sinkronisasi tanpa Supabase
 
 Integration test memakai Postgres + PostgREST biasa dengan tiruan skema
-`auth` (`test/integration/pg_init.sql`) dan `supabase/sync.sql` yang sama:
+`auth` (`test/integration/pg_init.sql`) dengan `supabase/sync.sql` dan
+`supabase/shared.sql` yang sama:
 
 ```bash
 tool/sync_test_server.sh start     # butuh Docker
@@ -128,7 +131,8 @@ Bila Docker Hub membatasi unduhan, pakai cermin:
 Yang diuji: perangkat kedua menerima data, ubahan dan hapus antar
 perangkat, konflik ubahan bersamaan, tarikan lebih dari satu halaman, isi
 server terenkripsi, RLS antar akun, kata sandi salah, kode pemulihan, ganti
-kata sandi sinkron, pemulihan cadangan lalu sinkron, dan hapus akun. Test
+kata sandi sinkron, pemulihan cadangan lalu sinkron, dan hapus akun. Buku
+bersama juga diuji: undangan, hak baca dan ubah, serta keluar. Test
 ini berjalan otomatis di CI (job *Integration test sinkron*).
 
 ## Perlindungan server (repo publik)

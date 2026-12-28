@@ -12,12 +12,14 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../data/seed.dart';
+import '../../data/txn_links.dart' show purgeForeign;
 import '../../domain/calc.dart';
 import '../../domain/category_search.dart';
 import '../widgets/common.dart';
 import '../widgets/money_card.dart' show moneyCardColors;
 import '../widgets/txn_list.dart';
 import 'reimburse_sheet.dart';
+import 'shared_sheet.dart';
 import 'plans.dart' show ThousandsFormatter, fmtInput, moneyField;
 
 // ---------------------------------------------------------------- pemilih ikon & warna
@@ -192,7 +194,7 @@ class _BooksSheetState extends State<BooksSheet> {
     final r = context.repo;
     final list = r.books.where((b) => b.archived == archived).toList();
     final count = <String, int>{};
-    for (final t in r.allTxns) {
+    for (final t in r.allTxns.followedBy(r.foreignTxns)) {
       count[t.bookId] = (count[t.bookId] ?? 0) + 1;
     }
     return Column(
@@ -329,6 +331,18 @@ class _BookEditorState extends State<BookEditor> {
               value: b.archived,
               onChanged: (v) => setState(() => b.archived = v),
             ),
+          if (widget.existing != null && !b.business)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Buku bersama'),
+              subtitle: Text(
+                r.live(widget.existing!).share == null
+                    ? 'Dicatat berdua atau sekeluarga'
+                    : 'Sedang dibagikan',
+              ),
+              trailing: Icon(PhB.caretRight, size: 16, color: context.c.mute),
+              onTap: () => openSharedBook(context, widget.existing!),
+            ),
           IconColorPicker(
             icons: bookIconKeys,
             icon: b.icon,
@@ -347,12 +361,21 @@ class _BookEditorState extends State<BookEditor> {
                 r.settings.selectedBookId = null;
                 await r.saveSettings();
               }
+              // Status berbaginya bisa berubah selagi lembar ini terbuka.
+              if (widget.existing case final e?) b.share = r.live(e).share;
               await r.upsert(b);
               if (context.mounted) Navigator.pop(context);
             },
             onDelete: widget.existing == null || r.books.length < 2
                 ? null
                 : () async {
+                    if (r.live(widget.existing!).share != null) {
+                      return toast(
+                        context,
+                        'Buku ini sedang dibagikan. Berhenti berbagi atau '
+                        'keluar dulu.',
+                      );
+                    }
                     if (r.allTxns.any((t) => t.bookId == b.id)) {
                       return toast(
                         context,
@@ -382,6 +405,9 @@ class _BookEditorState extends State<BookEditor> {
                       r.settings.selectedBookId = null;
                       await r.saveSettings();
                     }
+                    // Catatan anggota lain dari buku yang pernah dibagikan
+                    // hanya hidup di buku ini.
+                    await purgeForeign(r, b.id);
                     await r.remove(widget.existing!);
                     if (context.mounted) Navigator.pop(context);
                   },

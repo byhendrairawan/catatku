@@ -110,6 +110,11 @@ class Book extends Entity {
   set business(bool v) =>
       v ? extra['business'] = true : extra.remove('business');
 
+  /// Buku bersama: dicatat juga oleh akun lain. Null bila hanya milik sendiri.
+  BookShare? get share => BookShare.fromJson(extra['share']);
+  set share(BookShare? v) =>
+      v == null ? extra.remove('share') : extra['share'] = v.toJson();
+
   /// Identitas usaha di nota (nama toko, telepon, alamat, catatan kaki mis. no. rekening).
   String get shopName => (extra['shop_name'] as String?) ?? name;
   String get shopPhone => (extra['shop_phone'] as String?) ?? '';
@@ -155,6 +160,37 @@ class Book extends Entity {
     dirty: j['dirty'] ?? false,
     extra: _extra(j, _k),
   );
+}
+
+/// Sambungan sebuah buku ke buku bersama di server.
+class BookShare {
+  const BookShare({
+    required this.id,
+    required this.key,
+    required this.name,
+    required this.owner,
+  });
+
+  /// Id di server dan kunci isinya (base64).
+  final String id, key;
+
+  /// Nama yang dilihat anggota lain.
+  final String name;
+
+  /// Buku ini dibagikan dari akun ini.
+  final bool owner;
+
+  Json toJson() => {'id': id, 'key': key, 'name': name, 'owner': owner};
+
+  static BookShare? fromJson(Object? j) => switch (j) {
+    {'id': final String id, 'key': final String key} => BookShare(
+      id: id,
+      key: key,
+      name: '${j['name'] ?? ''}',
+      owner: j['owner'] == true,
+    ),
+    _ => null,
+  };
 }
 
 class Account extends Entity {
@@ -413,6 +449,19 @@ class Txn extends Entity {
   String? get eventItem => extra['event_item'] as String?;
   set eventItem(String? v) =>
       v == null ? extra.remove('event_item') : extra['event_item'] = v;
+
+  /// Catatan anggota lain di buku bersama: hanya bisa dilihat, dan tidak
+  /// menyentuh saldo atau hitungan pribadi.
+  bool get foreign => extra.containsKey('by');
+  String get byName {
+    final v = '${extra['by'] ?? ''}';
+    return v.isEmpty ? 'anggota lain' : v;
+  }
+
+  /// Isi yang terakhir dibagikan (lihat sharedMark). Null bila belum pernah.
+  String? get sharedAs => extra['shared_as'] as String?;
+  set sharedAs(String? v) =>
+      v == null ? extra.remove('shared_as') : extra['shared_as'] = v;
 
   /// Dihapus permanen dari Tempat sampah: isinya sudah kosong, tinggal penanda
   /// supaya perangkat lain ikut menghapusnya (lihat purgeTxns).

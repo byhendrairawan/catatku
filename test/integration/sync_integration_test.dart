@@ -17,6 +17,7 @@ import 'package:catatku/data/vault.dart';
 import 'package:catatku/platform/sync_core.dart';
 import 'package:catatku/platform/backup.dart';
 import 'package:catatku/platform/photo_sync.dart';
+import 'package:catatku/platform/shared_book.dart';
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -155,6 +156,8 @@ Future<void> resetServer() async {
     await db.rpc('test_ensure_user', params: {'uid': u});
     await db.from('vault_items').delete().not('id', 'is', null);
     await db.from('vault_meta').delete().not('salt', 'is', null);
+    await db.from('shared_books').delete().eq('owner', u);
+    await db.from('shared_members').delete().eq('user_id', u);
   }
 }
 
@@ -819,6 +822,213 @@ void main() {
         expect(b.txn(t.id)?.memo, 'versi 1');
       },
     );
+  }, skip: skip);
+
+  group('Buku bersama', () {
+    late Device a, b;
+    late SharedBooks sa, sb;
+    late Book ba;
+
+    setUp(() async {
+      a = await Device.create(userA);
+      b = await Device.create(userB);
+      sa = SharedBooks(a.core, userA);
+      sb = SharedBooks(b.core, userB);
+      ba = a.repo.books.first;
+      await sa.create(ba, 'Ani');
+    });
+    Book ba0() => a.repo.live(ba);
+    Future<Book> join() async => sb.join(await sa.invite(ba0()), 'Budi');
+    Future<void> both() async {
+      await sa.run();
+      await sb.run();
+      await sa.run();
+    }
+
+    test('catatan, ubahan, dan hapus sampai ke anggota lain', () async {
+      final t = a.addTxn(25000, 'sayur');
+      final bb = await join();
+      expect(bb.name, ba.name);
+      await both();
+      final got = b.repo.txnsOfBook(bb.id).single;
+      expect((got.amount, got.memo, got.byName), (25000, 'sayur', 'Ani'));
+      expect(got.accountId, isNull);
+      expect(b.repo.allTxns, isEmpty, reason: 'tidak menjadi uang Budi');
+
+      final m = b.addTxn(9000, 'telur')..bookId = bb.id;
+      await b.repo.upsert(m);
+      await a.repo.upsert(a.txn(t.id)!..amount = 30000);
+      await both();
+      expect(a.repo.foreignTxns.single.memo, 'telur');
+      expect(b.repo.foreignTxns.single.amount, 30000);
+
+      // Dihapus oleh Ani, dan dipindah ke buku pribadi oleh Budi.
+      await deleteTxnLinked(a.repo, a.txn(t.id)!);
+      await b.repo.upsert(m..bookId = b.repo.books.first.id);
+      await both();
+      expect(a.repo.foreignTxns, isEmpty);
+      expect(b.repo.foreignTxns, isEmpty);
+      expect(b.txn(m.id)?.amount, 9000);
+    });
+
+    test('tanpa ubahan tidak ada kiriman ulang', () async {
+      final t = a.addTxn(1000, 'x');
+      await sa.run();
+      final before = await a.core.db.from('shared_items').select('server_ts');
+      await a.repo.upsert(a.txn(t.id)!..bookmarked = true);
+      await sa.run();
+      expect(await a.core.db.from('shared_items').select('server_ts'), before);
+    });
+
+    test('lebih dari satu halaman tertarik utuh', () async {
+      for (var i = 0; i < 620; i++) {
+        a.addTxn(1000 + i, 'n$i');
+      }
+      await sa.run();
+      await join();
+      await sb.run();
+      expect(b.repo.foreignTxns.length, 620);
+      expect(b.repo.foreignTxns.map((t) => t.memo).toSet().length, 620);
+    });
+
+    test('dua buku bersama: catatan yang dipindah tidak dobel', () async {
+      final second = Book(id: newId(), name: 'Liburan', icon: 'book');
+      await a.repo.upsert(second);
+      await sa.create(second, 'Ani');
+      final t = a.addTxn(4000, 'pindah');
+      await join();
+      await sb.join(await sa.invite(a.repo.live(second)), 'Budi');
+      await both();
+      await a.repo.upsert(a.txn(t.id)!..bookId = second.id);
+      await sa.run();
+      await both();
+      expect(b.repo.foreignTxns.length, 1);
+      expect(b.repo.book(b.repo.foreignTxns.single.bookId)?.name, 'Liburan');
+      // Lalu kembali lagi.
+      await a.repo.upsert(a.txn(t.id)!..bookId = ba.id);
+      await sa.run();
+      await both();
+      expect(b.repo.book(b.repo.foreignTxns.single.bookId)?.name, ba.name);
+    });
+
+    test('kode hanya untuk satu orang dan bisa diganti', () async {
+      final old = await sa.invite(ba0());
+      final code = await sa.invite(ba0());
+      await expectLater(sb.join(old, 'Budi'), throwsA(isA<SyncFailure>()));
+      await sb.join(code, 'Budi');
+      final bb = b.repo.books.firstWhere((x) => x.share != null);
+      await sb.leave(bb);
+      await expectLater(sb.join(code, 'Budi'), throwsA(isA<SyncFailure>()));
+      await expectLater(sb.join('halo', 'Budi'), throwsA(isA<SyncFailure>()));
+    });
+
+    test(
+      'bukan anggota tidak bisa membaca, menulis, atau mengundang',
+      () async {
+        a.addTxn(1000, 'rahasia');
+        await sa.run();
+        final db = b.core.db;
+        final id = ba0().share!.id;
+        for (final t in ['shared_books', 'shared_members', 'shared_items']) {
+          expect(await db.from(t).select(), isEmpty);
+        }
+        final denied = throwsA(isA<PostgrestException>());
+        await expectLater(
+          db.from('shared_items').insert({
+            'book_id': id,
+            'id': 'x',
+            'blob': 'x',
+          }),
+          denied,
+        );
+        await expectLater(
+          db.rpc<void>(
+            'shared_invite',
+            params: {'p_book': id, 'p_hash': 'a' * 64},
+          ),
+          denied,
+        );
+        final blob = await a.core.db.from('shared_items').select('blob');
+        expect('$blob', isNot(contains('rahasia')));
+      },
+    );
+
+    test('anggota tidak bisa mengubah milik orang lain', () async {
+      a.addTxn(1000, 'punya ani');
+      await sa.run();
+      final bb = await join();
+      final db = b.core.db;
+      final id = bb.share!.id;
+      final denied = throwsA(isA<PostgrestException>());
+      expect(
+        await db
+            .from('shared_items')
+            .update({'blob': 'rusak'})
+            .eq('book_id', id)
+            .select('id'),
+        isEmpty,
+      );
+      await expectLater(
+        db.from('shared_items').delete().eq('book_id', id),
+        denied,
+      );
+      await expectLater(
+        db.from('shared_items').insert({
+          'book_id': id,
+          'id': 'x',
+          'blob': 'x',
+          'author': userA,
+        }),
+        denied,
+      );
+      await db.from('shared_books').delete().eq('id', id);
+      await db.from('shared_members').delete().eq('user_id', userA);
+      expect((await sa.members(ba0())).length, 2);
+    });
+
+    test('dikeluarkan: berhenti menerima, catatan lama tetap ada', () async {
+      a.addTxn(1000, 'lama');
+      final bb = await join();
+      await both();
+      final list = await sa.members(ba0());
+      expect(list.map((m) => m.name), ['Ani', 'Budi']);
+      expect(list.first.owner && list.first.me, isTrue);
+      await sa.removeMember(ba0(), userB);
+      a.addTxn(2000, 'baru');
+      await sa.run();
+      await sb.run();
+      expect(b.repo.live(bb).share, isNull);
+      expect(b.repo.foreignTxns.single.memo, 'lama');
+    });
+
+    test(
+      'berhenti berbagi menghapus isi server, lalu bisa dibagikan lagi',
+      () async {
+        final t = a.addTxn(1000, 'x');
+        final bb = await join();
+        await both();
+        await sa.leave(ba0());
+        expect(await a.core.db.from('shared_items').select(), isEmpty);
+        await sb.run();
+        expect(b.repo.live(bb).share, isNull);
+        expect(a.txn(t.id), isNotNull);
+        await sa.create(ba0(), 'Ani');
+        final again = await join();
+        await sb.run();
+        await both();
+        expect(b.repo.txnsOfBook(again.id).single.memo, 'x');
+      },
+    );
+
+    test('akun yang dihapus ikut menghilangkan bukunya', () async {
+      a.addTxn(1000, 'x');
+      final bb = await join();
+      await both();
+      b.addTxn(5000, 'y');
+      expect(await a.core.deleteAccount(), isTrue);
+      await sb.run();
+      expect(b.repo.live(bb).share, isNull);
+    });
   }, skip: skip);
 
   group('Hapus akun', () {

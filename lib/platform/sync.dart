@@ -8,6 +8,7 @@ import '../data/models.dart';
 import '../data/repository.dart';
 import '../data/vault.dart';
 import 'photo_sync.dart';
+import 'shared_book.dart';
 import 'sync_core.dart';
 import '../domain/errors.dart';
 
@@ -299,6 +300,11 @@ class SyncService extends ChangeNotifier {
       _refresh();
       rethrow;
     }
+    // Buku bersamanya ikut hilang dari server.
+    await repo.upsertAll([
+      for (final b in repo.books)
+        if (b.share != null) b..share = null,
+    ]);
     await signOut();
     return full;
   }
@@ -321,6 +327,34 @@ class SyncService extends ChangeNotifier {
 
   /// Batas penyimpanan foto di server tercapai.
   bool photosFull = false;
+
+  /// Buku bersama lewat akun yang sedang masuk. Null bila belum masuk atau
+  /// brankasnya masih terkunci.
+  SharedBooks? get shared {
+    final core = _core;
+    final id = user?.id;
+    return core == null || id == null || _vault == null
+        ? null
+        : SharedBooks(core, id);
+  }
+
+  /// Kegagalan buku bersama tidak menahan sinkron catatan sendiri.
+  Future<void> _shared(SyncCore core) async {
+    final id = user?.id;
+    if (id == null) return;
+    try {
+      await SharedBooks(core, id).run();
+      sharedError = null;
+    } on SyncStopped {
+      rethrow;
+    } catch (e) {
+      debugPrint('Buku bersama belum tersinkron: ${e.runtimeType}');
+      sharedError = friendlyError(e);
+    }
+  }
+
+  /// Alasan buku bersama terakhir gagal disinkronkan.
+  String? sharedError;
 
   /// Foto menyusul catatannya. Kegagalannya tidak menggagalkan sinkron.
   Future<bool> _photos(SyncCore core, Vault v) async {
@@ -399,6 +433,7 @@ class SyncService extends ChangeNotifier {
       do {
         _again = false;
         await core.sync(v);
+        await _shared(core);
         photosFull = await _photos(core, v);
       } while (_again && epoch == _epoch);
       if (epoch != _epoch) return;

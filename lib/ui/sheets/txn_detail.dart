@@ -101,8 +101,8 @@ class TxnDetail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = context.repo;
-    final t = r.allTxns.where((x) => x.id == id).firstOrNull;
-    if (t == null) {
+    final t = r.txn(id);
+    if (t == null || t.deleted) {
       return const Padding(
         padding: EdgeInsets.all(24),
         child: Text('Catatan tidak ditemukan atau sudah dihapus.'),
@@ -120,7 +120,9 @@ class TxnDetail extends StatelessWidget {
       ('Tanggal', fday(t.occurredAt)),
       ('Waktu', ftime(t.occurredAt)),
       if (!isTr) ('Kategori', catName),
-      if (isTr)
+      if (t.foreign)
+        ('Dicatat oleh', t.byName)
+      else if (isTr)
         ('Dompet', transferRoute(r, t))
       else
         ('Dompet', r.account(t.accountId)?.name ?? '—'),
@@ -342,7 +344,7 @@ class TxnDetail extends StatelessWidget {
                         ),
                       ),
                     ],
-                    if (!t.hasPhoto) ...[
+                    if (!t.hasPhoto && !t.foreign) ...[
                       const DashedRule(),
                       Center(
                         child: TextButton.icon(
@@ -362,47 +364,56 @@ class TxnDetail extends StatelessWidget {
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-            child: Row(
-              children: [
-                _Action(
-                  icon: PhR.pencilSimple,
-                  label: 'Ubah',
-                  onTap: () {
-                    Navigator.pop(context);
-                    openTxnEditor(context, existing: t);
-                  },
-                ),
-                _Action(
-                  icon: PhR.archive,
-                  label: t.archived ? 'Keluarkan' : 'Arsip',
-                  active: t.archived,
-                  onTap: () => toggle(
-                    () => t.archived = !t.archived,
-                    t.archived
-                        ? 'Dikeluarkan dari arsip'
-                        : 'Diarsipkan. Lihat di Pengaturan › Arsip',
+            child: t.foreign
+                ? Text(
+                    'Hanya ${t.byName} yang bisa mengubah atau menghapus '
+                    'catatan ini.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13, color: context.c.mute),
+                  )
+                : Row(
+                    children: [
+                      _Action(
+                        icon: PhR.pencilSimple,
+                        label: 'Ubah',
+                        onTap: () {
+                          Navigator.pop(context);
+                          openTxnEditor(context, existing: t);
+                        },
+                      ),
+                      _Action(
+                        icon: PhR.archive,
+                        label: t.archived ? 'Keluarkan' : 'Arsip',
+                        active: t.archived,
+                        onTap: () => toggle(
+                          () => t.archived = !t.archived,
+                          t.archived
+                              ? 'Dikeluarkan dari arsip'
+                              : 'Diarsipkan. Lihat di Pengaturan › Arsip',
+                        ),
+                      ),
+                      _Action(
+                        icon: t.bookmarked ? PhF.star : PhR.star,
+                        label: 'Bookmark',
+                        active: t.bookmarked,
+                        onTap: () => toggle(
+                          () => t.bookmarked = !t.bookmarked,
+                          t.bookmarked
+                              ? 'Bookmark dilepas'
+                              : 'Ditandai bookmark',
+                        ),
+                      ),
+                      _Action(
+                        icon: PhR.trash,
+                        label: 'Hapus',
+                        danger: true,
+                        onTap: () async {
+                          final nav = Navigator.of(context);
+                          if (await confirmDeleteTxn(context, t)) nav.pop();
+                        },
+                      ),
+                    ],
                   ),
-                ),
-                _Action(
-                  icon: t.bookmarked ? PhF.star : PhR.star,
-                  label: 'Bookmark',
-                  active: t.bookmarked,
-                  onTap: () => toggle(
-                    () => t.bookmarked = !t.bookmarked,
-                    t.bookmarked ? 'Bookmark dilepas' : 'Ditandai bookmark',
-                  ),
-                ),
-                _Action(
-                  icon: PhR.trash,
-                  label: 'Hapus',
-                  danger: true,
-                  onTap: () async {
-                    final nav = Navigator.of(context);
-                    if (await confirmDeleteTxn(context, t)) nav.pop();
-                  },
-                ),
-              ],
-            ),
           ),
         ),
       ],
