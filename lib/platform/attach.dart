@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'shrink.dart';
 import 'attach_io.dart' if (dart.library.js_interop) 'attach_web.dart' as impl;
 
 /// Ambil foto struk dari kamera atau galeri, simpan, dan kembalikan rujukannya
@@ -15,6 +16,13 @@ Future<String?> pickReceipt(String id, {bool camera = false}) async {
   );
   if (f == null) return null;
   return impl.storeReceipt(f, id);
+}
+
+/// Melampirkan foto yang dibagikan aplikasi lain, dikecilkan seperti foto dari
+/// kamera. Melempar galat bila isinya bukan gambar.
+Future<String> attachPhoto(Uint8List bytes, String id) async {
+  final jpg = await shrinkImage(bytes, width: 1600, height: 8000);
+  return impl.storeReceiptBytes(jpg!, 'image/jpeg', id);
 }
 
 /// Menyimpan foto struk dari byte (mis. kiriman bot Telegram).

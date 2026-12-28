@@ -539,6 +539,17 @@ class Repository extends ChangeNotifier {
     return lo;
   }
 
+  /// Dompet yang dipakai bila tidak ada petunjuk lain: yang ditandai utama,
+  /// selain itu dompet pertama.
+  Account? get mainAccount =>
+      accounts.where((a) => a.main).firstOrNull ?? accounts.firstOrNull;
+
+  /// Menjadikan [id] satu-satunya dompet utama; null = tidak ada yang ditandai.
+  Future<void> setMainAccount(String? id) => upsertAll([
+    for (final a in accounts)
+      if (a.main != (a.id == id)) a..main = a.id == id,
+  ]);
+
   Book? book(String? id) => _data[tBooks]![id] as Book?;
   Account? account(String? id) => _data[tAccounts]![id] as Account?;
   Category? category(String? id) => _data[tCategories]![id] as Category?;
@@ -735,17 +746,34 @@ class Repository extends ChangeNotifier {
     await _putAll(list);
   }
 
-  /// Foto struk hanya ada di perangkat pembuatnya: rujukan dari perangkat lain
-  /// diabaikan, dan foto yang sudah ada di sini dipertahankan.
+  /// Rujukan foto struk hanya berlaku di perangkatnya sendiri, jadi milik
+  /// perangkat ini yang dipertahankan. Bila foto ikut sinkron, foto yang sudah
+  /// diganti atau dilepas di perangkat lain juga dilepas di sini.
   void _keepAttachment(Entity remote, Entity? local) {
     if (remote is! Txn) return;
-    remote.attachment = local is Txn ? local.attachment : null;
+    final mine = local is Txn ? local.attachment : null;
+    final name = remote.extra['foto'];
+    final changed =
+        settings.syncPhotos &&
+        name is String &&
+        local is Txn &&
+        name != (local.extra['foto'] ?? '');
+    mine == null || changed
+        ? remote.extra.remove('attachment')
+        : remote.extra['attachment'] = mine;
+  }
+
+  /// Foto [t] sudah diambil dari server ke [ref]. Catatannya sendiri tidak
+  /// berubah.
+  Future<void> keepPhoto(Txn t, String ref) async {
+    await _putAll([(tTxns, t..extra['attachment'] = ref)]);
+    notifyListeners();
   }
 
   /// Melupakan rujukan foto struk di [list] tanpa menganggap catatannya diubah:
   /// rujukan foto tidak pernah ikut tersinkron.
   Future<void> dropAttachments(List<Txn> list) =>
-      _putAll([for (final t in list) (tTxns, t..attachment = null)]);
+      _putAll([for (final t in list) (tTxns, t..extra.remove('attachment'))]);
 
   /// Naik setiap kali baris dari perangkat lain masuk.
   int remoteRev = 0;
@@ -936,6 +964,9 @@ class Repository extends ChangeNotifier {
     'sync_fresh',
     'sync_clean',
     'sync_used',
+    'sync_photos',
+    'photo_day',
+    'photo_reset',
     'tg_linked',
     'pos_held',
     'pos_account',
@@ -947,6 +978,10 @@ class Repository extends ChangeNotifier {
     'badges',
     'wonChallenges',
     'notif_shown',
+    'budget_shown',
+    'bank_on',
+    'bank_inbox',
+    'bank_wallet',
     'subs_ignored',
     'txn_draft',
     'bankAccounts',
@@ -989,7 +1024,17 @@ class Repository extends ChangeNotifier {
       if (due.isNotEmpty || r.nextDate != before) {
         // Id-nya tetap per tanggal: yang sudah ada (mis. sudah dibuat perangkat
         // lain, atau sengaja dihapus/diubah pengguna) tidak dibuat ulang.
-        created.addAll(due.where((t) => _data[tTxns]![t.id] == null));
+        created.addAll(
+          due.where(
+            (t) =>
+                _data[tTxns]![t.id] == null &&
+                // Salah satu dompetnya sudah dihapus: memindahkan ke tempat yang
+                // tidak ada berarti uangnya hilang.
+                (t.kind != TxKind.transfer ||
+                    (account(t.accountId)?.deleted == false &&
+                        account(t.toAccountId)?.deleted == false)),
+          ),
+        );
         // Memajukan tanggal bukan ubahan pengguna. Tanpa waktu ubah baru, aturan
         // yang sementara itu diubah atau dihapus di perangkat lain tetap menang.
         upsert(r, notify: false, touch: false);

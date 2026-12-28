@@ -28,7 +28,8 @@ int reservedUntil(Repository r, DateRange range, DateTime now) {
       now,
       days: left.round(),
     )) {
-      if (u.date.isAfter(today) && !dayOf(u.date).isAfter(range.end)) {
+      if ((u.rule.ask || u.date.isAfter(today)) &&
+          !dayOf(u.date).isAfter(range.end)) {
         sum += u.rule.amount;
       }
     }

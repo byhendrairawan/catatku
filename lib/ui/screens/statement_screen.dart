@@ -49,7 +49,7 @@ class _StatementScreenState extends State<StatementScreen> {
     if (a != null) {
       _use(r, a);
     } else if (r.accounts.length == 1) {
-      _use(r, r.accounts.first);
+      _use(r, r.mainAccount!);
     }
   }
 

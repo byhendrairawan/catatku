@@ -493,7 +493,7 @@ class _GoalMoveState extends State<_GoalMove> {
         .map((d) => d.accountId)
         .where(live)
         .firstOrNull;
-    return last ?? r.accounts.firstOrNull?.id;
+    return last ?? r.mainAccount?.id;
   }
 
   @override
@@ -1029,7 +1029,7 @@ class _DebtPaySheetState extends State<DebtPaySheet> {
           : widget.debt.remaining,
     ),
   );
-  late String? account = context.repo.accounts.firstOrNull?.id;
+  late String? account = context.repo.mainAccount?.id;
 
   @override
   void dispose() {
@@ -1142,7 +1142,7 @@ class _DebtEditorState extends State<DebtEditor> {
   final pending = <int>[];
   late final int paidBefore;
   bool recordTxn = true;
-  late String? payAccount = context.repo.accounts.firstOrNull?.id;
+  late String? payAccount = context.repo.mainAccount?.id;
 
   @override
   void initState() {
@@ -1525,9 +1525,15 @@ class RuleRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = context.repo;
+    final move = x.kind == TxKind.transfer;
+    final cat = r.category(x.categoryId);
     final money = moneyOf(context)(
       yearly ? monthlyCost(x) * 12 : x.amount,
-      sign: x.kind == TxKind.income ? '+' : '',
+      sign: x.ask
+          ? '±'
+          : x.kind == TxKind.income
+          ? '+'
+          : '',
     );
     return InkWell(
       borderRadius: context.look.small,
@@ -1537,8 +1543,8 @@ class RuleRow extends StatelessWidget {
         child: Row(
           children: [
             IconTile(
-              icon: r.category(x.categoryId)?.icon ?? 'receipt',
-              color: r.category(x.categoryId)?.color ?? 0xFF1C7ED6,
+              icon: move ? 'swap' : cat?.icon ?? 'receipt',
+              color: move ? 0xFF6366F1 : cat?.color ?? 0xFF1C7ED6,
               size: 42,
             ),
             const SizedBox(width: 14),
@@ -1549,9 +1555,17 @@ class RuleRow extends StatelessWidget {
                   Text(
                     x.memo.isNotEmpty
                         ? x.memo
-                        : (r.category(x.categoryId)?.name ?? 'Tagihan'),
+                        : move
+                        ? 'Transfer rutin'
+                        : (cat?.name ?? 'Tagihan'),
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
+                  if (move)
+                    Text(
+                      '${r.account(x.accountId)?.name ?? '?'} ke '
+                      '${r.account(x.toAccountId)?.name ?? '?'}',
+                      style: TextStyle(color: context.c.mute, fontSize: 13),
+                    ),
                   Text(
                     ruleSchedule(x),
                     style: TextStyle(color: context.c.mute, fontSize: 13),

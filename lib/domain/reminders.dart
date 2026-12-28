@@ -139,7 +139,9 @@ List<PlannedReminder> planReminders({
       'bill:${u.rule.id}',
       u.date.subtract(const Duration(days: 1)),
       'Besok jatuh tempo: ${u.rule.memo.isEmpty ? 'tagihan' : u.rule.memo}',
-      '${money(u.rule.amount)} akan tercatat otomatis besok.',
+      u.rule.ask
+          ? 'Sekitar ${money(u.rule.amount)}. Ketuk untuk mengisi jumlahnya setelah dibayar.'
+          : '${money(u.rule.amount)} akan tercatat otomatis besok.',
     );
   }
   // Cicilan bertenor: sehari sebelum tanggal bayar. Yang sudah lewat dan belum

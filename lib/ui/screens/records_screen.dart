@@ -10,9 +10,12 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../domain/calc.dart';
+import '../../domain/habits.dart';
 import '../../domain/month.dart';
 import '../../domain/recap.dart';
 import '../../domain/schedule.dart';
+import '../../domain/bank_notice.dart';
+import '../sheets/bank_sheet.dart';
 import '../sheets/due.dart';
 import '../sheets/assistant_sheet.dart';
 import '../sheets/extras.dart';
@@ -351,7 +354,9 @@ class RecordsScreen extends StatelessWidget {
     // Satu ajakan saja sekaligus; data contoh didahulukan.
     final Widget? banner = r.hasSamples
         ? const _SampleBanner()
-        : level ??
+        : _bankBanner(context) ??
+              level ??
+              _paydayBanner(context, now) ??
               (recap != null && s.recapHidden != recap
                   ? RecapBanner(year: recap)
                   : null);
@@ -458,6 +463,115 @@ class RecordsScreen extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Ajakan menyamakan awal bulan dengan tanggal gajian, sekali saja.
+Widget? _paydayBanner(BuildContext context, DateTime now) {
+  final r = context.repo;
+  final s = r.settings;
+  if (s.extra['payday_asked'] == true) return null;
+  final day = r.memo('payday:${ymd(now)}', () => paydayPattern(r, now) ?? 0);
+  if (day == 0) return null;
+  void done(int? start) {
+    final old = s.monthStart;
+    s.extra['payday_asked'] = true;
+    if (start != null) s.monthStart = start;
+    r.saveSettings();
+    if (start == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Hitungan bulan sekarang mulai tanggal $start'),
+        action: SnackBarAction(
+          label: 'Batalkan',
+          onPressed: () {
+            s.monthStart = old;
+            r.saveSettings();
+          },
+        ),
+      ),
+    );
+  }
+
+  return Container(
+    padding: const EdgeInsets.fromLTRB(14, 12, 6, 6),
+    decoration: BoxDecoration(
+      color: context.c.brandSoft,
+      borderRadius: context.look.small,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ArtIcon('cal', size: 22, color: context.c.brand),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Gajimu biasanya masuk sekitar tanggal $day. Mulai hitungan '
+                'bulan dari tanggal itu supaya jatah belanja pas dari gajian '
+                'ke gajian?',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: context.c.ink,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
+        ),
+        Wrap(
+          alignment: WrapAlignment.end,
+          spacing: 8,
+          children: [
+            TextButton(
+              onPressed: () => done(null),
+              child: const Text('Tidak usah'),
+            ),
+            FilledButton.tonal(
+              onPressed: () => done(day),
+              child: Text('Mulai tanggal $day'),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+/// Transaksi dari notifikasi bank yang menunggu disetujui.
+Widget? _bankBanner(BuildContext context) {
+  final n = context.repo.settings.bankInbox.length;
+  if (n == 0) return null;
+  return Material(
+    color: context.c.brandSoft,
+    borderRadius: context.look.small,
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: () => openBankInbox(context),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+        child: Row(
+          children: [
+            ArtIcon('phone', size: 22, color: context.c.brand),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                '$n transaksi dari notifikasi bank menunggu dicatat',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: context.c.ink,
+                ),
+              ),
+            ),
+            Icon(PhB.caretRight, size: 16, color: context.c.mute),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _SampleBanner extends StatelessWidget {

@@ -23,6 +23,9 @@ import 'security.dart';
 import '../../platform/files.dart';
 import '../../platform/notify.dart';
 import '../../platform/services.dart';
+import '../../domain/bank_notice.dart';
+import '../../platform/incoming.dart';
+import '../sheets/bank_sheet.dart';
 import '../sheets/error_sheet.dart';
 import '../sheets/extras.dart';
 import '../sheets/home_layout.dart';
@@ -549,6 +552,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
           sw(
+            'target',
+            0xFF0CA678,
+            'Anggaran hampir habis',
+            'Saat terpakai 80% dan saat batasnya terlewati',
+            s.remindBudget,
+            (v) async {
+              if (v &&
+                  Notifier.supported &&
+                  !await Notifier.requestPermission()) {
+                if (context.mounted) {
+                  toast(context, 'Izinkan notifikasi Catatku di pengaturan HP');
+                }
+                return;
+              }
+              // Dinyalakan lagi: yang sudah lewat batas dianggap diketahui.
+              s.extra.remove('budget_shown');
+              set(() => s.remindBudget = v);
+            },
+          ),
+          sw(
             'medal',
             0xFFF59F00,
             'Laporan akhir bulan',
@@ -616,6 +639,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
             syncLabel(SyncService.instance),
             onTap: () => openSync(context),
           ),
+          if (BankNotices.supported)
+            item(
+              'bank',
+              0xFF0B7285,
+              'Notifikasi bank',
+              s.bankOn
+                  ? 'Transaksi dari aplikasi bank ditawarkan untuk dicatat'
+                  : 'Mati',
+              onTap: () => openBankInbox(context),
+            ),
           if (!s.simple) ...[
             ListenableBuilder(
               listenable: TelegramService.instance ?? ValueNotifier(0),

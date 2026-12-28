@@ -4,8 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../data/models.dart';
 import '../data/repository.dart';
 import '../data/vault.dart';
+import 'photo_sync.dart';
 import 'sync_core.dart';
 import '../domain/errors.dart';
 
@@ -317,8 +319,42 @@ class SyncService extends ChangeNotifier {
     _refresh();
   }
 
+  /// Batas penyimpanan foto di server tercapai.
+  bool photosFull = false;
+
+  /// Foto menyusul catatannya. Kegagalannya tidak menggagalkan sinkron.
+  Future<bool> _photos(SyncCore core, Vault v) async {
+    final p = PhotoSync(core);
+    try {
+      await p.run(v);
+    } on SyncStopped {
+      rethrow;
+    } catch (e) {
+      debugPrint('Foto struk belum tersinkron: ${e.runtimeType}');
+    }
+    return p.full;
+  }
+
+  /// Menyalakan atau mematikan sinkron foto struk di perangkat ini.
+  Future<void> setPhotos(bool on) async {
+    repo.settings.syncPhotos = on;
+    repo.settings.extra.remove('photo_day');
+    PhotoSync.retry();
+    await repo.saveSettings();
+    if (on) unawaited(syncNow());
+  }
+
+  /// Mengambil foto [t] yang dibuat di perangkat lain. False bila belum ada.
+  Future<bool> fetchPhoto(Txn t) async {
+    final core = _core;
+    final v = _vault;
+    if (core == null || v == null || user == null) return false;
+    return PhotoSync(core).fetch(v, t);
+  }
+
   void _lock() {
     _vault = null;
+    photosFull = false;
     lastSynced = null;
     notice = null;
     repo.settings.extra
@@ -327,6 +363,8 @@ class SyncService extends ChangeNotifier {
       ..remove('sync_cursor')
       ..remove('sync_cursor_at')
       ..remove('sync_clean')
+      ..remove('photo_day')
+      ..remove('photo_reset')
       ..remove('sync_fresh');
   }
 
@@ -361,6 +399,7 @@ class SyncService extends ChangeNotifier {
       do {
         _again = false;
         await core.sync(v);
+        photosFull = await _photos(core, v);
       } while (_again && epoch == _epoch);
       if (epoch != _epoch) return;
       notice = core.tooLarge == 0

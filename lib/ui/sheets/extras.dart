@@ -10,6 +10,7 @@ import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../domain/calc.dart';
 import '../../domain/extras.dart';
+import '../../domain/habits.dart';
 import '../../domain/invest.dart';
 import '../../domain/secrets.dart';
 import '../../platform/attach.dart';
@@ -161,10 +162,27 @@ class QuickEntrySheet extends StatefulWidget {
 
 class _QuickEntrySheetState extends State<QuickEntrySheet> {
   final text = TextEditingController();
-  late String? accountId = context.repo.accounts.firstOrNull?.id;
+
+  /// Dompet yang dipilih sendiri; selain itu mengikuti kebiasaan kategorinya.
+  String? picked;
+  String? accountOf(QuickParse? p) =>
+      picked ??
+      usualAccount(context.repo, p?.kind ?? TxKind.expense, p?.categoryId);
   final saved = <Txn>[];
 
-  QuickParse? get parsed => parseQuick(text.text, context.repo.categories);
+  QuickParse? get parsed {
+    final r = context.repo;
+    final p = parseQuick(text.text, r.categories);
+    if (p == null) return null;
+    // Kategori yang pernah dipilih untuk catatan ini menang atas kata kunci.
+    final id = guessCategory(r, p.kind, p.memo) ?? p.categoryId;
+    return QuickParse(
+      kind: p.kind,
+      amount: p.amount,
+      categoryId: id,
+      memo: p.memo,
+    );
+  }
 
   Future<void> save() => once(this, _save);
 
@@ -180,7 +198,7 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
       kind: p.kind,
       amount: p.amount,
       categoryId: p.categoryId ?? r.fallbackCategory(p.kind)?.id,
-      accountId: accountId,
+      accountId: accountOf(p),
       occurredAt: DateTime.now(),
       memo: p.memo,
     );
@@ -335,13 +353,14 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
           DropdownButtonFormField<String>(
             isExpanded: true,
             icon: const Icon(PhB.caretDown, size: 16),
-            initialValue: accountId,
+            key: ValueKey(accountOf(p)),
+            initialValue: accountOf(p),
             decoration: const InputDecoration(labelText: 'Dari / ke dompet'),
             items: [
               for (final a in r.accounts)
                 DropdownMenuItem(value: a.id, child: Text(a.name)),
             ],
-            onChanged: (v) => setState(() => accountId = v),
+            onChanged: (v) => setState(() => picked = v),
           ),
           const SizedBox(height: 14),
           FilledButton.icon(
@@ -687,7 +706,7 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
 
   /// Kolom "Jam" dan "Buku" dari Ekspor CSV Catatku (dicocokkan persis).
   int? colTime, colBook;
-  late String? accountId = context.repo.accounts.firstOrNull?.id;
+  late String? accountId = context.repo.mainAccount?.id;
 
   @override
   void initState() {

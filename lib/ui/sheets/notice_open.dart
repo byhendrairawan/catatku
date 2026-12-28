@@ -11,6 +11,7 @@ import '../../domain/extras.dart' show cardBills;
 import '../widgets/common.dart';
 import 'arisan_sheet.dart';
 import 'asset_sheets.dart';
+import 'bill_pay.dart';
 import 'invest_sheets.dart';
 import 'level_sheet.dart';
 import 'managers.dart';
@@ -38,6 +39,8 @@ void openNotice(BuildContext context, String key) {
       final x = find<RecurringRule>(tRecurring);
       if (x == null) {
         openBills(context);
+      } else if (x.ask && x.active) {
+        openBillPay(context, x);
       } else {
         showPanel(context, (_) => RecurringEditor(existing: x));
       }

@@ -10,6 +10,9 @@ import '../data/repository.dart';
 import '../data/seed.dart' show mergeDuplicateCategories;
 import '../data/vault.dart';
 
+/// Nama tabel untuk potongan foto struk di `vault_items` (lihat PhotoSync).
+const photoTable = 'foto';
+
 /// Inti sinkronisasi: membuka brankas, menarik, dan mengirim data lewat
 /// PostgREST. Tidak bergantung pada Supabase Auth atau UI, sehingga bisa diuji
 /// langsung dengan server PostgREST lokal (lihat test/integration/).
@@ -44,19 +47,19 @@ class SyncCore {
   /// Paling banyak baris dan ukuran satu kiriman.
   static const maxRows = 200, maxBatch = 1024 * 1024;
 
-  Future<T> _net<T>(Future<T> f) => f.timeout(timeout);
+  Future<T> net<T>(Future<T> f) => f.timeout(timeout);
 
   /// Banyaknya data yang tidak dikirim di putaran terakhir karena melebihi
   /// [maxBlob]. Data lain tetap terkirim.
   int tooLarge = 0;
 
-  void _guard() {
+  void guard() {
     if (alive?.call() == false) throw const SyncStopped();
   }
 
   /// Baris brankas milik akun ini, atau null bila belum ada.
   Future<Map<String, dynamic>?> meta() =>
-      _net(db.from('vault_meta').select().maybeSingle());
+      net(db.from('vault_meta').select().maybeSingle());
 
   /// Membuat brankas (perangkat pertama) atau membukanya dengan kata sandi
   /// sinkron atau kode pemulihan. Melempar [SyncFailure] bila salah.
@@ -66,7 +69,7 @@ class SyncCore {
     if (m == null) {
       final salt = Vault.newSalt();
       final v = await Vault.derive(secret, salt, rounds: rounds);
-      await _net(
+      await net(
         db.from('vault_meta').insert({
           'salt': salt,
           'check_blob': await v.checkBlob(),
@@ -129,7 +132,7 @@ class SyncCore {
   Future<void> sync(Vault v) async {
     final x = repo.settings.extra;
     final valid = await stillValid(v);
-    _guard();
+    guard();
     if (!valid) throw const VaultChanged();
     if (x['sync_fresh'] == true) {
       // Sempat dipakai mencatat sebelum tarikan pertama berhasil: gabungkan,
@@ -152,8 +155,8 @@ class SyncCore {
   Future<void> _cleanOldRows() async {
     final until = repo.settings.extra['sync_clean'] as String?;
     if (until == null) return;
-    _guard();
-    await _net(db.from('vault_items').delete().lte('server_ts', until));
+    guard();
+    await net(db.from('vault_items').delete().lte('server_ts', until));
     repo.settings.extra.remove('sync_clean');
     await repo.saveSettings();
   }
@@ -191,7 +194,10 @@ class SyncCore {
     final from = settled ? saved : pullStart(saved);
     PullKey? after;
     while (true) {
-      var q = db.from('vault_items').select('tbl,id,blob,server_ts');
+      var q = db
+          .from('vault_items')
+          .select('tbl,id,blob,server_ts')
+          .neq('tbl', photoTable);
       if (after != null) {
         q = q.or(after.filter);
       } else if (from != null) {
@@ -202,14 +208,14 @@ class SyncCore {
       // bukan server_ts saja — kalau tidak, sisa baris di batas halaman terlewat.
       // Catatan: order() di postgrest-dart bawaannya MENURUN, jadi wajib
       // ascending: true (versi lama keliru dan bisa berputar terus).
-      final rows = await _net(
+      final rows = await net(
         q
             .order('server_ts', ascending: true)
             .order('tbl', ascending: true)
             .order('id', ascending: true)
             .limit(page),
       );
-      _guard();
+      guard();
       final got = <(String, Json)>[];
       for (final r in rows) {
         final t = r['tbl'] as String;
@@ -235,7 +241,7 @@ class SyncCore {
           }
         }
       }
-      _guard();
+      guard();
       if (replace) {
         all.addAll(got);
       } else {
@@ -263,7 +269,7 @@ class SyncCore {
       }
       changed = true;
     }
-    _guard();
+    guard();
     // Tidak ada yang baru: jangan menulis dan menggambar ulang semua layar.
     if (maxTs != null && maxTs != saved) {
       x['sync_cursor'] = maxTs;
@@ -309,11 +315,11 @@ class SyncCore {
 
     Future<void> flush() async {
       if (rows.isEmpty) return;
-      _guard();
-      await _net(
+      guard();
+      await net(
         db.from('vault_items').upsert(rows, onConflict: 'user_id,tbl,id'),
       );
-      _guard();
+      guard();
       await repo.markCleanAll(sent);
       done += rows.length;
       if (dirty.length > maxRows) onPush?.call(done, dirty.length);
@@ -327,7 +333,8 @@ class SyncCore {
       // bisa diubah selagi itu.
       final at = e.updatedAt;
       final json = {...e.toJson(), 'dirty': false};
-      // Foto struk tidak ikut tersinkron (di web isinya fotonya sendiri).
+      // Hanya berlaku di perangkat ini (di web isinya fotonya sendiri).
+      // Fotonya dikirim terpisah lewat PhotoSync.
       if (t == tTxns) json.remove('attachment');
       final blob = await v.encrypt(jsonEncode(json));
       // Batas yang sama dengan di server: satu baris yang ditolak akan
@@ -366,7 +373,7 @@ class SyncCore {
     final v = await Vault.derive(newSecret, salt, rounds: rounds);
     // Brankas diganti lebih dulu: perangkat lain yang sinkron setelah ini
     // langsung berhenti (salt berbeda) dan tidak menulis data berkunci lama.
-    await _net(
+    await net(
       db
           .from('vault_meta')
           .update({'salt': salt, 'check_blob': await v.checkBlob()})
@@ -378,6 +385,7 @@ class SyncCore {
     final x = repo.settings.extra;
     x['vault_salt'] = salt;
     x['vault_key'] = await v.exportKey();
+    x['photo_reset'] = true;
     // Baris lama baru dihapus setelah penggantinya terkirim semua.
     if (x['sync_cursor'] != null) x['sync_clean'] = x['sync_cursor'];
     await repo.saveSettings();
@@ -397,15 +405,15 @@ class SyncCore {
   /// RLS dan hasilnya false (akun login masih ada).
   Future<bool> deleteAccount() async {
     try {
-      await _net(db.rpc('delete_my_account'));
+      await net(db.rpc('delete_my_account'));
       return true;
     } on PostgrestException catch (e) {
       // PGRST202 = fungsi tidak ditemukan (sync.sql versi lama).
       if (e.code != 'PGRST202' && e.code != '42883') rethrow;
     }
     // Brankas dulu: perangkat lain langsung berhenti mengirim.
-    await _net(db.from('vault_meta').delete().not('salt', 'is', null));
-    await _net(db.from('vault_items').delete().not('id', 'is', null));
+    await net(db.from('vault_meta').delete().not('salt', 'is', null));
+    await net(db.from('vault_items').delete().not('id', 'is', null));
     // Data bot Telegram ikut dihapus (tabelnya mungkin tidak dipasang).
     for (final t in const [
       'telegram_links',
@@ -413,7 +421,7 @@ class SyncCore {
       'telegram_summary',
     ]) {
       try {
-        await _net(db.from(t).delete().not('user_id', 'is', null));
+        await net(db.from(t).delete().not('user_id', 'is', null));
       } on PostgrestException catch (e) {
         debugPrint('Hapus $t: $e');
       }

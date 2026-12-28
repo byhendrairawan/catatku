@@ -198,6 +198,10 @@ class Account extends Entity {
   int get dueDay => (extra['due_day'] as num?)?.toInt() ?? 0;
   set dueDay(int v) => extra['due_day'] = v;
 
+  /// Dompet utama: dipilih lebih dulu saat mencatat.
+  bool get main => extra['main'] == true;
+  set main(bool v) => v ? extra['main'] = true : extra.remove('main');
+
   static const _k = [
     'name',
     'icon',
@@ -327,8 +331,21 @@ class Txn extends Entity {
 
   /// Lampiran foto struk: path berkas (native) atau data URI (web).
   String? get attachment => extra['attachment'] as String?;
-  set attachment(String? v) =>
-      v == null ? extra.remove('attachment') : extra['attachment'] = v;
+  set attachment(String? v) {
+    // Diganti atau dilepas: foto lama di server bukan lagi milik catatan ini.
+    if (photo != null && v != attachment && v != photo) extra['foto'] = '';
+    v == null ? extra.remove('attachment') : extra['attachment'] = v;
+  }
+
+  /// Nama foto struk di server sinkron. Null bila tidak ada atau belum dikirim;
+  /// isinya mungkin belum ada di perangkat ini (lihat [attachment]).
+  String? get photo {
+    final v = extra['foto'];
+    return v is String && v.isNotEmpty ? v : null;
+  }
+
+  /// Punya foto struk, di perangkat ini atau di perangkat lain.
+  bool get hasPhoto => attachment != null || photo != null;
 
   /// Mata uang asing: kode (USD, SGD, ...) dan nominal aslinya.
   String? get fxCurrency => extra['fx_currency'] as String?;
@@ -581,6 +598,16 @@ class RecurringRule extends Entity {
   /// Dijeda: tidak dicatat dan tidak dihitung sampai dilanjutkan.
   bool get paused => extra['paused'] == true;
   set paused(bool v) => v ? extra['paused'] = true : extra.remove('paused');
+
+  /// Jumlahnya berubah-ubah (listrik, air): saat jatuh tempo ditanya dulu,
+  /// tidak langsung dicatat. [amount] menjadi perkiraan dari yang terakhir.
+  bool get ask => extra['ask'] == true;
+  set ask(bool v) => v ? extra['ask'] = true : extra.remove('ask');
+
+  /// Dompet tujuan untuk transfer rutin.
+  String? get toAccountId => extra['to_account_id'] as String?;
+  set toAccountId(String? v) =>
+      v == null ? extra.remove('to_account_id') : extra['to_account_id'] = v;
 
   /// Jadwal berikutnya sudah melewati [until].
   bool get ended => switch (until) {
@@ -911,6 +938,14 @@ class Settings {
   /// Notifikasi laporan level boros atau hemat di hari terakhir bulan.
   bool get remindLevel => extra['remind_level'] as bool? ?? true;
   set remindLevel(bool v) => extra['remind_level'] = v;
+
+  /// Foto struk ikut sinkron antar perangkat.
+  bool get syncPhotos => extra['sync_photos'] == true;
+  set syncPhotos(bool v) => extra['sync_photos'] = v;
+
+  /// Notifikasi saat anggaran terpakai 80% dan saat habis.
+  bool get remindBudget => extra['remind_budget'] as bool? ?? true;
+  set remindBudget(bool v) => extra['remind_budget'] = v;
 
   /// Notifikasi batas lapor SPT Tahunan.
   bool get remindTax => extra['remind_tax'] as bool? ?? false;

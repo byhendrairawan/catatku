@@ -1,6 +1,9 @@
 package id.catatku.catatku
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -25,7 +28,41 @@ class MainActivity : FlutterFragmentActivity() {
             result.notImplemented()
           }
         }
+    val share = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "catatku/share")
+    share.setMethodCallHandler { call, result ->
+      if (call.method == "take") result.success(ShareInbox.take()) else result.notImplemented()
+    }
+    // Layar Catatku mengambil sendiri isinya setelah diberi tahu.
+    ShareInbox.onNew = { share.invokeMethod("new", null) }
+    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "catatku/bank")
+        .setMethodCallHandler { call, result ->
+          when (call.method) {
+            "setOn" -> {
+              BankListener.setOn(this, call.arguments == true)
+              result.success(null)
+            }
+            "allowed" -> result.success(BankListener.allowed(this))
+            "take" -> result.success(BankListener.take(this))
+            "openAccess" -> result.success(openSettings(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            "openAppInfo" ->
+                result.success(
+                    openSettings(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts("package", packageName, null),
+                    )
+                )
+            else -> result.notImplemented()
+          }
+        }
   }
+
+  override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+    ShareInbox.onNew = null
+    super.cleanUpFlutterEngine(flutterEngine)
+  }
+
+  private fun openSettings(action: String, data: Uri? = null): Boolean =
+      runCatching { startActivity(Intent(action, data)) }.isSuccess
 
   // Sebelum Android 13: layar diamankan hanya saat ditinggal, supaya tangkapan
   // layar biasa tetap bisa dipakai.

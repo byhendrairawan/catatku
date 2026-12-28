@@ -83,7 +83,7 @@ class _SyncSheetState extends State<SyncSheet> {
             PanelHeader('Sinkronisasi', subtitle: syncLabel(svc)),
             panelBody([
               Text(
-                'Pakai satu akun di HP, laptop Windows/Linux, dan browser. Data dienkripsi di perangkat dengan kata sandi sinkron sebelum dikirim, jadi isi catatan tidak bisa dibaca di server. Foto struk tidak ikut tersinkron.',
+                'Pakai satu akun di HP, laptop Windows/Linux, dan browser. Data dienkripsi di perangkat dengan kata sandi sinkron sebelum dikirim, jadi isi catatan tidak bisa dibaca di server.',
                 style: TextStyle(color: context.c.mute, fontSize: 13),
               ),
               const SizedBox(height: 14),
@@ -305,6 +305,25 @@ class _SyncSheetState extends State<SyncSheet> {
       ),
     if (svc.notice != null)
       Text(svc.notice!, style: TextStyle(color: context.c.gold, fontSize: 13)),
+    const SizedBox(height: 4),
+    SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      value: svc.repo.settings.syncPhotos,
+      onChanged: (v) => run(() => svc.setPhotos(v)),
+      title: const Text('Ikutkan foto struk'),
+      subtitle: Text(
+        svc.repo.settings.syncPhotos
+            ? 'Salinan kecilnya dikirim terenkripsi. Nyalakan juga di '
+                  'perangkat lain.'
+            : 'Perbarui Catatku di semua perangkat dulu sebelum dinyalakan.',
+      ),
+    ),
+    if (svc.photosFull)
+      Text(
+        'Ruang foto di server sudah penuh. Foto yang belum terkirim tetap ada '
+        'di perangkat ini.',
+        style: TextStyle(color: context.c.gold, fontSize: 13),
+      ),
     const SizedBox(height: 10),
     FilledButton.icon(
       onPressed: svc.state == SyncState.syncing ? null : svc.syncNow,

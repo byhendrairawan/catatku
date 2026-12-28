@@ -86,7 +86,7 @@ Txn paymentTxn(
     categoryId: sale
         ? r.byPath(TxKind.income, 'Penjualan')?.id
         : r.byPath(TxKind.expense, 'Pembelian stok')?.id,
-    accountId: accountId ?? r.accounts.firstOrNull?.id,
+    accountId: accountId ?? r.mainAccount?.id,
     occurredAt: at,
     memo: '${inv.number}${who == null ? '' : ' · $who'}',
   )..invoiceId = inv.id;
@@ -177,7 +177,7 @@ Future<void> recordEquity(
       categoryId: capital
           ? r.byPath(TxKind.income, 'Modal usaha')?.id
           : r.byPath(TxKind.expense, 'Prive')?.id,
-      accountId: accountId ?? r.accounts.firstOrNull?.id,
+      accountId: accountId ?? r.mainAccount?.id,
       occurredAt: at ?? DateTime.now(),
       memo: memo.isEmpty ? (capital ? 'Setor modal' : 'Ambil prive') : memo,
     )..equity = capital ? 'capital' : 'drawing',

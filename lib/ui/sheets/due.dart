@@ -13,6 +13,7 @@ import '../../data/repository.dart';
 import '../../domain/schedule.dart';
 import '../widgets/common.dart';
 import 'arisan_sheet.dart';
+import 'bill_pay.dart';
 import 'managers.dart';
 import 'plans.dart';
 import 'txn_editor.dart';
@@ -43,6 +44,10 @@ import 'txn_editor.dart';
 
 /// Membuka tempat membayar atau mengubah tagihan ini.
 void openDue(BuildContext context, DueItem d) => switch (d) {
+  // Yang jumlahnya ditanya boleh diisi lebih awal, asal jadwal berikutnya.
+  BillDue(:final rule, :final date)
+      when rule.ask && dayOf(date) == dayOf(rule.nextDate) =>
+    openBillPay(context, rule),
   BillDue(:final rule) => showPanel(
     context,
     (_) => RecurringEditor(existing: rule),

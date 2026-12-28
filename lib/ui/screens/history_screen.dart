@@ -608,13 +608,22 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       first: x.first,
                       last: x.last,
                       selected: picking && picked.contains(x.t.id),
-                      child: TxnTile(
-                        x.t,
-                        key: ValueKey(x.t.id),
-                        selected: picking ? picked.contains(x.t.id) : null,
-                        onTap: picking ? () => toggle(x.t) : null,
-                        onLongPress: () => toggle(x.t),
-                      ),
+                      child: picking
+                          ? TxnTile(
+                              x.t,
+                              key: ValueKey(x.t.id),
+                              selected: picked.contains(x.t.id),
+                              onTap: () => toggle(x.t),
+                              onLongPress: () => toggle(x.t),
+                            )
+                          : SwipeTxn(
+                              x.t,
+                              key: ValueKey(x.t.id),
+                              child: TxnTile(
+                                x.t,
+                                onLongPress: () => toggle(x.t),
+                              ),
+                            ),
                     ),
                   ),
                   _ => null,

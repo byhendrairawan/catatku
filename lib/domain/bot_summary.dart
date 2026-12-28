@@ -42,15 +42,16 @@ Map<String, dynamic> buildBotSummary(Repository r, DateTime now) {
 
   final bills = <Map<String, dynamic>>[
     for (final u in upcomingBills(r.recurring, now, days: 35))
-      {
-        'id': u.rule.id,
-        'n': u.rule.memo.isNotEmpty
-            ? u.rule.memo
-            : a.catName(u.rule.categoryId),
-        'amt': u.rule.amount,
-        'd': ymd(u.date),
-        'k': 'bill',
-      },
+      if (!u.date.isBefore(today))
+        {
+          'id': u.rule.id,
+          'n': u.rule.memo.isNotEmpty
+              ? u.rule.memo
+              : a.catName(u.rule.categoryId),
+          'amt': u.rule.amount,
+          'd': ymd(u.date),
+          'k': 'bill',
+        },
     for (final d in r.debts)
       if (d.kind == DebtKind.owe)
         for (final x in installmentsLeft(d))

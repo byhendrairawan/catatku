@@ -9,7 +9,9 @@ import '../../data/invest_ops.dart';
 import '../../data/models.dart';
 import '../../data/txn_links.dart';
 import '../../domain/invest.dart' show fmtUnits;
+import '../../domain/errors.dart';
 import '../../platform/attach.dart';
+import '../../platform/sync.dart';
 import '../widgets/common.dart';
 import '../widgets/paper.dart';
 import 'extras.dart' show ProofAction, askProof, pickProof, showReceipt;
@@ -54,6 +56,27 @@ Future<bool> confirmDeleteTxn(BuildContext context, Txn t) async {
     ),
   );
   if (ok != true || !context.mounted) return false;
+  await deleteTxnWithUndo(context, t);
+  return true;
+}
+
+/// Hapus dari baris yang digeser. Ditanya dulu hanya bila ada catatan lain
+/// yang ikut berubah; selain itu cukup tombol Batalkan.
+Future<void> swipeDeleteTxn(BuildContext context, Txn t) async {
+  final linked =
+      t.reimburseOf != null ||
+      t.investId != null ||
+      t.invoiceId != null ||
+      context.repo.reimbursementsOf(t.id).isNotEmpty;
+  if (linked) {
+    await confirmDeleteTxn(context, t);
+  } else {
+    await deleteTxnWithUndo(context, t);
+  }
+}
+
+/// Menghapus [t] beserta pasangannya, dengan tombol Batalkan.
+Future<void> deleteTxnWithUndo(BuildContext context, Txn t) async {
   final repo = context.repo;
   final messenger = ScaffoldMessenger.of(context);
   sfx(context, Sfx.pop);
@@ -69,7 +92,6 @@ Future<bool> confirmDeleteTxn(BuildContext context, Txn t) async {
       ),
     ),
   );
-  return true;
 }
 
 class TxnDetail extends StatelessWidget {
@@ -143,6 +165,24 @@ class TxnDetail extends StatelessWidget {
       await r.upsert(live);
       if (context.mounted) toast(context, 'Bukti dilampirkan');
     }
+
+    Future<void> fetchPhoto() => once(t, () async {
+      var ok = false;
+      try {
+        ok = await SyncService.instance?.fetchPhoto(t) ?? false;
+      } catch (e) {
+        if (context.mounted) toast(context, friendlyError(e));
+        return;
+      }
+      if (ok || !context.mounted) return;
+      toast(
+        context,
+        SyncService.instance?.user == null
+            ? 'Masuk ke Sinkronisasi dulu untuk mengambil fotonya'
+            : 'Fotonya belum sampai di server. Buka Catatku di perangkat '
+                  'yang membuatnya, lalu coba lagi.',
+      );
+    });
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -292,7 +332,17 @@ class TxnDetail extends StatelessWidget {
                         ),
                       ),
                     ],
-                    if (t.attachment == null) ...[
+                    if (t.attachment == null && t.photo != null) ...[
+                      const DashedRule(),
+                      Center(
+                        child: TextButton.icon(
+                          onPressed: fetchPhoto,
+                          icon: const Icon(PhB.image, size: 18),
+                          label: const Text('Ambil bukti dari perangkat lain'),
+                        ),
+                      ),
+                    ],
+                    if (!t.hasPhoto) ...[
                       const DashedRule(),
                       Center(
                         child: TextButton.icon(

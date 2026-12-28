@@ -327,7 +327,8 @@ String recurringTxnId(String ruleId, DateTime date) =>
 /// Yang dijeda tidak bergerak; yang punya batas berhenti di tanggal itu.
 List<Txn> dueRecurring(RecurringRule r, DateTime today) {
   final out = <Txn>[];
-  if (r.paused) return out;
+  // Yang jumlahnya ditanya dulu dicatat dari lembar tagihannya.
+  if (r.paused || r.ask) return out;
   final limit = DateTime(today.year, today.month, today.day);
   // Hanya tanggalnya yang dihitung: jam di nextDate (mis. dari "besok" saat
   // aturan dibuat) tidak boleh menunda catatan ke hari berikutnya.
@@ -343,6 +344,7 @@ List<Txn> dueRecurring(RecurringRule r, DateTime today) {
         amount: r.amount,
         categoryId: r.categoryId,
         accountId: r.accountId,
+        toAccountId: r.kind == TxKind.transfer ? r.toAccountId : null,
         occurredAt: at,
         memo: r.memo,
         recurringId: r.id,
@@ -360,6 +362,14 @@ List<Txn> dueRecurring(RecurringRule r, DateTime today) {
   }
   return out;
 }
+
+/// Memajukan jadwal [r] satu kali.
+void nextTurn(RecurringRule r) => r.nextDate = advance(
+  r.nextDate,
+  r.frequency,
+  anchorDay: r.anchorDay,
+  every: r.every,
+);
 
 /// Memajukan jadwal [r] ke tanggal pertama yang belum lewat, tanpa mencatat
 /// yang terlewat.
@@ -560,7 +570,9 @@ class Upcoming {
   final DateTime date;
 }
 
-/// Jadwal tagihan/langganan dalam [days] hari ke depan, urut tanggal.
+/// Jadwal tagihan/langganan dalam [days] hari ke depan, urut tanggal. Tagihan
+/// yang jumlahnya ditanya dulu ikut walau tanggalnya lewat, karena belum
+/// tercatat.
 List<Upcoming> upcomingBills(
   Iterable<RecurringRule> rules,
   DateTime now, {
@@ -578,7 +590,7 @@ List<Upcoming> upcomingBills(
     while (!d.isAfter(until) &&
         (last == null || !dayOf(d).isAfter(last)) &&
         guard < 400) {
-      if (!d.isBefore(today)) out.add(Upcoming(r, d));
+      if (r.ask || !d.isBefore(today)) out.add(Upcoming(r, d));
       d = advance(d, r.frequency, anchorDay: r.anchorDay, every: r.every);
       guard++;
     }

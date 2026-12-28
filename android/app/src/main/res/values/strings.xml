@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_desc">Sisa bulan ini, belanja hari ini, dan tombol catat cepat</string>
+    <string name="share_failed">Isinya tidak bisa dibuka Catatku</string>
+    <string name="shortcut_out">Pengeluaran</string>
+    <string name="shortcut_out_long">Catat pengeluaran</string>
+    <string name="shortcut_in">Pemasukan</string>
+    <string name="shortcut_in_long">Catat pemasukan</string>
+    <string name="shortcut_scan">Scan struk</string>
+    <string name="shortcut_scan_long">Scan struk belanja</string>
 </resources>

@@ -1,0 +1,277 @@
+/// Membaca notifikasi bank dan dompet digital menjadi calon catatan. Tidak ada
+/// yang tercatat tanpa disetujui satu per satu.
+library;
+
+import '../core/format.dart';
+import '../data/models.dart';
+import '../data/repository.dart';
+import 'habits.dart';
+
+/// Aplikasi yang notifikasinya dibaca. Harus sama dengan `APPS` di
+/// BankListener.kt.
+const bankApps = <String, String>{
+  'com.bca': 'BCA mobile',
+  'com.bca.mybca.omni.android': 'myBCA',
+  'com.bcadigital.blu': 'blu',
+  'id.co.bri.brimo': 'BRImo',
+  'id.bmri.livin': 'Livin',
+  'id.bni.wondr': 'wondr',
+  'co.id.bankbsi.superapp': 'BYOND',
+  'com.bsm.activity2': 'BSI Mobile',
+  'id.co.btn.mobilebanking.android': 'bale',
+  'id.co.cimbniaga.mobile.android': 'OCTO',
+  'net.myinfosys.PermataMobileX': 'Permata ME',
+  'com.ocbcnisp.onemobileapp': 'OCBC',
+  'com.maybank2u.life': 'MAE',
+  'com.jago.digitalBanking': 'Jago',
+  'id.co.bankbkemobile.digitalbank': 'SeaBank',
+  'com.btpn.dc': 'Jenius',
+  'com.bnc.finance': 'neobank',
+  'com.alloapp.yump': 'Allo Bank',
+  'id.aladinbank.mobile': 'Aladin',
+  'com.krom.android': 'Krom',
+  'com.gojek.gopay': 'GoPay',
+  'com.gojek.app': 'GoPay',
+  'ovo.id': 'OVO',
+  'id.dana': 'DANA',
+  'com.shopeepay.id': 'ShopeePay',
+  'id.flip': 'Flip',
+};
+
+/// Nama lain banknya, untuk mencocokkan nama dompet.
+const _bankNames = <String, List<String>>{
+  'com.bca': ['bca'],
+  'com.bca.mybca.omni.android': ['bca'],
+  'id.co.bri.brimo': ['bri'],
+  'id.bmri.livin': ['mandiri'],
+  'id.bni.wondr': ['bni'],
+  'co.id.bankbsi.superapp': ['bsi'],
+  'com.bsm.activity2': ['bsi'],
+  'id.co.btn.mobilebanking.android': ['btn'],
+  'id.co.cimbniaga.mobile.android': ['cimb'],
+  'net.myinfosys.PermataMobileX': ['permata'],
+  'com.maybank2u.life': ['maybank'],
+  'com.alloapp.yump': ['allo'],
+};
+
+/// Calon catatan dari satu notifikasi, menunggu disetujui.
+class BankNotice {
+  BankNotice({
+    required this.id,
+    required this.app,
+    required this.kind,
+    required this.amount,
+    required this.at,
+    this.memo = '',
+    this.text = '',
+  });
+  final String id, app, memo, text;
+  final TxKind kind;
+  final int amount;
+  final DateTime at;
+
+  String get appName => bankApps[app] ?? app;
+
+  Json toJson() => {
+    'id': id,
+    'app': app,
+    'kind': kind.name,
+    'amount': amount,
+    'at': at.toIso8601String(),
+    'memo': memo,
+    'text': text,
+  };
+
+  static BankNotice? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final at = DateTime.tryParse('${j['at']}');
+    final kind = TxKind.values.asNameMap()['${j['kind']}'];
+    final amount = j['amount'];
+    if (at == null || kind == null || amount is! int) return null;
+    return BankNotice(
+      id: '${j['id']}',
+      app: '${j['app']}',
+      kind: kind,
+      amount: amount,
+      at: at,
+      memo: '${j['memo'] ?? ''}',
+      text: '${j['text'] ?? ''}',
+    );
+  }
+}
+
+final _money = RegExp(
+  r'\b(?:rp|idr)\.?\s*(\d[\d.,]*\d|\d)(?!\s*(?:rb|ribu|jt|juta|k\b))',
+  caseSensitive: false,
+);
+
+/// Nominal yang bukan nilai transaksinya.
+final _notAmount = RegExp(
+  r'(saldo|biaya|admin|fee|limit|sisa|poin|cashback)[^.\n]{0,20}$',
+  caseSensitive: false,
+);
+
+int? _amount(String raw) {
+  // Dua angka di belakang tanda terakhir adalah sen: 50.000,00 atau 50,000.00.
+  final whole = raw.replaceFirst(RegExp(r'[.,]\d{2}$'), '');
+  final n = int.tryParse(whole.replaceAll(RegExp('[.,]'), ''));
+  return n == null || n <= 0 || n > 1000000000000 ? null : n;
+}
+
+RegExp _words(String s) => RegExp('\\b(?:$s)\\b', caseSensitive: false);
+
+final _topUp = _words(r'top ?up|topup|isi saldo');
+final _outFirst = _words(
+  r'pembayaran(?:mu|anda| anda| kamu)? (?:ke|di|untuk|kepada)|'
+  r'transfer (?:ke|kepada)|bayar ke',
+);
+final _in = _words(
+  r'masuk|diterima|menerima|terima dari|dapat transfer|refund|'
+  r'pengembalian dana|received|credited|dana masuk|uang masuk|dikembalikan',
+);
+final _out = _words(
+  r'pembayaran|bayar|membayar|dibayar|transaksi|transfer|pembelian|belanja|'
+  r'debit|didebet|debet|tarik tunai|penarikan|keluar|dikirim|mengirim|kirim|'
+  r'qris|payment|paid|purchase|sent|debited',
+);
+final _promo = _words(
+  r'promo|diskon|voucher|hingga|s\.?/?d|menang|hadiah|gratis|undian|'
+  r'pinjaman|paylater|yuk|ayo|buruan|spesial|mulai dari|minimal|min',
+);
+final _done = _words(r'berhasil|sukses|successful|success|telah|sudah');
+final _failed = _words(
+  r'gagal|ditolak|dibatalkan|tidak berhasil|failed|declined|menunggu|segera|'
+  r'jatuh tempo|tagihan (?:kamu|anda|mu)',
+);
+
+final _party = RegExp(
+  r'\b(?:kepada|ke|di|dari|to|at|from)\s+([^\n.,;:()]{2,60})',
+  caseSensitive: false,
+);
+final _partyEnd = RegExp(
+  r'\s+(?:pada|tanggal|tgl|sebesar|senilai|sejumlah|berhasil|sukses|telah|'
+  r'sudah|dengan|via|melalui|menggunakan|pakai|rp|idr|on|using|for|untuk|'
+  r'diterima|masuk|ke|dari|no|nomor)\b.*$',
+  caseSensitive: false,
+);
+final _generic = RegExp(
+  r'^(?:rekening|rek|akun|saldo|kartu|dompet|nomor|no|bank)\b',
+  caseSensitive: false,
+);
+
+String _memo(String text) {
+  for (final m in _party.allMatches(text)) {
+    final s = m[1]!
+        .replaceFirst(_partyEnd, '')
+        // Nomor rekening, kartu, dan HP tidak ikut disimpan.
+        .replaceAll(RegExp(r'[\d*xX•-]{4,}'), '')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (s.length < 2 ||
+        _generic.hasMatch(s) ||
+        !s.contains(RegExp('[A-Za-z]'))) {
+      continue;
+    }
+    return clipText(s, 60);
+  }
+  return '';
+}
+
+/// Null bila notifikasinya bukan transaksi yang sudah terjadi (promo, tagihan,
+/// pembayaran gagal) atau arah uangnya tidak jelas.
+({TxKind kind, int amount, String memo})? parseBankText(String text) {
+  if (_failed.hasMatch(text)) return null;
+  if (_promo.hasMatch(text) && !_done.hasMatch(text)) return null;
+  int? amount;
+  for (final m in _money.allMatches(text)) {
+    if (_notAmount.hasMatch(text.substring(0, m.start))) continue;
+    amount = _amount(m[1]!);
+    if (amount != null) break;
+  }
+  if (amount == null) return null;
+  final TxKind kind;
+  if (_topUp.hasMatch(text)) {
+    kind = TxKind.transfer;
+  } else if (_outFirst.hasMatch(text)) {
+    kind = TxKind.expense;
+  } else if (_in.hasMatch(text)) {
+    kind = TxKind.income;
+  } else if (_out.hasMatch(text)) {
+    kind = TxKind.expense;
+  } else {
+    return null;
+  }
+  return (kind: kind, amount: amount, memo: _memo(text));
+}
+
+extension BankInbox on Settings {
+  /// Baca notifikasi bank di perangkat ini. Mati sampai dinyalakan sendiri.
+  bool get bankOn => extra['bank_on'] == true;
+  set bankOn(bool v) => v ? extra['bank_on'] = true : extra.remove('bank_on');
+
+  /// Calon catatan yang menunggu disetujui, terbaru di atas.
+  List<BankNotice> get bankInbox => [
+    for (final j in (extra['bank_inbox'] as List?) ?? const [])
+      ?BankNotice.fromJson(j),
+  ];
+  set bankInbox(List<BankNotice> v) => v.isEmpty
+      ? extra.remove('bank_inbox')
+      : extra['bank_inbox'] = [for (final x in v.take(100)) x.toJson()];
+}
+
+/// Dompet untuk aplikasi [app]: yang terakhir dipakai untuk aplikasi itu, lalu
+/// yang namanya memuat nama banknya. Null bila belum diketahui.
+String? walletOfApp(Repository r, String app) {
+  final known = r.settings.extra['bank_wallet'];
+  final id = known is Map ? known[app] : null;
+  if (r.accounts.any((a) => a.id == id)) return id as String;
+  final names = [
+    ...?_bankNames[app],
+    if (bankApps[app] case final n?) n.toLowerCase(),
+  ];
+  for (final n in names) {
+    final re = RegExp('\\b${RegExp.escape(n)}\\b', caseSensitive: false);
+    final hit = r.accounts.where((a) => re.hasMatch(a.name));
+    if (hit.length == 1) return hit.first.id;
+  }
+  return null;
+}
+
+void rememberWallet(Settings s, String app, String accountId) =>
+    s.extra['bank_wallet'] = {
+      ...?(s.extra['bank_wallet'] as Map?)?.cast<String, Object?>(),
+      app: accountId,
+    };
+
+/// Catatan yang diusulkan untuk [n].
+Txn draftOf(Repository r, BankNotice n, String id) {
+  final wallet = walletOfApp(r, n.app);
+  final transfer = n.kind == TxKind.transfer;
+  final category = transfer ? null : guessCategory(r, n.kind, n.memo);
+  return Txn(
+    id: id,
+    bookId: r.defaultBookId,
+    kind: n.kind,
+    amount: n.amount,
+    categoryId: category,
+    // Isi saldo masuk ke dompet aplikasinya; asalnya belum tentu diketahui.
+    accountId: transfer ? null : wallet,
+    toAccountId: transfer ? wallet : null,
+    occurredAt: n.at,
+    memo: transfer ? '' : (n.memo.isEmpty ? n.appName : n.memo),
+  );
+}
+
+/// Catatan yang sudah ada dan mungkin transaksi yang sama: jumlah dan arahnya
+/// sama, dicatat dalam rentang satu hari.
+Txn? alreadyNoted(Repository r, BankNotice n) => r
+    .allBetween(
+      n.at.subtract(const Duration(days: 1)),
+      n.at.add(const Duration(days: 1)),
+    )
+    .where(
+      (t) =>
+          t.amount == n.amount &&
+          (t.kind == n.kind || t.kind == TxKind.transfer),
+    )
+    .firstOrNull;

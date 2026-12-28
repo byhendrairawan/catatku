@@ -7,6 +7,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:catatku/data/models.dart';
 import 'package:catatku/data/repository.dart';
@@ -15,6 +16,7 @@ import 'package:catatku/data/txn_links.dart';
 import 'package:catatku/data/vault.dart';
 import 'package:catatku/platform/sync_core.dart';
 import 'package:catatku/platform/backup.dart';
+import 'package:catatku/platform/photo_sync.dart';
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -243,6 +245,126 @@ void main() {
       final b = await Device.create(userA);
       await b.unlock('kata sandi');
       expect(b.txn(t.id)?.amount, 5000);
+    });
+  }, skip: skip);
+
+  group('Foto struk ikut sinkron', () {
+    // Berkas foto tiap perangkat, tanpa folder aplikasi.
+    Future<(Device, Map<String, Uint8List>, Future<void> Function())> phone(
+      String secret,
+    ) async {
+      final d = await Device.create(userA);
+      d.repo.settings.syncPhotos = true;
+      final files = <String, Uint8List>{};
+      final photos = PhotoSync(
+        d.core,
+        read: (ref) async => files[ref],
+        store: (name, bytes) async {
+          files[name] = Uint8List.fromList(bytes);
+          return name;
+        },
+        shrink: (b) async => b,
+      );
+      await d.unlock(secret);
+      return (
+        d,
+        files,
+        () async {
+          for (var i = 0; i < 2; i++) {
+            await d.sync();
+            await photos.run(d.vault!);
+          }
+          await d.sync();
+        },
+      );
+    }
+
+    Uint8List photo(int size, int seed) =>
+        Uint8List.fromList([for (var i = 0; i < size; i++) (i * seed) % 251]);
+
+    Future<List<String>> onServer(Device d) async => [
+      for (final r
+          in await d.core.db
+              .from('vault_items')
+              .select('id')
+              .eq('tbl', photoTable))
+        r['id'] as String,
+    ];
+
+    test('sampai utuh di perangkat lain, diganti, dan dilepas', () async {
+      final (a, filesA, syncA) = await phone('kata sandi');
+      final (b, filesB, syncB) = await phone('kata sandi');
+      final big = photo(90000, 7);
+      filesA['struk.jpg'] = big;
+      final t = a.addTxn(25000, 'makan');
+      await a.repo.upsert(t..attachment = 'struk.jpg');
+      await syncA();
+      expect(await onServer(a), hasLength(2)); // dua potong
+      await syncB();
+      final got = b.txn(t.id)!;
+      expect(filesB[got.attachment], big);
+      // Mengubah catatannya di B tidak menyentuh foto di A.
+      await b.repo.upsert(got..memo = 'makan siang');
+      await syncB();
+      await syncA();
+      expect(a.txn(t.id)!.memo, 'makan siang');
+      expect(a.txn(t.id)!.attachment, 'struk.jpg');
+
+      filesA['baru.jpg'] = photo(1000, 3);
+      await a.repo.upsert(a.txn(t.id)!..attachment = 'baru.jpg');
+      await syncA();
+      await syncB();
+      expect(filesB[b.txn(t.id)!.attachment], filesA['baru.jpg']);
+
+      await b.repo.upsert(b.txn(t.id)!..attachment = null);
+      await syncB();
+      await syncA();
+      expect(a.txn(t.id)!.hasPhoto, isFalse);
+    });
+
+    test('mati: foto tidak dikirim dan milik sendiri tetap ada', () async {
+      final (a, filesA, syncA) = await phone('kata sandi');
+      a.repo.settings.syncPhotos = false;
+      filesA['struk.jpg'] = photo(500, 5);
+      final t = a.addTxn(25000, 'makan');
+      await a.repo.upsert(t..attachment = 'struk.jpg');
+      await syncA();
+      expect(await onServer(a), isEmpty);
+      final (b, _, syncB) = await phone('kata sandi');
+      await b.repo.upsert(b.txn(t.id)!..memo = 'ubah');
+      await syncB();
+      await syncA();
+      expect(a.txn(t.id)!.memo, 'ubah');
+      expect(a.txn(t.id)!.attachment, 'struk.jpg');
+    });
+
+    test('kata sandi diganti: foto dikirim ulang dengan kunci baru', () async {
+      final (a, filesA, syncA) = await phone('kata sandi');
+      filesA['struk.jpg'] = photo(500, 5);
+      final t = a.addTxn(25000, 'makan');
+      await a.repo.upsert(t..attachment = 'struk.jpg');
+      await syncA();
+      a.vault = await a.core.rekey(a.vault!, 'sandi baru');
+      await syncA();
+      final (b, filesB, syncB) = await phone('sandi baru');
+      await syncB();
+      expect(filesB[b.txn(t.id)!.attachment], filesA['struk.jpg']);
+    });
+
+    test('foto milik catatan yang dihapus permanen dibersihkan', () async {
+      final (a, filesA, syncA) = await phone('kata sandi');
+      filesA['struk.jpg'] = photo(500, 5);
+      final t = a.addTxn(25000, 'makan');
+      await a.repo.upsert(t..attachment = 'struk.jpg');
+      await syncA();
+      await a.repo.remove(a.txn(t.id)!);
+      await purgeTxns(a.repo, trashedTxns(a.repo));
+      a.repo.settings.extra.remove('photo_day');
+      await syncA();
+      // Masih baru: catatan dari perangkat lain mungkin belum sampai.
+      expect(await onServer(a), hasLength(1));
+      await PhotoSync(a.core).sweepOlderThan(Duration.zero);
+      expect(await onServer(a), isEmpty);
     });
   }, skip: skip);
 
