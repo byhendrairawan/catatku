@@ -218,7 +218,7 @@ class Account extends Entity {
   String currency;
   int sort;
 
-  /// Jenis akun: cash, bank, ewallet, credit, paylater, investment, other.
+  /// Jenis akun: cash, bank, ewallet, emoney, credit, paylater, investment, other.
   String get kind =>
       extra['kind'] as String? ??
       (type == AccountType.liability ? 'credit' : 'cash');

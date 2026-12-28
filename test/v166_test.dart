@@ -110,7 +110,7 @@ void main() {
   }
 
   testWidgets('di HP biasa jenis umum tampil bersama matahari', (t) async {
-    for (final kind in ['cash', 'bank', 'ewallet']) {
+    for (final kind in ['cash', 'bank', 'ewallet', 'emoney']) {
       await show(t, name: 'BCA', kind: kind);
       expect(scene(t).sun, isTrue, reason: kind);
     }

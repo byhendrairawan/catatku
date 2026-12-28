@@ -121,7 +121,8 @@ class _AccountsScreenState extends State<AccountsScreen> {
 
     final ordered = [
       for (final k in accountKinds)
-        ...bal.entries.where((e) => e.key.kind == k.key),
+        // Jenis dari versi yang lebih baru ikut ke "Lainnya", tidak hilang.
+        ...bal.entries.where((e) => kindOf(e.key.kind).key == k.key),
     ];
 
     Widget accountCard(Account a, int v, int variant, double width) => SizedBox(

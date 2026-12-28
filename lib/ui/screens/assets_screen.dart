@@ -126,7 +126,7 @@ class AssetsScreen extends StatelessWidget {
             icon: 'wallet',
             color: 0xFF0F5C4D,
             title: 'Uang di dompet',
-            line: 'Tunai, bank, e-wallet',
+            line: 'Tunai, bank, e-wallet, e-money',
             value: m(n.cash),
           ),
           _Row(

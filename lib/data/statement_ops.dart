@@ -4,7 +4,7 @@
 /// * Baris yang jumlah, arah, dan tanggalnya (selisih paling banyak sehari)
 ///   sama dengan catatan di dompet itu dianggap sudah tercatat. Satu catatan
 ///   hanya boleh menutup satu baris.
-/// * Tarik tunai dan isi e-wallet adalah transfer ke dompet sendiri, bukan
+/// * Tarik tunai dan isi e-wallet/e-money adalah transfer ke dompet sendiri, bukan
 ///   pengeluaran.
 /// * Bila sisi lain sebuah transfer sudah diimpor dari bank lain, catatan itu
 ///   diubah menjadi transfer, bukan ditambah catatan kedua.
@@ -14,7 +14,7 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart' show md5;
 
-import '../core/presets.dart' show bankMarkOf;
+import '../core/presets.dart' show bankMarkOf, isPrepaid;
 import '../domain/extras.dart' show parseQuick;
 import '../domain/statement.dart';
 import 'models.dart';
@@ -72,7 +72,8 @@ final _cash = RegExp(
   caseSensitive: false,
 );
 final _topup = RegExp(
-  r'top ?-?up|isi saldo|gopay|go-pay|\bovo\b|\bdana\b|shopee ?pay|link ?aja',
+  r'top ?-?up|isi saldo|gopay|go-pay|\bovo\b|\bdana\b|shopee ?pay|link ?aja'
+  r'|flazz|brizzi|tap ?cash|jak ?card',
   caseSensitive: false,
 );
 final _moved = RegExp(
@@ -216,7 +217,7 @@ Iterable<String> _refs(Txn t) => [
   if (t.extra['${_kRef}2'] case final String b) b,
 ];
 
-/// Dompet sendiri di sisi lain tarik tunai atau isi e-wallet.
+/// Dompet sendiri di sisi lain tarik tunai atau isi e-wallet/e-money.
 String? _ownAccount(ImportItem i, Account? self, List<Account> others) {
   final raw = i.row.raw;
   if (_cash.hasMatch(raw)) {
@@ -235,11 +236,12 @@ String? _ownAccount(ImportItem i, Account? self, List<Account> others) {
     );
   }
 
-  // Keluar dari bank menuju e-wallet, atau masuk ke e-wallet dari bank.
-  final wallet = self?.kind == 'ewallet';
+  // Keluar dari bank menuju e-wallet/e-money, atau sebaliknya dilihat dari
+  // mutasi e-wallet.
+  final wallet = self != null && isPrepaid(self.kind);
   if (i.incoming != wallet) return null;
   final hit = others
-      .where((a) => (a.kind == 'ewallet') != wallet && named(a))
+      .where((a) => isPrepaid(a.kind) != wallet && named(a))
       .toList();
   return hit.length == 1 ? hit.first.id : null;
 }

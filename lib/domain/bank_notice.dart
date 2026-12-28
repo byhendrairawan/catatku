@@ -231,7 +231,11 @@ String? walletOfApp(Repository r, String app) {
   ];
   for (final n in names) {
     final re = RegExp('\\b${RegExp.escape(n)}\\b', caseSensitive: false);
-    final hit = r.accounts.where((a) => re.hasMatch(a.name));
+    // "Flazz BCA" bukan rekening BCA: kartu e-money tidak punya aplikasi
+    // yang mengirim notifikasi.
+    final hit = r.accounts.where(
+      (a) => a.kind != 'emoney' && re.hasMatch(a.name),
+    );
     if (hit.length == 1) return hit.first.id;
   }
   return null;
