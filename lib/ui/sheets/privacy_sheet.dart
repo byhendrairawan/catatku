@@ -307,7 +307,7 @@ void openLicenses(BuildContext c) => showLicensePage(
   applicationVersion: appVersion,
   applicationLegalese:
       '© 2026 Hendra Irawan. Semua hak dilindungi.\n'
-      'Logo bank/e-wallet: koleksi idn-finlogos (CC BY-NC 4.0), merek milik '
+      'Logo bank/e-wallet/e-money: koleksi idn-finlogos (CC BY-NC 4.0), merek milik '
       'pemiliknya masing-masing, hanya untuk pemakaian pribadi.',
 );
 

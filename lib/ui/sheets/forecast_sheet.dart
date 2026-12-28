@@ -183,7 +183,7 @@ class _ForecastSheetState extends State<ForecastSheet> {
       children: [
         const PanelHeader(
           'Perkiraan saldo',
-          subtitle: 'Uang tunai, bank, dan e-wallet',
+          subtitle: 'Uang tunai, bank, e-wallet, dan e-money',
         ),
         panelBody([
           Segmented<int>(

@@ -12,6 +12,7 @@ const accountKinds = [
   AccountKind('cash', 'Tunai', 'cash'),
   AccountKind('bank', 'Bank', 'bank'),
   AccountKind('ewallet', 'E-wallet', 'ewallet'),
+  AccountKind('emoney', 'E-money', 'card'),
   AccountKind('investment', 'Investasi', 'invest'),
   AccountKind('credit', 'Kartu kredit', 'credit', liability: true),
   AccountKind('paylater', 'Paylater', 'paylater', liability: true),
@@ -22,6 +23,10 @@ AccountKind kindOf(String key) => accountKinds.firstWhere(
   (k) => k.key == key,
   orElse: () => accountKinds.last,
 );
+
+/// Saldo di aplikasi (e-wallet) atau di kartu tempel (e-money). Keduanya diisi
+/// dari dompet lain, jadi isi saldonya transfer, bukan belanja.
+bool isPrepaid(String kind) => kind == 'ewallet' || kind == 'emoney';
 
 /// (nama, jenis, warna)
 const accountPresets = <(String, String, int)>[
@@ -49,6 +54,12 @@ const accountPresets = <(String, String, int)>[
   ('ShopeePay', 'ewallet', 0xFFEE4D2D),
   ('LinkAja', 'ewallet', 0xFFE82529),
   ('Flip', 'ewallet', 0xFFFD6542),
+  ('Mandiri e-money', 'emoney', 0xFF2B2E83),
+  ('Flazz', 'emoney', 0xFF0066B3),
+  ('Brizzi', 'emoney', 0xFF24408E),
+  ('TapCash', 'emoney', 0xFFE8681C),
+  ('JakCard', 'emoney', 0xFF3A3A3F),
+  ('Kartu Multi Trip', 'emoney', 0xFFE31E24),
   ('Kartu kredit', 'credit', 0xFF343A40),
   ('GoPayLater', 'paylater', 0xFF00AED6),
   ('SPayLater', 'paylater', 0xFFEE4D2D),
@@ -126,6 +137,37 @@ const bankMarks = <BankMark>[
   BankMark('ShopeePay', 'SPay', logo: 'shopeepay', aliases: ['shopee pay']),
   BankMark('LinkAja', 'LA', logo: 'linkaja', aliases: ['link aja']),
   BankMark('Flip', 'Flip', logo: 'flip'),
+  BankMark(
+    'Mandiri e-money',
+    'eM',
+    logo: 'emoney',
+    aliases: ['mandiri emoney', 'e-money mandiri', 'emoney mandiri'],
+  ),
+  BankMark(
+    'Flazz',
+    'Flazz',
+    logo: 'flazz',
+    aliases: ['flazz bca', 'bca flazz', 'bank bca flazz'],
+  ),
+  BankMark(
+    'Brizzi',
+    'BRZ',
+    logo: 'brizzi',
+    aliases: ['brizzi bri', 'bri brizzi', 'bank bri brizzi'],
+  ),
+  BankMark(
+    'TapCash',
+    'Tap',
+    logo: 'tapcash',
+    aliases: ['tap cash', 'tapcash bni', 'bni tapcash'],
+  ),
+  BankMark('JakCard', 'Jak', logo: 'jakcard', aliases: ['jak card']),
+  BankMark(
+    'Kartu Multi Trip',
+    'KMT',
+    logo: 'kmt',
+    aliases: ['kmt', 'multi trip', 'kartu multitrip'],
+  ),
   BankMark('GoPayLater', 'GPL', logo: 'gopaylater', aliases: ['gopay later']),
   BankMark('SPayLater', 'SPL', aliases: ['shopee paylater', 'spaylater']),
   BankMark('Kredivo', 'KRD', logo: 'kredivo'),

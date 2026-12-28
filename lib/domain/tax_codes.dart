@@ -170,7 +170,7 @@ String taxCodeOf(Entity e, {bool owed = false}) {
     Account() => switch (e.kind) {
       'cash' => '0101',
       'bank' => '0102',
-      'ewallet' => '0105',
+      'ewallet' || 'emoney' => '0105',
       'investment' => '0399',
       _ => '0109',
     },

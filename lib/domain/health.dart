@@ -2,6 +2,7 @@
 /// dihitung dari catatan sendiri. Batasnya pedoman umum, bukan aturan baku.
 library;
 
+import '../core/presets.dart' show isPrepaid;
 import '../data/models.dart';
 import '../data/repository.dart';
 import 'asset.dart';
@@ -34,7 +35,7 @@ class FinanceHealth {
   /// Rata-rata pemasukan dan pengeluaran per bulan dari [months] bulan.
   final int income, expense, months;
 
-  /// Uang yang bisa dipakai kapan saja (tunai, bank, e-wallet).
+  /// Uang yang bisa dipakai kapan saja (tunai, bank, e-wallet, e-money).
   final int liquid;
 
   /// Cicilan yang wajib dibayar tiap bulan.
@@ -118,7 +119,7 @@ FinanceHealth financeHealth(Repository r, DateTime now) {
       continue;
     }
     assets += v;
-    if (const {'cash', 'bank', 'ewallet'}.contains(a.kind)) liquid += v;
+    if (a.kind == 'cash' || a.kind == 'bank' || isPrepaid(a.kind)) liquid += v;
   }
   assets += portfolio(r.investments, now).value + belongings(r.assets, now);
   var due = 0;

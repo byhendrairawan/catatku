@@ -20,7 +20,7 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
   - Reimburse tidak dihitung ke statistik pribadi. Bisa diberi nama siapa yang mengganti, dan dicicil sampai lunas.
   - Saat ditandai diganti, uang masuknya tercatat otomatis.
 - **Dompet**:
-  - Jenis dompet: tunai, bank, e-wallet, investasi, kartu kredit, dan paylater, dengan pilihan cepat bank/e-wallet Indonesia.
+  - Jenis dompet: tunai, bank, e-wallet, e-money (Mandiri e-money, Flazz, Brizzi, TapCash, JakCard, Kartu Multi Trip), investasi, kartu kredit, dan paylater, dengan pilihan cepat bank/e-wallet Indonesia.
   - **Grafik kekayaan bersih** 12 bulan.
   - **Aset & liabilitas**: catat HP, laptop, sepeda, motor, rumah, tanah, dan jenis lain. Penyusutannya dihitung tiap bulan, nilainya bisa diperbarui sendiri, dan hasil jualnya masuk dompet. Utang bisa diberi jenis (KPR, kredit kendaraan, dan lainnya). Neracanya dibandingkan dengan akhir tahun lalu, dan masa garansi bisa diingatkan.
   - **Rekap SPT Tahunan**: harta dan utang per 31 Desember menurut kode dan tabel Coretax, perkiraan PPh Pasal 17 dan PPh final UMKM, pemeriksaan sebelum lapor, dan ekspor Excel atau PDF.

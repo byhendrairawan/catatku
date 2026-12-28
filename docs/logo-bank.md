@@ -1,4 +1,4 @@
-# Logo bank dan e-wallet
+# Logo bank, e-wallet, dan e-money
 
 Berkas di `assets/banks/` dipakai untuk lencana akun (lihat `bankMarks` di
 `lib/core/presets.dart`).
@@ -12,7 +12,8 @@ Berkas di `assets/banks/` dipakai untuk lencana akun (lihat `bankMarks` di
 - Merek dan logo tetap milik pemegang merek masing-masing (BCA, BRI,
   Mandiri, BNI, BSI, CIMB Niaga, Bank Jago, SeaBank, Superbank, blu, Permata,
   BTN, Jenius, Allo Bank, Bank Neo Commerce, OCBC, Danamon, Maybank, GoPay,
-  OVO, DANA, ShopeePay, LinkAja, Flip, GoPayLater, Kredivo, Akulaku).
+  OVO, DANA, ShopeePay, LinkAja, Flip, GoPayLater, Kredivo, Akulaku,
+  Mandiri e-money, Flazz, Brizzi, TapCash, JakCard, KAI Commuter).
   Catatku tidak berafiliasi dengan mereka; logo hanya untuk menandai akun.
 
 **Penting:** Catatku saat ini dipakai pribadi. Bila aplikasi dirilis ke
