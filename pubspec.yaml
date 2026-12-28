@@ -85,6 +85,10 @@ flutter:
 
   assets:
     - assets/banks/
+    - assets/brand/ikon-zamrud.png
+    - assets/brand/ikon-kertas.png
+    - assets/brand/ikon-malam.png
+    - assets/brand/ikon-cipi.png
     - assets/emoji/
     - assets/lottie/
     - assets/seni/

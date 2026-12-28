@@ -11,7 +11,7 @@ import '../domain/salary.dart' show salaryDue;
 import '../domain/budget_alert.dart';
 import '../domain/calc.dart';
 import '../domain/extras.dart' show cardBills;
-import '../domain/game.dart' show recordStreak;
+import '../domain/game.dart' show recordStreak, streakAlive;
 import '../domain/month.dart';
 import '../domain/spend_level.dart';
 import '../domain/tax_recap.dart' show taxFiled;
@@ -121,7 +121,13 @@ Future<void> refreshHomeWidget(Repository r) async {
   final spent = sumKind(shownBetween(r, now, now), TxKind.expense);
   final m = Money(s);
   final hide = s.hideAmounts || s.pin.isNotEmpty;
+  final streak = r.memo(
+    'streak:${ymd(now)}',
+    () => recordStreak(r.allTxns, now, free: r.freeDays),
+  );
   await updateHomeWidget(
+    streak: streak.current > 1 ? '🔥 ${streak.current} hari' : '',
+    streakUntil: ymd(streakAlive(streak, now)),
     label: 'Sisa bulan ini',
     amount: hide ? '••••••' : m.plain(ins.net),
     today: hide

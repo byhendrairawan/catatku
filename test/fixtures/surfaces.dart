@@ -19,6 +19,8 @@ import 'package:catatku/ui/sheets/forecast_sheet.dart';
 import 'package:catatku/ui/sheets/patungan_sheet.dart';
 import 'package:catatku/ui/sheets/reimburse_sheet.dart';
 import 'package:catatku/ui/sheets/cipi_sheet.dart';
+import 'package:catatku/ui/sheets/device_sheet.dart';
+import 'package:catatku/ui/sheets/duel_card.dart';
 import 'package:catatku/ui/sheets/story_sheet.dart';
 import 'package:catatku/ui/sheets/struk_sheet.dart';
 import 'package:catatku/ui/sheets/tax_sheet.dart';
@@ -215,6 +217,8 @@ final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
     ),
   ),
   'baju': (c, _) => openWardrobe(c),
+  'ikon': (c, _) => openAppIcons(c),
+  'duel': (c, _) => showPanel(c, (_) => const DuelSetup()),
   'cerita': (c, _) => openWeekStory(c),
   'riwayat': (c, _) => openHistory(c),
   'sampah': (c, _) => openTrash(c),

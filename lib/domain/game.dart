@@ -84,6 +84,11 @@ Streak recordStreak(
   return Streak(run, best, done, rest: missed > rest ? 0 : rest - missed);
 }
 
+/// Hari terakhir rangkaian [s] masih menyala bila tidak ada catatan lagi:
+/// sampai jatah liburnya habis, ditambah hari berikutnya yang belum lewat.
+DateTime streakAlive(Streak s, DateTime now) =>
+    DateTime(now.year, now.month, now.day + s.rest + (s.today ? 1 : 0));
+
 // ---------------------------------------------------------------- tantangan
 
 enum ChallengeStatus { active, won, lost, upcoming }

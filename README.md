@@ -20,6 +20,7 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 - **Cerita mingguan** dari Cipi, **kenangan** di tanggal yang sama tahun lalu, dan pertanyaan **puas atau menyesal** beberapa hari setelah belanja besar.
 - **Harga dalam jam kerja**: saat mencatat belanja, terlihat berapa jam atau hari kerja nilainya.
 - **Lukisan yang hidup** di Beranda (tema Lukisan): langitnya mengikuti pagi, siang, sore, dan malam; tanamannya tumbuh seiring hari mencatat dan tidak pernah layu; ada hiasan di Ramadan, Lebaran, bulan Agustus, dan ulang tahunmu.
+- **Ikon aplikasi** di Android bisa dipilih: Zamrud, Kertas, Malam, atau Cipi.
 - **Baju Cipi**: topi, kacamata, dan syal yang terbuka lewat lencana.
 - **Rencana**: target tabungan, utang & piutang (uangnya ikut mengubah saldo dompet tanpa dihitung sebagai pemasukan atau belanja), tagihan & langganan, anggaran (bisa **bergulir**, **dibuatkan dari kebiasaan** tiga bulan terakhir, dan digeser saat ada yang lewat batas), dan **reimburse**.
   - **Tantangan hemat** (hari tanpa belanja, batas kategori, batas harian, sisihkan uang), **rangkaian hari mencatat**, dan 12 **lencana**. Hari tanpa belanja bisa ditandai supaya rangkaian tidak putus, dan tiap 7 hari mencatat memberi satu jatah libur.
@@ -47,8 +48,8 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 - **Level belanja**: laporan setiap akhir bulan yang menggolongkan bulanmu dari sangat hemat sampai sangat boros, lengkap dengan julukannya (Raja Hemat, Juru Irit, Si Imbang, Tukang Jajan, Dompet Bocor), alasannya, dan cara naik level.
 - **Daftar belanja**: tulis barangnya, centang di toko, lalu catat sekali jadi. Harga terakhir diingat untuk belanja berikutnya.
 - **Rencana acara**: nikah, mudik, syukuran, dan lainnya, dengan perkiraan dan pembayaran per pos serta yang perlu disisihkan per bulan.
-- **Buku bersama** (opsional, lewat akun sinkron): satu buku dicatat berdua atau sekeluarga dari HP masing-masing, dengan undangan sekali pakai dan isi terenkripsi. Dompet dan saldo pribadi tidak ikut.
-- **Catat lebih cepat**: tebakan dompet dan kategori dari kebiasaan, geser baris untuk mengubah atau menghapus, pintasan di ikon aplikasi, dan bagikan teks atau foto struk dari aplikasi lain ke Catatku.
+- **Buku bersama** (opsional, lewat akun sinkron): satu buku dicatat berdua atau sekeluarga dari HP masing-masing, dengan undangan sekali pakai dan isi terenkripsi. Dompet dan saldo pribadi tidak ikut. Ada **tantangan bersama**: adu rajin mencatat, atau berhemat bareng di bawah satu batas.
+- **Catat lebih cepat**: tebakan dompet dan kategori dari kebiasaan, geser baris untuk mengubah atau menghapus, pintasan di ikon aplikasi, tombol **Catat** di pengaturan cepat Android, widget layar utama dengan rangkaian hari mencatat, dan bagikan teks atau foto struk dari aplikasi lain ke Catatku.
 - **Notifikasi bank** (Android, mati secara bawaan): notifikasi bank dan dompet digital menjadi usulan catatan yang menunggu persetujuan. Bank yang dipercaya bisa langsung dicatat; yang meragukan tetap bertanya.
 - **Catat suara**: sebut beberapa transaksi sekaligus ("makan siang dua puluh lima ribu pakai GoPay, bensin 50 ribu"), periksa, lalu simpan. Belum tersedia di Linux.
 - **Aturan otomatis**: kata di catatan menentukan kategori, dompet, dan tag, mis. "Indomaret" selalu masuk Belanja. Bisa diterapkan ke catatan lama.

@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import '../data/vault.dart';
+import '../domain/duel.dart';
 import '../domain/family.dart';
 import 'sync_core.dart';
 
@@ -226,6 +227,7 @@ class SharedBooks {
       }
       final v = Vault.fromKey(s.key);
       await _push(b, s, v, open);
+      await _pushDuel(b, s, v);
       await _pull(b, s, v);
     }
   }
@@ -271,6 +273,23 @@ class SharedBooks {
           if (repo.txn(t.id) case final live?) live..sharedAs = mark,
       ]);
     }
+  }
+
+  /// Tantangan buatan sendiri, satu baris per anggota.
+  Future<void> _pushDuel(Book book, BookShare s, Vault v) async {
+    final j = duelToSend(repo.live(book), s.name);
+    if (j == null) return;
+    final blob = await v.encrypt(jsonEncode(j));
+    core.guard();
+    await _call(
+      _db.from('shared_items').upsert([
+        {'book_id': s.id, 'id': Duel.id, 'blob': blob},
+      ], onConflict: 'book_id,author,id'),
+    );
+    core.guard();
+    final live = repo.live(book);
+    markDuelSent(live, j);
+    await repo.upsert(live);
   }
 
   Future<void> _pull(Book book, BookShare s, Vault v) async {
@@ -323,6 +342,13 @@ class SharedBooks {
           );
           // Isi harus milik baris itu sendiri; server tidak boleh menukarnya.
           if (j['id'] != r['id']) throw const FormatException('Id tidak cocok');
+          if (r['id'] == Duel.id) {
+            final live = repo.live(book);
+            if (takeDuel(live, r['author'] as String, j, now)) {
+              await repo.upsert(live);
+            }
+            continue;
+          }
           final t = foreignTxn(repo, book, r['author'] as String, j);
           final have = repo.txn(t.id);
           if (have == null ? t.deleted : have.sharedAs == t.sharedAs) continue;
