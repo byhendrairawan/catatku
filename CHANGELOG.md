@@ -14,6 +14,8 @@ rilis, judulnya diganti menjadi nomor versi dan tanggalnya
   anggaran tidak muncul terlalu cepat, dan PDF serta Excel sama dengan Statistik.
 - Versi web: nilai barang tidak lagi 0, dan sisa utang benar setelah catatan
   pembayarannya diubah atau dihapus.
+- 141 subkategori dan 3 kategori utama baru: Hobi & kerajinan, Pasangan & kencan, serta Royalti & lisensi. Kategori yang sudah kamu ubah atau hapus tidak disentuh.
+- 67 ikon baru dengan emoji 3D pasangannya, dan pemilih ikon per kelompok yang bisa dicari.
 
 ## 1.85.0 (2026-12-29)
 
