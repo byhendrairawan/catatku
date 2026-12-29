@@ -493,7 +493,12 @@ class SectionCard extends StatelessWidget {
     this.subtitle,
     this.footer,
     this.padding = const EdgeInsets.fromLTRB(20, 16, 20, 20),
+    this.bleed = 0,
   });
+
+  /// Isi melewati bantalan kanan sejauh ini. Dipakai daftar yang barisnya
+  /// punya ruang sentuh sendiri, supaya angkanya segaris dengan tombol judul.
+  final double bleed;
 
   /// Tombol teks penutup kartu. Ruang sentuhnya memakai jarak bawah kartu,
   /// jadi kartunya tidak berakhir dengan ruang kosong.
@@ -508,7 +513,7 @@ class SectionCard extends StatelessWidget {
     // Tombol di pojok punya area sentuh 48 px; jarak kartu dikurangi sebesar
     // ruang kosongnya supaya judul semua kartu mulai di garis yang sama.
     final row = trailing != null && !isBigText(context);
-    final slim = !row ? 0.0 : (subtitle == null ? 14.0 : 5.0);
+    final slim = row ? SectionTitle.liftOf(context) : 0.0;
     return AppCard(
       padding: padding.copyWith(
         top: math.max(0, padding.top - slim),
@@ -528,9 +533,14 @@ class SectionCard extends StatelessWidget {
             ),
             child: SectionTitle(title, subtitle: subtitle, trailing: trailing),
           ),
-          SizedBox(height: math.max(2, 12 - slim)),
+          SizedBox(
+            height: slim > 0 && subtitle == null ? math.max(2, 12 - slim) : 12,
+          ),
           Padding(
-            padding: EdgeInsets.only(left: padding.left, right: padding.right),
+            padding: EdgeInsets.only(
+              left: padding.left,
+              right: math.max(0, padding.right - bleed),
+            ),
             child: child,
           ),
           if (footer != null)
@@ -599,11 +609,35 @@ class PageTitle extends StatelessWidget {
   }
 }
 
+/// Kolom cari yang sebaris dengan judul halaman di layar lebar.
+class TitleSearch extends StatelessWidget {
+  const TitleSearch({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox(width: 340, height: 44, child: child);
+}
+
 class SectionTitle extends StatelessWidget {
   const SectionTitle(this.text, {super.key, this.subtitle, this.trailing});
   final String text;
   final String? subtitle;
   final Widget? trailing;
+
+  static final _lines = <(TextStyle, TextScaler), double>{};
+
+  /// Jarak dari atas area sentuh tombol (48 px) ke atas judul, supaya baris
+  /// pertama judul dan tombolnya setengah tinggi yang sama.
+  static double liftOf(BuildContext context) {
+    final key = (context.heading, MediaQuery.textScalerOf(context));
+    final line = _lines[key] ??= (TextPainter(
+      text: TextSpan(text: 'Ag', style: key.$1),
+      textScaler: key.$2,
+      textDirection: TextDirection.ltr,
+    )..layout()).height;
+    return math.max(0, (48 - line) / 2);
+  }
+
   @override
   Widget build(BuildContext context) {
     final head = Column(
@@ -626,10 +660,20 @@ class SectionTitle extends StatelessWidget {
         children: [head, const SizedBox(height: 4), trailing!],
       );
     }
+    if (trailing == null) return head;
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(child: head),
-        ?trailing,
+        Expanded(
+          child: Padding(
+            padding: EdgeInsets.only(top: liftOf(context)),
+            child: head,
+          ),
+        ),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Align(widthFactor: 1, heightFactor: 1, child: trailing),
+        ),
       ],
     );
   }
@@ -712,8 +756,8 @@ class MenuCard extends StatelessWidget {
               Divider(
                 height: 1,
                 thickness: 1,
-                indent: 72,
-                endIndent: 16,
+                indent: 76,
+                endIndent: 20,
                 color: context.c.line,
               ),
             x,
@@ -746,7 +790,7 @@ class MenuRow extends StatelessWidget {
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
       child: Row(
         children: [
           IconTile(icon: icon, color: color, size: 40),

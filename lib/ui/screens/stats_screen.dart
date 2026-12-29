@@ -15,6 +15,7 @@ import '../sheets/compare_sheet.dart';
 import '../sheets/managers.dart';
 import '../sheets/txn_editor.dart';
 import '../widgets/common.dart';
+import '../widgets/grid.dart';
 import '../widgets/txn_list.dart';
 import 'history_screen.dart';
 import 'recap_screen.dart';
@@ -73,7 +74,8 @@ class _StatsScreenState extends State<StatsScreen> {
   final Set<TxKind> allCats = {};
 
   /// Banyaknya kategori yang tampil sebelum dibuka semua.
-  static const topCats = 5;
+  /// Kisi tiga kolom punya tempat untuk lebih banyak kategori.
+  int get topCats => context.cols == 3 ? 8 : 5;
 
   String label(DateRange r) {
     if (per == PeriodType.month && context.repo.settings.monthStart == 1) {
@@ -937,7 +939,8 @@ class _StatsScreenState extends State<StatsScreen> {
                     filter: TxnFilter(query: q, range: range),
                   ),
                 ),
-          child: TxnList(list, limit: 200, page: 12),
+          bleed: 4,
+          child: TxnList(list, limit: 200, page: context.cols == 3 ? 11 : 12),
         ),
       ],
     ];
@@ -991,23 +994,6 @@ class _StatsScreenState extends State<StatsScreen> {
       ],
     );
 
-    final title = PageTitle(
-      'Statistik',
-      actions: [
-        Segmented<PeriodType>(
-          segments: const [
-            ButtonSegment(value: PeriodType.week, label: Text('Minggu')),
-            ButtonSegment(value: PeriodType.month, label: Text('Bulan')),
-            ButtonSegment(value: PeriodType.year, label: Text('Tahun')),
-          ],
-          selected: {per == PeriodType.day ? PeriodType.week : per},
-          onSelectionChanged: (v) => setState(() {
-            per = v.first;
-            off = 0;
-          }),
-        ),
-      ],
-    );
     final find = TextField(
       controller: search,
       decoration: InputDecoration(
@@ -1025,6 +1011,27 @@ class _StatsScreenState extends State<StatsScreen> {
               ),
       ),
       onChanged: (v) => setState(() => q = v),
+    );
+    final title = PageTitle(
+      'Statistik',
+      actions: [
+        if (context.twoCol) ...[
+          TitleSearch(child: find),
+          const SizedBox(width: 12),
+        ],
+        Segmented<PeriodType>(
+          segments: const [
+            ButtonSegment(value: PeriodType.week, label: Text('Minggu')),
+            ButtonSegment(value: PeriodType.month, label: Text('Bulan')),
+            ButtonSegment(value: PeriodType.year, label: Text('Tahun')),
+          ],
+          selected: {per == PeriodType.day ? PeriodType.week : per},
+          onSelectionChanged: (v) => setState(() {
+            per = v.first;
+            off = 0;
+          }),
+        ),
+      ],
     );
     // Semua buku berarti semua buku pribadi, sama seperti Beranda.
     final apart = shownTxns(r).length == r.txns.length
@@ -1074,41 +1081,27 @@ class _StatsScreenState extends State<StatsScreen> {
       key: const PageStorageKey('stats'),
       padding: insets,
       children: [
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1144),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                title,
-                ...stack([
+        PageBody(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              title,
+              CardGrid(
+                cols: context.cols,
+                drop: coverRing,
+                token: (per, off),
+                children: [
                   FadeIn(child: hero),
-                  find,
-                  ?apart,
+                  ?when,
+                  ...cats.take(1),
+                  ?cause,
+                  ...charts,
+                  ...cats.skip(1),
                   ?recap,
-                  if (charts.isEmpty)
-                    ...cats
-                  else
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          flex: 23,
-                          child: Column(children: stack([?cause, ...cats])),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          flex: 20,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: stack([?when, ...charts]),
-                          ),
-                        ),
-                      ],
-                    ),
-                ]),
-              ],
-            ),
+                ],
+              ),
+              if (apart != null) ...[const SizedBox(height: gridGap), apart],
+            ],
           ),
         ),
       ],

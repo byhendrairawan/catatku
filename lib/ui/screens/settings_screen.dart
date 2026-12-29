@@ -71,6 +71,7 @@ import '../sheets/wealth_sheet.dart';
 import '../sheets/zakat_sheet.dart';
 import '../sheets/restore_sheet.dart';
 import '../widgets/common.dart';
+import '../widgets/grid.dart';
 import '../widgets/painting.dart';
 import '../widgets/pin_pad.dart';
 import '../widgets/guard.dart';
@@ -1273,19 +1274,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (Updater.supported) later('Pembaruan aplikasi', '');
     final aboutAny = take();
 
-    Widget column(List<(bool, Widget)> list) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (any, card) in list)
-          if (any)
-            Padding(padding: const EdgeInsets.only(bottom: 16), child: card),
-      ],
-    );
     final pad = context.wide ? 28.0 : 16.0;
     final me = r.profile;
     final line = me == null ? '' : profileLine(me, DateTime.now());
     final profile = AppCard(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(20),
       onTap: () => openUserProfile(context),
       child: Row(
         children: [
@@ -1344,19 +1337,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
       (dataAny, data),
       (aboutAny, about),
     ];
-    final top = [
-      const PageTitle('Pengaturan'),
-      FadeIn(child: profile),
-      const SizedBox(height: 16),
-      TextField(
-        controller: _search,
-        decoration: const InputDecoration(
-          prefixIcon: Icon(PhR.magnifyingGlass),
-          hintText: 'Cari pengaturan atau alat',
-        ),
-        onChanged: (v) => setState(() => q = v),
+    final find = TextField(
+      controller: _search,
+      decoration: const InputDecoration(
+        prefixIcon: Icon(PhR.magnifyingGlass),
+        hintText: 'Cari pengaturan atau alat',
       ),
-      const SizedBox(height: 16),
+      onChanged: (v) => setState(() => q = v),
+    );
+    final top = [
+      PageTitle(
+        'Pengaturan',
+        actions: [if (context.twoCol) TitleSearch(child: find)],
+      ),
+      if (!context.twoCol) ...[
+        FadeIn(child: profile),
+        const SizedBox(height: 16),
+        find,
+        const SizedBox(height: 16),
+      ] else
+        // Kartunya mulai di garis yang sama dengan tab bersampul.
+        const SizedBox(height: coverRing),
       if (!cards.any((x) => x.$1))
         const EmptyState(
           icon: 'gear',
@@ -1397,24 +1398,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return ListView(
       padding: edge,
       children: [
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1144),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ...top,
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: column(cards.sublist(0, 3))),
-                    const SizedBox(width: 16),
-                    Expanded(child: column(cards.sublist(3))),
-                  ],
-                ),
-                version,
-              ],
-            ),
+        PageBody(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ...top,
+              CardGrid(
+                cols: context.cols,
+                children: [
+                  // Saat mencari, hanya yang cocok.
+                  if (q.trim().isEmpty) FadeIn(child: profile),
+                  for (final (any, card) in cards)
+                    if (any) card,
+                ],
+              ),
+              version,
+            ],
           ),
         ),
       ],

@@ -95,4 +95,16 @@ extension Ctx on BuildContext {
 
   /// Konten dua kolom bila ruangnya cukup.
   bool get twoCol => MediaQuery.sizeOf(this).width >= 1080;
+
+  /// Kolom kisi halaman: tiga di jendela penuh layar 1920 px. Huruf besar
+  /// butuh kartu yang lebih lebar, jadi cukup dua.
+  int get cols {
+    final w = MediaQuery.sizeOf(this).width;
+    final big = MediaQuery.textScalerOf(this).scale(100) > 130;
+    return w >= 1680 && !big
+        ? 3
+        : w >= 1080
+        ? 2
+        : 1;
+  }
 }

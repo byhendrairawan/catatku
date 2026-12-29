@@ -21,6 +21,7 @@ import '../sheets/pocket_sheet.dart';
 import '../sheets/txn_editor.dart';
 import '../sheets/wealth_sheet.dart';
 import '../widgets/common.dart';
+import '../widgets/grid.dart';
 import '../widgets/money_card.dart';
 import 'assets_screen.dart';
 import 'invest_screen.dart';
@@ -113,7 +114,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
               children: [
                 StackedBar(slices: parts),
                 const SizedBox(height: 12),
-                Legend(slices: parts, max: 6),
+                Legend(slices: parts, max: context.cols == 3 ? 4 : 6),
               ],
             ),
           );
@@ -122,7 +123,10 @@ class _AccountsScreenState extends State<AccountsScreen> {
       (a) => a.kind == 'credit' || a.kind == 'paylater',
     );
     final pad = context.wide ? 28.0 : 16.0;
-    final cols = context.twoCol ? 4 : (context.wide ? 3 : 2);
+    final cols = context.twoCol
+        ? walletCols(r.accounts.length, context.cols * 2)
+        : (context.wide ? 3 : 2);
+    final gap = context.twoCol ? gridGap : 12.0;
 
     final ordered = [
       for (final k in accountKinds)
@@ -262,6 +266,40 @@ class _AccountsScreenState extends State<AccountsScreen> {
     );
     final level = assets == 0 && debts == 0 ? null : const WealthCard();
 
+    final title = PageTitle(
+      'Dompet',
+      actions: [
+        LinkButton(
+          'Tambah dompet',
+          icon: PhB.plus,
+          onPage: true,
+          onPressed: () => showPanel(context, (_) => const AccountEditor()),
+        ),
+      ],
+    );
+    final import = LinkButton(
+      'Impor mutasi',
+      icon: PhB.arrowDownLeft,
+      onPage: !context.twoCol,
+      onPressed: () => openStatementImport(context),
+    );
+    final wallets = LayoutBuilder(
+      builder: (context, box) => Wrap(
+        spacing: gap,
+        runSpacing: gap,
+        children: [
+          for (final (i, e) in ordered.indexed)
+            accountCard(
+              e.key,
+              e.value,
+              // Bergeser tiap baris supaya kartu yang bersusun juga berbeda.
+              i + i ~/ cols,
+              ((box.maxWidth - (cols - 1) * gap) / cols).floorToDouble(),
+            ),
+        ],
+      ),
+    );
+
     return ListView(
       key: const PageStorageKey('accounts'),
       padding: EdgeInsets.fromLTRB(
@@ -271,38 +309,33 @@ class _AccountsScreenState extends State<AccountsScreen> {
         context.wide ? 40 : 112,
       ),
       children: [
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1144),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                PageTitle(
-                  'Dompet',
-                  actions: [
-                    LinkButton(
-                      'Tambah dompet',
-                      icon: PhB.plus,
-                      onPage: true,
-                      onPressed: () =>
-                          showPanel(context, (_) => const AccountEditor()),
-                    ),
+        PageBody(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              title,
+              if (context.twoCol) ...[
+                CardGrid.row(
+                  cols: context.cols,
+                  drop: coverRing,
+                  spans: [1, 1, if (context.cols == 3) 1],
+                  children: [
+                    FadeIn(child: hero),
+                    FadeIn(delay: 1, child: chart),
+                    if (context.cols == 3)
+                      FadeIn(delay: 1, child: mix ?? places),
                   ],
                 ),
-                if (context.twoCol)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: FadeIn(child: hero)),
-                      const SizedBox(width: 16),
-                      Expanded(child: FadeIn(delay: 1, child: chart)),
-                    ],
-                  )
-                else ...[
-                  FadeIn(child: hero),
-                  const SizedBox(height: 16),
-                  FadeIn(delay: 1, child: chart),
-                ],
+                const SizedBox(height: gridGap),
+                SectionCard(
+                  title: 'Semua dompet',
+                  trailing: import,
+                  child: FadeIn(delay: 2, child: wallets),
+                ),
+              ] else ...[
+                FadeIn(child: hero),
+                const SizedBox(height: 16),
+                FadeIn(delay: 1, child: chart),
                 const SizedBox(height: 16),
                 Padding(
                   padding: const EdgeInsets.only(left: 2, bottom: 10),
@@ -312,71 +345,38 @@ class _AccountsScreenState extends State<AccountsScreen> {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text('Semua dompet', style: context.heading),
-                      LinkButton(
-                        'Impor mutasi',
-                        icon: PhB.arrowDownLeft,
-                        onPage: true,
-                        onPressed: () => openStatementImport(context),
-                      ),
+                      import,
                     ],
                   ),
                 ),
-                FadeIn(
-                  delay: 2,
-                  child: LayoutBuilder(
-                    builder: (context, box) => Wrap(
-                      spacing: 12,
-                      runSpacing: 12,
-                      children: [
-                        for (final (i, e) in ordered.indexed)
-                          accountCard(
-                            e.key,
-                            e.value,
-                            // Bergeser tiap baris supaya kartu yang bersusun
-                            // juga berbeda.
-                            i + i ~/ cols,
-                            ((box.maxWidth - (cols - 1) * 12) / cols)
-                                .floorToDouble(),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-                if (r.accounts.any((a) => pocketsOf(a).isNotEmpty)) ...[
-                  const SizedBox(height: 16),
-                  const FadeIn(delay: 2, child: PocketCards()),
-                ],
-                const SizedBox(height: 16),
-                if (context.wide)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: _stack([
-                          FadeIn(delay: 2, child: places),
-                          const NetWorthCard(),
-                        ]),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: _stack([
-                          ?level,
-                          ?mix,
-                          if (cards) const CreditCards(),
-                        ]),
-                      ),
-                    ],
-                  )
-                else
-                  _stack([
-                    FadeIn(delay: 2, child: places),
-                    ?level,
-                    ?mix,
-                    if (cards) const CreditCards(),
-                    const NetWorthCard(),
-                  ]),
+                FadeIn(delay: 2, child: wallets),
               ],
-            ),
+              if (r.accounts.any((a) => pocketsOf(a).isNotEmpty)) ...[
+                const SizedBox(height: 16),
+                const FadeIn(delay: 2, child: PocketCards()),
+              ],
+              const SizedBox(height: 16),
+              if (context.wide)
+                CardGrid(
+                  cols: context.twoCol ? context.cols : 2,
+                  children: [
+                    if (context.cols < 3 || mix != null)
+                      FadeIn(delay: 2, child: places),
+                    ?level,
+                    if (context.cols < 3) ?mix,
+                    const NetWorthCard(),
+                    if (cards) const CreditCards(),
+                  ],
+                )
+              else
+                _stack([
+                  FadeIn(delay: 2, child: places),
+                  ?level,
+                  ?mix,
+                  if (cards) const CreditCards(),
+                  const NetWorthCard(),
+                ]),
+            ],
           ),
         ),
       ],
@@ -393,4 +393,16 @@ class _AccountsScreenState extends State<AccountsScreen> {
       ],
     ],
   );
+}
+
+/// Kolom kartu dompet di layar lebar: sekitar [ideal], dipilih yang barisnya
+/// paling penuh supaya tidak ada satu kartu tertinggal sendirian.
+@visibleForTesting
+int walletCols(int n, int ideal) {
+  int blank(int c) => (c - n % c) % c;
+  var best = ideal;
+  for (final c in [ideal + 1, ideal - 1]) {
+    if (blank(c) < blank(best)) best = c;
+  }
+  return best;
 }
