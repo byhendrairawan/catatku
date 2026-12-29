@@ -57,7 +57,7 @@ Future<void> boot() async {
       if (repo.settings.extra['vault_key'] != null) {
         await catchUpRecurring(repo);
       }
-      await RateService.instance.updateGold(repo);
+      await RateService.instance.updateFollowed(repo);
     }),
   );
   // Merapikan catatan lama setelah aplikasi siap dipakai.

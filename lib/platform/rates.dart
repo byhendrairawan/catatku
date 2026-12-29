@@ -11,6 +11,7 @@ import '../domain/invest.dart';
 import '../domain/rates.dart';
 
 const ratesApi = 'https://api.frankfurter.dev/v2/rate';
+const coinApi = 'https://indodax.com/api/ticker';
 
 /// Mengambil kurs dan harga emas dunia dari Frankfurter (gratis, tanpa
 /// kunci). Yang dikirim hanya kode mata uangnya. Jawabannya disimpan di
@@ -62,6 +63,61 @@ class RateService {
     return q == null ? null : (q, '${(x as Map)['got']}');
   }
 
+  /// Harga satu koin [code] dalam rupiah dari Indodax (data umum, tanpa
+  /// kunci). Yang dikirim hanya kode koinnya. Null bila tidak bisa diambil.
+  Future<double?> coin(String code) async {
+    final pair = coinPair(code);
+    if (pair == null) return null;
+    try {
+      final res = await _http
+          .get(
+            Uri.parse('$coinApi/$pair'),
+            headers: {'Accept': 'application/json'},
+          )
+          .timeout(const Duration(seconds: 12));
+      if (res.statusCode != 200) {
+        throw Exception('Indodax menjawab ${res.statusCode}');
+      }
+      return parseTicker(jsonDecode(res.body));
+    } catch (e) {
+      debugPrint('Harga $code gagal diambil: $e');
+      return null;
+    }
+  }
+
+  /// Semua harga yang diminta mengikuti pasar.
+  Future<int> updateFollowed(Repository r, {DateTime? now}) async =>
+      await updateGold(r, now: now) + await updateCoins(r, now: now);
+
+  /// Seperti [updateGold] untuk kripto ([Investment.followCoin]).
+  Future<int> updateCoins(Repository r, {DateTime? now}) async {
+    final today = dayOf(now ?? DateTime.now());
+    bool due(Investment i) =>
+        i.followCoin &&
+        i.kind == 'crypto' &&
+        coinPair(i.code) != null &&
+        investStat(i, today).held &&
+        !i.prices.any((p) => dayOf(p.at) == today);
+    final codes = {
+      for (final i in r.investments)
+        if (due(i)) i.code,
+    };
+    final got = <String, double>{};
+    for (final c in codes) {
+      if (await coin(c) case final p?) got[c] = p;
+    }
+    final out = <Investment>[];
+    for (final i in r.investments.where(due)) {
+      final p = got[i.code];
+      if (p == null) continue;
+      setPrice(i, today, p);
+      thinPrices(i, today);
+      out.add(i);
+    }
+    if (out.isNotEmpty) await r.upsertAll(out);
+    return out.length;
+  }
+
   /// Mengisi harga hari ini untuk emas yang diminta mengikuti harga dunia
   /// ([Investment.followGold]). Harga yang sudah diisi hari ini tidak ditimpa.
   Future<int> updateGold(Repository r, {DateTime? now}) async {
@@ -79,6 +135,7 @@ class RateService {
     final out = r.investments.where(due).toList();
     for (final i in out) {
       setPrice(i, today, q.perGram.roundToDouble());
+      thinPrices(i, today);
     }
     if (out.isNotEmpty) await r.upsertAll(out);
     return out.length;

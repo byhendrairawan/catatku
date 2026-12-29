@@ -10,6 +10,7 @@ import 'asset.dart' show warranties;
 import 'calc.dart';
 import 'extras.dart' show CardBill;
 import 'invest.dart';
+import 'invest_income.dart';
 import 'salary.dart' show SalaryDue;
 import 'vehicle.dart';
 import 'week_save.dart';
@@ -342,13 +343,41 @@ List<PlannedReminder> planReminders({
   }
   // Deposito dan obligasi: sehari sebelum jatuh tempo, selama masih dimiliki.
   for (final i in investments) {
-    if (i.due == null || !investStat(i, now).held) continue;
+    final due = dueOf(i, now);
+    if (due == null || !investStat(i, now).held) continue;
     once(
       'invest:${i.id}',
-      i.due!.subtract(const Duration(days: 1)),
+      DateTime(due.year, due.month, due.day - 1),
       'Besok jatuh tempo: ${i.name}',
-      'Cek pencairannya, lalu catat hasilnya di Investasi.',
+      i.rollMonths > 0
+          ? 'Diperpanjang otomatis. Cairkan sebelum itu bila uangnya mau dipakai.'
+          : 'Cek pencairannya, lalu catat hasilnya di Investasi.',
     );
+  }
+  // Bunga, kupon, dan nabung rutin. Yang terlewat sudah tampil di Investasi.
+  for (final e in investEvents(
+    investments,
+    now,
+    DateTime(now.year, now.month, now.day + 40),
+  )) {
+    switch (e.kind) {
+      case InvestEventKind.coupon:
+        once(
+          'kupon:${e.asset.id}',
+          e.on,
+          'Bunga ${e.asset.name} hari ini',
+          'Perkiraan ${money(e.amount)} setelah pajak. Cocokkan, lalu catat.',
+        );
+      case InvestEventKind.plan
+          when nextPlan(e.asset, now)?.late != true || e.on.isAfter(today):
+        once(
+          'nabung:${e.asset.id}',
+          e.on,
+          'Waktunya nabung ${e.asset.name}',
+          'Rencanamu ${money(e.amount)} bulan ini.',
+        );
+      default:
+    }
   }
   for (final a in warranties(assets, now)) {
     once(

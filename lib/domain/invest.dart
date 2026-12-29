@@ -1,6 +1,6 @@
 /// Hitungan investasi: modal rata-rata, nilai sekarang, untung/rugi, dan
-/// susunan aset. Harga diisi sendiri, kecuali emas yang diminta mengikuti harga
-/// dunia (lihat domain/rates.dart).
+/// susunan aset. Harga diisi sendiri, kecuali emas dan kripto yang diminta
+/// mengikuti harga pasar (lihat domain/rates.dart).
 library;
 
 import 'dart:math';
@@ -92,6 +92,25 @@ const investKinds = [
     hint: 'Contoh: Bitcoin',
   ),
   InvestKind(
+    'p2p',
+    'P2P lending',
+    'handcoins',
+    0xFF0B7285,
+    'rupiah',
+    byValue: true,
+    hasDue: true,
+    hint: 'Contoh: Pendanaan UMKM',
+  ),
+  InvestKind(
+    'pension',
+    'Dana pensiun',
+    'umbrella',
+    0xFFD6336C,
+    'rupiah',
+    byValue: true,
+    hint: 'Contoh: DPLK atau JHT',
+  ),
+  InvestKind(
     'other',
     'Lainnya',
     'layers',
@@ -108,38 +127,68 @@ InvestKind investKindOf(String key) =>
 /// Sisa pembulatan jumlah unit yang dianggap habis.
 const _eps = 1e-9;
 
+/// Urutan di hari yang sama: pecah saham berlaku sejak pagi, lalu beli
+/// didahulukan supaya beli lalu jual tetap sah.
+int _rank(TradeKind k) => switch (k) {
+  TradeKind.split => 0,
+  TradeKind.buy => 1,
+  TradeKind.bonus => 2,
+  TradeKind.sell => 3,
+  TradeKind.income => 4,
+};
+
 int _order(InvestTrade a, InvestTrade b) {
   final d = dayOf(a.at).compareTo(dayOf(b.at));
-  // Di hari yang sama beli didahulukan, supaya beli lalu jual tetap sah.
-  return d != 0 ? d : a.kind.index.compareTo(b.kind.index);
+  return d != 0 ? d : _rank(a.kind).compareTo(_rank(b.kind));
 }
+
+/// Jumlah unit setelah catatan [t].
+double _after(double qty, InvestTrade t) => switch (t.kind) {
+  TradeKind.buy || TradeKind.bonus => qty + t.qty,
+  TradeKind.sell => qty - t.qty,
+  TradeKind.split => qty * t.ratio,
+  TradeKind.income => qty,
+};
 
 List<InvestTrade> sortedTrades(Investment i) => [...i.trades]..sort(_order);
 
-/// Harga per unit yang berlaku pada [at]: yang terakhir diketahui sebelum atau
-/// pada tanggal itu. Harga yang diisi sendiri mengalahkan harga transaksi di
-/// hari yang sama. Null bila belum ada harga sama sekali.
-double? priceAt(Investment i, DateTime at) {
+/// Harga per unit (dan kursnya) yang berlaku pada [at]: yang terakhir diketahui
+/// sebelum atau pada tanggal itu. Harga yang diisi sendiri mengalahkan harga
+/// transaksi di hari yang sama. Setelah saham dipecah, harga lamanya ikut
+/// dibagi sampai ada harga baru. Null bila belum ada harga sama sekali.
+({double price, double? fx, DateTime on})? quoteAt(Investment i, DateTime at) {
   final day = dayOf(at);
-  DateTime? best;
-  double? price;
-  void offer(DateTime d, double p) {
-    d = dayOf(d);
-    if (p <= 0 || d.isAfter(day)) return;
-    if (best == null || !d.isBefore(best!)) {
-      best = d;
-      price = p;
+  final typed = [...i.prices]..sort((a, b) => a.at.compareTo(b.at));
+  var k = 0;
+  double? price, fx;
+  DateTime? on;
+  void takeTyped(bool Function(DateTime) upTo) {
+    while (k < typed.length && upTo(dayOf(typed[k].at))) {
+      final p = typed[k++];
+      if (p.price <= 0) continue;
+      price = p.price;
+      fx = p.fx;
+      on = dayOf(p.at);
     }
   }
 
   for (final t in sortedTrades(i)) {
-    if (t.kind != TradeKind.income) offer(t.at, t.price);
+    final d = dayOf(t.at);
+    if (d.isAfter(day)) break;
+    takeTyped((x) => x.isBefore(d));
+    if (t.kind == TradeKind.split) {
+      if (price != null) price = price! / t.ratio;
+    } else if (t.hasMoney && t.kind != TradeKind.income && t.price > 0) {
+      price = t.price;
+      fx = t.fx;
+      on = d;
+    }
   }
-  for (final p in [...i.prices]..sort((a, b) => a.at.compareTo(b.at))) {
-    offer(p.at, p.price);
-  }
-  return price;
+  takeTyped((x) => !x.isAfter(day));
+  return price == null ? null : (price: price!, fx: fx, on: on!);
 }
+
+double? priceAt(Investment i, DateTime at) => quoteAt(i, at)?.price;
 
 /// Tanggal harga terakhir diperbarui (sendiri atau lewat transaksi).
 DateTime? pricedOn(Investment i) {
@@ -147,7 +196,7 @@ DateTime? pricedOn(Investment i) {
   for (final x in [
     for (final p in i.prices) p.at,
     for (final t in i.trades)
-      if (t.kind != TradeKind.income) t.at,
+      if (t.kind == TradeKind.buy || t.kind == TradeKind.sell) t.at,
   ]) {
     if (d == null || x.isAfter(d)) d = x;
   }
@@ -155,12 +204,41 @@ DateTime? pricedOn(Investment i) {
 }
 
 /// Menyimpan harga [price] untuk tanggal [at]; satu harga per hari.
-void setPrice(Investment i, DateTime at, double price) {
+void setPrice(Investment i, DateTime at, double price, {double? fx}) {
   final day = dayOf(at);
   i.prices
     ..removeWhere((p) => dayOf(p.at) == day)
-    ..add(PricePoint(day, price))
+    ..add(PricePoint(day, price, fx: fx))
     ..sort((a, b) => a.at.compareTo(b.at));
+}
+
+/// Merapikan harga yang diisi otomatis tiap hari supaya catatannya tidak terus
+/// membesar: yang lebih tua dari empat bulan cukup satu per minggu, yang lebih
+/// tua dari dua tahun satu per bulan. Harga terakhir tiap bulan selalu ada.
+void thinPrices(Investment i, DateTime now) {
+  final weekly = DateTime(now.year, now.month - 4, now.day);
+  final monthly = DateTime(now.year - 2, now.month, now.day);
+  String bucket(DateTime d) => d.isBefore(monthly)
+      ? '${d.year}-${d.month}'
+      : '${d.year}-${d.month}-${(d.day - 1) ~/ 7}';
+  final all = [...i.prices]..sort((a, b) => a.at.compareTo(b.at));
+  i.prices = [
+    for (final (n, p) in all.indexed)
+      if (!p.at.isBefore(weekly) ||
+          n == all.length - 1 ||
+          bucket(p.at) != bucket(all[n + 1].at))
+        p,
+  ];
+}
+
+/// Uang yang benar-benar didapat dari satu penjualan.
+class Realized {
+  const Realized(this.trade, this.cost);
+  final InvestTrade trade;
+
+  /// Modal dari unit yang dijual.
+  final double cost;
+  double get gain => trade.cash - cost;
 }
 
 class InvestStat {
@@ -194,8 +272,14 @@ class InvestStat {
   double get totalRatio => spent <= 0 ? 0 : total / spent;
 }
 
-/// Ringkasan [i] sampai akhir hari [at], dengan modal rata-rata.
-InvestStat investStat(Investment i, DateTime at) {
+/// Ringkasan [i] sampai akhir hari [at], dengan modal rata-rata. Unit bonus
+/// menambah jumlah tanpa menambah modal; pecah saham tidak mengubah modal.
+/// [onSell] dipanggil untuk tiap penjualan.
+InvestStat investStat(
+  Investment i,
+  DateTime at, {
+  void Function(Realized)? onSell,
+}) {
   final day = dayOf(at);
   var qty = 0.0, cost = 0.0;
   var realized = 0.0;
@@ -211,11 +295,14 @@ InvestStat investStat(Investment i, DateTime at) {
         // Menjual lebih dari yang dimiliki dianggap menjual semuanya.
         final part = qty <= _eps ? 0.0 : min(1.0, t.qty / qty);
         realized += t.cash - cost * part;
+        onSell?.call(Realized(t, cost * part));
         cost -= cost * part;
         qty = max(0, qty - t.qty);
         if (qty <= _eps) qty = cost = 0;
       case TradeKind.income:
         income += t.cash;
+      case TradeKind.bonus || TradeKind.split:
+        qty = _after(qty, t);
     }
   }
   return InvestStat(
@@ -232,13 +319,16 @@ InvestStat investStat(Investment i, DateTime at) {
 /// kekurangan barang. [except] = catatan yang sedang diubah.
 double sellableAt(Investment i, DateTime at, {String? except}) {
   final day = dayOf(at);
-  var qty = 0.0;
+  // [scale]: satu unit pada [at] menjadi berapa unit setelah dipecah.
+  var qty = 0.0, scale = 1.0;
   double? low;
   for (final t in sortedTrades(i)) {
     if (t.id == except || t.kind == TradeKind.income) continue;
     if (low == null && dayOf(t.at).isAfter(day)) low = qty;
-    qty += t.kind == TradeKind.buy ? t.qty : -t.qty;
-    if (low != null) low = min(low, qty);
+    qty = _after(qty, t);
+    if (low == null) continue;
+    if (t.kind == TradeKind.split) scale *= t.ratio;
+    low = min(low, qty / scale);
   }
   return max(0, low ?? qty);
 }
@@ -247,11 +337,36 @@ double sellableAt(Investment i, DateTime at, {String? except}) {
 bool tradesValid(Iterable<InvestTrade> trades) {
   var qty = 0.0;
   for (final t in [...trades]..sort(_order)) {
-    if (t.kind == TradeKind.income) continue;
-    qty += t.kind == TradeKind.buy ? t.qty : -t.qty;
+    qty = _after(qty, t);
     if (qty < -1e-6) return false;
   }
   return true;
+}
+
+/// Untung aset bermata uang asing dibagi dua: dari harganya dan dari kursnya.
+/// Null bila ada pembelian tanpa kurs, jadi pembagiannya tidak bisa dihitung.
+({int price, int currency})? splitGain(Investment i, DateTime at) {
+  final q = quoteAt(i, at);
+  if (i.currency == null || q?.fx == null) return null;
+  final day = dayOf(at);
+  // Modal dalam mata uang asalnya, mengikuti cara modal rata-rata.
+  var qty = 0.0, own = 0.0;
+  for (final t in sortedTrades(i)) {
+    if (dayOf(t.at).isAfter(day)) break;
+    if (t.kind == TradeKind.buy) {
+      if ((t.fx ?? 0) <= 0) return null;
+      own += t.cash / t.fx!;
+    } else if (t.kind == TradeKind.sell) {
+      own -= qty <= _eps ? own : own * min(1.0, t.qty / qty);
+    }
+    qty = max(0, _after(qty, t));
+    if (qty <= _eps) qty = own = 0;
+  }
+  final s = investStat(i, at);
+  if (!s.held || own <= 0) return null;
+  // Kurs saat beli dikalikan kenaikan harganya; sisanya pengaruh kurs.
+  final price = ((s.value / q!.fx! - own) * (s.cost / own)).round();
+  return (price: price, currency: s.gain - price);
 }
 
 /// Jumlah seluruh aset pada [at].

@@ -130,6 +130,16 @@ Future<void> _worst(Repository r) async {
     initialBalance: 12345678900,
     sort: -3,
   )..kind = 'bank';
+  final a9 =
+      Account(
+          id: 'w-a9',
+          name: 'Stockbit Sekuritas Digital RDN', // 30
+          initialBalance: 12345678900,
+          sort: 9,
+        )
+        ..kind = 'investment'
+        ..buyFee = 0.155
+        ..sellFee = 99.999;
   final a2 = Account(id: 'w-a2', name: 'J', initialBalance: -4250000, sort: -2);
   final a3 =
       Account(
@@ -144,7 +154,7 @@ Future<void> _worst(Repository r) async {
             150000000 // terpakai di atas limit
         ..statementDay = 31
         ..dueDay = 15;
-  await r.upsertAll([book, shop, cat, sub, salary, a1, a2, a3]);
+  await r.upsertAll([book, shop, cat, sub, salary, a1, a2, a3, a9]);
 
   Txn tx(
     String id,
@@ -451,27 +461,70 @@ Future<void> _worst(Repository r) async {
       note: 'Kotak penyimpanan bank nomor 128B, kunci dipegang berdua',
     ),
     Investment(
-      id: 'w-n2',
-      name: 'X',
-      kind: 'deposit',
-      due: _ahead(1),
-      trades: [
-        InvestTrade(
-          id: 'w-n2a',
-          kind: TradeKind.buy,
-          at: _ago(90),
-          qty: 9876543210,
-          amount: 9876543210,
-        ),
-        InvestTrade(
-          id: 'w-n2b',
-          kind: TradeKind.income,
-          at: _ago(1),
-          amount: 123456789,
-        ),
-      ],
-      prices: [PricePoint(_ago(1), 0.5)],
-    ),
+        id: 'w-n3',
+        name: 'Vanguard Total World Stock ETF (Bartholomew)',
+        kind: 'foreign',
+        trades: [
+          InvestTrade(
+            id: 'w-n3a',
+            kind: TradeKind.buy,
+            at: _ago(400),
+            qty: 12345.6789,
+            amount: 98765432100,
+            fee: 123456789,
+            fx: 15123.45,
+          ),
+          InvestTrade(
+            id: 'w-n3b',
+            kind: TradeKind.split,
+            at: _ago(90),
+            amount: 0,
+            ratio: 12.3456,
+          ),
+          InvestTrade(
+            id: 'w-n3c',
+            kind: TradeKind.bonus,
+            at: _ago(60),
+            qty: 1234.5678,
+            amount: 0,
+            note: 'Dividen berupa saham dari laba tahun buku yang lalu',
+          ),
+        ],
+        prices: [PricePoint(_ago(45), 1234567.89, fx: 17654.32)],
+      )
+      ..code = 'VTWAXVTWAXVT'
+      ..currency = 'USD'
+      ..accountId = 'w-a9'
+      ..planAmount = 9876543210
+      ..planDay = 31
+      ..priceHigh = 1000000.12345
+      ..priceLow = 1.00000001,
+    Investment(
+        id: 'w-n2',
+        name: 'X',
+        kind: 'deposit',
+        due: _ahead(1),
+        trades: [
+          InvestTrade(
+            id: 'w-n2a',
+            kind: TradeKind.buy,
+            at: _ago(90),
+            qty: 9876543210,
+            amount: 9876543210,
+          ),
+          InvestTrade(
+            id: 'w-n2b',
+            kind: TradeKind.income,
+            at: _ago(1),
+            amount: 123456789,
+          ),
+        ],
+        prices: [PricePoint(_ago(1), 0.5)],
+      )
+      ..rate = 12.345
+      ..taxPct = 20
+      ..payEvery = 1
+      ..rollMonths = 1,
     Product(
       id: 'w-p1',
       bookId: shop.id,

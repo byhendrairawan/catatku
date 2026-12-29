@@ -16,6 +16,7 @@ import '../../data/seed.dart';
 import '../../data/txn_links.dart' show purgeForeign;
 import '../../domain/calc.dart';
 import '../../domain/category_search.dart';
+import '../../domain/invest.dart' show fmtUnits, parseUnits;
 import '../../domain/pocket.dart';
 import '../widgets/common.dart';
 import '../widgets/money_card.dart' show moneyCardColors;
@@ -24,6 +25,7 @@ import 'pocket_sheet.dart' show openPockets;
 import 'reimburse_sheet.dart';
 import 'shared_sheet.dart';
 import 'auto_budget_sheet.dart';
+import 'invest_sheets.dart' show decimalField;
 import 'plans.dart' show ThousandsFormatter, fmtInput, moneyField;
 
 // ---------------------------------------------------------------- pemilih ikon & warna
@@ -784,8 +786,11 @@ class _CategoryEditorState extends State<CategoryEditor> {
 
 // ---------------------------------------------------------------- akun
 class AccountEditor extends StatefulWidget {
-  const AccountEditor({super.key, this.existing});
+  const AccountEditor({super.key, this.existing, this.kind = 'bank'});
   final Account? existing;
+
+  /// Jenis awal untuk dompet baru.
+  final String kind;
   @override
   State<AccountEditor> createState() => _AccountEditorState();
 }
@@ -795,10 +800,10 @@ class _AccountEditorState extends State<AccountEditor> {
       ? (Account(
           id: newId(),
           name: '',
-          icon: 'bank',
+          icon: kindOf(widget.kind).icon,
           color: palette[3],
           sort: context.repo.accounts.length,
-        )..kind = 'bank')
+        )..kind = widget.kind)
       : Account.fromJson(widget.existing!.toJson());
   late final name = TextEditingController(text: a.name);
   late final init = TextEditingController(
@@ -810,7 +815,19 @@ class _AccountEditorState extends State<AccountEditor> {
 
   late final number = TextEditingController(text: groupNumber(a.number));
 
+  late final buyFee = TextEditingController(text: _percent(a.buyFee));
+  late final sellFee = TextEditingController(text: _percent(a.sellFee));
+  static String _percent(double v) => v <= 0 ? '' : fmtUnits(v, digits: 3);
+
   late bool main = a.main;
+
+  @override
+  void dispose() {
+    for (final c in [name, init, limit, number, buyFee, sellFee]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
 
   void _setKind(String k) {
     final kind = kindOf(k);
@@ -956,7 +973,29 @@ class _AccountEditorState extends State<AccountEditor> {
             context,
             init,
             kind.liability ? 'Tagihan/utang saat ini' : 'Saldo awal',
+            helper: a.kind == 'investment'
+                ? 'Isi uang yang belum dibelikan saja. Nilai asetnya dihitung di Investasi.'
+                : null,
           ),
+          if (a.kind == 'investment') ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: decimalField(buyFee, 'Biaya beli', suffix: '%'),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: decimalField(sellFee, 'Biaya jual', suffix: '%'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Boleh kosong. Dipakai untuk mengisi biaya otomatis saat jual beli. Lihat angkanya di aplikasi investasimu.',
+              style: TextStyle(color: context.c.mute, fontSize: 13),
+            ),
+          ],
           if (kind.liability) ...[
             const SizedBox(height: 10),
             moneyField(context, limit, 'Limit kredit'),
@@ -1043,6 +1082,13 @@ class _AccountEditorState extends State<AccountEditor> {
                 ..number = numberFieldOf(a.kind) == null ? '' : number.text
                 ..initialBalance = bal
                 ..creditLimit = kind.liability ? parseAmount(limit.text) : 0;
+              final invests = a.kind == 'investment';
+              a
+                ..buyFee = invests ? (parseUnits(buyFee.text) ?? 0) : 0
+                ..sellFee = invests ? (parseUnits(sellFee.text) ?? 0) : 0;
+              if (a.buyFee > 100 || a.sellFee > 100) {
+                return toast(context, 'Biaya paling banyak 100%');
+              }
               a.main = main;
               // Kantong diatur di lembarnya sendiri, yang bisa dibuka dari sini.
               if (old != null) a.pockets = r.live(old).pockets;
@@ -1063,6 +1109,12 @@ class _AccountEditorState extends State<AccountEditor> {
                       return toast(
                         context,
                         'Dompet dipakai catatan atau tagihan berulang, tidak bisa dihapus',
+                      );
+                    }
+                    if (r.investments.any((i) => i.accountId == a.id)) {
+                      return toast(
+                        context,
+                        'Masih ada aset investasi yang disimpan di dompet ini',
                       );
                     }
                     await r.remove(widget.existing!);

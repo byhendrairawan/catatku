@@ -361,8 +361,9 @@ void main() {
       await settle(t);
       await t.tap(find.text('Saham'));
       await t.enterText(field('Nama aset'), 'BBCA');
-      await t.pump();
+      await settle(t);
       await t.ensureVisible(find.text('Simpan'));
+      await settle(t);
       await t.tap(find.text('Simpan'));
       await settle(t);
 

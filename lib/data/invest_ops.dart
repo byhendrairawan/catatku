@@ -26,12 +26,29 @@ String? tradeAccountId(Repository r, String tradeId) {
   return t?.accountId ?? t?.toAccountId;
 }
 
+/// Dompet yang biasanya dipakai [i] untuk [kind]: yang terakhir dipakai untuk
+/// hal yang sama, lalu dompet penyimpan asetnya.
+Account? usualWallet(Repository r, Investment i, TradeKind kind) {
+  for (final t in sortedTrades(i).reversed) {
+    if (t.kind == kind) return liveAccount(r, tradeAccountId(r, t.id));
+  }
+  return liveAccount(r, i.accountId);
+}
+
+/// Dompet [id] yang belum dihapus.
+Account? liveAccount(Repository r, String? id) {
+  final a = r.account(id);
+  return a == null || a.deleted ? null : a;
+}
+
 String tradeMemo(Investment i, InvestTrade t) {
   final q = qtyLabel(investKindOf(i.kind), t.qty);
   final what = switch (t.kind) {
     TradeKind.buy => 'Beli',
     TradeKind.sell => 'Jual',
     TradeKind.income => 'Hasil',
+    TradeKind.bonus => 'Bonus',
+    TradeKind.split => 'Pecah saham',
   };
   return [
     '$what ${i.name}${t.kind == TradeKind.income || q.isEmpty ? '' : ' $q'}',

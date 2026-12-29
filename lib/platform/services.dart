@@ -56,7 +56,7 @@ Future<void> startServices(Repository r) async {
     unawaited(refreshHomeWidget(r));
     unawaited(runAutoBackup(r));
     await catchUpRecurring(r);
-    await RateService.instance.updateGold(r);
+    await RateService.instance.updateFollowed(r);
   }
 
   Timer.periodic(const Duration(minutes: 5), (_) => newDay());
