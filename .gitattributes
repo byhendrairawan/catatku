@@ -1,0 +1,10 @@
+* text=auto
+
+*.sh text eol=lf
+
+# Berkas yang dihasilkan alat: dilipat di diff dan tidak dihitung sebagai kode.
+lib/core/icon_art.dart linguist-generated
+lib/core/ph.dart linguist-generated
+docs/lisensi-dependensi.md linguist-generated
+docs/prototype/** linguist-documentation
+.claude/** linguist-vendored
