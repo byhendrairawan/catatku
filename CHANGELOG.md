@@ -9,6 +9,9 @@ rilis, judulnya diganti menjadi nomor versi dan tanggalnya
 
 ## Belum dirilis
 
+- Unduhan aplikasi Android hampir separuh lebih kecil, dari sekitar 47 MB menjadi
+  25 MB. Semua fitur tetap sama, termasuk membaca struk tanpa internet.
+
 ## 1.85.0 (2026-12-29)
 
 - Gulir lebih ringan, dan tiga perbaikan bug investasi.
