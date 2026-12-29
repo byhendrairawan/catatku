@@ -1,8 +1,8 @@
-// Lukisan kedua tema (assets/seni), digambar seluruhnya dari kode ini. Bagian
-// tema Lukisan Jepang ada di seni_jepang.js.
+// Lukisan semua tema (assets/seni), digambar seluruhnya dari kode ini. Bagian
+// tema Lukisan Jepang ada di seni_jepang.js, dan Batik Jawa di seni_jawa.js.
 //   node tool/gen_seni.js [awalan]   perlu paket playwright (Chromium)
 // [awalan] membatasi berkas yang dibuat, misalnya kertas-sampul-pagi.
-// Halaman: <kertas|malam|ukiyo|sumi>-hp dan -lebar; sampul kartu utama: -sampul, dengan
+// Halaman: <kertas|malam|ukiyo|sumi|sogan|kelir>-hp dan -lebar; sampul kartu utama: -sampul, dengan
 // -pagi, -siang, -sore, -malam untuk waktu selain bawaannya.
 // Halaman dibuat kalem karena ada teks langsung di atasnya; test/v163_test.dart
 // mengukur kontrasnya.
@@ -174,6 +174,7 @@ function kertas(kind,W,H,part){
  return svg(W,H,sd+defsK,o+`<rect width="${W}" height="${H}" filter="url(#grain)" opacity=".16"/>`)}
 
 const jepang = require('./seni_jepang.js')({ rng, f, smooth, lin, svg });
+const jawa = require('./seni_jawa.js')({ rng, f, lin, rad, svg });
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -182,8 +183,8 @@ const path = require('path');
   fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch();
   const enc = await b.newPage();
-  for (const [name, draw] of Object.entries({ malam, kertas, ukiyo: jepang.ukiyo, sumi: jepang.sumi })) {
-    const covers = (jepang.parts[name] ?? Object.keys(name === 'kertas' ? KT : NT)).map((p) => ['sampul', 560, 300, 2, p]);
+  for (const [name, draw] of Object.entries({ malam, kertas, ukiyo: jepang.ukiyo, sumi: jepang.sumi, sogan: jawa.sogan, kelir: jawa.kelir })) {
+    const covers = (jepang.parts[name] ?? jawa.parts[name] ?? Object.keys(name === 'kertas' ? KT : NT)).map((p) => ['sampul', 560, 300, 2, p]);
     for (const [kind, w, h, scale, part] of [['hp', 390, 844, 2], ['lebar', 1280, 900, 1.5], ['sampul', 560, 300, 2], ...covers]) {
       const file = `${name}-${kind}${part ? '-' + part : ''}`;
       if (process.argv[2] && !file.startsWith(process.argv[2])) continue;

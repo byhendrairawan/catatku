@@ -85,8 +85,8 @@ class GardenPainter extends CustomPainter {
     required this.style,
   });
 
-  /// Cetak kayu: tanamannya bergaris tinta, pohonnya pinus, rumahnya beratap
-  /// ilalang.
+  /// Cetak kayu dan batik: tanamannya bergaris tinta. Pohonnya pinus dan
+  /// rumahnya beratap ilalang (cetak kayu), atau kelapa dan joglo (batik).
   final CardStyle style;
   final int stage;
   final Season? season;
@@ -131,7 +131,8 @@ class GardenPainter extends CustomPainter {
 
   // ------------------------------------------------------------ tanaman
 
-  bool get _print => style == CardStyle.print;
+  bool get _print => style != CardStyle.paper;
+  bool get _jawa => style == CardStyle.batik;
 
   /// Di lukisan malam bertema kertas tanahnya mulai lebih ke kiri.
   bool get _far => dark && !_print;
@@ -141,8 +142,13 @@ class GardenPainter extends CustomPainter {
 
   void _garden(Canvas canvas) {
     // Yang jauh digambar dulu.
-    if (stage >= 7) _house(canvas, _x0 + 58);
-    if (stage >= 5) _tree(canvas, _x0 + 20, stage >= 6 ? 62 : 38);
+    if (!_jawa) {
+      if (stage >= 7) _house(canvas, _x0 + 58);
+      if (stage >= 5) _tree(canvas, _x0 + 20, stage >= 6 ? 62 : 38);
+    } else if (stage >= 5) {
+      // Di tepi, supaya gunungannya tidak tertutup.
+      _tree(canvas, _x0 - 7, stage >= 6 ? 54 : 36);
+    }
     if (stage >= 4) {
       _bush(canvas, _x0 + 38, 11);
       _bush(canvas, _x0 + 84, 9);
@@ -162,6 +168,16 @@ class GardenPainter extends CustomPainter {
     };
     for (final (i, d) in flowers.indexed) {
       _flower(canvas, _x0 + d, 13 + (i % 3) * 3, Color(colors[i % 4]));
+    }
+    if (_jawa && stage >= 7) {
+      // Joglo berdiri di lereng depan, di bawah gunungan.
+      canvas
+        ..save()
+        ..translate(524, 254)
+        ..scale(.8)
+        ..translate(-524, -_ground(524));
+      _house(canvas, 524);
+      canvas.restore();
     }
     if (stage >= 8) {
       final p = Paint()
@@ -320,6 +336,75 @@ class GardenPainter extends CustomPainter {
     }
   }
 
+  /// Pohon kelapa; buahnya emas setelah lama mencatat.
+  void _palm(Canvas canvas, double x, double h) {
+    final y = _ground(x), top = Offset(x + h * .1, y - h * .8);
+    final trunk = Path()
+      ..moveTo(x - h * .07, y + 1)
+      ..quadraticBezierTo(x - h * .02, y - h * .4, top.dx - h * .03, top.dy)
+      ..lineTo(top.dx + h * .03, top.dy)
+      ..quadraticBezierTo(x + h * .06, y - h * .4, x + h * .07, y + 1)
+      ..close();
+    canvas
+      ..drawPath(trunk, Paint()..color = _tone(0xFF9A6A3C, 0xFF6B4526))
+      ..drawPath(trunk, _ink);
+    final leaf = Paint()..color = _tone(0xFF5F8A3C, 0xFF4F6B33);
+    for (final (dx, dy) in [
+      (-.52, .16),
+      (.5, .18),
+      if (stage >= 6) (-.5, -.1),
+      if (stage >= 6) (.48, -.1),
+      (-.26, -.3),
+      (.26, -.3),
+    ]) {
+      final end = top + Offset(dx, dy) * h;
+      final lift = Offset((top.dx + end.dx) / 2, math.min(top.dy, end.dy));
+      final frond = Path()
+        ..moveTo(top.dx, top.dy)
+        ..quadraticBezierTo(lift.dx, lift.dy - h * .16, end.dx, end.dy)
+        ..quadraticBezierTo(lift.dx, lift.dy + h * .06, top.dx, top.dy)
+        ..close();
+      canvas
+        ..drawPath(frond, leaf)
+        ..drawPath(frond, _ink);
+    }
+    final nut = Paint()
+      ..color = stage >= 9 ? const Color(0xFFF1BE4F) : const Color(0xFFB5672C);
+    for (final dx in const [-.06, .05]) {
+      final o = top + Offset(dx * h, h * .05);
+      canvas
+        ..drawCircle(o, h * .05, nut)
+        ..drawCircle(o, h * .05, _ink);
+    }
+  }
+
+  /// Rumah joglo: atap bertingkat dan empat saka.
+  void _joglo(Canvas canvas, double x) {
+    final y = _ground(x) + 1;
+    final wall = Rect.fromLTRB(x - 14, y - 16, x + 14, y);
+    final roof = Path()
+      ..moveTo(x - 8, y - 40)
+      ..lineTo(x + 8, y - 40)
+      ..lineTo(x + 13, y - 27)
+      ..lineTo(x + 27, y - 15)
+      ..lineTo(x - 27, y - 15)
+      ..lineTo(x - 13, y - 27)
+      ..close();
+    canvas
+      ..drawRect(wall, Paint()..color = _tone(0xFFF6E3B8, 0xFF5A3A20))
+      ..drawRect(wall, _ink)
+      ..drawRect(
+        Rect.fromLTRB(x - 5, y - 12, x + 5, y),
+        Paint()..color = _tone(0xFFB8371F, 0xFFFFC768),
+      )
+      ..drawPath(roof, Paint()..color = _tone(0xFF8A4A25, 0xFF6B3A1C))
+      ..drawPath(roof, _ink)
+      ..drawLine(Offset(x - 13, y - 27), Offset(x + 13, y - 27), _ink);
+    for (final dx in const [-22.0, -9.0, 9.0, 22.0]) {
+      canvas.drawLine(Offset(x + dx, y - 15), Offset(x + dx, y), _ink);
+    }
+  }
+
   /// Rumah desa beratap ilalang.
   void _minka(Canvas canvas, double x) {
     final y = _ground(x) + 1;
@@ -348,6 +433,7 @@ class GardenPainter extends CustomPainter {
   }
 
   void _tree(Canvas canvas, double x, double h) {
+    if (_jawa) return _palm(canvas, x, h);
     if (_print) return _pine(canvas, x, h);
     final y = _ground(x);
     final trunk = Paint()..color = _tone(0xFF8A5A44, 0xFF5C4350);
@@ -401,6 +487,7 @@ class GardenPainter extends CustomPainter {
   }
 
   void _house(Canvas canvas, double x) {
+    if (_jawa) return _joglo(canvas, x);
     if (_print) return _minka(canvas, x);
     final y = _ground(x) + 1;
     canvas

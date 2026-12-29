@@ -324,6 +324,9 @@ void registerAssetLicenses() {
       'Zen Antique Soft (huruf judul)',
     ], await rootBundle.loadString('assets/fonts/OFL-JudulJepang.txt'));
     yield LicenseEntryWithLineBreaks(const [
+      'JudulJawa, dari Almendra (huruf judul)',
+    ], await rootBundle.loadString('assets/fonts/OFL-JudulJawa.txt'));
+    yield LicenseEntryWithLineBreaks(const [
       'Phosphor Icons',
     ], await rootBundle.loadString('assets/fonts/LICENSE-Phosphor.txt'));
     yield LicenseEntryWithLineBreaks(const [

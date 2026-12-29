@@ -13,6 +13,7 @@ repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Nama keluarga di aplikasi: (berkas sumber, sumbu yang dikunci untuk huruf variabel)
 SRC = {
     'JudulJepang': ('ZenAntiqueSoft-Regular.ttf', None),
+    'JudulJawa': ('Almendra-Bold.ttf', None),
 }
 UNICODES = [*range(0x20, 0x7F), *range(0xA0, 0x180), 0x2013, 0x2014, 0x2018, 0x2019,
             0x201C, 0x201D, 0x2022, 0x2026, 0x20AC, 0x2212, 0xD7]
@@ -89,6 +90,10 @@ for family, (src, axes) in SRC.items():
     s = subset.Subsetter(o)
     s.populate(unicodes=UNICODES)
     s.subset(font)
+    # Nama aslinya bisa terlindung (Reserved Font Name), jadi hasil ubahan diganti nama.
+    for n in font['name'].names:
+        if n.nameID in (1, 3, 4, 6, 16):
+            n.string = family
     out = f'{repo}/assets/fonts/{family}.ttf'
     font.save(out)
     feats = sorted({f.FeatureTag for f in font['GSUB'].table.FeatureList.FeatureRecord}) if 'GSUB' in font else []

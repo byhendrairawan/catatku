@@ -1057,6 +1057,7 @@ class Settings {
   /// tidak ada (dari versi atau cadangan lama) menjadi tema bawaan.
   String get palette => switch (extra['palette']) {
     'jepang' => 'jepang',
+    'jawa' => 'jawa',
     _ => 'lukisan',
   };
   set palette(String v) => extra['palette'] = v;

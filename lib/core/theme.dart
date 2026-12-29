@@ -270,13 +270,17 @@ class Palette {
     this.tagline,
     this.light,
     this.dark,
-    this.tabs,
-  );
+    this.tabs, {
+    this.special = false,
+  });
   final String key, label;
 
   /// Suasana tema dalam satu baris, untuk pemilih tema.
   final String tagline;
   final AppColors light, dark;
+
+  /// Edisi khusus, diberi tanda di pemilih tema.
+  final bool special;
 
   /// Warna Statistik, Rencana, dan Dompet: berbeda satu sama lain, serasi
   /// dengan temanya.
@@ -373,6 +377,53 @@ final palettes = <Palette>[
       dark: true,
     ),
     const [Color(0xFF6D4287), Color(0xFF7F6211), Color(0xFF1E5139)],
+  ),
+  // Batik tulis di atas mori (terang), bayangan wayang di kelir (gelap).
+  Palette(
+    'jawa',
+    'Batik Jawa',
+    'Gunungan, wayang kulit, dan Merapi',
+    AppColors(
+      look: jawaLook,
+      bg: const Color(0xFFF5E8CD),
+      surface: const Color(0xFFFDF6E6),
+      soft: const Color(0xFFF1E1C1),
+      line: const Color(0xFFDCC398),
+      ink: const Color(0xFF331A0D),
+      mute: const Color(0xFF5B4433),
+      faint: const Color(0xFF63503F),
+      brand: const Color(0xFF6E3515),
+      brandSoft: const Color(0xFFF4D9A0),
+      onBrand: const Color(0xFFFFF8E8),
+      expense: const Color(0xFFB3261A),
+      spend: const Color(0xFFA44A1D),
+      income: const Color(0xFF35692F),
+      gold: const Color(0xFF7D5510),
+      hero: const [Color(0xFF46200F), Color(0xFF5E2F16), Color(0xFF7A431D)],
+      dark: false,
+    ),
+    AppColors(
+      look: jawaLook,
+      bg: const Color(0xFF160E09),
+      surface: const Color(0xFF21160F),
+      soft: const Color(0xFF302118),
+      line: const Color(0xFF544030),
+      ink: const Color(0xFFF9ECD3),
+      mute: const Color(0xFFCDB99C),
+      faint: const Color(0xFFB5A188),
+      brand: const Color(0xFFEBAE4F),
+      brandSoft: const Color(0xFF45290F),
+      onBrand: const Color(0xFF2B1505),
+      expense: const Color(0xFFFF8068),
+      spend: const Color(0xFFEE9A6C),
+      income: const Color(0xFFA5C878),
+      gold: const Color(0xFFE5C07B),
+      hero: const [Color(0xFF160E09), Color(0xFF331B0E), Color(0xFF6B3517)],
+      dark: true,
+    ),
+    // Nila, terong, dan hijau pare anom.
+    const [Color(0xFF2B4A72), Color(0xFF94234A), Color(0xFF456119)],
+    special: true,
   ),
 ];
 
