@@ -137,7 +137,8 @@ void main() {
         ..extra['ai_key'] = 'sangat-rahasia'
         ..extra['vault_key'] = 'kunci-brankas';
       final text = exportJson(src);
-      for (final s in ['sangat-rahasia', 'kunci-brankas', '1234"']) {
+      // Tanda kutip di kedua sisi: id acak bisa saja berakhiran 1234.
+      for (final s in ['sangat-rahasia', 'kunci-brankas', '"1234"']) {
         expect(text, isNot(contains(s)));
       }
 
