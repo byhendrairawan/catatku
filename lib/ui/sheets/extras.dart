@@ -10,6 +10,7 @@ import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../domain/auto_rule.dart';
 import '../../domain/calc.dart';
+import '../../domain/csv_import.dart';
 import '../../domain/month.dart';
 import '../../domain/extras.dart';
 import '../../domain/habits.dart';
@@ -26,6 +27,7 @@ import '../widgets/txn_list.dart';
 import 'game.dart' show FreeDayButton;
 import 'managers.dart';
 import 'voice_sheet.dart';
+import 'wallet_sheet.dart';
 import 'plans.dart';
 import 'reimburse_sheet.dart';
 import '../../domain/errors.dart';
@@ -577,8 +579,7 @@ class CreditCards extends StatelessWidget {
                     : toneOf(a.color, dark: context.c.dark);
                 return InkWell(
                   borderRadius: context.look.small,
-                  onTap: () =>
-                      showPanel(context, (_) => AccountEditor(existing: a)),
+                  onTap: () => openWallet(context, a),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Column(
@@ -739,8 +740,8 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
   bool header = true;
   int? colDate, colAmount, colMemo, colCredit;
 
-  /// Kolom tambahan (mis. dari Ekspor CSV Catatku sendiri): jenis, kategori, akun.
-  int? colKind, colCat, colAcc;
+  /// Kolom tambahan: jenis, kategori, dompet, dan dompet tujuan transfer.
+  int? colKind, colCat, colAcc, colTo;
 
   /// Kolom "Jam" dan "Buku" dari Ekspor CSV Catatku (dicocokkan persis).
   int? colTime, colBook;
@@ -755,7 +756,7 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
   void _parse() {
     rows = parseCsv(text.text);
     colDate = colAmount = colMemo = colCredit = null;
-    colKind = colCat = colAcc = colTime = colBook = null;
+    colKind = colCat = colAcc = colTo = colTime = colBook = null;
     if (rows.isEmpty) return setState(() {});
     final h = rows.first.map((e) => e.toLowerCase()).toList();
     int? find(List<String> keys, {int? skip}) {
@@ -789,6 +790,8 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
       'catatan',
       'uraian',
       'note',
+      'payee',
+      'merchant',
     ]);
     int? exact(List<String> keys) {
       final i = h.indexWhere((x) => keys.contains(x.trim()));
@@ -797,8 +800,21 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
 
     colTime = exact(['jam', 'time', 'pukul']);
     colBook = exact(['buku', 'book']);
-    colCat = find(['kategori', 'category']);
-    colAcc = find(['akun', 'account', 'dompet']);
+    // Ekspor aplikasi lain sering punya "Category Group" di sebelahnya.
+    colCat = exact(['kategori', 'category']) ?? find(['kategori', 'category']);
+    colTo = exact([
+      'ke akun',
+      'ke dompet',
+      'akun tujuan',
+      'dompet tujuan',
+      'to account',
+      'to wallet',
+      'destination account',
+      'transfer account',
+    ]);
+    colAcc =
+        exact(['akun', 'account', 'dompet', 'wallet']) ??
+        find(['akun', 'account', 'dompet', 'wallet'], skip: colTo);
     header = colDate != null || colAmount != null;
     // Tebak dari isi bila tidak ada header.
     if (!header && rows.isNotEmpty) {
@@ -819,118 +835,51 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
   }
 
   Object? _builtFrom;
-  List<Txn> _built = const [], _fresh = const [];
+  CsvResult _read = const CsvResult();
+  List<Txn> _fresh = const [];
 
   /// Baris yang sudah tercatat tidak ikut diimpor lagi.
   bool skipKnown = true;
 
+  /// Dompet dan kategori yang belum ada ikut dibuat.
+  bool create = true;
+
   /// Hasil baca CSV, dihitung ulang hanya bila isi atau pilihan kolom berubah.
-  List<Txn> _preview() {
+  CsvResult _preview() {
+    final r = context.repo;
     final from = (
       rows,
-      context.repo.categories,
-      (header, accountId),
+      (r.categories, r.accounts),
+      (header, accountId, create),
       (colDate, colAmount, colMemo, colCredit),
     );
     if (from != _builtFrom) {
-      _built = _build();
-      _fresh = notRecorded(_built, context.repo.allTxns);
+      _read = _build(create: create);
+      _fresh = notRecorded(_read.txns, r.allTxns);
       _builtFrom = from;
     }
-    return _built;
+    return _read;
   }
 
-  List<Txn> _build() {
-    final r = context.repo;
-    final out = <Txn>[];
-    final cats = r.categories;
-    final body = rows.skip(header ? 1 : 0).toList();
-    String at(List<String> row, int? i) =>
-        i != null && i < row.length ? row[i] : '';
-    // Bila ada angka negatif di kolom jumlah, angka positif dianggap pemasukan.
-    final signed = body.any(
-      (row) => (parseLooseAmount(at(row, colAmount)) ?? 0) < 0,
-    );
-    for (final row in body) {
-      final d = parseLooseDate(at(row, colDate));
-      if (d == null) continue;
-      final raw = at(row, colAmount);
-      final v = parseLooseAmount(raw) ?? 0;
-      final cr = (parseLooseAmount(at(row, colCredit)) ?? 0).abs();
-      TxKind kind;
-      int amount;
-      if (colCredit != null) {
-        if (v != 0) {
-          kind = TxKind.expense;
-          amount = v.abs();
-        } else {
-          kind = TxKind.income;
-          amount = cr;
-        }
-      } else {
-        amount = v.abs();
-        final isCr =
-            raw.trim().startsWith('+') ||
-            RegExp(r'(?<![A-Za-z])CR\b', caseSensitive: false).hasMatch(raw);
-        kind = isCr || (signed && v > 0) ? TxKind.income : TxKind.expense;
-      }
-      if (amount == 0) continue;
-      // Kolom "Jenis" (Ekspor CSV Catatku): jangan jadikan pendapatan sebagai
-      // pengeluaran. Transfer dilewati karena butuh dua akun.
-      final jenis = at(row, colKind).toLowerCase();
-      if (jenis.contains('transfer')) continue;
-      if (RegExp(r'pendapatan|pemasukan|income').hasMatch(jenis) ||
-          RegExp(r'^(cr|c|k|kredit|credit|masuk)\.?$').hasMatch(jenis)) {
-        kind = TxKind.income;
-      } else if (RegExp(r'pengeluaran|expense').hasMatch(jenis) ||
-          RegExp(r'^(db|dr|d|debit|debet|keluar)\.?$').hasMatch(jenis)) {
-        kind = TxKind.expense;
-      }
-      final memo = at(row, colMemo);
-      final guess = parseQuick('$memo 1', cats);
-      final catName = at(row, colCat);
-      final hm = RegExp(r'^(\d{1,2})[:.](\d{2})').firstMatch(at(row, colTime));
-      final hour = hm == null ? 12 : int.parse(hm[1]!).clamp(0, 23);
-      final minute = hm == null ? 0 : int.parse(hm[2]!).clamp(0, 59);
-      final bookName = at(row, colBook).toLowerCase();
-      final book = bookName.isEmpty
-          ? null
-          : r.books.where((b) => b.name.toLowerCase() == bookName).firstOrNull;
-      final accName = at(row, colAcc).toLowerCase();
-      out.add(
-        Txn(
-          id: newId(),
-          bookId: book?.id ?? _defaultBook(r),
-          kind: kind,
-          amount: amount,
-          categoryId:
-              (catName.isEmpty ? null : r.byPath(kind, catName)?.id) ??
-              ruleCategory(r, kind, memo) ??
-              (guess?.kind == kind ? guess?.categoryId : null),
-          accountId:
-              (accName.isEmpty
-                  ? null
-                  : r.accounts
-                        .where((a) => a.name.toLowerCase() == accName)
-                        .firstOrNull
-                        ?.id) ??
-              accountId,
-          occurredAt: DateTime(d.year, d.month, d.day, hour, minute),
-          memo: memo,
-        ),
-      );
-    }
-    for (final t in out) {
-      t.categoryId ??=
-          r
-              .categoriesOf(t.kind)
-              .where((c) => c.name == 'Lainnya')
-              .firstOrNull
-              ?.id ??
-          r.fallbackCategory(t.kind)?.id;
-    }
-    return out;
-  }
+  CsvResult _build({required bool create}) => readCsv(
+    context.repo,
+    rows,
+    CsvColumns(
+      date: colDate,
+      amount: colAmount,
+      credit: colCredit,
+      memo: colMemo,
+      kind: colKind,
+      category: colCat,
+      account: colAcc,
+      toAccount: colTo,
+      time: colTime,
+      book: colBook,
+    ),
+    header: header,
+    accountId: accountId,
+    create: create,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -939,9 +888,26 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
     final cols = rows.isEmpty
         ? 0
         : rows.map((e) => e.length).reduce((a, b) => a > b ? a : b);
-    final all = rows.isEmpty ? <Txn>[] : _preview();
+    final read = rows.isEmpty ? const CsvResult() : _preview();
+    final all = read.txns;
     final known = rows.isEmpty ? 0 : all.length - _fresh.length;
     final preview = known > 0 && skipKnown ? _fresh : all;
+    final made = read.entitiesFor(preview);
+    final newAcc = made.whereType<Account>().toList();
+    final newCat = made.whereType<Category>().toList();
+    final moved = preview.where((t) => t.kind == TxKind.transfer).length;
+    // Contoh baris hanya dari dompet dan kategori yang sudah ada.
+    final samples = preview
+        .where(
+          (t) =>
+              r.account(t.accountId) != null &&
+              (t.kind == TxKind.transfer
+                  ? r.account(t.toAccountId) != null
+                  : r.category(t.categoryId) != null),
+        )
+        .take(4);
+    String names(Iterable<String> l) =>
+        '${l.take(5).join(', ')}${l.length > 5 ? ', dan ${l.length - 5} lagi' : ''}';
     Widget pick(
       String label,
       int? v,
@@ -1040,13 +1006,38 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
             ),
             const SizedBox(height: 12),
             Text(
-              '${preview.length} transaksi terbaca · keluar ${m.tight(sumKind(preview, TxKind.expense))} · masuk ${m.tight(sumKind(preview, TxKind.income))}',
+              '${preview.length} transaksi terbaca · keluar ${m.tight(sumKind(preview, TxKind.expense))} · masuk ${m.tight(sumKind(preview, TxKind.income))}${moved > 0 ? ' · $moved transfer' : ''}',
               style: TextStyle(
                 color: context.c.mute,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),
             ),
+            if (read.skipped > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  '${read.skipped} baris tidak terbaca: tanpa tanggal, tanpa jumlah, atau transfer tanpa dompet tujuan',
+                  style: TextStyle(color: context.c.expense, fontSize: 13),
+                ),
+              ),
+            if (newAcc.isNotEmpty || newCat.isNotEmpty || !create)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Buat dompet dan kategori baru'),
+                subtitle: Text(
+                  !create
+                      ? 'Nama yang belum ada masuk ke dompet di atas dan kategori yang ditebak'
+                      : [
+                          if (newAcc.isNotEmpty)
+                            'Dompet: ${names(newAcc.map((a) => a.name))}',
+                          if (newCat.isNotEmpty)
+                            'Kategori: ${names(newCat.map((c) => c.name))}',
+                        ].join('\n'),
+                ),
+                value: create,
+                onChanged: (v) => setState(() => create = v),
+              ),
             if (known > 0)
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -1057,18 +1048,33 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
                 value: skipKnown,
                 onChanged: (v) => setState(() => skipKnown = v),
               ),
-            for (final t in preview.take(4)) TxnTile(t),
+            for (final t in samples) TxnTile(t),
           ],
           const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: preview.isEmpty
                 ? null
                 : () => once(context, () async {
-                    await r.upsertAll(preview);
-                    if (context.mounted) {
-                      Navigator.pop(context);
-                      toast(context, '${preview.length} transaksi diimpor');
-                    }
+                    final ms = ScaffoldMessenger.of(context);
+                    final nav = Navigator.of(context);
+                    await r.upsertAll(made);
+                    nav.pop();
+                    ms
+                      ..clearSnackBars()
+                      ..showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            '${preview.length} transaksi diimpor'
+                            '${newAcc.isEmpty ? '' : '. Isi saldo awal dompet barunya di tab Dompet'}',
+                          ),
+                          action: SnackBarAction(
+                            label: 'Batalkan',
+                            onPressed: () => r.upsertAll([
+                              for (final e in made) r.live(e)..deleted = true,
+                            ]),
+                          ),
+                        ),
+                      );
                   }),
             icon: const Icon(PhB.check),
             label: Text(

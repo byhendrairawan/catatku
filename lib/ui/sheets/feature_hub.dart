@@ -46,6 +46,7 @@ import 'struk_sheet.dart';
 import 'tax_sheet.dart';
 import 'txn_editor.dart';
 import 'voice_sheet.dart';
+import 'wallet_sheet.dart';
 import 'wealth_sheet.dart';
 import 'wish_sheet.dart';
 import 'zakat_sheet.dart';
@@ -68,6 +69,8 @@ const _alias = {
   'Buku bersama': 'keluarga pasangan suami istri berbagi undang',
   'Kas bersama': 'iuran rt kelas komunitas',
   'Impor mutasi': 'bank e-statement rekening koran pdf csv',
+  'Cocokkan saldo':
+      'selisih rekonsiliasi beda uang dompet bank kas penyesuaian',
   'Bagi gaji': '50/30/20 alokasi',
   'Target': 'tabungan nabung',
   'Anggaran': 'budget batas belanja',
@@ -139,6 +142,7 @@ class _FeatureHubState extends State<FeatureHub> {
         ('Kas bersama', 'people', 0xFF1C7ED6, openKas),
         ('Buku bersama', 'book', 0xFF0F5C4D, openSharedBooks),
         ('Impor mutasi', 'bank', 0xFF1C7ED6, openStatementImport),
+        ('Cocokkan saldo', 'scales', 0xFF0CA678, openReconcilePick),
         ('Aturan otomatis', 'robot', 0xFF7048E8, openRules),
       ],
     ),

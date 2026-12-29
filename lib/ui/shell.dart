@@ -23,6 +23,7 @@ import '../platform/notify.dart';
 import '../platform/ocr.dart';
 import '../platform/services.dart' show rescheduleReminders;
 import 'screens/accounts_screen.dart';
+import 'screens/history_screen.dart';
 import 'screens/onboarding.dart';
 import 'sheets/assistant_sheet.dart';
 import 'sheets/profile.dart';
@@ -34,6 +35,7 @@ import 'sheets/bank_sheet.dart';
 import 'sheets/extras.dart';
 import 'sheets/game.dart';
 import 'sheets/notice_open.dart';
+import 'sheets/shortcut_sheet.dart';
 import 'sheets/txn_editor.dart';
 import 'sheets/user_profile_sheet.dart';
 import 'sheets/voice_sheet.dart';
@@ -273,13 +275,32 @@ class ShellState extends State<Shell> {
     setState(() => tab = i);
   }
 
-  /// Pintasan satu tombol (Q, A, N, 1-5). Saat mengetik di kolom teks, huruf
+  /// Ctrl+N, Ctrl+F, F1, dan pintasan satu tombol (Q, A, N, /, 1-5). Saat mengetik di kolom teks, huruf
   /// dan angkanya milik kolom itu, bukan pintasan.
   KeyEventResult _onKey(FocusNode n, KeyEvent e) {
     final k = HardwareKeyboard.instance;
+    if (e is! KeyDownEvent) return KeyEventResult.ignored;
+    if (e.logicalKey == LogicalKeyboardKey.f1) {
+      openShortcuts(context);
+      return KeyEventResult.handled;
+    }
+    // Pintasan baku aplikasi desktop; di peramban milik perambannya.
+    final mac = defaultTargetPlatform == TargetPlatform.macOS;
+    if (!kIsWeb &&
+        (mac ? k.isMetaPressed : k.isControlPressed) &&
+        !k.isAltPressed &&
+        !k.isShiftPressed) {
+      if (e.logicalKey == LogicalKeyboardKey.keyN) {
+        openTxnEditor(context);
+        return KeyEventResult.handled;
+      }
+      if (e.logicalKey == LogicalKeyboardKey.keyF) {
+        openHistory(context, find: true);
+        return KeyEventResult.handled;
+      }
+    }
     final focus = FocusManager.instance.primaryFocus?.context;
-    if (e is! KeyDownEvent ||
-        k.isControlPressed ||
+    if (k.isControlPressed ||
         k.isMetaPressed ||
         k.isAltPressed ||
         k.isShiftPressed ||
@@ -295,6 +316,8 @@ class ShellState extends State<Shell> {
       openAssistant(context);
     } else if (e.logicalKey == LogicalKeyboardKey.keyN) {
       openTxnEditor(context);
+    } else if (e.logicalKey == LogicalKeyboardKey.slash) {
+      openHistory(context, find: true);
     } else if (digit >= 0 && digit < _tabs.length) {
       go(digit);
     } else {
