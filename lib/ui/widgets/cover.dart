@@ -138,6 +138,7 @@ class NotebookCover extends StatelessWidget {
                 painter: switch (look.binding) {
                   Binding.gold => const SpiralPainter(),
                   Binding.toji => const StitchPainter(),
+                  Binding.tumpal => const TumpalPainter(),
                 },
               ),
             ),
@@ -236,6 +237,69 @@ class StitchPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant StitchPainter o) => false;
+}
+
+/// Pinggiran kain: deretan tumpal emas yang menggantung dari tepi atas, dengan
+/// titik isen di antaranya.
+class TumpalPainter extends CustomPainter {
+  const TumpalPainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    const top = 8.0, band = 13.0, tip = 23.0;
+    final n = math.max(6, (size.width / 15).round());
+    final step = size.width / n;
+    final gold = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFFF6D98F), Color(0xFFC98A2F)],
+      ).createShader(Rect.fromLTRB(0, band, size.width, tip));
+    final line = Paint()
+      ..strokeWidth = 1.2
+      ..color = const Color(0xFFE2AD4C);
+    final teeth = Path(), core = Path();
+    for (var i = 0; i < n; i++) {
+      final x = step * i, mid = x + step / 2;
+      teeth
+        ..moveTo(x + 1, band)
+        ..lineTo(mid, tip)
+        ..lineTo(x + step - 1, band)
+        ..close();
+      core
+        ..moveTo(mid - step * .2, band)
+        ..lineTo(mid, band + 5)
+        ..lineTo(mid + step * .2, band)
+        ..close();
+    }
+    canvas
+      ..save()
+      // Mengikuti sudut sampul supaya tidak keluar dari kainnya.
+      ..clipRRect(
+        RRect.fromLTRBAndCorners(
+          0,
+          top,
+          size.width,
+          size.height + 40,
+          topLeft: const Radius.circular(14),
+          topRight: const Radius.circular(14),
+        ),
+      )
+      ..drawRect(
+        Rect.fromLTRB(0, top, size.width, band),
+        Paint()..color = const Color(0xFF2B130A),
+      )
+      ..drawPath(teeth, gold)
+      ..drawPath(core, Paint()..color = const Color(0xFF8A2F1C))
+      ..drawLine(const Offset(0, band), Offset(size.width, band), line);
+    final dot = Paint()..color = const Color(0xFFF6D98F);
+    for (var i = 0; i <= n * 2; i++) {
+      canvas.drawCircle(Offset(step * i / 2, (top + band) / 2), 1, dot);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant TumpalPainter o) => false;
 }
 
 /// Koin emas dari logo Catatku.

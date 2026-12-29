@@ -1809,32 +1809,38 @@ class PalettePicker extends StatelessWidget {
           subtitle: 'Mengubah lukisan, warna, bentuk, huruf judul, dan ikon',
         ),
         Flexible(
-          child: GridView.count(
-            shrinkWrap: true,
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
-            crossAxisCount: 2,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: big ? .62 : .92,
-            children: [
-              for (final p in palettes)
-                Builder(
-                  builder: (context) {
-                    final ac = dark ? p.dark : p.light;
-                    final on = s.palette == p.key;
-                    return _ThemeSample(
-                      p,
-                      ac,
-                      on: on,
-                      onTap: () {
-                        haptic(context);
-                        s.palette = p.key;
-                        r.saveSettings();
-                      },
-                    );
-                  },
-                ),
-            ],
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final w = (box.maxWidth - 12) / 2;
+                final h = w / (big ? .62 : .92);
+                return Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    for (final (i, p) in palettes.indexed)
+                      SizedBox(
+                        // Yang terakhir selebar layar bila tidak berpasangan.
+                        width: i.isEven && i == palettes.length - 1
+                            ? box.maxWidth
+                            : w,
+                        height: h,
+                        child: _ThemeSample(
+                          p,
+                          dark ? p.dark : p.light,
+                          on: s.palette == p.key,
+                          onTap: () {
+                            haptic(context);
+                            s.palette = p.key;
+                            r.saveSettings();
+                          },
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ],
@@ -1885,54 +1891,67 @@ class _ThemeSample extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
                       child: ClipRect(
-                        child: FittedBox(
-                          fit: BoxFit.contain,
-                          alignment: Alignment.topCenter,
-                          child: SizedBox(
-                            width: 230,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                const NotebookCover(
-                                  vivid: true,
-                                  child: SizedBox(
-                                    width: double.infinity,
-                                    child: Text(
-                                      'Rp 125.000',
-                                      textScaler: TextScaler.noScaling,
-                                      style: TextStyle(
-                                        letterSpacing: -.5,
-                                        fontSize: 28,
-                                        fontWeight: FontWeight.w700,
-                                        color: Colors.white,
+                        child: LayoutBuilder(
+                          builder: (context, box) => FittedBox(
+                            fit: BoxFit.contain,
+                            alignment: Alignment.topCenter,
+                            child: SizedBox(
+                              width: box.maxWidth > box.maxHeight * 2
+                                  ? 470
+                                  : 230,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  const NotebookCover(
+                                    vivid: true,
+                                    child: SizedBox(
+                                      width: double.infinity,
+                                      child: Text(
+                                        'Rp 125.000',
+                                        textScaler: TextScaler.noScaling,
+                                        style: TextStyle(
+                                          letterSpacing: -.5,
+                                          fontSize: 28,
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.white,
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                                const SizedBox(height: 10),
-                                // Beberapa ikon dari paketnya.
-                                AppCard(
-                                  padding: const EdgeInsets.all(12),
-                                  child: Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      for (final (icon, color) in const [
-                                        ('home', 0xFF2F9E6E),
-                                        ('noodle', 0xFFE07A2F),
-                                        ('plane', 0xFF2B7BD6),
-                                        ('cat', 0xFFD6409F),
-                                      ])
-                                        IconTile(
-                                          icon: icon,
-                                          color: color,
-                                          size: 42,
-                                        ),
-                                    ],
+                                  const SizedBox(height: 10),
+                                  // Beberapa ikon dari paketnya.
+                                  AppCard(
+                                    padding: const EdgeInsets.all(12),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        for (final (icon, color)
+                                            in const [
+                                              ('home', 0xFF2F9E6E),
+                                              ('noodle', 0xFFE07A2F),
+                                              ('plane', 0xFF2B7BD6),
+                                              ('cat', 0xFFD6409F),
+                                              ('bell', 0xFFC0392B),
+                                              ('rice', 0xFF2F9E6E),
+                                              ('cap', 0xFF7752E2),
+                                              ('umbrella', 0xFF12A39B),
+                                            ].take(
+                                              box.maxWidth > box.maxHeight * 2
+                                                  ? 8
+                                                  : 4,
+                                            ))
+                                          IconTile(
+                                            icon: icon,
+                                            color: color,
+                                            size: 42,
+                                          ),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 10),
-                              ],
+                                  const SizedBox(height: 10),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -1962,6 +1981,22 @@ class _ThemeSample extends StatelessWidget {
                               ),
                             ),
                           ),
+                          if (p.special)
+                            Container(
+                              margin: const EdgeInsets.only(right: 6),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: ac.brandSoft,
+                                borderRadius: ac.look.small,
+                              ),
+                              child: Text(
+                                'Edisi khusus',
+                                style: TextStyle(color: ac.ink, fontSize: 12),
+                              ),
+                            ),
                           if (on)
                             Icon(PhF.checkCircle, size: 18, color: ac.brand),
                         ],

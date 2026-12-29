@@ -134,6 +134,7 @@ class CoverArt extends StatelessWidget {
 CustomPainter cornerPainter(AppColors c, Color color) => switch (c.look.style) {
   CardStyle.paper => HillsPainter(c.dark ? c.brand : color, line: c.dark),
   CardStyle.print => SeigaihaPainter(c.dark ? c.brand : color),
+  CardStyle.batik => KawungCornerPainter(c.dark ? c.brand : color),
 };
 
 /// Sisik ombak seigaiha yang menumpuk di pojok kanan bawah.
@@ -172,6 +173,38 @@ class SeigaihaPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(SeigaihaPainter o) => o.color != color;
+}
+
+/// Kelopak kawung yang memudar dari pojok kanan bawah.
+class KawungCornerPainter extends CustomPainter {
+  const KawungCornerPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const s = 12.0;
+    final pen = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1;
+    for (var i = 0; i < 7; i++) {
+      for (var j = 0; j < 5; j++) {
+        final fade = 1 - (i / 7 + j / 5);
+        if (fade <= 0) continue;
+        canvas
+          ..save()
+          ..translate(size.width - (i + .5) * s, size.height - (j + .5) * s)
+          ..rotate((i + j).isEven ? math.pi / 4 : -math.pi / 4)
+          ..drawOval(
+            Rect.fromCenter(center: Offset.zero, width: 14.5, height: 8),
+            pen..color = color.withValues(alpha: .42 * fade),
+          )
+          ..restore();
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(KawungCornerPainter o) => o.color != color;
 }
 
 /// Bukit kertas (terang) atau garis emas (gelap) di pojok kotak angka.

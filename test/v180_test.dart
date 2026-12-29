@@ -1,5 +1,5 @@
-// v1.80: hanya dua tema (Lukisan kertas dan Lukisan Jepang), masing-masing
-// dengan paket ikonnya. SHOT_DIR=... menyimpan gambar layarnya.
+// Tiga tema (Lukisan kertas, Lukisan Jepang, dan sejak v1.81 Batik Jawa),
+// masing-masing dengan paket ikonnya. SHOT_DIR=... menyimpan gambar layarnya.
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -78,14 +78,15 @@ void main() {
     await loadAppFonts();
   });
 
-  test('hanya dua tema, dan tema lama menjadi bawaan', () {
-    expect(palettes.map((p) => p.key), ['lukisan', 'jepang']);
+  test('hanya tiga tema, dan tema lama menjadi bawaan', () {
+    expect(palettes.map((p) => p.key), ['lukisan', 'jepang', 'jawa']);
     final s = Settings();
     expect(s.palette, 'lukisan');
     for (final (saved, now) in [
       ('emerald', 'lukisan'),
       ('senja', 'lukisan'),
       ('jepang', 'jepang'),
+      ('jawa', 'jawa'),
       ('lukisan', 'lukisan'),
     ]) {
       s.palette = saved;
@@ -102,6 +103,7 @@ void main() {
     for (final (pack, dir) in [
       (IconPack.kertas, 'assets/ikon-kertas'),
       (IconPack.jepang, 'assets/ikon-jepang'),
+      (IconPack.jawa, 'assets/ikon-jawa'),
     ]) {
       final svg = {
         for (final f in Directory(dir).listSync())
@@ -164,7 +166,7 @@ void main() {
         });
       }
     }
-    expect(seen, hasLength(4));
+    expect(seen, hasLength(palettes.length * 2));
   });
 
   testWidgets('tulisan di sampul terbaca di atas lukisannya', (t) async {

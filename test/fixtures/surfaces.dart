@@ -74,6 +74,7 @@ Future<void> loadAppFonts() async {
   ]);
   await load('StrukMono', ['StrukMono-400.ttf', 'StrukMono-600.ttf']);
   await load('JudulJepang', ['JudulJepang.ttf']);
+  await load('JudulJawa', ['JudulJawa.ttf']);
   for (final f in ['Regular', 'Bold', 'Fill']) {
     await load('Phosphor$f', ['Phosphor$f.ttf']);
   }

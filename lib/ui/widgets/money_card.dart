@@ -71,11 +71,14 @@ class MoneyCard extends StatelessWidget {
     // Tinggi baris nama dikunci supaya bukit terdepan selalu menutupi teksnya.
     final nameHeight = scaler.scale(18);
     final ground = _pad + amountHeight + 2 + nameHeight + 4;
+    final look = context.look;
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: context.look.card,
         color: colors.first,
-        boxShadow: dark
+        boxShadow: look.style != CardStyle.paper
+            ? look.shadow(context.c)
+            : dark
             ? null
             : [
                 BoxShadow(
@@ -93,10 +96,14 @@ class MoneyCard extends StatelessWidget {
           onTap: onTap,
           child: LayoutBuilder(
             builder: (context, box) => CustomPaint(
+              foregroundPainter: look.style == CardStyle.paper
+                  ? null
+                  : CardEdgePainter(look.card, look.edge(context.c)),
               painter: CardScenePainter(
                 colors: colors,
                 ground: ground,
                 variant: variant,
+                style: look.style,
                 sun: _sunFits(context, [
                   (kind, kindStyle),
                   (number, numberStyle),
@@ -231,4 +238,24 @@ class MoneyCard extends StatelessWidget {
     }
     return _pad + _badge + _gap + widest <= width - CardScenePainter.sunSpace;
   }
+}
+
+/// Garis tepi kartu bergambar, di atas gambarnya.
+class CardEdgePainter extends CustomPainter {
+  const CardEdgePainter(this.radius, this.color);
+  final BorderRadius radius;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawRRect(
+    radius.toRRect(Offset.zero & size).deflate(.75),
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5
+      ..color = color,
+  );
+
+  @override
+  bool shouldRepaint(CardEdgePainter o) =>
+      o.color != color || o.radius != radius;
 }

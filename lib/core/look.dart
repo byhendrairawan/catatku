@@ -12,6 +12,9 @@ enum CardStyle {
   /// Lembar cetak kayu: garis tepi tinta dan bayangan rata yang sedikit
   /// bergeser, seperti cetakan yang tidak pas benar.
   print,
+
+  /// Lembar kain mori: garis tepi soga dan bayangan hangat yang tipis.
+  batik,
 }
 
 /// Jilid di tepi atas sampul buku.
@@ -21,6 +24,9 @@ enum Binding {
 
   /// Jahitan benang buku Jepang (yotsume toji).
   toji,
+
+  /// Pinggiran kain bermotif tumpal dari prada emas.
+  tumpal,
 }
 
 /// Karakter satu tema selain warnanya: huruf judul, sudut, gaya kartu, jilid
@@ -98,6 +104,13 @@ class Look {
     (CardStyle.print, false) => const [
       BoxShadow(color: Color(0xFFCDB78E), offset: Offset(2.5, 3)),
     ],
+    (CardStyle.batik, true) => const [
+      BoxShadow(color: Color(0x80000000), blurRadius: 10, offset: Offset(0, 4)),
+    ],
+    (CardStyle.batik, false) => const [
+      BoxShadow(color: Color(0x335A2C12), blurRadius: 9, offset: Offset(0, 4)),
+      BoxShadow(color: Color(0x1F5A2C12), blurRadius: 2, offset: Offset(0, 1)),
+    ],
   };
 
   Color edge(AppColors c) => switch ((style, c.dark)) {
@@ -105,6 +118,8 @@ class Look {
     (CardStyle.paper, false) => const Color(0xCCFFFFFF),
     (CardStyle.print, true) => const Color(0x59E9DCC6),
     (CardStyle.print, false) => const Color(0xA61B2740),
+    (CardStyle.batik, true) => const Color(0x80C98A3C),
+    (CardStyle.batik, false) => const Color(0xB3B98236),
   };
 
   /// Huruf judul dengan ukuran dan warna dari [s].
@@ -165,6 +180,29 @@ final jepangLook = Look(
     const Color(0xFFD9E1E6),
   ),
   plate: (const Color(0xFF1F4272), const Color(0xFF15110E)),
+);
+
+final jawaLook = Look(
+  font: 'JudulJawa',
+  scale: 1.12,
+  card: _all(11),
+  small: _all(9),
+  cover: _all(14),
+  sheet: 20,
+  icon: .15,
+  style: CardStyle.batik,
+  binding: Binding.tumpal,
+  pack: IconPack.jawa,
+  art: ('sogan', 'kelir'),
+  pick: const Color(0xFFE9B44C),
+  onPick: const Color(0xFF2B130A),
+  glint: const Color(0xFFF6D98F),
+  dock: (
+    const Color(0xFF4F2611),
+    const Color(0xFF9A6630),
+    const Color(0xFFF0DDBB),
+  ),
+  plate: (const Color(0xFF532913), const Color(0xFF160E09)),
 );
 
 /// Berkas lukisan untuk warna ini.

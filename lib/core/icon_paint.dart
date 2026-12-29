@@ -38,6 +38,22 @@ enum IconPack {
     'p': Color(0xFFF0AFA6),
     'n': Color(0xFF1B2740),
     'h': Color(0x261B2740),
+  }),
+
+  /// Batik tulis dan tatah sungging: warna soga dan nila, garis tinta, dan
+  /// tepi krem seperti bekas malam canting.
+  jawa(jawaIcons, {
+    'w': Color(0xFFFDF2D6),
+    'g': Color(0xFFE9B44C),
+    'G': Color(0xFFBD7F2B),
+    'O': Color(0xFFDC7F3C),
+    'r': Color(0xFFB8371F),
+    'l': Color(0xFF6D8B45),
+    'k': Color(0xFF5F93A8),
+    'b': Color(0xFF7A4524),
+    'p': Color(0xFFEAB29A),
+    'n': Color(0xFF24130B),
+    'h': Color(0x2624130B),
   });
 
   const IconPack(this.art, this.colors);
@@ -185,7 +201,7 @@ double _contrast(Color a, Color b) {
 
 /// Warna satu lapisan di atas kotak berwarna [tile]. Aksen yang nyaris sewarna
 /// dengan kotaknya (hati merah di kotak oranye) dipucatkan supaya tidak hilang.
-/// Paket cetak kayu tidak perlu itu: garis tintanya sudah memisahkan.
+/// Paket cetak kayu dan batik tidak perlu itu: garis tepinya sudah memisahkan.
 @visibleForTesting
 Color iconSlotColor(
   String slot,
@@ -196,7 +212,7 @@ Color iconSlotColor(
   if (slot == 's') return Color.lerp(white, tile, .3)!;
   if (slot == 'd') return Color.lerp(pack.colors['n'], tile, .35)!;
   final c = pack.colors[slot]!;
-  if (pack == IconPack.jepang ||
+  if (pack != IconPack.kertas ||
       'wnh'.contains(slot) ||
       _contrast(c, tile) >= 1.7) {
     return c;
@@ -225,6 +241,15 @@ Color iconTileColor(int stored, IconPack pack, {required bool dark}) {
       h.withSaturation(math.min(h.saturation, .44)).withLightness(.5).toColor(),
       const Color(0xFF6B5A3C),
       dark ? .3 : .14,
+    )!,
+    // Pewarna alam: nila, soga, mengkudu, tingi.
+    (IconPack.jawa, _) => Color.lerp(
+      h
+          .withSaturation(math.min(h.saturation, .5))
+          .withLightness(dark ? .28 : .36)
+          .toColor(),
+      const Color(0xFF4A2412),
+      dark ? .3 : .16,
     )!,
   };
 }
@@ -260,35 +285,72 @@ ui.Picture _pictureOf(_Key id) {
     case _Mode.line:
       _line(canvas, layers, color);
     case _Mode.tile:
-      final frame = RRect.fromRectAndRadius(_box, Radius.circular(48 * corner));
+      final frame = _frame(pack, 48 * corner, 0);
       canvas
         ..save()
-        ..clipRRect(frame);
-      final paper = pack == IconPack.kertas;
-      paper
-          ? _paperTile(canvas, color, dark: dark)
-          : _printTile(canvas, color, dark: dark);
+        ..clipPath(frame);
+      switch (pack) {
+        case IconPack.kertas:
+          _paperTile(canvas, color, dark: dark);
+        case IconPack.jepang:
+          _printTile(canvas, color, dark: dark);
+        case IconPack.jawa:
+          _batikTile(canvas, color, dark: dark);
+      }
       const k = .72;
       canvas
         ..save()
         ..translate(24 - 24 * k, 24 - 24 * k)
         ..scale(k);
-      paper
-          ? _paperIcon(canvas, layers, color, dark: dark)
-          : _printIcon(canvas, layers, color);
+      switch (pack) {
+        case IconPack.kertas:
+          _paperIcon(canvas, layers, color, dark: dark);
+        case IconPack.jepang:
+          _printIcon(canvas, layers, color);
+        case IconPack.jawa:
+          _batikIcon(canvas, layers, color);
+      }
       canvas
         ..restore()
         ..restore();
-      final edge = switch ((paper, dark)) {
-        (true, false) => const Color(0x59FFFFFF),
-        (true, true) => const Color(0x8CD9A860),
-        (false, false) => const Color(0xD91B2740),
-        (false, true) => const Color(0x73E9DCC6),
+      final (edge, w) = switch ((pack, dark)) {
+        (IconPack.kertas, false) => (const Color(0x59FFFFFF), 1.2),
+        (IconPack.kertas, true) => (const Color(0x8CD9A860), 1.2),
+        (IconPack.jepang, false) => (const Color(0xD91B2740), 1.8),
+        (IconPack.jepang, true) => (const Color(0x73E9DCC6), 1.8),
+        (IconPack.jawa, false) => (const Color(0xFFB98236), 1.8),
+        (IconPack.jawa, true) => (const Color(0xB3D9A349), 1.6),
       };
-      final w = paper ? 1.2 : 1.8;
-      canvas.drawRRect(frame.deflate(w / 2), _pen(w)..color = edge);
+      canvas.drawPath(_frame(pack, 48 * corner, w / 2), _pen(w)..color = edge);
   }
   return _pictures[id] = rec.endRecording();
+}
+
+/// Bentuk kotak ikon, dikecilkan [inset]. Paket batik bersudut takik seperti
+/// bingkai ukiran Jawa.
+Path _frame(IconPack pack, double corner, double inset) {
+  final r = _box.deflate(inset);
+  if (pack != IconPack.jawa) {
+    return Path()..addRRect(
+      RRect.fromRectAndRadius(r, Radius.circular(math.max(0, corner - inset))),
+    );
+  }
+  final q = Radius.circular(corner);
+  return Path()
+    ..moveTo(r.left + corner, r.top)
+    ..lineTo(r.right - corner, r.top)
+    ..arcToPoint(Offset(r.right, r.top + corner), radius: q, clockwise: false)
+    ..lineTo(r.right, r.bottom - corner)
+    ..arcToPoint(
+      Offset(r.right - corner, r.bottom),
+      radius: q,
+      clockwise: false,
+    )
+    ..lineTo(r.left + corner, r.bottom)
+    ..arcToPoint(Offset(r.left, r.bottom - corner), radius: q, clockwise: false)
+    ..lineTo(r.left, r.top + corner)
+    ..arcToPoint(Offset(r.left + corner, r.top), radius: q, clockwise: false)
+    ..close();
 }
 
 Paint _pen(double w) => Paint()
@@ -445,6 +507,49 @@ void _printIcon(Canvas canvas, List<IconLayer> layers, Color tile) {
     canvas.drawPath(
       l.path,
       _brush(l)..color = iconSlotColor(l.slot, tile, IconPack.jepang),
+    );
+  }
+}
+
+/// Kain bermotif kawung samar.
+void _batikTile(Canvas canvas, Color tile, {required bool dark}) {
+  canvas.drawRect(_box, Paint()..color = tile);
+  final pen = _pen(.9)
+    ..color = const Color(0xFFF6D98F).withValues(alpha: dark ? .16 : .24);
+  for (var x = 0; x < 4; x++) {
+    for (var y = 0; y < 4; y++) {
+      canvas
+        ..save()
+        ..translate(6.0 + x * 12, 6.0 + y * 12)
+        ..rotate((x + y).isEven ? math.pi / 4 : -math.pi / 4)
+        ..drawOval(
+          Rect.fromCenter(center: Offset.zero, width: 14.5, height: 8),
+          pen,
+        )
+        ..restore();
+    }
+  }
+}
+
+/// Bidang warna bergaris tinta, dikelilingi tepi krem bekas malam.
+void _batikIcon(Canvas canvas, List<IconLayer> layers, Color tile) {
+  for (final l in layers) {
+    if (l.slot == 'h') continue;
+    canvas.drawPath(
+      l.path,
+      _pen((l.width == 0 ? 0 : l.width) + 5)..color = const Color(0xFFFBE9BF),
+    );
+  }
+  for (final l in layers) {
+    if (l.slot != 'h') {
+      canvas.drawPath(
+        l.path,
+        _pen(l.width == 0 ? 2 : l.width + 1.6)..color = const Color(0xFF24130B),
+      );
+    }
+    canvas.drawPath(
+      l.path,
+      _brush(l)..color = iconSlotColor(l.slot, tile, IconPack.jawa),
     );
   }
 }

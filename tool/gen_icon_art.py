@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Membuat lib/core/icon_art.dart dari berkas SVG di assets/ikon, ikon-kertas,
-dan ikon-jepang.
+ikon-jepang, dan ikon-jawa.
 
 Ikon Catatku digambar sendiri pada bidang 48 x 48. SVG adalah sumbernya; bisa
 dibuka dan diubah di Figma, Inkscape, atau editor teks. Setelah mengubah atau
@@ -14,8 +14,8 @@ Aturan gambar:
   (bayangan) dan "d" (gelap) mengikuti warna kotak tempat ikon itu tampil.
 - Isi dimulai dari putih; emas adalah aksen khas, seperti koin di logo.
 - "#0F0F0F" (lipatan) adalah bayangan tipis di atas lapisan lain.
-- assets/ikon memuat semua kunci. assets/ikon-kertas (origami) dan
-  assets/ikon-jepang (benda Jepang) hanya memuat gambar yang berbeda di tema itu.
+- assets/ikon memuat semua kunci. assets/ikon-kertas (origami),
+  assets/ikon-jepang (benda Jepang), dan assets/ikon-jawa (benda Jawa) hanya memuat gambar yang berbeda di tema itu.
 - Kunci baru juga perlu emoji di tool/gen_emoji.py.
 """
 import re
@@ -100,6 +100,8 @@ def main():
          pack("ikon-kertas")),
         ("jepangIcons", "/// Gambar khas paket cetak kayu: benda-benda Jepang.",
          pack("ikon-jepang")),
+        ("jawaIcons", "/// Gambar khas paket batik: benda-benda Jawa.",
+         pack("ikon-jawa")),
     ):
         if extra := icons.keys() - art.keys():
             sys.exit(f"{name}: {extra} tidak ada di assets/ikon")
