@@ -111,6 +111,10 @@ jobs:
           for a in arm64-v8a armeabi-v7a x86_64; do
             [ "$(code app-$a-release.apk)" = "$U" ] || { echo "versionCode $a beda dari universal"; exit 1; }
           done
+          # Penjaga ukuran unduhan: pustaka .so harus terkompresi (lihat build.gradle.kts).
+          MB=$(( $(stat -c %s app-arm64-v8a-release.apk) / 1000000 ))
+          echo "APK arm64: $MB MB"
+          [ "$MB" -le 30 ] || { echo "APK arm64 $MB MB, batasnya 30 MB"; exit 1; }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-release-apk
