@@ -3,7 +3,6 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 
-import '../core/format.dart';
 import '../core/presets.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
@@ -417,6 +416,3 @@ List<XSheet> xlsxSheets(Repository r) {
   }
   return [tx, sum, cat, acc];
 }
-
-/// Nama bulan untuk keperluan tes/teks.
-String monthLabel(DateTime d) => '${bulanPanjang[d.month - 1]} ${d.year}';

@@ -3,16 +3,15 @@
 ## Versi yang didukung
 
 Perbaikan keamanan hanya dibuat untuk **rilis terbaru** di
-[GitHub Releases](../../releases). Perbarui aplikasi sebelum melapor.
+[GitHub Releases](https://github.com/byhendrairawan/catatku/releases). Perbarui aplikasi sebelum melapor.
 
 ## Melaporkan celah keamanan
 
 **Jangan** buka issue publik untuk celah keamanan.
 
 1. Hubungi pemilik repositori [@byhendrairawan](https://github.com/byhendrairawan)
-   secara pribadi. Bila repositori ini dibuat publik, pakai juga fitur
-   **Report a vulnerability** di tab *Security* (GitHub Private Vulnerability
-   Reporting).
+   secara pribadi, atau pakai tombol **Report a vulnerability** di tab
+   *Security* bila tersedia.
 2. Sertakan: versi aplikasi dan platform, langkah reproduksi, dampak yang
    Anda perkirakan, dan bukti konsep bila ada.
 3. Mohon tidak mengakses, mengubah, atau menghapus data pengguna lain saat
