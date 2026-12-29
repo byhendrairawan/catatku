@@ -9,6 +9,8 @@ rilis, judulnya diganti menjadi nomor versi dan tanggalnya
 
 ## Belum dirilis
 
+- Unduhan aplikasi Android hampir separuh lebih kecil, dari sekitar 47 MB menjadi
+  25 MB. Semua fitur tetap sama, termasuk membaca struk tanpa internet.
 - 141 subkategori dan 3 kategori utama baru: Hobi & kerajinan, Pasangan & kencan, serta Royalti & lisensi. Kategori yang sudah kamu ubah atau hapus tidak disentuh.
 - 67 ikon baru dengan emoji 3D pasangannya, dan pemilih ikon per kelompok yang bisa dicari.
 

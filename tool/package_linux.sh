@@ -11,7 +11,7 @@ rm -rf "$OUT" && mkdir -p "$OUT"
 # .tar.gz portabel (ekstrak lalu jalankan ./catatku/catatku)
 cp -r "$BUNDLE" "$OUT/catatku"
 cp web/icons/Icon-512.png "$OUT/catatku/catatku.png"
-tar -C "$OUT" -czf "$OUT/Catatku-${TAG}-linux-x64.tar.gz" catatku
+tar -C "$OUT" -cf - catatku | gzip -9n > "$OUT/Catatku-${TAG}-linux-x64.tar.gz"
 rm -rf "$OUT/catatku"
 
 # .deb untuk Ubuntu, Linux Mint, Debian
@@ -46,6 +46,7 @@ Description: Catatan keuangan pribadi
  Catat pemasukan, pengeluaran, anggaran, target tabungan, utang, dan tagihan.
  Semua data tersimpan di perangkat ini.
 CTRL
-dpkg-deb --root-owner-group --build "$PKG" "$OUT/catatku_${VER}_amd64.deb"
+# xz lebih kecil daripada zstd (bawaan Ubuntu) dan bisa dibuka dpkg lama di Debian.
+dpkg-deb -Zxz -z9 --root-owner-group --build "$PKG" "$OUT/catatku_${VER}_amd64.deb"
 rm -rf "$PKG"
 ls -lh "$OUT"

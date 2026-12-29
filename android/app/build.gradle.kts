@@ -51,6 +51,15 @@ android {
         }
     }
 
+    // Pustaka native (.so) dikompresi di dalam APK, jadi unduhannya hampir separuh
+    // lebih kecil. Android mengekstraknya sekali saat memasang, sehingga ruang yang
+    // dipakai setelah terpasang sedikit lebih besar dan kecepatan buka tetap sama.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     // Lint "vital" saat build rilis crash di dalam plugin image_picker_android
     // (NoSuchMethodError di JavaDocParser, bug alat lint). Lint tetap bisa dijalankan manual.
     lint {
