@@ -169,6 +169,8 @@ class _InvestmentEditorState extends State<InvestmentEditor> {
   late int roll = widget.existing?.rollMonths ?? 0;
 
   void _setKind(String v) => setState(() {
+    // Mengetuk jenis yang sudah dipilih tidak mengembalikan isian ke awal.
+    if (v == kind) return;
     kind = v;
     tax.text = _percentInput(defaultTax(v), zero: true);
     // Kupon obligasi biasanya bulanan; bunga deposito di akhir.
@@ -1302,7 +1304,11 @@ class InvestmentDetail extends StatelessWidget {
     final parts = splitGain(i, now);
     final due = dueOf(i, now);
     final next = s.held
-        ? coupons(i, now, DateTime(now.year + 40)).firstOrNull
+        ? coupons(
+            i,
+            now,
+            DateTime(now.year + 40),
+          ).where((c) => !couponRecorded(i, c.on)).firstOrNull
         : null;
     final accrued = s.held ? accruedInterest(i, now) : 0;
     final sellFee = place?.sellFee ?? 0;
