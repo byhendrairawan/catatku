@@ -269,7 +269,6 @@ class InvestStat {
   int get gain => value - cost;
   double get gainRatio => cost <= 0 ? 0 : gain / cost;
   int get total => gain + realized + income;
-  double get totalRatio => spent <= 0 ? 0 : total / spent;
 }
 
 /// Ringkasan [i] sampai akhir hari [at], dengan modal rata-rata. Unit bonus

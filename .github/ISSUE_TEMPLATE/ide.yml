@@ -1,0 +1,14 @@
+name: Usul fitur
+description: Ide supaya Catatku lebih berguna
+labels: [enhancement]
+body:
+  - type: textarea
+    id: kebutuhan
+    attributes:
+      label: Apa yang ingin Anda lakukan, dan apa yang menghalangi sekarang?
+    validations:
+      required: true
+  - type: textarea
+    id: usul
+    attributes:
+      label: Bayangan Anda tentang fiturnya

@@ -1,0 +1,368 @@
+# Catatan perubahan
+
+Yang berubah bagi pengguna di setiap rilis, dari yang terbaru. Berkas unduhannya
+ada di [GitHub Releases](https://github.com/byhendrairawan/catatku/releases).
+
+Perubahan yang belum dirilis ditulis di bagian **Belum dirilis**. Saat menyiapkan
+rilis, judulnya diganti menjadi nomor versi dan tanggalnya
+(lihat [docs/rilis.md](docs/rilis.md)).
+
+## Belum dirilis
+
+## 1.85.0 (2026-12-29)
+
+- Gulir lebih ringan, dan tiga perbaikan bug investasi.
+
+## 1.84.0 (2026-12-29)
+
+- Layout desktop rapi dengan satu kisi.
+
+## 1.83.0 (2026-12-29)
+
+- Investasi lebih lengkap: dompet, hasil per tahun, kupon, target susunan.
+
+## 1.82.0 (2026-12-29)
+
+- Layar kunci mengikuti tema, dengan jam, Cipi, dan ketik PIN.
+
+## 1.81.0 (2026-12-29)
+
+- Tema edisi khusus Batik Jawa dan paket ikonnya.
+
+## 1.80.0 (2026-12-29)
+
+- Tema Lukisan Jepang dan paket ikon tiap tema.
+
+## 1.79.0 (2026-12-29)
+
+- Perbaiki bug dan rumus, haluskan gerakan.
+
+## 1.78.0 (2026-12-28)
+
+- 18 fitur supaya betah mencatat.
+
+## 1.77.0 (2026-12-28)
+
+- Perbarui langsung dari dalam aplikasi.
+
+## 1.76.1 (2026-12-28)
+
+- Hitungan uang diaudit dan dibetulkan.
+
+## 1.76.0 (2026-12-28)
+
+- Huruf Figtree yang seragam, angka sejajar, dan perbaikan bug.
+
+## 1.75.0 (2026-12-28)
+
+- Gaji dicicil, kantong, nomor rekening, kategori baru, dan catatan bertahun-tahun.
+
+## 1.74.0 (2026-12-28)
+
+- Kurs dan emas, tombol notifikasi, barcode kamera, perkiraan stok.
+
+## 1.73.0 (2026-12-28)
+
+- Penjaga catatan, "bagaimana kalau", dan anggaran dari kebiasaan.
+
+## 1.72.0 (2026-12-28)
+
+- Asisten menjalankan perintah dan mencari di seluruh riwayat.
+
+## 1.71.0 (2026-12-28)
+
+- Catat suara, struk per barang, aturan otomatis, bank tepercaya.
+
+## 1.70.0 (2026-12-28)
+
+- Jenis dompet e-money.
+
+## 1.69.0 (2026-12-28)
+
+- Transisi lebih halus dan tampilan lebih rapi.
+
+## 1.68.0 (2026-12-28)
+
+- Perbaikan angka, catat lebih cepat, dan buku bersama.
+
+## 1.67.1 (2026-12-27)
+
+- Perbaiki 8 bug hasil audit fungsi.
+
+## 1.67.0 (2026-12-27)
+
+- Desktop: menu samping penuh dan pindah tab lebih ringan.
+
+## 1.66.1 (2026-12-27)
+
+- Tombol di atas lukisan halaman terbaca.
+
+## 1.66.0 (2026-12-27)
+
+- Dompet: kartu bergambar pemandangan kecil.
+
+## 1.65.0 (2026-12-27)
+
+- Semua fitur: kelompok alat menjadi map kertas.
+
+## 1.64.0 (2026-12-27)
+
+- Navigasi kapsul mengambang.
+
+## 1.63.0 (2026-12-27)
+
+- Tema Lukisan jadi tampilan utama.
+
+## 1.62.0 (2026-12-27)
+
+- Rapikan tampilan Dompet, Statistik, Rencana, dan Riwayat.
+
+## 1.61.0 (2026-12-27)
+
+- Perbaiki bug arisan, statistik, asisten, dan tantangan.
+
+## 1.60.0 (2026-12-27)
+
+- Perbaikan hitungan, utang, impor, dan tampilan.
+
+## 1.59.0 (2026-12-26)
+
+- Rekap SPT menurut Coretax dan neraca yang lebih lengkap.
+
+## 1.58.0 (2026-12-26)
+
+- Audit menyeluruh, perbaikan bug, dan aplikasi lebih ringan.
+
+## 1.57.0 (2026-12-26)
+
+- Level belanja: laporan boros atau hemat tiap akhir bulan.
+
+## 1.56.0 (2026-12-26)
+
+- Aset, liabilitas, dan level kekayaan.
+
+## 1.55.0 (2026-12-26)
+
+- Reimburse: siapa yang mengganti dan cicilan.
+
+## 1.54.0 (2026-12-26)
+
+- Beranda mozaik.
+
+## 1.53.0 (2026-12-26)
+
+- Tiap tema punya karakter sendiri.
+
+## 1.52.0 (2026-12-26)
+
+- Profil pengguna.
+
+## 1.51.0 (2026-12-26)
+
+- Kategori "Kasih teman".
+
+## 1.50.0 (2026-12-26)
+
+- Tombol Bukti untuk pengeluaran dan pemasukan.
+
+## 1.49.0 (2026-12-26)
+
+- Hapus permanen dan kosongkan Tempat sampah.
+
+## 1.48.0 (2026-12-26)
+
+- Yang wajib dan yang sukarela di Hitung sedekah.
+
+## 1.47.0 (2026-12-26)
+
+- Hitung sedekah dari pemasukan.
+
+## 1.46.0 (2026-12-26)
+
+- Kategori "Iklan & promosi".
+
+## 1.45.0 (2026-12-26)
+
+- Statistik menjawab "Kenapa naik?" dan satu kartu waktu.
+
+## 1.44.0 (2026-12-26)
+
+- Rencana dengan jadwal uang.
+
+## 1.43.0 (2026-12-26)
+
+- Beranda "Boleh belanja hari ini" dan sembilan perbaikan kecil.
+
+## 1.42.0 (2026-12-26)
+
+- Aturan berulang bisa dijeda, pengingat kartu kredit, layar lebih ringkas.
+
+## 1.41.0 (2026-12-25)
+
+- Cadangan, sinkron, dan pemulihan lebih hemat, tahan putus, dan bisa dibatalkan.
+
+## 1.40.0 (2026-12-25)
+
+- Angka dan warna yang jujur: grafik, Cek kesehatan, warna merah.
+
+## 1.39.0 (2026-12-25)
+
+- Beranda, Catat, dan Pengaturan lebih ringkas, warna anggaran lebih jelas.
+- Dari v1.38.0 (tidak dirilis terpisah): foto struk di cadangan, utang di kekayaan bersih, draf Catat, dan catatan galat.
+
+## 1.37.1 (2026-12-24)
+
+- Perkuat keamanan aplikasi, server sinkron, dan rilis.
+
+## 1.37.0 (2026-12-24)
+
+- Audit: perbaiki sekitar 40 bug di seluruh aplikasi.
+
+## 1.36.0 (2026-12-24)
+
+- Perbaiki bug cadangan, hapus data, dan sinkronisasi.
+
+## 1.35.0 (2026-12-24)
+
+- Daftar belanja, rencana acara, kas bersama, dan tiga alat lain.
+
+## 1.34.0 (2026-12-24)
+
+- Ikon SVG buatan sendiri dan warna yang lebih kaya.
+
+## 1.33.0 (2026-12-24)
+
+- Kategori khas Indonesia dan alat keuangan lengkap.
+
+## 1.32.0 (2026-12-24)
+
+- Perbaikan bug dan aplikasi lebih cepat.
+
+## 1.31.0 (2026-12-24)
+
+- Kartu dompet, detail seperti struk, dan warna yang lebih halus.
+
+## 1.30.0 (2026-12-24)
+
+- Desain buku catatan batik, struk, patungan, keinginan, dan rekap SPT.
+
+## 1.29.0 (2026-12-23)
+
+- Impor mutasi bank dari PDF, Excel, CSV, dan teks.
+
+## 1.28.0 (2026-12-23)
+
+- Catatan investasi.
+
+## 1.27.0 (2026-12-23)
+
+- Kasir untuk usaha.
+
+## 1.26.0 (2026-12-23)
+
+- Riwayat, perkiraan saldo, kilas balik, dan tampilan lebih rapi.
+
+## 1.25.0 (2026-12-22)
+
+- Tampilan dipoles, dengan ikon buatan sendiri.
+
+## 1.24.1 (2026-12-22)
+
+- Beranda lebih rapi.
+
+## 1.24.0 (2026-12-21)
+
+- Aksesibilitas, Beranda bisa diatur, mode sederhana, pesan galat ramah.
+
+## 1.23.0 (2026-12-21)
+
+- Tetap cepat dengan data besar, bersihkan data terhapus, uji cadangan.
+
+## 1.22.0 (2026-12-19)
+
+- Navigasi bawah: dok busur + menu kipas.
+
+## 1.21.0 (2026-12-19)
+
+- Navigasi bawah bergaya gelembung.
+
+## 1.20.1 (2026-12-18)
+
+- Tujuh perbaikan bug.
+
+## 1.20.0 (2026-12-18)
+
+- Perbaikan bug, notifikasi Windows/Linux, cek pembaruan, APK lebih kecil.
+
+## 1.19.0 (2026-12-09)
+
+- Bot Telegram (catat lewat chat, foto struk, cek saldo, pengingat).
+
+## 1.18.0 (2026-12-08)
+
+- Kategori & subkategori rapi, cari kategori, hapus catatan dengan Backspace.
+
+## 1.16.0 (2026-12-08)
+
+- Asisten AI, cadangan Google Drive, proteksi server sinkron.
+
+## 1.15.1 (2026-12-08)
+
+- Perbaikan aplikasi tertutup karena keyring di Linux dan sembilan bug logika.
+
+## 1.15.0 (2026-12-08)
+
+- Desain lebih hidup: animasi, emoji 3D, Lottie, suara.
+- Perbaiki bug tantangan, ekspor Excel, PIN, dan database terenkripsi.
+- Keamanan, ekspor Excel, dan gamifikasi.
+
+## 1.12.0 (2026-12-07)
+
+- Lisensi, kebijakan privasi, hapus akun, dan CI yang lebih ketat.
+
+## 1.11.0 (2026-12-07)
+
+- Logo bank dan e-wallet di lencana akun.
+
+## 1.10.0 (2026-12-07)
+
+- Tampilan: lencana bank, linimasa, widget, grafik interaktif, dan perkenalan awal.
+- Perbaikan tagihan berulang saat aplikasi tetap terbuka, sorotan donat, dan enam bug lain.
+
+## 1.9.0 (2026-12-07)
+
+- Logo baru, ikon berwarna, maskot, dan tema warna.
+
+## 1.8.0 (2026-12-07)
+
+- Layar catat transaksi lebih rapi dan detail transaksi.
+- Perbaikan sinkron yang bisa kehilangan data dan sepuluh perbaikan lain.
+
+## 1.7.0 (2026-12-06)
+
+- Versi Windows: pemasang .exe dan .zip.
+
+## 1.6.0 (2026-12-06)
+
+- Sinkronisasi terenkripsi antarperangkat.
+
+## 1.5.0 (2026-12-06)
+
+- Mode usaha/UMKM (nota, stok, laba rugi, pajak UMKM).
+
+## 1.4.0 (2026-12-06)
+
+- Kendaraan dan cicilan bertenor.
+
+## 1.3.0 (2026-12-06)
+
+- Subkategori, kategori khas Indonesia, profil awal.
+
+## 1.2.0 (2026-12-06)
+
+- Akun bank dan e-wallet, reimburse, catat cepat, laporan PDF, dan pengingat.
+- Desain baru dan fitur rencana keuangan; sinkron cloud versi awal dihapus.
+
+## 1.0.0 (2026-12-05)
+
+- Rilis pertama.
