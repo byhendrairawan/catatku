@@ -74,6 +74,7 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
   - Cadangan ke berkas (`.zip` bila ada foto struk, `.json` bila tidak) atau Google Drive, **termasuk foto struk**, plus **cadangan otomatis harian** (5 salinan terakhir, tanpa foto) yang bisa dipulihkan langsung dari aplikasi. Isi cadangan diperiksa dulu sebelum dipulihkan, dan pemulihan bisa dibatalkan.
 - **Keamanan & pengingat**:
   - PIN plus **sidik jari/wajah**, **kunci otomatis** yang bisa diatur, dan batas tebakan PIN.
+  - **Layar kunci mengikuti tema**: lukisan, jam, salam, dan Cipi; di laptop PIN bisa diketik dari keyboard. Tidak menampilkan nama, nominal, atau catatan.
   - **Database terenkripsi AES-256** di HP dan desktop (kunci di Keystore/Keychain/keyring/Windows); data lama dipindahkan otomatis.
   - **Konfirmasi PIN** sebelum ekspor, pulihkan, hapus semua data, dan ganti kata sandi sinkron.
   - **Peringatan** bila catatan berisi PIN, kata sandi, atau nomor kartu.

@@ -72,6 +72,7 @@ import '../sheets/zakat_sheet.dart';
 import '../sheets/restore_sheet.dart';
 import '../widgets/common.dart';
 import '../widgets/painting.dart';
+import '../widgets/pin_pad.dart';
 import '../widgets/guard.dart';
 import '../sheets/trash_sheet.dart';
 import 'history_screen.dart';
@@ -1542,99 +1543,6 @@ class CopySheet extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------- PIN
-class PinPad extends StatelessWidget {
-  const PinPad({super.key, required this.value, required this.onChanged});
-  final String value;
-  final ValueChanged<String> onChanged;
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            for (var i = 0; i < 4; i++)
-              Container(
-                width: 16,
-                height: 16,
-                margin: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(width: 2, color: context.c.brand),
-                  color: i < value.length ? context.c.brand : null,
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        SizedBox(
-          width: 280,
-          child: GridView.count(
-            padding: EdgeInsets.zero,
-            crossAxisCount: 3,
-            shrinkWrap: true,
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            childAspectRatio: 1.6,
-            physics: const NeverScrollableScrollPhysics(),
-            children: [
-              for (final k in [
-                '1',
-                '2',
-                '3',
-                '4',
-                '5',
-                '6',
-                '7',
-                '8',
-                '9',
-                '',
-                '0',
-                '⌫',
-              ])
-                k.isEmpty
-                    ? const SizedBox.shrink()
-                    : Material(
-                        color: context.c.surface,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: context.look.small,
-                          side: BorderSide(color: context.c.line),
-                        ),
-                        child: InkWell(
-                          borderRadius: context.look.small,
-                          onTap: () => onChanged(
-                            k == '⌫'
-                                ? (value.isEmpty
-                                      ? ''
-                                      : value.substring(0, value.length - 1))
-                                : (value.length < 4 ? value + k : value),
-                          ),
-                          child: Center(
-                            child: k == '⌫'
-                                ? const Icon(
-                                    PhR.backspace,
-                                    semanticLabel: 'Hapus',
-                                  )
-                                : Text(
-                                    k,
-                                    style: const TextStyle(
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                          ),
-                        ),
-                      ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class PinSetup extends StatefulWidget {
   const PinSetup({super.key});
   @override
@@ -1692,103 +1600,6 @@ class _PinSetupState extends State<PinSetup> {
       ],
     );
   }
-}
-
-class LockScreen extends StatefulWidget {
-  const LockScreen({super.key, required this.onUnlock});
-  final VoidCallback onUnlock;
-  @override
-  State<LockScreen> createState() => _LockScreenState();
-}
-
-class _LockScreenState extends State<LockScreen> {
-  String a = '';
-  Timer? _tick;
-
-  @override
-  void dispose() {
-    _tick?.cancel();
-    super.dispose();
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    // Perbarui hitung mundur saat harus menunggu karena PIN salah berkali-kali.
-    final r = AppScope.read(context);
-    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted && PinGuard(r).waitUntil != null) setState(() {});
-    });
-    if (r.settings.biometric) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _bio());
-    }
-  }
-
-  bool _asking = false;
-
-  Future<void> _bio() async {
-    if (_asking) return;
-    _asking = true;
-    final ok = await Biometric.authenticate();
-    _asking = false;
-    // PIN bisa sudah dimasukkan selagi dialog sidik jari terbuka.
-    if (ok && mounted) widget.onUnlock();
-  }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: context.c.bg,
-    body: Center(
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const BrandMark(size: 64),
-            const SizedBox(height: 16),
-            Text('Masukkan PIN', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 4),
-            Text(
-              'Catatanmu terkunci untuk privasi',
-              style: TextStyle(color: context.c.mute),
-            ),
-            const SizedBox(height: 20),
-            if (PinGuard(context.repo).remaining() case final w?)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(
-                  'Terlalu banyak PIN salah. ${waitText(w)}.',
-                  style: TextStyle(color: context.c.expense),
-                ),
-              ),
-            PinPad(
-              value: a,
-              onChanged: (v) {
-                final g = PinGuard(context.repo);
-                if (g.remaining() != null) return;
-                setState(() => a = v);
-                if (v.length == 4) {
-                  if (g.check(v)) {
-                    widget.onUnlock();
-                  } else {
-                    setState(() => a = '');
-                    toast(context, 'PIN salah');
-                  }
-                }
-              },
-            ),
-            if (context.repo.settings.biometric && Biometric.platformOk) ...[
-              const SizedBox(height: 12),
-              TextButton.icon(
-                onPressed: _bio,
-                icon: const Icon(PhB.fingerprint),
-                label: const Text('Pakai sidik jari / wajah'),
-              ),
-            ],
-          ],
-        ),
-      ),
-    ),
-  );
 }
 
 /// Pemilih tema dengan contoh kecil: latar, sampul, dan kartu tiap tema.

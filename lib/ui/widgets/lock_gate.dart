@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/scope.dart';
 import '../../data/repository.dart';
-import '../screens/settings_screen.dart' show LockScreen;
+import '../screens/lock_screen.dart';
 import '../sheets/update_sheet.dart' show appMessenger;
 import 'guard.dart';
 import 'motion.dart';

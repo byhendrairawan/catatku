@@ -9,7 +9,7 @@ import 'package:catatku/main.dart';
 import 'package:catatku/platform/attach_io.dart';
 import 'package:catatku/platform/sync.dart' show isSafeServerUrl;
 import 'package:catatku/platform/update_check.dart';
-import 'package:catatku/ui/screens/settings_screen.dart' show LockScreen;
+import 'package:catatku/ui/screens/lock_screen.dart';
 import 'package:catatku/ui/widgets/common.dart' show showPanel;
 import 'package:catatku/ui/widgets/guard.dart';
 import 'package:catatku/ui/widgets/lock_gate.dart';
