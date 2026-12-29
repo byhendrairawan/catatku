@@ -6,6 +6,7 @@ import 'package:catatku/data/repository.dart';
 import 'package:catatku/domain/game.dart';
 import 'package:catatku/domain/txn_draft.dart';
 import 'package:catatku/main.dart';
+import 'package:catatku/ui/screens/settings_screen.dart';
 import 'package:catatku/ui/screens/security.dart';
 import 'package:catatku/ui/sheets/game.dart';
 import 'package:catatku/ui/sheets/txn_editor.dart';
@@ -116,8 +117,18 @@ void main() {
       // Pengaturan dengan PIN aktif menampilkan pilihan keamanan.
       shell.go(4);
       await t.pump(const Duration(seconds: 2));
-      expect(find.text('Kunci otomatis'), findsOneWidget);
-      expect(find.text('Hapus semua data di perangkat ini'), findsOneWidget);
+      // Kartu di bawah baru disusun saat digulir ke sana.
+      for (final x in ['Kunci otomatis', 'Hapus semua data di perangkat ini']) {
+        await t.dragUntilVisible(
+          find.text(x),
+          find.descendant(
+            of: find.byType(SettingsScreen),
+            matching: find.byType(ListView),
+          ),
+          const Offset(0, -300),
+        );
+        expect(find.text(x), findsOneWidget);
+      }
 
       // Peringatan data rahasia di layar catat.
       unawaited(openTxnEditor(ctx));

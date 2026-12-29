@@ -19,11 +19,18 @@ class VehicleAlert {
       (kmLeft != null && kmLeft! <= 300);
 }
 
-int _daysTo(DateTime d, DateTime now) => DateTime(
-  d.year,
-  d.month,
-  d.day,
-).difference(DateTime(now.year, now.month, now.day)).inDays;
+int _daysTo(DateTime d, DateTime now) => daysBetween(now, d);
+
+/// Jatuh tempo berikutnya setelah dibayar pada [at]. Yang menunggak beberapa
+/// periode dilunasi sekaligus, jadi tanggalnya maju sampai lewat [at].
+DateTime nextDueAfter(DateTime? due, DateTime at, int months) {
+  if (due == null) return addMonths(dayOf(at), months);
+  var n = months;
+  while (!dayOf(addMonths(due, n)).isAfter(dayOf(at))) {
+    n += months;
+  }
+  return addMonths(due, n);
+}
 
 /// Tanggal servis berikutnya menurut waktu.
 DateTime? nextServiceDate(Vehicle v) => v.lastServiceAt == null
@@ -81,11 +88,11 @@ void applyVehicleCost(Vehicle v, VehicleCost c, DateTime at, int? km) {
       // peringatan servis menurut km tetap menyala walau baru diservis.
       if (km != null || v.odometer > 0) v.lastServiceKm = km ?? v.odometer;
     case VehicleCost.tax:
-      v.taxDue = addMonths(v.taxDue ?? at, 12);
+      v.taxDue = nextDueAfter(v.taxDue, at, 12);
     case VehicleCost.plate:
-      v.plateDue = addMonths(v.plateDue ?? at, 60);
+      v.plateDue = nextDueAfter(v.plateDue, at, 60);
       // Perpanjangan 5 tahunan sekaligus membayar pajak tahun itu.
-      v.taxDue = addMonths(v.taxDue ?? at, 12);
+      v.taxDue = nextDueAfter(v.taxDue, at, 12);
     default:
       break;
   }
@@ -103,8 +110,9 @@ class VehicleSummary {
 
 VehicleSummary vehicleSummary(Vehicle v, List<Txn> txns, DateTime now) {
   final mine = txns.where((t) => !t.deleted && t.vehicleId == v.id).toList();
-  final since = DateTime(now.year - 1, now.month, now.day);
-  final year = mine.where((t) => t.occurredAt.isAfter(since));
+  // Dua belas bulan kalender termasuk bulan ini, sama dengan pembaginya.
+  final since = DateTime(now.year, now.month - 11);
+  final year = mine.where((t) => !t.occurredAt.isBefore(since));
   // Kendaraan yang baru dicatat dibagi bulan berjalannya, bukan setahun penuh.
   final first = mine.fold<DateTime?>(
     null,

@@ -11,7 +11,6 @@ import 'calc.dart';
 import 'extras.dart' show CardBill;
 import 'invest.dart';
 import 'salary.dart' show SalaryDue;
-import 'subscriptions.dart' show daysBetween;
 import 'vehicle.dart';
 import 'week_save.dart';
 

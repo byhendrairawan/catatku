@@ -94,7 +94,7 @@ String runQuery(
     case QueryOp.last:
       final past = hits.where((t) => !dayOf(t.occurredAt).isAfter(dayOf(at)));
       final t = past.firstOrNull ?? hits.last;
-      final days = dayOf(at).difference(dayOf(t.occurredAt)).inDays;
+      final days = daysBetween(t.occurredAt, at);
       return 'Terakhir ${line(t)}'
           '${days > 0 ? ', $days hari lalu' : ''}.'
           '${hits.length > 1 ? ' Semuanya ${hits.length} kali.' : ''}';
@@ -197,6 +197,16 @@ int? _amount(String s) => parseQuick('x $s', const [])?.amount;
 NoteQuery? parseQuery(Repository r, String message, {DateTime? now}) {
   final at = now ?? DateTime.now();
   var s = spokenDigits(message.toLowerCase()).replaceAll(RegExp('[?!]'), ' ');
+  DateRange? range;
+  var label = 'sepanjang catatanmu';
+  var since = false;
+  // Dibaca lebih dulu: "terakhir" di sini bukan "kapan terakhir".
+  if (lastSpanRe.firstMatch(s) case final p?) {
+    range = lastSpan(p, at, monthStart: r.settings.monthStart);
+    label = p[0]!.trim();
+    since = true;
+    s = s.replaceRange(p.start, p.end, ' ');
+  }
   final QueryOp? asked = RegExp(r'\bberapa kali\b').hasMatch(s)
       ? QueryOp.count
       : RegExp(r'\b(?:kapan|terakhir (?:kali )?)\b').hasMatch(s)
@@ -233,10 +243,9 @@ NoteQuery? parseQuery(Repository r, String message, {DateTime? now}) {
 
   final monthly = RegExp(r'\b(?:per|tiap|setiap) ?bulan\b').hasMatch(s);
   s = s.replaceAll(RegExp(r'\b(?:per|tiap|setiap) ?bulan\b'), ' ');
-  DateRange? range;
-  var label = 'sepanjang catatanmu';
-  var since = false;
-  if (_periodRe.firstMatch(s) case final p?) {
+  if (range != null) {
+    // Rentangnya sudah disebut.
+  } else if ((agoRe.firstMatch(s) ?? _periodRe.firstMatch(s)) case final p?) {
     final (type, offset, name) = periodOf(
       p[0]!,
       now: at,

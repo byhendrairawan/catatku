@@ -403,7 +403,8 @@ final _all = RegExp(
   r'^(?:total|semua|keseluruhan|pengeluaran|belanja total)?$',
 );
 final _period = RegExp(
-  r'\s+(hari ini|kemarin|(?:minggu|bulan|tahun) (?:ini|lalu|kemarin))\b',
+  '\\s+(hari ini|kemarin|(?:minggu|bulan|tahun) (?:ini|lalu|kemarin)|'
+  '(?:$spanCountPattern) (?:hari|minggu|pekan|bulan|tahun)(?: yang)? lalu)\\b',
 );
 
 /// Perintah di [message]. Null bila bukan perintah.

@@ -107,11 +107,11 @@ String fshort(DateTime d) => '${d.day} ${bulan[d.month - 1]}';
 /// "Hari ini", "Kemarin", atau nama hari + tanggal.
 String relDay(DateTime d, {DateTime? now}) {
   final n = now ?? DateTime.now();
-  final diff = DateTime(
+  final diff = DateTime.utc(
     n.year,
     n.month,
     n.day,
-  ).difference(DateTime(d.year, d.month, d.day)).inDays;
+  ).difference(DateTime.utc(d.year, d.month, d.day)).inDays;
   if (diff == 0) return 'Hari ini';
   if (diff == 1) return 'Kemarin';
   if (diff == -1) return 'Besok';
@@ -121,11 +121,11 @@ String relDay(DateTime d, {DateTime? now}) {
 /// "3 hari lagi", "hari ini", "lewat 2 hari".
 String dueLabel(DateTime d, {DateTime? now}) {
   final n = now ?? DateTime.now();
-  final diff = DateTime(
+  final diff = DateTime.utc(
     d.year,
     d.month,
     d.day,
-  ).difference(DateTime(n.year, n.month, n.day)).inDays;
+  ).difference(DateTime.utc(n.year, n.month, n.day)).inDays;
   if (diff == 0) return 'hari ini';
   if (diff == 1) return 'besok';
   if (diff > 1) return '$diff hari lagi';

@@ -5,6 +5,7 @@ library;
 import '../data/models.dart';
 import '../data/repository.dart';
 import 'auto_rule.dart';
+import 'calc.dart' show addMonths, daysBetween;
 import 'extras.dart';
 import 'habits.dart';
 
@@ -31,6 +32,22 @@ const _scales = {
   'miliar': 1000000000,
   'milyar': 1000000000,
 };
+
+const spanCountPattern =
+    r'\d{1,3}|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|'
+    'sepuluh|sebelas|dua belas';
+
+/// Jumlah hari, minggu, bulan, atau tahun yang disebut: "3 bulan", "tiga
+/// bulan", "sebulan". Kelompok pertama jumlahnya, kedua satuannya.
+const spanPattern =
+    '\\b(?:($spanCountPattern) |se)(hari|minggu|pekan|bulan|tahun)';
+
+int spanCount(String? word) => switch (word?.toLowerCase()) {
+  null => 1,
+  'dua belas' => 12,
+  final w => int.tryParse(w) ?? _digits[w] ?? _whole[w] ?? 1,
+};
+
 const _slang = {'goceng': '5000', 'ceban': '10000', 'noban': '20000'};
 
 /// Nominal yang diucapkan dengan kata menjadi angka: "dua puluh lima ribu"
@@ -131,11 +148,13 @@ final _numeral = RegExp(r'^(?:rp\.?)?(\d+(?:[.,]\d+)*)$', caseSensitive: false);
     } else if (_numeral.firstMatch(w) case final n?
         when group == 0 && pending == 0) {
       // "1 juta 200 ribu" dari pengenal suara yang sudah menulis angkanya.
-      final t = n[1]!.replaceAll(RegExp(r'[.,](?=\d{3}(?!\d))'), '');
-      final v = double.tryParse(t.replaceAll(',', '.'));
       final next = i + 1 < words.length
           ? words[i + 1].toLowerCase().replaceAll(RegExp(r'[.,;!?]+$'), '')
           : '';
+      final t = commaIsDecimal(n[1]!, next)
+          ? n[1]!
+          : n[1]!.replaceAll(RegExp(r'[.,](?=\d{3}(?!\d))'), '');
+      final v = double.tryParse(t.replaceAll(',', '.'));
       final followed = _scales.containsKey(next) || next == 'setengah';
       // "2 juta 500" di akhir ucapan berarti 2,5 juta.
       final short =
@@ -265,11 +284,53 @@ final _via = RegExp(
   return (id: null, rest: text);
 }
 
-final _yesterday = RegExp(r'\bkemarin\b', caseSensitive: false);
-final _dayBefore = RegExp(
-  r'\b(?:kemarin lusa|dua hari (?:yang )?lalu)\b',
+/// "Bulan kemarin" adalah periode, bukan hari kemarin.
+final _yesterday = RegExp(
+  r'(?<!\b(?:minggu|pekan|bulan|tahun) )\bkemarin\b',
   caseSensitive: false,
 );
+final _dayBefore = RegExp(r'\bkemarin lusa\b', caseSensitive: false);
+final _todaySaid = RegExp(r'\bhari ini\b', caseSensitive: false);
+final _daysAgo = RegExp('$spanPattern(?: yang)? lalu\\b', caseSensitive: false);
+
+/// Tanda pengganti "3 hari lalu" selama nominalnya dibaca, supaya "dua puluh
+/// ribu tiga hari lalu" tidak menjadi 20.003 dan "lalu" tidak memecah kalimat.
+/// Banyaknya x adalah berapa hari yang lalu.
+final _agoMark = RegExp('\uE000(x*)');
+
+/// Mengganti hari yang disebut di [text] dengan tanda yang dibaca [takeDay].
+String markDays(String text, DateTime now) {
+  String mark(int days) => '\uE000${'x' * days}';
+  return text
+      .replaceAllMapped(_daysAgo, (m) {
+        final n = spanCount(m[1]);
+        final then = switch (m[2]!.toLowerCase()) {
+          'hari' => DateTime(now.year, now.month, now.day - n),
+          'minggu' || 'pekan' => DateTime(now.year, now.month, now.day - 7 * n),
+          'bulan' => addMonths(now, -n),
+          _ => addMonths(now, -12 * n),
+        };
+        return mark(daysBetween(then, now));
+      })
+      .replaceAll(_dayBefore, mark(2))
+      .replaceAll(_yesterday, mark(1))
+      .replaceAll(_todaySaid, mark(0));
+}
+
+/// Berapa hari lalu yang ditandai [markDays] di [text], dan sisa kalimatnya.
+({int? ago, String rest}) takeDay(String text) {
+  final m = _agoMark.firstMatch(text);
+  if (m == null) return (ago: null, rest: text);
+  return (
+    ago: m[1]!.length,
+    rest: text.replaceAll(_agoMark, ' ').replaceAll(RegExp(' +'), ' ').trim(),
+  );
+}
+
+/// Hari [ago] hari sebelum [now], dengan jam yang sama.
+DateTime dayAgo(DateTime now, int ago) =>
+    DateTime(now.year, now.month, now.day - ago, now.hour, now.minute);
+
 final _filler = RegExp(
   r'^(?:(?:tadi|barusan|tolong|catat(?:kan)?|aku|saya|habis|abis)\s+)+',
   caseSensitive: false,
@@ -279,7 +340,7 @@ final _edge = RegExp(r'^[\s,.]+|[\s,.]+$');
 /// Calon catatan dari satu ucapan. Tidak ada yang tersimpan sebelum disetujui.
 List<Txn> txnsFromSpeech(Repository r, String speech, {DateTime? now}) {
   final at = now ?? DateTime.now();
-  final parts = splitSpoken(spokenDigits(speech));
+  final parts = splitSpoken(spokenDigits(markDays(speech, at)));
   final out = <Txn>[];
   // "Makan 25 ribu pakai GoPay bensin 50 ribu": dompetnya terbawa ke potongan
   // berikutnya, padahal milik yang sebelumnya.
@@ -297,18 +358,10 @@ List<Txn> txnsFromSpeech(Repository r, String speech, {DateTime? now}) {
   var ago = 0;
   for (var part in parts) {
     // "Kemarin makan 20 ribu, bensin 50 ribu": berlaku sampai disebut lain.
-    if (_dayBefore.hasMatch(part)) {
-      ago = 2;
-      part = part.replaceAll(_dayBefore, ' ');
-    } else if (_yesterday.hasMatch(part)) {
-      ago = 1;
-      part = part.replaceAll(_yesterday, ' ');
-    } else if (RegExp(r'\bhari ini\b', caseSensitive: false).hasMatch(part)) {
-      ago = 0;
-      part = part.replaceAll(
-        RegExp(r'\bhari ini\b', caseSensitive: false),
-        ' ',
-      );
+    final day = takeDay(part);
+    if (day.ago != null) {
+      ago = day.ago!;
+      part = day.rest;
     }
     final said = walletSaid(r, part.trim());
     final text = said.rest.replaceAll(_edge, '').replaceFirst(_filler, '');
@@ -335,13 +388,7 @@ List<Txn> txnsFromSpeech(Repository r, String speech, {DateTime? now}) {
         amount: p.amount,
         categoryId: category,
         accountId: said.id ?? usualAccount(r, p.kind, category, memo: memo),
-        occurredAt: DateTime(
-          at.year,
-          at.month,
-          at.day - ago,
-          at.hour,
-          at.minute,
-        ),
+        occurredAt: dayAgo(at, ago),
         memo: ruleMemo(r, p.kind, memo),
       ),
     );

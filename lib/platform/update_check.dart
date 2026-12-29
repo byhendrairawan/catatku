@@ -100,7 +100,13 @@ class Updater extends ChangeNotifier {
       if (res.statusCode != 200) {
         throw Exception('GitHub menjawab ${res.statusCode}');
       }
+      final before = latest?.version;
       latest = parseRelease(jsonDecode(res.body));
+      // Unduhan yang menunggu dipasang milik versi sebelumnya.
+      if (_file != null && !busy && latest?.version != before) {
+        _file = null;
+        phase = UpdatePhase.idle;
+      }
       r.settings.extra['upd_checked'] = today;
       await r.saveSettings();
     } catch (e) {

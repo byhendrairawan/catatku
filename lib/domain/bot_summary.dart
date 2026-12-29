@@ -55,7 +55,7 @@ Map<String, dynamic> buildBotSummary(Repository r, DateTime now) {
     for (final d in r.debts)
       if (d.kind == DebtKind.owe)
         for (final x in installmentsLeft(d))
-          if (!x.date.isBefore(today) && x.date.difference(today).inDays <= 35)
+          if (!x.date.isBefore(today) && daysBetween(today, x.date) <= 35)
             {
               'id': 'cicil:${d.id}:${x.n}',
               'n': 'Cicilan ${d.person}',
@@ -69,7 +69,7 @@ Map<String, dynamic> buildBotSummary(Repository r, DateTime now) {
           !d.isInstallment &&
           d.due != null &&
           d.kind == DebtKind.owe)
-        if (!d.due!.isBefore(today) && d.due!.difference(today).inDays <= 35)
+        if (!d.due!.isBefore(today) && daysBetween(today, d.due!) <= 35)
           {
             'id': 'utang:${d.id}',
             'n': 'Utang ke ${d.person}',

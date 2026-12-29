@@ -29,7 +29,11 @@ const INCOME_CATS = new Set([
 ]);
 
 export function toAmount(num: string, unit?: string): number {
-  const n = num.replace(/[.,](?=\d{3}\b)/g, "").replace(",", ".");
+  // "1,250 juta" = 1,25 juta: koma di depan juta atau miliar adalah desimal.
+  const decimal = /^\d{1,3},\d+$/.test(num) &&
+    /^(?:jt|juta|m|mlr|miliar|milyar)$/i.test(unit ?? "");
+  const n = (decimal ? num : num.replace(/[.,](?=\d{3}\b)/g, ""))
+    .replace(",", ".");
   const v = Number.parseFloat(n);
   if (!Number.isFinite(v)) return 0;
   const mult = (() => {

@@ -132,7 +132,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   children: [
                     for (var i = 0; i < steps.length; i++)
                       AnimatedContainer(
-                        duration: const Duration(milliseconds: 250),
+                        duration: Motion.of(
+                          context,
+                          const Duration(milliseconds: 250),
+                        ),
                         margin: const EdgeInsets.symmetric(horizontal: 4),
                         width: i == page ? 22 : 8,
                         height: 8,
@@ -182,7 +185,7 @@ class _Art extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 300),
         child: TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: 1),
-          duration: const Duration(milliseconds: 700),
+          duration: Motion.of(context, const Duration(milliseconds: 700)),
           curve: Curves.easeOutBack,
           builder: (_, t, child) =>
               Transform.scale(scale: .85 + .15 * t, child: child),

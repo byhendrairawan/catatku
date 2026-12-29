@@ -445,15 +445,21 @@ class WeekBoard extends StatelessWidget {
       checked: on,
       label: 'Minggu ke-${i + 1}, ${m.plain(w.amountOf(i))}',
       excludeSemantics: true,
-      child: Material(
-        color: on ? tone.withValues(alpha: .2) : c.soft,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-          side: current
-              ? BorderSide(color: c.brand, width: 2)
-              : BorderSide.none,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(end: on ? 1 : 0),
+        duration: Motion.of(context, Motion.base),
+        curve: Motion.curve,
+        builder: (context, fill, inside) => Material(
+          color: Color.lerp(c.soft, tone.withValues(alpha: .2), fill),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: current
+                ? BorderSide(color: c.brand, width: 2)
+                : BorderSide.none,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: inside,
         ),
-        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => once('week:${g.id}', () => _toggle(context, i)),
           child: SizedBox(
@@ -462,17 +468,27 @@ class WeekBoard extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                if (on)
-                  Icon(PhB.check, size: 16, color: c.ink)
-                else
-                  Text(
-                    '${i + 1}',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: c.ink,
-                    ),
-                  ),
+                AnimatedSwitcher(
+                  duration: Motion.of(context, Motion.base),
+                  transitionBuilder: (child, a) =>
+                      ScaleTransition(scale: a, child: child),
+                  child: on
+                      ? Icon(
+                          PhB.check,
+                          key: const ValueKey(true),
+                          size: 16,
+                          color: c.ink,
+                        )
+                      : Text(
+                          '${i + 1}',
+                          key: const ValueKey(false),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: c.ink,
+                          ),
+                        ),
+                ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 3),
                   child: FittedBox(

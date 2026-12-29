@@ -761,7 +761,7 @@ class _TxnEditorState extends State<TxnEditor> {
     final now = DateTime.now();
     final day = DateTime(t.year, t.month, t.day);
     final today = DateTime(now.year, now.month, now.day);
-    final diff = today.difference(day).inDays;
+    final diff = daysBetween(day, today);
     if (diff == 0) return 'Hari ini';
     if (diff == 1) return 'Kemarin';
     return fshort(t);

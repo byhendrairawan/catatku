@@ -97,8 +97,8 @@ BudgetShift? shiftIdea(Repository r, DateTime now) {
         continue;
       }
       // Yang longgar dihitung dengan laju belanjanya sampai akhir bulan.
-      final gone = dayOf(now).difference(f.range.start).inDays + 1;
-      final all = f.range.end.difference(f.range.start).inDays + 1;
+      final gone = daysBetween(f.range.start, now) + 1;
+      final all = daysBetween(f.range.start, f.range.end) + 1;
       final spare = f.cap(from.limit) - (f.spent * all / gone).ceil();
       final wanted = _roundUp(need);
       final amount = wanted <= spare ? wanted : spare ~/ 10000 * 10000;
