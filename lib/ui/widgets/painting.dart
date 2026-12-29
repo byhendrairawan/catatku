@@ -1,13 +1,13 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/look.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
 
-/// Emas untuk pilihan dan ikon di atas lukisan atau menu gelap.
-const paintedGold = Color(0xFFF3CE8E);
-
-/// Lukisan latar yang diam di belakang semua tab. Tema lain: tanpa apa-apa.
+/// Lukisan latar yang diam di belakang semua tab. Latar hitam pekat: tanpa
+/// apa-apa.
 class PaintedPage extends StatelessWidget {
   const PaintedPage({super.key, required this.child});
   final Widget child;
@@ -97,8 +97,9 @@ class CoverArt extends StatelessWidget {
   final bool vivid;
   @override
   Widget build(BuildContext context) {
-    final dark = context.c.dark;
-    const night = Color(0xFF0B111C);
+    final c = context.c;
+    // Bidang di balik tulisan sampul, sewarna sisi kiri lukisannya.
+    final plate = c.dark ? c.look.plate.$2 : c.look.plate.$1;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -110,19 +111,15 @@ class CoverArt extends StatelessWidget {
           excludeFromSemantics: true,
         ),
         if (!vivid)
-          ColoredBox(
-            color: dark
-                ? night.withValues(alpha: .72)
-                : const Color(0xFF1D5560).withValues(alpha: .84),
-          )
-        else if (dark)
+          ColoredBox(color: plate.withValues(alpha: c.dark ? .72 : .84))
+        else if (c.dark)
           DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  night.withValues(alpha: .9),
-                  night.withValues(alpha: .7),
-                  night.withValues(alpha: 0),
+                  plate.withValues(alpha: .9),
+                  plate.withValues(alpha: .7),
+                  plate.withValues(alpha: 0),
                 ],
                 stops: const [0, .5, .78],
               ),
@@ -131,6 +128,50 @@ class CoverArt extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Hiasan pojok kotak angka, sesuai tema.
+CustomPainter cornerPainter(AppColors c, Color color) => switch (c.look.style) {
+  CardStyle.paper => HillsPainter(c.dark ? c.brand : color, line: c.dark),
+  CardStyle.print => SeigaihaPainter(c.dark ? c.brand : color),
+};
+
+/// Sisik ombak seigaiha yang menumpuk di pojok kanan bawah.
+class SeigaihaPainter extends CustomPainter {
+  const SeigaihaPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const r = 13.0;
+    final pen = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1;
+    // Baris atas digambar dulu; tiap sisik menutup yang di belakangnya, jadi
+    // cukup menggambar setengah lingkaran atasnya.
+    for (var row = 3; row >= 0; row--) {
+      final y = size.height + 2 - row * r * .5;
+      for (var i = 0; i < 6 - row; i++) {
+        final x = size.width - i * r * 2 - (row.isOdd ? r : 0);
+        final fade = (1 - i / 6) * (1 - row / 5);
+        for (final k in const [1.0, .66, .32]) {
+          final (from, sweep) = k == 1.0
+              ? (math.pi, math.pi)
+              : (math.pi * 1.08, math.pi * .84);
+          canvas.drawArc(
+            Rect.fromCircle(center: Offset(x, y), radius: r * k),
+            from,
+            sweep,
+            false,
+            pen..color = color.withValues(alpha: .34 * fade),
+          );
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(SeigaihaPainter o) => o.color != color;
 }
 
 /// Bukit kertas (terang) atau garis emas (gelap) di pojok kotak angka.

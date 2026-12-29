@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Membuat lib/core/icon_art.dart dari berkas SVG di assets/ikon.
+"""Membuat lib/core/icon_art.dart dari berkas SVG di assets/ikon, ikon-kertas,
+dan ikon-jepang.
 
 Ikon Catatku digambar sendiri pada bidang 48 x 48. SVG adalah sumbernya; bisa
 dibuka dan diubah di Figma, Inkscape, atau editor teks. Setelah mengubah atau
@@ -12,6 +13,9 @@ Aturan gambar:
 - Warna hanya dari COLORS di bawah. Dua di antaranya bukan warna tetap: "s"
   (bayangan) dan "d" (gelap) mengikuti warna kotak tempat ikon itu tampil.
 - Isi dimulai dari putih; emas adalah aksen khas, seperti koin di logo.
+- "#0F0F0F" (lipatan) adalah bayangan tipis di atas lapisan lain.
+- assets/ikon memuat semua kunci. assets/ikon-kertas (origami) dan
+  assets/ikon-jepang (benda Jepang) hanya memuat gambar yang berbeda di tema itu.
 - Kunci baru juga perlu emoji di tool/gen_emoji.py.
 """
 import re
@@ -24,7 +28,7 @@ COLORS = {
     "#FFFFFF": "w", "#FFF": "w", "#D5DBEA": "s", "#454B7A": "d",
     "#FFC83D": "g", "#E9A319": "G", "#FF9A3C": "O", "#FF6B5C": "r",
     "#4CC48A": "l", "#7FD0FF": "k", "#A9643B": "b", "#FFB0C0": "p",
-    "#2B3252": "n",
+    "#2B3252": "n", "#0F0F0F": "h",
 }
 # Kunci lama yang gambarnya sama dengan ikon lain.
 ALIAS = {"shop": "store", "quick": "bolt", "credit": "card", "camera2": "camera"}
@@ -76,18 +80,34 @@ def layers(file):
     return ";".join(out)
 
 
-def main():
-    art = {f.stem: layers(f) for f in sorted((ROOT / "assets/ikon").glob("*.svg"))}
+def pack(folder):
+    art = {f.stem: layers(f) for f in sorted((ROOT / "assets" / folder).glob("*.svg"))}
     for k, v in ALIAS.items():
-        art[k] = art[v]
-    body = "".join(f"  '{k}':\n      '{v}',\n" for k, v in sorted(art.items()))
-    (ROOT / "lib/core/icon_art.dart").write_text(
-        "// Dibuat otomatis oleh tool/gen_icon_art.py dari assets/ikon/*.svg.\n"
-        "// Jangan diedit manual.\n\n"
-        "/// Gambar tiap ikon: lapisan dipisah titik koma, masing-masing berisi\n"
-        "/// warna, tebal garis (bila garis), putaran, lalu jalur SVG.\n"
-        "const appIcons = <String, String>{\n" + body + "};\n")
-    print(f"{len(art)} ikon")
+        if v in art:
+            art[k] = art[v]
+    return art
+
+
+def main():
+    art = pack("ikon")
+    out = ("// Dibuat otomatis oleh tool/gen_icon_art.py dari assets/ikon*/*.svg.\n"
+           "// Jangan diedit manual.\n")
+    for name, doc, icons in (
+        ("appIcons",
+         "/// Gambar tiap ikon: lapisan dipisah titik koma, masing-masing berisi\n"
+         "/// warna, tebal garis (bila garis), putaran, lalu jalur SVG.", art),
+        ("kertasIcons", "/// Gambar khas paket guntingan kertas: lipatan origami.",
+         pack("ikon-kertas")),
+        ("jepangIcons", "/// Gambar khas paket cetak kayu: benda-benda Jepang.",
+         pack("ikon-jepang")),
+    ):
+        if extra := icons.keys() - art.keys():
+            sys.exit(f"{name}: {extra} tidak ada di assets/ikon")
+        out += f"\n{doc}\nconst {name} = <String, String>{{\n"
+        out += "".join(f"  '{k}':\n      '{v}',\n" for k, v in sorted(icons.items()))
+        out += "};\n"
+        print(name, len(icons))
+    (ROOT / "lib/core/icon_art.dart").write_text(out)
 
 
 if __name__ == "__main__":

@@ -19,7 +19,8 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 - **Kilas balik**: cerita keuangan setahun dengan gambar yang bisa dibagikan (nominal disembunyikan kecuali diminta).
 - **Cerita mingguan** dari Cipi, **kenangan** di tanggal yang sama tahun lalu, dan pertanyaan **puas atau menyesal** beberapa hari setelah belanja besar.
 - **Harga dalam jam kerja**: saat mencatat belanja, terlihat berapa jam atau hari kerja nilainya.
-- **Lukisan yang hidup** di Beranda (tema Lukisan): langitnya mengikuti pagi, siang, sore, dan malam; tanamannya tumbuh seiring hari mencatat dan tidak pernah layu; ada hiasan di Ramadan, Lebaran, bulan Agustus, dan ulang tahunmu.
+- **Dua tema lukisan**: *Lukisan kertas* (lanskap kertas berlapis, malam bulan di mode gelap) dan *Lukisan Jepang* (cetak kayu ombak dan Gunung Fuji, sapuan tinta di mode gelap). Tiap tema punya huruf judul, jilid buku, bentuk kartu, dan **paket ikon** sendiri.
+- **Lukisan yang hidup** di Beranda: langitnya mengikuti pagi, siang, sore, dan malam; tanamannya tumbuh seiring hari mencatat dan tidak pernah layu; ada hiasan di Ramadan, Lebaran, bulan Agustus, dan ulang tahunmu.
 - **Ikon aplikasi** di Android bisa dipilih: Zamrud, Kertas, Malam, atau Cipi.
 - **Baju Cipi**: topi, kacamata, dan syal yang terbuka lewat lencana.
 - **Rencana**: target tabungan, utang & piutang (uangnya ikut mengubah saldo dompet tanpa dihitung sebagai pemasukan atau belanja), tagihan & langganan, anggaran (bisa **bergulir**, **dibuatkan dari kebiasaan** tiga bulan terakhir, dan digeser saat ada yang lewat batas), dan **reimburse**.
@@ -97,9 +98,9 @@ Aplikasi catatan keuangan pribadi lintas platform: Android, iOS, web, Windows, m
 ## Desain
 
 - Huruf Figtree (OFL) dengan angka tabular untuk nominal.
-- 222 ikon SVG buatan sendiri di `assets/ikon` untuk kategori, dompet, dan fitur; diubah menjadi `lib/core/icon_art.dart` oleh `tool/gen_icon_art.py`.
+- Ikon SVG buatan sendiri untuk kategori, dompet, dan fitur: 222 di `assets/ikon` dipakai kedua tema dengan warna dan cetakan masing-masing, ditambah gambar khas di `assets/ikon-kertas` (lipatan origami) dan `assets/ikon-jepang` (benda Jepang); semuanya diubah menjadi `lib/core/icon_art.dart` oleh `tool/gen_icon_art.py`.
 - Ikon Phosphor (MIT) dalam gaya regular, bold, dan fill untuk tombol kecil, dipaket sebagai font subset (`tool/gen_icons.py`).
-- Palet hijau zamrud tua dengan kontras teks yang memenuhi WCAG AA, plus mode gelap.
+- Dua palet (`lib/core/theme.dart`) dengan kontras teks yang memenuhi WCAG AA, terang dan gelap. Gambarnya dibuat `tool/gen_seni.js`.
 
 ## Struktur
 

@@ -46,15 +46,21 @@ void main() {
   });
 
   test('aksen tidak hilang di atas kotak sewarna', () {
-    for (var hue = 0; hue < 360; hue += 10) {
-      final tile = jewelOf(
-        HSLColor.fromAHSL(1, hue.toDouble(), .8, .5).toColor().toARGB32(),
-      );
-      for (final slot in ['g', 'r', 'l', 'O']) {
-        final a = iconSlotColor(slot, tile);
-        final d =
-            (a.r - tile.r).abs() + (a.g - tile.g).abs() + (a.b - tile.b).abs();
-        expect(d, greaterThan(.35), reason: '$slot di rona $hue');
+    for (final dark in [false, true]) {
+      for (var hue = 0; hue < 360; hue += 10) {
+        final tile = iconTileColor(
+          HSLColor.fromAHSL(1, hue.toDouble(), .8, .5).toColor().toARGB32(),
+          IconPack.kertas,
+          dark: dark,
+        );
+        for (final slot in ['g', 'r', 'l', 'O']) {
+          final a = iconSlotColor(slot, tile);
+          final d =
+              (a.r - tile.r).abs() +
+              (a.g - tile.g).abs() +
+              (a.b - tile.b).abs();
+          expect(d, greaterThan(.35), reason: '$slot di rona $hue $dark');
+        }
       }
     }
   });
@@ -101,7 +107,7 @@ void main() {
   test('teks label berwarna selalu berkontras minimal 4,5:1', () {
     for (final dark in [false, true]) {
       final surface = colorsFor(
-        'emerald',
+        'lukisan',
         dark ? Brightness.dark : Brightness.light,
       ).surface;
       for (var hue = 0; hue < 360; hue += 15) {

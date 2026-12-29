@@ -1,5 +1,5 @@
 export 'icon_art.dart' show appIcons;
-export 'icon_paint.dart' show ArtIcon;
+export 'icon_paint.dart' show ArtIcon, PackIcon;
 
 /// Ikon kategori, dikelompokkan supaya mudah dicari di pemilih ikon.
 const categoryIconGroups = <String, List<String>>{

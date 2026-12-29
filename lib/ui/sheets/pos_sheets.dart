@@ -964,17 +964,11 @@ class _RecapSheetState extends State<RecapSheet> {
                   : '${x.count} nota, rata-rata ${m.tight(x.average)}',
             ),
             stats: [
-              HeroStat(
-                label: 'Laba kotor',
-                value: m(x.profit),
-                icon: 'trend',
-                color: 0xFF0CA678,
-              ),
+              HeroStat(label: 'Laba kotor', value: m(x.profit), icon: 'trend'),
               HeroStat(
                 label: 'Belum dibayar',
                 value: m(x.unpaid),
                 icon: 'handcoins',
-                color: 0xFFF0693A,
               ),
             ],
           ),

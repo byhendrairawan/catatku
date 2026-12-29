@@ -79,16 +79,15 @@ void main() {
   });
 
   test('semua berkas lukisan ada', () {
-    for (final b in Brightness.values) {
+    for (final (key, b) in [
+      for (final p in palettes)
+        for (final b in Brightness.values) (p.key, b),
+    ]) {
       for (final p in DayPart.values) {
-        final f = colorsFor('lukisan', b).coverArtAt(p)!;
+        final f = colorsFor(key, b).coverArtAt(p);
         expect(File(f).existsSync(), isTrue, reason: f);
       }
     }
-    expect(
-      colorsFor('emerald', Brightness.light).coverArtAt(DayPart.day),
-      isNull,
-    );
   });
 
   test('suasana hari raya', () {

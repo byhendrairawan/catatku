@@ -196,12 +196,11 @@ class WardrobeCard extends StatelessWidget {
   );
 }
 
-/// Kemajuan lukisan Beranda. Hanya di tema yang punya lukisan.
+/// Kemajuan lukisan Beranda.
 class GardenCard extends StatelessWidget {
   const GardenCard({super.key});
   @override
   Widget build(BuildContext context) {
-    if (!context.look.painted) return const SizedBox.shrink();
     final c = context.c;
     final days = recordedDaysOf(context.repo);
     final stage = gardenStage(days);

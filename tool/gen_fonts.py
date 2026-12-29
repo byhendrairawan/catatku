@@ -12,12 +12,7 @@ from fontTools.varLib import instancer
 repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Nama keluarga di aplikasi: (berkas sumber, sumbu yang dikunci untuk huruf variabel)
 SRC = {
-    'JudulKrem': ('fraunces.ttf', {'wght': 650, 'opsz': 36, 'SOFT': 50, 'WONK': 0}),
-    'JudulLaut': ('barlow.ttf', None),
-    'JudulUngu': ('chakra.ttf', None),
-    'JudulSenja': ('bricolage.ttf', {'wght': 750, 'opsz': 24, 'wdth': 100}),
-    'JudulAnggrek': ('dmserif.ttf', None),
-    'JudulToska': ('fredoka.ttf', {'wght': 600, 'wdth': 100}),
+    'JudulJepang': ('ZenAntiqueSoft-Regular.ttf', None),
 }
 UNICODES = [*range(0x20, 0x7F), *range(0xA0, 0x180), 0x2013, 0x2014, 0x2018, 0x2019,
             0x201C, 0x201D, 0x2022, 0x2026, 0x20AC, 0x2212, 0xD7]

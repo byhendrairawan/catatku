@@ -39,28 +39,24 @@ import 'sheets/voice_sheet.dart';
 import 'widgets/common.dart';
 import 'widgets/lock_gate.dart';
 import 'widgets/painting.dart';
-import 'widgets/scene.dart';
 
 part 'desktop_nav.dart';
 part 'nav_motion.dart';
 part 'tab_stack.dart';
 
 class _Tab {
-  const _Tab(this.label, this.icon, this.art, this.color);
-  final String label;
-  final IconData icon;
+  const _Tab(this.label, this.art);
 
-  /// Ikon berwarna untuk tab yang sedang dibuka, dan warna kotaknya.
-  final String art;
-  final int color;
+  /// Nama tab dan kunci ikonnya di paket ikon tema.
+  final String label, art;
 }
 
 const _tabs = [
-  _Tab('Beranda', PhR.house, 'home', 0xFF0CA678),
-  _Tab('Statistik', PhR.chartPieSlice, 'pie', 0xFF7048E8),
-  _Tab('Rencana', PhR.target, 'target', 0xFFE5484D),
-  _Tab('Dompet', PhR.wallet, 'wallet', 0xFF1C7ED6),
-  _Tab('Pengaturan', PhR.gearSix, 'gear', 0xFF64748B),
+  _Tab('Beranda', 'home'),
+  _Tab('Statistik', 'pie'),
+  _Tab('Rencana', 'target'),
+  _Tab('Dompet', 'wallet'),
+  _Tab('Pengaturan', 'gear'),
 ];
 
 /// Kerangka responsif: kapsul mengambang di bawah untuk HP, kapsul tegak di
@@ -345,24 +341,6 @@ ThemeData _themeOf(BuildContext context, int tab, {bool dock = false}) {
   );
 }
 
-/// Warna kotak ikon tab yang sedang dibuka, mengikuti warna tab di tema ini.
-int _tabTint(BuildContext context, int tab) {
-  final s = context.repo.settings;
-  final p = paletteOf(s.palette);
-  if (tab == 4) return _tabs[4].color;
-  final own = s.tabColors && tab >= 1 && tab <= p.tabs.length;
-  return (own ? p.tabs[tab - 1] : p.light.brand).toARGB32();
-}
-
-/// Sapuan warna tab dari atas layar.
-BoxDecoration _wash(AppColors c) => BoxDecoration(
-  gradient: LinearGradient(
-    colors: [Color.lerp(c.bg, c.brandSoft, c.dark ? .7 : .95)!, c.bg],
-    begin: Alignment.topCenter,
-    end: const Alignment(0, -.1),
-  ),
-);
-
 /// Bidang kapsul navigasi, dipakai di bawah (HP) dan di kiri (layar lebar).
 ShapeDecoration _capsule(AppColors c) => ShapeDecoration(
   color: c.surface,
@@ -376,14 +354,10 @@ ShapeDecoration _capsule(AppColors c) => ShapeDecoration(
   ],
 );
 
-/// Warna di atas emas tema lukisan.
-const _onGold = Color(0xFF1E2A30);
-
 /// Warna bidang dan tulisan tab yang sedang dibuka.
-(Color, Color) _picked(AppColors c) =>
-    c.look.painted ? (paintedGold, _onGold) : (c.brandSoft, c.brand);
+(Color, Color) _picked(AppColors c) => (c.look.pick, c.look.onPick);
 
-/// Ikon satu tab: bulatan berwarna saat dibuka, garis saat tidak.
+/// Ikon satu tab dari paket ikon tema: terisi saat dibuka, garis saat tidak.
 class _NavIcon extends StatelessWidget {
   const _NavIcon({
     required this.index,
@@ -400,13 +374,9 @@ class _NavIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = _tabs[index];
-    if (!on) return Icon(t.icon, size: 24, color: dock.mute);
-    if (dock.look.painted) {
-      return ArtIcon(t.art, size: size * .84, color: _onGold);
-    }
-    return ClipOval(
-      child: IconTile(icon: t.art, color: _tabTint(context, index), size: size),
-    );
+    return on
+        ? ArtIcon(t.art, size: size * .84, color: dock.look.onPick)
+        : ArtIcon(t.art, size: 25, color: dock.mute, line: true);
   }
 }
 
@@ -904,7 +874,6 @@ class _AddButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final painted = c.look.painted;
     return Semantics(
       button: true,
       label: 'Catat transaksi',
@@ -921,19 +890,10 @@ class _AddButton extends StatelessWidget {
             height: _navH,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: painted ? paintedGold : null,
-              gradient: painted
-                  ? null
-                  : LinearGradient(
-                      colors: [c.hero[2], c.hero[1]],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
+              color: c.look.pick,
               boxShadow: [
                 BoxShadow(
-                  color: painted
-                      ? Colors.black.withValues(alpha: .25)
-                      : c.hero[1].withValues(alpha: .35),
+                  color: Colors.black.withValues(alpha: .25),
                   blurRadius: 18,
                   offset: const Offset(0, 8),
                 ),
@@ -945,11 +905,7 @@ class _AddButton extends StatelessWidget {
                 angle: Motion.curve.transform(anim.value) * math.pi / 4,
                 child: child,
               ),
-              child: Icon(
-                PhB.plus,
-                color: painted ? _onGold : Colors.white,
-                size: 26,
-              ),
+              child: Icon(PhB.plus, color: c.look.onPick, size: 26),
             ),
           ),
         ),

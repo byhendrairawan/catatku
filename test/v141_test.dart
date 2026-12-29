@@ -132,7 +132,7 @@ void main() {
       await src.upsert(_txn(src, 'x'));
       src.settings
         ..monthStart = 25
-        ..palette = 'ocean'
+        ..palette = 'jepang'
         ..pin = '1234'
         ..extra['ai_key'] = 'sangat-rahasia'
         ..extra['vault_key'] = 'kunci-brankas';
@@ -144,7 +144,7 @@ void main() {
       final baru = await _repo();
       await restoreData(baru, BackupData(text));
       expect(baru.settings.monthStart, 25);
-      expect(baru.settings.palette, 'ocean');
+      expect(baru.settings.palette, 'jepang');
       expect(baru.settings.pin, '');
 
       // Perangkat yang sudah dipakai: pengaturannya sendiri dipertahankan.

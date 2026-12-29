@@ -6,7 +6,6 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/look.dart';
-import '../../core/icons.dart';
 import '../../core/ph.dart';
 import '../../core/format.dart';
 import '../../core/scope.dart';
@@ -1709,7 +1708,6 @@ class _CategoryCard extends StatelessWidget {
     final dark = context.c.dark;
     final tone = toneOf(color, dark: dark);
     final onTone = dark ? const Color(0xFF0B1220) : Colors.white;
-    final emoji = AppScope.maybeRepo(context)?.settings.iconStyle == 'emoji';
     return Semantics(
       selected: selected,
       button: true,
@@ -1724,39 +1722,19 @@ class _CategoryCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(4, 10, 4, 6),
             child: Column(
               children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: icon == null ? tone : null,
-                    gradient: icon == null
-                        ? null
-                        : LinearGradient(
-                            colors: illusOf(color),
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                    border: selected
-                        ? Border.all(
-                            color: onTone.withValues(alpha: .7),
-                            width: 1.5,
-                          )
-                        : null,
-                    borderRadius: BorderRadius.circular(13),
-                  ),
+                SizedBox.square(
+                  dimension: 40,
                   child: icon == null
-                      ? Icon(PhB.plus, size: 20, color: onTone)
-                      : emoji
-                      ? Image.asset(
-                          'assets/emoji/$icon.webp',
-                          width: 28,
-                          height: 28,
-                          filterQuality: FilterQuality.medium,
-                          errorBuilder: (_, _, _) =>
-                              ArtIcon(icon!, size: 26, color: onTone),
+                      ? DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: tone,
+                            borderRadius: BorderRadius.circular(
+                              40 * context.look.icon,
+                            ),
+                          ),
+                          child: Icon(PhB.plus, size: 20, color: onTone),
                         )
-                      : ArtIcon.onTile(icon!, size: 29, tile: jewelOf(color)),
+                      : IconTile(icon: icon!, color: color, size: 40),
                 ),
                 const SizedBox(height: 6),
                 Expanded(

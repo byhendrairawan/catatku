@@ -72,7 +72,6 @@ import '../sheets/zakat_sheet.dart';
 import '../sheets/restore_sheet.dart';
 import '../widgets/common.dart';
 import '../widgets/painting.dart';
-import '../widgets/scene.dart';
 import '../widgets/guard.dart';
 import '../sheets/trash_sheet.dart';
 import 'history_screen.dart';
@@ -246,7 +245,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'sparkle',
             paletteOf(s.palette).light.brand.toARGB32(),
             'Gaya tema',
-            'Warna, bentuk, huruf, dan latar',
+            'Lukisan, warna, bentuk, dan ikon',
             trailing: val(paletteOf(s.palette).label),
             onTap: () => showPanel(context, (_) => const PalettePicker()),
           ),
@@ -334,11 +333,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 trailing: val(switch (s.iconStyle) {
                   'emoji' => 'Emoji 3D',
                   'line' => 'Garis',
-                  _ => 'Berwarna',
+                  _ => 'Ikut tema',
                 }),
                 onTap: () async {
                   final v = await choose(context, 'Gaya ikon', [
-                    ('illus', 'Berwarna (ilustrasi)'),
+                    ('illus', 'Ikut tema (kertas atau cetak kayu)'),
                     ('emoji', 'Emoji 3D (lucu)'),
                     ('line', 'Garis (polos)'),
                   ], s.iconStyle);
@@ -1807,14 +1806,13 @@ class PalettePicker extends StatelessWidget {
       children: [
         const PanelHeader(
           'Gaya tema',
-          subtitle:
-              'Mengubah warna, bentuk, huruf judul, dan latar semua layar',
+          subtitle: 'Mengubah lukisan, warna, bentuk, huruf judul, dan ikon',
         ),
         Flexible(
           child: GridView.count(
             shrinkWrap: true,
             padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
-            crossAxisCount: context.wide ? 4 : 2,
+            crossAxisCount: 2,
             mainAxisSpacing: 12,
             crossAxisSpacing: 12,
             childAspectRatio: big ? .62 : .92,
@@ -1844,16 +1842,6 @@ class PalettePicker extends StatelessWidget {
   }
 }
 
-/// Latar contoh: lukisan atau gambar khas temanya.
-class _SampleScene extends StatelessWidget {
-  const _SampleScene({required this.child});
-  final Widget child;
-  @override
-  Widget build(BuildContext context) => context.look.painted
-      ? PaintedPage(child: child)
-      : SceneBackdrop(child: child);
-}
-
 /// Contoh kecil satu tema: latar, sampul dengan jilidnya, kartu, dan huruf
 /// judulnya, digambar dengan bagian yang sama dengan aplikasinya.
 class _ThemeSample extends StatelessWidget {
@@ -1863,18 +1851,8 @@ class _ThemeSample extends StatelessWidget {
   final bool on;
   final VoidCallback onTap;
 
-  Widget _bar(double w, double h, Color color) => Container(
-    width: w,
-    height: h,
-    decoration: BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(h / 2),
-    ),
-  );
-
   @override
   Widget build(BuildContext context) {
-    final look = ac.look;
     return Semantics(
       button: true,
       selected: on,
@@ -1899,13 +1877,13 @@ class _ThemeSample extends StatelessWidget {
           ),
           child: Theme(
             data: Theme.of(context).copyWith(extensions: [ac]),
-            child: _SampleScene(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: PaintedPage(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
                       child: ClipRect(
                         child: FittedBox(
                           fit: BoxFit.contain,
@@ -1932,65 +1910,72 @@ class _ThemeSample extends StatelessWidget {
                                   ),
                                 ),
                                 const SizedBox(height: 10),
+                                // Beberapa ikon dari paketnya.
                                 AppCard(
                                   padding: const EdgeInsets.all(12),
                                   child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
                                     children: [
-                                      IconTile(
-                                        icon: 'wallet',
-                                        color: ac.brand.toARGB32(),
-                                        size: 30,
-                                      ),
-                                      const SizedBox(width: 10),
-                                      _bar(62, 8, ac.mute),
-                                      const Spacer(),
-                                      Container(
-                                        width: 44,
-                                        height: 24,
-                                        decoration: BoxDecoration(
-                                          color: ac.brand,
-                                          borderRadius: look.small,
+                                      for (final (icon, color) in const [
+                                        ('home', 0xFF2F9E6E),
+                                        ('noodle', 0xFFE07A2F),
+                                        ('plane', 0xFF2B7BD6),
+                                        ('cat', 0xFFD6409F),
+                                      ])
+                                        IconTile(
+                                          icon: icon,
+                                          color: color,
+                                          size: 42,
                                         ),
-                                      ),
                                     ],
                                   ),
                                 ),
-                                const SizedBox(height: 6),
+                                const SizedBox(height: 10),
                               ],
                             ),
                           ),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            p.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: look.font,
-                              color: ac.ink,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 16,
+                  ),
+                ),
+                // Tulisannya di atas warna polos, bukan di atas lukisan.
+                Container(
+                  color: ac.surface,
+                  padding: const EdgeInsets.fromLTRB(12, 8, 10, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              p.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: ac.look.font,
+                                color: ac.ink,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 16,
+                              ),
                             ),
                           ),
-                        ),
-                        if (on)
-                          Icon(PhF.checkCircle, size: 18, color: ac.brand),
-                      ],
-                    ),
-                    Text(
-                      p.tagline,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: ac.mute, fontSize: 12),
-                    ),
-                  ],
+                          if (on)
+                            Icon(PhF.checkCircle, size: 18, color: ac.brand),
+                        ],
+                      ),
+                      Text(
+                        p.tagline,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: ac.mute, fontSize: 12),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         ),
