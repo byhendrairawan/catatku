@@ -16,6 +16,7 @@ import '../sheets/invest_plan_sheets.dart';
 import '../sheets/invest_sheets.dart';
 import '../sheets/managers.dart' show AccountEditor;
 import '../widgets/common.dart';
+import '../widgets/grid.dart';
 import '../widgets/sum_row.dart';
 
 Future<void> openInvestments(BuildContext context) =>
@@ -181,70 +182,69 @@ class _InvestScreenState extends State<InvestScreen> {
       children: spaced(xs),
     );
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Investasi'),
-        actions: [
-          if (held.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: IconButton(
-                tooltip: 'Perbarui harga',
-                icon: const Icon(PhB.arrowsClockwise),
-                onPressed: () => openPrices(context),
+      appBar: PageBar(
+        AppBar(
+          title: const Text('Investasi'),
+          actions: [
+            if (held.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: IconButton(
+                  tooltip: 'Perbarui harga',
+                  icon: const Icon(PhB.arrowsClockwise),
+                  onPressed: () => openPrices(context),
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
       body: SafeArea(
         child: ListView(
           padding: EdgeInsets.fromLTRB(pad, 8, pad, 32),
           children: [
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1144),
-                child: all.isEmpty
-                    ? AppCard(
-                        child: EmptyState(
-                          icon: 'invest',
-                          title: 'Belum ada investasi',
-                          subtitle: 'Catat emas, reksa dana, saham, atau deposito. Nilainya ikut dihitung di kekayaan bersih.',
-                          action: FilledButton.icon(
-                            onPressed: () => openInvestmentEditor(context),
-                            icon: const Icon(PhB.plus, size: 18),
-                            label: const Text('Tambah aset'),
-                          ),
+            PageBody(
+              // Belum ada apa-apa: kartunya tidak perlu selebar layar.
+              max: all.isEmpty ? 640 : pageMax,
+              child: all.isEmpty
+                  ? AppCard(
+                      child: EmptyState(
+                        icon: 'invest',
+                        title: 'Belum ada investasi',
+                        subtitle: 'Catat emas, reksa dana, saham, atau deposito. Nilainya ikut dihitung di kekayaan bersih.',
+                        action: FilledButton.icon(
+                          onPressed: () => openInvestmentEditor(context),
+                          icon: const Icon(PhB.plus, size: 18),
+                          label: const Text('Tambah aset'),
                         ),
-                      )
-                    : context.twoCol
-                    ? Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: column([
-                              hero,
-                              checks,
-                              list,
-                              places,
-                              total,
-                              tools,
-                            ]),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(child: column([result, mix, events])),
-                        ],
-                      )
-                    : column([
+                      ),
+                    )
+                  : context.twoCol
+                  ? CardGrid(
+                      cols: context.cols,
+                      drop: coverRing,
+                      children: [
                         hero,
-                        checks,
+                        ?result,
+                        ?checks,
                         list,
-                        result,
-                        places,
-                        mix,
-                        events,
-                        total,
+                        ?mix,
+                        ?events,
+                        ?places,
+                        ?total,
                         tools,
-                      ]),
-              ),
+                      ],
+                    )
+                  : column([
+                      hero,
+                      checks,
+                      list,
+                      result,
+                      places,
+                      mix,
+                      events,
+                      total,
+                      tools,
+                    ]),
             ),
           ],
         ),

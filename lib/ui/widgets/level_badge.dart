@@ -84,7 +84,7 @@ class LevelCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     return AppCard(
-      padding: EdgeInsets.fromLTRB(16, 16, onClose == null ? 16 : 4, 16),
+      padding: EdgeInsets.fromLTRB(20, 16, onClose == null ? 20 : 4, 16),
       onTap: onTap,
       child: Row(
         children: [

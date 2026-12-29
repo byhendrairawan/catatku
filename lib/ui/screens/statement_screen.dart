@@ -14,6 +14,7 @@ import '../sheets/extras.dart' show chooseAccount;
 import '../sheets/managers.dart';
 import '../sheets/pickers.dart';
 import '../widgets/common.dart';
+import '../widgets/grid.dart';
 
 Future<void> openStatementReview(BuildContext c, Statement s) =>
     pushScreen<void>(c, (_) => StatementScreen(s));
@@ -165,7 +166,7 @@ class _StatementScreenState extends State<StatementScreen> {
     }
     final pad = context.wide ? 28.0 : 16.0;
     return Scaffold(
-      appBar: AppBar(title: const Text('Tinjau mutasi')),
+      appBar: PageBar(max: 760, AppBar(title: const Text('Tinjau mutasi'))),
       body: SafeArea(
         child: Column(
           children: [

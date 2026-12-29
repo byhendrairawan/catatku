@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
@@ -17,6 +19,7 @@ import '../sheets/pickers.dart';
 import '../sheets/plans.dart' show fmtInput, moneyField;
 import '../sheets/trash_sheet.dart';
 import '../widgets/common.dart';
+import '../widgets/grid.dart';
 import '../widgets/txn_list.dart';
 
 /// Buka riwayat lengkap, langsung dengan saringan [filter] bila ada.
@@ -215,7 +218,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
       ? 'Mulai ${m.short(f.min!)}'
       : 'Paling banyak ${m.short(f.max!)}';
 
-  Widget _chips(Repository r, Money m) {
+  /// [wrap]: beberapa baris di panel kiri, bukan sebaris yang digulir.
+  Widget _chips(Repository r, Money m, {bool wrap = false}) {
     Widget chip(
       String label,
       String? value,
@@ -224,7 +228,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     ) {
       final on = value != null;
       return Padding(
-        padding: const EdgeInsets.only(right: 8),
+        padding: EdgeInsets.only(right: wrap ? 0 : 8),
         child: InputChip(
           label: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 220),
@@ -240,56 +244,54 @@ class _HistoryScreenState extends State<HistoryScreen> {
       );
     }
 
+    final chips = [
+      chip(
+        'Jenis',
+        switch (f.kind) {
+          TxKind.expense => 'Pengeluaran',
+          TxKind.income => 'Pemasukan',
+          TxKind.transfer => 'Transfer',
+          null => null,
+        },
+        _pickKind,
+        () => setState(() => f = f.copyWith(kind: () => null)),
+      ),
+      chip(
+        'Kategori',
+        f.categoryId == null ? null : r.catLabel(f.categoryId),
+        _pickCategory,
+        () => setState(() => f = f.copyWith(categoryId: () => null)),
+      ),
+      chip(
+        'Dompet',
+        f.accountId == null
+            ? null
+            : (r.account(f.accountId)?.name ?? 'Dompet dihapus'),
+        _pickAccount,
+        () => setState(() => f = f.copyWith(accountId: () => null)),
+      ),
+      chip(
+        'Tanggal',
+        f.range == null ? null : _rangeLabel(f.range!),
+        _pickRange,
+        () => setState(() => f = f.copyWith(range: () => null)),
+      ),
+      chip(
+        'Jumlah',
+        f.min == null && f.max == null ? null : _amountLabel(m),
+        _pickAmount,
+        () => setState(() => f = f.copyWith(min: () => null, max: () => null)),
+      ),
+      if (f.active)
+        TextButton(
+          onPressed: () => setState(() => f = TxnFilter(query: f.query)),
+          child: const Text('Reset'),
+        ),
+    ];
+    if (wrap) return Wrap(spacing: 8, runSpacing: 8, children: chips);
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          chip(
-            'Jenis',
-            switch (f.kind) {
-              TxKind.expense => 'Pengeluaran',
-              TxKind.income => 'Pemasukan',
-              TxKind.transfer => 'Transfer',
-              null => null,
-            },
-            _pickKind,
-            () => setState(() => f = f.copyWith(kind: () => null)),
-          ),
-          chip(
-            'Kategori',
-            f.categoryId == null ? null : r.catLabel(f.categoryId),
-            _pickCategory,
-            () => setState(() => f = f.copyWith(categoryId: () => null)),
-          ),
-          chip(
-            'Dompet',
-            f.accountId == null
-                ? null
-                : (r.account(f.accountId)?.name ?? 'Dompet dihapus'),
-            _pickAccount,
-            () => setState(() => f = f.copyWith(accountId: () => null)),
-          ),
-          chip(
-            'Tanggal',
-            f.range == null ? null : _rangeLabel(f.range!),
-            _pickRange,
-            () => setState(() => f = f.copyWith(range: () => null)),
-          ),
-          chip(
-            'Jumlah',
-            f.min == null && f.max == null ? null : _amountLabel(m),
-            _pickAmount,
-            () => setState(
-              () => f = f.copyWith(min: () => null, max: () => null),
-            ),
-          ),
-          if (f.active)
-            TextButton(
-              onPressed: () => setState(() => f = TxnFilter(query: f.query)),
-              child: const Text('Reset'),
-            ),
-        ],
-      ),
+      child: Row(children: chips),
     );
   }
 
@@ -454,14 +456,198 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final filtering = f.active || f.query.trim().isNotEmpty;
     final pad = context.wide ? 28.0 : 16.0;
 
-    Widget center(Widget child) => Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 820),
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: pad),
-          child: child,
-        ),
+    // Layar lebar: pencarian dan saringan menetap di kiri, daftar di kanan.
+    final split = context.twoCol && !isBigText(context);
+    const max = 1200.0, panel = 340.0;
+    final edge = math.max(pad, (MediaQuery.sizeOf(context).width - max) / 2);
+
+    Widget center(Widget child) => split
+        ? Padding(
+            padding: EdgeInsets.only(right: edge),
+            child: child,
+          )
+        : Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 820),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: pad),
+                child: child,
+              ),
+            ),
+          );
+
+    final find = TextField(
+      controller: search,
+      textInputAction: TextInputAction.search,
+      decoration: InputDecoration(
+        prefixIcon: const Icon(PhR.magnifyingGlass),
+        hintText: split
+            ? 'Cari catatan atau jumlah'
+            : 'Cari catatan, kategori, dompet, atau jumlah',
+        suffixIcon: f.query.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Hapus pencarian',
+                icon: const Icon(PhB.x, size: 16),
+                onPressed: () {
+                  search.clear();
+                  setState(() => f = f.copyWith(query: ''));
+                },
+              ),
       ),
+      onChanged: (v) => setState(() => f = f.copyWith(query: v)),
+    );
+    final odd = !filtering && !picking && oddNotes(r).isNotEmpty
+        ? LinkButton(
+            '${oddNotes(r).length} hal perlu dicek',
+            onPage: !split,
+            onPressed: () => openGuard(context),
+          )
+        : null;
+    final listing = CustomScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      slivers: [
+        if (!split)
+          SliverToBoxAdapter(
+            child: center(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: 4),
+                  find,
+                  const SizedBox(height: 8),
+                  _chips(r, m),
+                  if (list.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    _Summary(
+                      count: list.length,
+                      income: income,
+                      expense: expense,
+                    ),
+                  ],
+                  if (odd != null)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4),
+                      child: LinkRow(child: odd),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        if (list.isEmpty)
+          SliverToBoxAdapter(
+            child: center(
+              Padding(
+                padding: const EdgeInsets.only(top: 32),
+                child: EmptyState(
+                  icon: filtering ? 'scan' : 'list',
+                  mood: filtering ? Mood.think : Mood.wave,
+                  title: filtering
+                      ? 'Tidak ada yang cocok'
+                      : 'Belum ada catatan',
+                  subtitle: filtering
+                      ? 'Coba kata lain atau kurangi saringannya'
+                      : 'Catatan yang kamu buat muncul di sini',
+                  action: filtering
+                      ? OutlinedButton(
+                          onPressed: () {
+                            search.clear();
+                            setState(() => f = const TxnFilter());
+                          },
+                          child: const Text('Hapus semua saringan'),
+                        )
+                      : null,
+                ),
+              ),
+            ),
+          )
+        else
+          SliverList.builder(
+            itemCount: rows.length,
+            itemBuilder: (context, i) => switch (rows[i]) {
+              final _Day d => center(
+                Reveal(
+                  key: ValueKey(d.date),
+                  open: d.count > 0,
+                  child: _DayTop(
+                    inCard: split,
+                    top: split ? (i == 0 ? 8 : gridGap) : 20,
+                    child: DayHeader(
+                      day: d.date,
+                      count: d.count,
+                      onPage: !split,
+                      totals: dayTotals(context, d.income, d.expense),
+                    ),
+                  ),
+                ),
+              ),
+              final _Row x => center(
+                Reveal(
+                  key: ValueKey('baris:${x.t.id}'),
+                  open: !_moves.gone.contains(x.t.id),
+                  appear: _moves.fresh.contains(x.t.id),
+                  onClosed: () => setState(() => _moves.done(x.t.id)),
+                  child: _CardRow(
+                    first: x.first && !split,
+                    last: x.last,
+                    selected: picking && picked.contains(x.t.id),
+                    child: picking
+                        ? TxnTile(
+                            x.t,
+                            key: ValueKey(x.t.id),
+                            selected: picked.contains(x.t.id),
+                            onTap: () => toggle(x.t),
+                            onLongPress: () => toggle(x.t),
+                          )
+                        : SwipeTxn(
+                            x.t,
+                            key: ValueKey(x.t.id),
+                            child: TxnTile(x.t, onLongPress: () => toggle(x.t)),
+                          ),
+                  ),
+                ),
+              ),
+              _ => null,
+            },
+          ),
+        SliverToBoxAdapter(
+          child: SizedBox(height: 32 + MediaQuery.paddingOf(context).bottom),
+        ),
+      ],
+    );
+    Widget sideBySide(Widget listing) => Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: edge + panel,
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(edge, 8, 0, 32),
+            child: AppCard(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  find,
+                  const SizedBox(height: 12),
+                  _chips(r, m, wrap: true),
+                  if (list.isNotEmpty) ...[
+                    Divider(height: 24, color: c.line),
+                    _Summary(
+                      count: list.length,
+                      income: income,
+                      expense: expense,
+                      rows: true,
+                    ),
+                  ],
+                  if (odd != null) LinkRow(child: odd),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: gridGap),
+        Expanded(child: listing),
+      ],
     );
 
     return PopScope(
@@ -470,48 +656,51 @@ class _HistoryScreenState extends State<HistoryScreen> {
         if (!did) stopPicking();
       },
       child: Scaffold(
-        appBar: picking
-            ? AppBar(
-                backgroundColor: c.brandSoft,
-                leading: IconButton(
-                  tooltip: 'Batal memilih',
-                  icon: const Icon(PhB.x),
-                  onPressed: stopPicking,
-                ),
-                title: Text('${sel.length} dipilih'),
-                actions: [
-                  TextButton(
-                    onPressed: () => setState(() {
-                      sel.length == own
-                          ? picked.clear()
-                          : picked.addAll([
-                              for (final t in list)
-                                if (!t.foreign) t.id,
-                            ]);
-                    }),
-                    child: Text(
-                      sel.length == own ? 'Kosongkan' : 'Pilih semua',
-                    ),
+        appBar: PageBar(
+          max: split ? max : 820 - pad * 2,
+          picking
+              ? AppBar(
+                  backgroundColor: c.brandSoft,
+                  leading: IconButton(
+                    tooltip: 'Batal memilih',
+                    icon: const Icon(PhB.x),
+                    onPressed: stopPicking,
                   ),
-                  const SizedBox(width: 8),
-                ],
-              )
-            : AppBar(
-                title: const Text('Riwayat'),
-                actions: [
-                  if (list.isNotEmpty)
+                  title: Text('${sel.length} dipilih'),
+                  actions: [
                     TextButton(
-                      onPressed: () => setState(() => picking = true),
-                      child: const Text('Pilih'),
+                      onPressed: () => setState(() {
+                        sel.length == own
+                            ? picked.clear()
+                            : picked.addAll([
+                                for (final t in list)
+                                  if (!t.foreign) t.id,
+                              ]);
+                      }),
+                      child: Text(
+                        sel.length == own ? 'Kosongkan' : 'Pilih semua',
+                      ),
                     ),
-                  IconButton(
-                    tooltip: 'Tempat sampah',
-                    icon: Icon(PhR.trash, color: c.mute),
-                    onPressed: () => openTrash(context),
-                  ),
-                  const SizedBox(width: 8),
-                ],
-              ),
+                    const SizedBox(width: 8),
+                  ],
+                )
+              : AppBar(
+                  title: const Text('Riwayat'),
+                  actions: [
+                    if (list.isNotEmpty)
+                      TextButton(
+                        onPressed: () => setState(() => picking = true),
+                        child: const Text('Pilih'),
+                      ),
+                    IconButton(
+                      tooltip: 'Tempat sampah',
+                      icon: Icon(PhR.trash, color: c.mute),
+                      onPressed: () => openTrash(context),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                ),
+        ),
         bottomNavigationBar: !picking
             ? null
             : _BulkBar(
@@ -521,152 +710,49 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 onTag: () => _tag(sel),
                 onDelete: () => _delete(sel),
               ),
-        body: CustomScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          slivers: [
-            SliverToBoxAdapter(
-              child: center(
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SizedBox(height: 4),
-                    TextField(
-                      controller: search,
-                      textInputAction: TextInputAction.search,
-                      decoration: InputDecoration(
-                        prefixIcon: const Icon(PhR.magnifyingGlass),
-                        hintText: 'Cari catatan, kategori, dompet, atau jumlah',
-                        suffixIcon: f.query.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: 'Hapus pencarian',
-                                icon: const Icon(PhB.x, size: 16),
-                                onPressed: () {
-                                  search.clear();
-                                  setState(() => f = f.copyWith(query: ''));
-                                },
-                              ),
-                      ),
-                      onChanged: (v) =>
-                          setState(() => f = f.copyWith(query: v)),
-                    ),
-                    const SizedBox(height: 8),
-                    _chips(r, m),
-                    if (list.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      _Summary(
-                        count: list.length,
-                        income: income,
-                        expense: expense,
-                      ),
-                    ],
-                    if (!filtering && !picking && oddNotes(r).isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 4),
-                        child: LinkRow(
-                          child: LinkButton(
-                            '${oddNotes(r).length} hal perlu dicek',
-                            onPage: true,
-                            onPressed: () => openGuard(context),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            if (list.isEmpty)
-              SliverToBoxAdapter(
-                child: center(
-                  Padding(
-                    padding: const EdgeInsets.only(top: 32),
-                    child: EmptyState(
-                      icon: filtering ? 'scan' : 'list',
-                      mood: filtering ? Mood.think : Mood.wave,
-                      title: filtering
-                          ? 'Tidak ada yang cocok'
-                          : 'Belum ada catatan',
-                      subtitle: filtering
-                          ? 'Coba kata lain atau kurangi saringannya'
-                          : 'Catatan yang kamu buat muncul di sini',
-                      action: filtering
-                          ? OutlinedButton(
-                              onPressed: () {
-                                search.clear();
-                                setState(() => f = const TxnFilter());
-                              },
-                              child: const Text('Hapus semua saringan'),
-                            )
-                          : null,
-                    ),
-                  ),
-                ),
-              )
-            else
-              SliverList.builder(
-                itemCount: rows.length,
-                itemBuilder: (context, i) => switch (rows[i]) {
-                  final _Day d => center(
-                    Reveal(
-                      key: ValueKey(d.date),
-                      open: d.count > 0,
-                      child: Padding(
-                        // Total hari sejajar dengan kolom nominal di kartunya.
-                        padding: const EdgeInsets.fromLTRB(4, 20, 16, 8),
-                        child: DayHeader(
-                          day: d.date,
-                          count: d.count,
-                          onPage: true,
-                          totals: dayTotals(context, d.income, d.expense),
-                        ),
-                      ),
-                    ),
-                  ),
-                  final _Row x => center(
-                    Reveal(
-                      key: ValueKey('baris:${x.t.id}'),
-                      open: !_moves.gone.contains(x.t.id),
-                      appear: _moves.fresh.contains(x.t.id),
-                      onClosed: () => setState(() => _moves.done(x.t.id)),
-                      child: _CardRow(
-                        first: x.first,
-                        last: x.last,
-                        selected: picking && picked.contains(x.t.id),
-                        child: picking
-                            ? TxnTile(
-                                x.t,
-                                key: ValueKey(x.t.id),
-                                selected: picked.contains(x.t.id),
-                                onTap: () => toggle(x.t),
-                                onLongPress: () => toggle(x.t),
-                              )
-                            : SwipeTxn(
-                                x.t,
-                                key: ValueKey(x.t.id),
-                                child: TxnTile(
-                                  x.t,
-                                  onLongPress: () => toggle(x.t),
-                                ),
-                              ),
-                      ),
-                    ),
-                  ),
-                  _ => null,
-                },
-              ),
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: 32 + MediaQuery.paddingOf(context).bottom,
-              ),
-            ),
-          ],
-        ),
+        body: split ? sideBySide(listing) : listing,
       ),
     );
   }
 }
 
 /// Satu baris di dalam kartu harian: sudut membulat hanya di ujung.
+/// Kepala hari. Di layar lebar ia menjadi bagian atas kartunya, jadi
+/// tulisannya tidak menimpa gambar latar.
+class _DayTop extends StatelessWidget {
+  const _DayTop({required this.inCard, required this.top, required this.child});
+  final bool inCard;
+  final double top;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    if (!inCard) {
+      return Padding(
+        // Total hari sejajar dengan kolom nominal di kartunya.
+        padding: EdgeInsets.fromLTRB(4, top, 16, 8),
+        child: child,
+      );
+    }
+    final r = context.look.card;
+    return Padding(
+      padding: EdgeInsets.only(top: top),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: context.c.surface,
+          borderRadius: BorderRadius.only(
+            topLeft: r.topLeft,
+            topRight: r.topRight,
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
 class _CardRow extends StatelessWidget {
   const _CardRow({
     required this.child,
@@ -714,12 +800,51 @@ class _Summary extends StatelessWidget {
     required this.count,
     required this.income,
     required this.expense,
+    this.rows = false,
   });
   final int count, income, expense;
+
+  /// Satu angka per baris, untuk panel di layar lebar.
+  final bool rows;
   @override
   Widget build(BuildContext context) {
     final m = moneyOf(context);
     final c = context.c;
+    if (rows) {
+      return Column(
+        children: [
+          for (final (label, v, col) in [
+            ('Catatan', fmtQty(count), c.ink),
+            if (income > 0) ('Masuk', m(income), c.income),
+            if (expense > 0) ('Keluar', m(expense), c.ink),
+          ])
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Text(label, style: TextStyle(color: c.mute, fontSize: 14)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        v,
+                        style: TextStyle(
+                          color: col,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          fontFeatures: moneyFeatures,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      );
+    }
     Widget num(String label, String v, Color col) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

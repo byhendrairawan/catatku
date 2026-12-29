@@ -14,6 +14,7 @@ import '../sheets/plans.dart' show DebtEditor, openDebts;
 import '../sheets/tax_sheet.dart' show openTaxRecap;
 import '../sheets/wealth_sheet.dart';
 import '../widgets/common.dart';
+import '../widgets/grid.dart';
 import 'invest_screen.dart';
 
 Future<void> openAssets(BuildContext context) =>
@@ -205,40 +206,28 @@ class AssetsScreen extends StatelessWidget {
     );
     final pad = context.wide ? 28.0 : 16.0;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Aset & liabilitas'),
-        actions: [
-          TextButton(
-            onPressed: () => openTaxRecap(context),
-            child: const Text('Rekap SPT'),
-          ),
-          const SizedBox(width: 8),
-        ],
+      appBar: PageBar(
+        AppBar(
+          title: const Text('Aset & liabilitas'),
+          actions: [
+            TextButton(
+              onPressed: () => openTaxRecap(context),
+              child: const Text('Rekap SPT'),
+            ),
+            const SizedBox(width: 8),
+          ],
+        ),
       ),
       body: SafeArea(
         child: ListView(
           padding: EdgeInsets.fromLTRB(pad, 8, pad, 32),
           children: [
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1144),
-                child: context.twoCol
-                    ? Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(child: col([hero, goods, _HealthCard(n)])),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: col([
-                              const WealthCard(),
-                              others,
-                              debts,
-                              const NetWorthCard(),
-                            ]),
-                          ),
-                        ],
-                      )
-                    : col([
+            PageBody(
+              child: context.twoCol
+                  ? CardGrid(
+                      cols: context.cols,
+                      drop: coverRing,
+                      children: [
                         hero,
                         const WealthCard(),
                         goods,
@@ -246,8 +235,17 @@ class AssetsScreen extends StatelessWidget {
                         debts,
                         _HealthCard(n),
                         const NetWorthCard(),
-                      ]),
-              ),
+                      ],
+                    )
+                  : col([
+                      hero,
+                      const WealthCard(),
+                      goods,
+                      others,
+                      debts,
+                      _HealthCard(n),
+                      const NetWorthCard(),
+                    ]),
             ),
           ],
         ),

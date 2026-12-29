@@ -13,6 +13,7 @@ import '../../domain/tax_recap.dart' show umkmTurnover;
 import '../sheets/business_sheets.dart';
 import '../sheets/txn_editor.dart';
 import '../widgets/common.dart';
+import '../widgets/grid.dart';
 import '../widgets/txn_list.dart';
 import 'pos_screen.dart';
 
@@ -50,50 +51,58 @@ class _BusinessScreenState extends State<BusinessScreen> {
       (b) => b.id == bookId,
       orElse: () => books.first,
     );
+    final roomy =
+        context.twoCol && MediaQuery.sizeOf(context).width >= _max + 144;
     return DefaultTabController(
       length: 5,
       child: Scaffold(
-        appBar: AppBar(
-          surfaceTintColor: Colors.transparent,
-          title: books.length == 1
-              ? Text(book.shopName)
-              : DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: book.id,
-                    isExpanded: true,
-                    icon: const Icon(PhB.caretDown, size: 16),
-                    items: [
-                      for (final b in books)
-                        DropdownMenuItem(
-                          value: b.id,
-                          child: Text(
-                            b.shopName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+        appBar: PageBar(
+          max: context.twoCol ? _max : 900,
+          AppBar(
+            surfaceTintColor: Colors.transparent,
+            title: books.length == 1
+                ? Text(book.shopName)
+                : DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: book.id,
+                      isExpanded: true,
+                      icon: const Icon(PhB.caretDown, size: 16),
+                      items: [
+                        for (final b in books)
+                          DropdownMenuItem(
+                            value: b.id,
+                            child: Text(
+                              b.shopName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
-                        ),
-                    ],
-                    onChanged: (v) => setState(() => bookId = v),
+                      ],
+                      onChanged: (v) => setState(() => bookId = v),
+                    ),
                   ),
-                ),
-          actions: [
-            IconButton(
-              tooltip: 'Profil usaha',
-              icon: const Icon(PhR.gear),
-              onPressed: () =>
-                  showPanel(context, (_) => ShopEditor(book: book)),
-            ),
-          ],
-          bottom: const TabBar(
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            tabs: [
-              Tab(text: 'Ringkasan'),
-              Tab(text: 'Nota'),
-              Tab(text: 'Produk'),
-              Tab(text: 'Kontak'),
-              Tab(text: 'Laporan'),
+            actions: [
+              IconButton(
+                tooltip: 'Profil usaha',
+                icon: const Icon(PhR.gear),
+                onPressed: () =>
+                    showPanel(context, (_) => ShopEditor(book: book)),
+              ),
             ],
+            bottom: TabBar(
+              isScrollable: true,
+              // Tab pertama sejajar dengan judul dan kartu di bawahnya.
+              padding: EdgeInsets.only(left: roomy ? 56 : 0),
+              dividerColor: roomy ? Colors.transparent : null,
+              tabAlignment: TabAlignment.start,
+              tabs: const [
+                Tab(text: 'Ringkasan'),
+                Tab(text: 'Nota'),
+                Tab(text: 'Produk'),
+                Tab(text: 'Kontak'),
+                Tab(text: 'Laporan'),
+              ],
+            ),
           ),
         ),
         body: TabBarView(
@@ -109,16 +118,16 @@ class _BusinessScreenState extends State<BusinessScreen> {
     );
   }
 
+  static const _max = 1200.0;
+
   Widget _wrap(Widget child) => ListView(
-    padding: const EdgeInsets.fromLTRB(16, 16, 16, 60),
-    children: [
-      Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 900),
-          child: child,
-        ),
-      ),
-    ],
+    padding: EdgeInsets.fromLTRB(
+      context.twoCol ? 28 : 16,
+      16,
+      context.twoCol ? 28 : 16,
+      60,
+    ),
+    children: [PageBody(max: context.twoCol ? _max : 900, child: child)],
   );
 }
 
@@ -184,26 +193,21 @@ class _Overview extends StatelessWidget {
         () => openEquity(context, book, capital: false),
       ),
     ];
-    return Column(
+    final hero = HeroCard(
+      motif: Motif.parang,
+      label: 'Laba bersih ${bulanPanjang[now.month - 1]}',
+      amount: pl.netProfit,
+      caption: Text(
+        'Omzet ${m.tight(pl.revenue)} · laba kotor ${m.tight(pl.grossProfit)} (${(pl.grossMargin * 100).round()}%)',
+      ),
+      stats: [
+        HeroStat(label: 'Kas usaha', value: m(bs.cash), icon: 'wallet'),
+        HeroStat(label: 'Piutang', value: m(bs.receivables), icon: 'handcoins'),
+      ],
+    );
+    final start = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        HeroCard(
-          motif: Motif.parang,
-          label: 'Laba bersih ${bulanPanjang[now.month - 1]}',
-          amount: pl.netProfit,
-          caption: Text(
-            'Omzet ${m.tight(pl.revenue)} · laba kotor ${m.tight(pl.grossProfit)} (${(pl.grossMargin * 100).round()}%)',
-          ),
-          stats: [
-            HeroStat(label: 'Kas usaha', value: m(bs.cash), icon: 'wallet'),
-            HeroStat(
-              label: 'Piutang',
-              value: m(bs.receivables),
-              icon: 'handcoins',
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
         FilledButton.icon(
           onPressed: () => openPos(context, book),
           icon: const Icon(PhB.wallet),
@@ -237,65 +241,81 @@ class _Overview extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: 14),
-        if (low.isNotEmpty) ...[
-          SectionCard(
-            title: 'Stok menipis',
-            child: Column(
-              children: [
-                for (final p in low)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    leading: Icon(PhF.warningCircle, color: context.c.gold),
-                    title: Text(p.name),
-                    subtitle: switch (soon[p.id]) {
-                      final f? => Text(
-                        '${f.days == 0 ? 'Habis hari ini' : 'Habis kira-kira ${f.days} hari lagi'}. '
-                        'Beli ${f.toBuy()} ${p.unit} untuk dua minggu.',
-                      ),
-                      null => null,
-                    },
-                    trailing: Text(
-                      'sisa ${fmtQty(p.stock)} ${p.unit}',
-                      style: TextStyle(
-                        color: p.lowStock ? context.c.expense : null,
-                        fontWeight: FontWeight.w600,
-                      ),
+      ],
+    );
+    final cards = <Widget>[
+      if (low.isNotEmpty)
+        SectionCard(
+          title: 'Stok menipis',
+          child: Column(
+            children: [
+              for (final p in low)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  leading: Icon(PhF.warningCircle, color: context.c.gold),
+                  title: Text(p.name),
+                  subtitle: switch (soon[p.id]) {
+                    final f? => Text(
+                      '${f.days == 0 ? 'Habis hari ini' : 'Habis kira-kira ${f.days} hari lagi'}. '
+                      'Beli ${f.toBuy()} ${p.unit} untuk dua minggu.',
                     ),
-                    onTap: () => showPanel(
-                      context,
-                      (_) => ProductEditor(book: book, existing: p),
+                    null => null,
+                  },
+                  trailing: Text(
+                    'sisa ${fmtQty(p.stock)} ${p.unit}',
+                    style: TextStyle(
+                      color: p.lowStock ? context.c.expense : null,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-        ],
-        SectionCard(
-          title: 'Piutang pelanggan',
-          subtitle: unpaidSales.isEmpty
-              ? 'Semua nota sudah lunas'
-              : '${unpaidSales.length} nota belum lunas',
-          child: InvoiceList(list: unpaidSales.take(6).toList()),
-        ),
-        const SizedBox(height: 14),
-        if (unpaidBuys.isNotEmpty) ...[
-          SectionCard(
-            title: 'Utang ke pemasok',
-            child: InvoiceList(list: unpaidBuys.take(6).toList()),
-          ),
-          const SizedBox(height: 14),
-        ],
-        SectionCard(
-          title: 'Transaksi usaha terbaru',
-          child: TxnList(
-            (txns.where((t) => !t.deleted).toList()
-              ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt))),
-            limit: 8,
+                  onTap: () => showPanel(
+                    context,
+                    (_) => ProductEditor(book: book, existing: p),
+                  ),
+                ),
+            ],
           ),
         ),
+      SectionCard(
+        title: 'Piutang pelanggan',
+        subtitle: unpaidSales.isEmpty
+            ? 'Semua nota sudah lunas'
+            : '${unpaidSales.length} nota belum lunas',
+        child: InvoiceList(list: unpaidSales.take(6).toList()),
+      ),
+      if (unpaidBuys.isNotEmpty)
+        SectionCard(
+          title: 'Utang ke pemasok',
+          child: InvoiceList(list: unpaidBuys.take(6).toList()),
+        ),
+      SectionCard(
+        title: 'Transaksi usaha terbaru',
+        child: TxnList(
+          (txns.where((t) => !t.deleted).toList()
+            ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt))),
+          limit: 8,
+        ),
+      ),
+    ];
+    if (context.twoCol) {
+      return CardGrid(
+        cols: 2,
+        drop: coverRing,
+        children: [
+          hero,
+          AppCard(padding: const EdgeInsets.all(20), child: start),
+          ...cards,
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        hero,
+        const SizedBox(height: 16),
+        start,
+        for (final x in cards) ...[const SizedBox(height: 14), x],
       ],
     );
   }

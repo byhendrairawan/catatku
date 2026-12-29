@@ -17,6 +17,7 @@ import '../sheets/plans.dart';
 import '../sheets/salary_pay_sheet.dart';
 import '../sheets/vehicles.dart';
 import '../widgets/common.dart';
+import '../widgets/grid.dart';
 
 /// Tab Rencana: apa yang harus dibayar berikutnya, lalu target, anggaran,
 /// utang, dan lainnya sebagai baris ringkas yang bisa dibuka.
@@ -29,7 +30,7 @@ class PlanScreen extends StatefulWidget {
 class _PlanScreenState extends State<PlanScreen> {
   static const _days = 30;
 
-  /// Bagian yang sedang dibuka.
+  /// Bagian yang sudah diketuk: terbuka, atau terlipat bila tadinya terbuka.
   final open = <String>{};
 
   @override
@@ -76,16 +77,19 @@ class _PlanScreenState extends State<PlanScreen> {
       ],
     );
     final schedule = _ScheduleCard(due);
-    final rest = AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+    final sections = _sections(context, now);
+    // Dengan kisi, bagian yang ada isinya langsung terbuka di kartunya sendiri.
+    final grid = context.twoCol;
+    Widget fold(List<_Section> list) => AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final (i, x) in _sections(context, now).indexed) ...[
+          for (final (i, x) in list.indexed) ...[
             if (i > 0) Divider(height: 1, indent: 52, color: context.c.line),
             _FoldRow(
               x,
-              open: open.contains(x.title),
+              open: open.contains(x.title) != (grid && x.live),
               onToggle: () => setState(
                 () => open.contains(x.title)
                     ? open.remove(x.title)
@@ -114,7 +118,7 @@ class _PlanScreenState extends State<PlanScreen> {
           const SizedBox(height: 16),
           FadeIn(delay: 1, child: schedule),
           const SizedBox(height: 16),
-          FadeIn(delay: 2, child: rest),
+          FadeIn(delay: 2, child: fold(sections)),
         ],
       );
     }
@@ -122,25 +126,36 @@ class _PlanScreenState extends State<PlanScreen> {
       key: const PageStorageKey('plan'),
       padding: insets,
       children: [
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1144),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                title,
-                FadeIn(child: hero),
-                const SizedBox(height: 16),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: FadeIn(delay: 1, child: schedule)),
-                    const SizedBox(width: 16),
-                    Expanded(child: FadeIn(delay: 2, child: rest)),
-                  ],
-                ),
-              ],
-            ),
+        PageBody(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              title,
+              CardGrid(
+                cols: context.cols,
+                drop: coverRing,
+                children: [
+                  FadeIn(child: hero),
+                  FadeIn(delay: 1, child: schedule),
+                  for (final x in sections)
+                    if (x.live)
+                      FadeIn(
+                        key: ValueKey(x.title),
+                        delay: 2,
+                        child: fold([x]),
+                      ),
+                  if (sections.any((x) => !x.live))
+                    FadeIn(
+                      key: const ValueKey('lain'),
+                      delay: 2,
+                      child: fold([
+                        for (final x in sections)
+                          if (!x.live) x,
+                      ]),
+                    ),
+                ],
+              ),
+            ],
           ),
         ),
       ],
@@ -196,6 +211,7 @@ class _PlanScreenState extends State<PlanScreen> {
         const GoalGrid(),
         progress: target > 0 ? saved / target : null,
         color: c.income,
+        live: r.goals.isNotEmpty,
         onAdd: () => showPanel(context, (_) => const GoalEditor()),
       ),
       _Section(
@@ -218,6 +234,7 @@ class _PlanScreenState extends State<PlanScreen> {
             ? c.gold
             : c.income,
         alert: over > 0,
+        live: used.isNotEmpty,
         onAdd: () => showPanel(context, (_) => const BudgetEditor()),
       ),
       _Section(
@@ -247,6 +264,7 @@ class _PlanScreenState extends State<PlanScreen> {
               ),
         progress: oweAll > 0 ? 1 - owe / oweAll : null,
         color: c.income,
+        live: r.debts.isNotEmpty,
         onAdd: () => showPanel(context, (_) => const DebtEditor()),
       ),
       _Section(
@@ -264,6 +282,7 @@ class _PlanScreenState extends State<PlanScreen> {
         ),
         progress: pays.isEmpty ? null : payPaid / (payPaid + payLeft),
         color: c.income,
+        live: pays.isNotEmpty,
         onAdd: () => openSalaryEditor(context),
       ),
       if (!simple) ...[
@@ -278,6 +297,7 @@ class _PlanScreenState extends State<PlanScreen> {
               : '${r.vehicles.length} kendaraan, ${alertText(alerts.first).toLowerCase()}',
           const VehicleList(),
           alert: alerts.any((a) => a.overdue),
+          live: r.vehicles.isNotEmpty,
           onAdd: () => showPanel(context, (_) => const VehicleEditor()),
         ),
         _Section(
@@ -303,6 +323,7 @@ class _PlanScreenState extends State<PlanScreen> {
             ? '${m.tight(reimb)} menunggu diganti'
             : 'Tidak ada yang menunggu',
         const ReimburseView(),
+        live: reimb > 0,
       ),
     ];
   }
@@ -385,8 +406,12 @@ class _Section {
     this.progress,
     this.color,
     this.alert = false,
+    this.live = false,
     this.onAdd,
   });
+
+  /// Ada isinya untuk ditampilkan.
+  final bool live;
   final String title, icon, summary;
   final int tone;
   final Widget child;

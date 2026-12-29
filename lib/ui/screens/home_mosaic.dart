@@ -5,6 +5,7 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../sheets/vehicles.dart';
 import '../widgets/common.dart';
+import '../widgets/grid.dart';
 import '../widgets/painting.dart';
 
 /// Angka kecil di sebelah kotak "Perlu diurus".
@@ -21,7 +22,13 @@ class HomeMosaic extends StatefulWidget {
     required this.hero,
     required this.stats,
     this.showDue = true,
+    this.quick,
+    this.week,
   });
+
+  /// Tombol cepat dan belanja sepekan, ikut di sini hanya bila kisinya tiga
+  /// kolom.
+  final Widget? quick, week;
   final Widget hero;
   final List<MosaicStat> stats;
 
@@ -59,34 +66,12 @@ class _HomeMosaicState extends State<HomeMosaic> {
     final stats = [for (final s in widget.stats) _StatTile(s)];
 
     if (context.twoCol && !big) {
-      // Sejajar dengan tepi sampul, bukan dengan kawat jilidnya.
-      const ring = EdgeInsets.only(top: 8);
+      // Daftar pendek terbuka di tempat kotaknya; yang panjang di bawah.
+      final cell = context.cols == 3 && due.length <= 5 ? list : null;
       return _stack([
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(flex: 6, child: FadeIn(child: widget.hero)),
-              const SizedBox(width: mosaicGap),
-              if (first != null) ...[
-                Expanded(
-                  flex: 3,
-                  child: Padding(padding: ring, child: _UrgentTile(first)),
-                ),
-                const SizedBox(width: mosaicGap),
-              ],
-              Expanded(
-                flex: 3,
-                child: Padding(
-                  padding: ring,
-                  child: _column([...stats, ?more]),
-                ),
-              ),
-            ],
-          ),
-        ),
-        ?list,
-      ]);
+        _wide(context, first, stats, more, cell),
+        if (cell == null) ?list,
+      ], gridGap);
     }
     return _stack([
       FadeIn(child: widget.hero),
@@ -107,15 +92,58 @@ class _HomeMosaicState extends State<HomeMosaic> {
     ]);
   }
 
-  static Widget _stack(List<Widget> children) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      for (final (i, x) in children.indexed) ...[
-        if (i > 0) const SizedBox(height: mosaicGap),
-        x,
+  /// Layar lebar: kotaknya jatuh tepat di kolom kisi halaman, jadi segaris
+  /// dengan kartu di bawahnya.
+  Widget _wide(
+    BuildContext context,
+    UrgentItem? first,
+    List<Widget> stats,
+    _MoreTile? more,
+    Widget? list,
+  ) {
+    final hero = FadeIn(child: widget.hero);
+    if (context.cols == 2) {
+      final side = CardGrid.column(even: true, children: [...stats, ?more]);
+      return CardGrid.row(
+        cols: 4,
+        drop: coverRing,
+        spans: first == null ? const [2, 2] : const [2, 1, 1],
+        children: [hero, if (first != null) _UrgentTile(first), side],
+      );
+    }
+    final middle = CardGrid.column(
+      even: true,
+      children: [
+        CardGrid.row(cols: 2, spans: const [1, 1], children: stats),
+        ?widget.quick,
       ],
-    ],
-  );
+    );
+    final last = first != null
+        ? _UrgentTile(
+            first,
+            more: more == null
+                ? null
+                : LinkButton('${more.count} lainnya', onPressed: more.onTap),
+          )
+        : list ?? widget.week;
+    return CardGrid.row(
+      cols: 3,
+      drop: coverRing,
+      spans: last == null ? const [2, 1] : const [1, 1, 1],
+      children: [hero, middle, ?last],
+    );
+  }
+
+  static Widget _stack(List<Widget> children, [double gap = mosaicGap]) =>
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, x) in children.indexed) ...[
+            if (i > 0) SizedBox(height: gap),
+            x,
+          ],
+        ],
+      );
 
   /// Dibagi rata setinggi kotak di sebelahnya.
   static Widget _column(List<Widget> children) => Column(
@@ -141,8 +169,11 @@ class _HomeMosaicState extends State<HomeMosaic> {
 
 /// Yang paling mendesak, dengan tombol Bayar bila bisa dibayar dari sini.
 class _UrgentTile extends StatelessWidget {
-  const _UrgentTile(this.item);
+  const _UrgentTile(this.item, {this.more});
   final UrgentItem item;
+
+  /// Tombol "N lainnya" di pojok, bila tidak punya kotak sendiri.
+  final Widget? more;
   @override
   Widget build(BuildContext context) {
     final c = context.c;
@@ -151,7 +182,7 @@ class _UrgentTile extends StatelessWidget {
     return AppCard(
       color: fill,
       onTap: item.open,
-      padding: const EdgeInsets.all(14),
+      padding: EdgeInsets.all(context.cols == 3 ? 20 : 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -173,6 +204,12 @@ class _UrgentTile extends StatelessWidget {
                   ),
                 ),
               ),
+              if (more != null)
+                // Tulisannya rata dengan tepi tombol di bawahnya.
+                Transform.translate(
+                  offset: const Offset(LinkButton.inset, 0),
+                  child: more,
+                ),
             ],
           ),
           Padding(

@@ -36,7 +36,9 @@ import '../sheets/profile.dart';
 import 'business_screen.dart';
 import 'home_mosaic.dart';
 import '../sheets/txn_editor.dart';
+import '../sheets/vehicles.dart' show urgentItems;
 import '../widgets/common.dart';
+import '../widgets/grid.dart';
 import '../sheets/game.dart';
 import '../sheets/home_layout.dart';
 import '../sheets/level_sheet.dart';
@@ -61,6 +63,7 @@ class RecordsScreen extends StatelessWidget {
     );
     final ins = currentMonthInsight(r, now);
     final pad = context.wide ? 28.0 : 16.0;
+    final cols = context.cols;
 
     final actions = [
       ('Cepat', 'quick', 0xFFF59F00, () => openQuickEntry(context)),
@@ -173,13 +176,6 @@ class RecordsScreen extends StatelessWidget {
                   : '${ins.daysLeft} hari lagi menuju akhir periode',
             ),
           );
-    final mosaic = HomeMosaic(
-      hero: hero,
-      stats: daily
-          ? [leftover, ins.reserved + ins.setAside > 0 ? aside : spent]
-          : [income, spent],
-      showDue: !s.homeHidden.contains('due'),
-    );
     final weekCard = WeekCard(
       values: week,
       labels: [
@@ -219,6 +215,7 @@ class RecordsScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(8, 16, 8, 12),
       // Huruf besar: tiga per baris supaya semua label sama besar.
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           for (var i = 0; i < actions.length; i += big ? 3 : 6) ...[
             if (i > 0) const SizedBox(height: 12),
@@ -232,6 +229,22 @@ class RecordsScreen extends StatelessWidget {
       ),
     );
 
+    // Tidak ada yang mendesak: tempatnya dipakai belanja sepekan.
+    final due = !s.homeHidden.contains('due');
+    final weekOnTop =
+        cols == 3 &&
+        week.any((v) => v != 0) &&
+        (!due || urgentItems(context).isEmpty);
+    final mosaic = HomeMosaic(
+      hero: hero,
+      stats: daily
+          ? [leftover, ins.reserved + ins.setAside > 0 ? aside : spent]
+          : [income, spent],
+      showDue: due,
+      quick: s.homeHidden.contains('quick') ? null : quick,
+      week: weekOnTop ? weekCard : null,
+    );
+
     final insight = InsightCard(ins: ins);
     final recent = SectionCard(
       title: 'Transaksi terbaru',
@@ -239,9 +252,13 @@ class RecordsScreen extends StatelessWidget {
         'Lihat semua',
         onPressed: () => openHistory(context),
       ),
+      bleed: 4,
       child: TxnList(
         // Cukup sebagian terbaru; selengkapnya di Riwayat.
-        r.txns.where((t) => !t.archived).take(context.twoCol ? 14 : 8).toList(),
+        r.txns
+            .where((t) => !t.archived)
+            .take(const [8, 14, 10][cols - 1])
+            .toList(),
       ),
     );
     final bills = UpcomingCard(onMore: () => openBills(context));
@@ -252,7 +269,10 @@ class RecordsScreen extends StatelessWidget {
     );
 
     final header = Padding(
-      padding: EdgeInsets.fromLTRB(pad, context.wide ? 24 : 12, pad - 8, 0),
+      // Di layar lebar bantalannya sudah dari halaman.
+      padding: cols > 1
+          ? EdgeInsets.zero
+          : EdgeInsets.fromLTRB(pad, context.wide ? 24 : 12, pad - 8, 0),
       child: PageTitle(
         // Judul = periode yang sedang dilihat, bukan sapaan.
         '${(big || MediaQuery.sizeOf(context).width < 380 ? bulan : bulanPanjang)[range.start.month - 1]} ${range.start.year}',
@@ -305,6 +325,11 @@ class RecordsScreen extends StatelessWidget {
               ),
           IconButton(
             tooltip: s.hideAmounts ? 'Tampilkan jumlah' : 'Sembunyikan jumlah',
+            // Di layar lebar matanya segaris dengan tepi kanan kartu.
+            alignment: cols > 1 ? Alignment.centerRight : Alignment.center,
+            padding: cols > 1
+                ? const EdgeInsets.only(left: 16)
+                : const EdgeInsets.all(8),
             onPressed: () {
               s.hideAmounts = !s.hideAmounts;
               r.saveSettings();
@@ -346,15 +371,6 @@ class RecordsScreen extends StatelessWidget {
             (k != 'forecast' || (!s.simple && hasForecast(r))))
           k,
     ];
-    final left = [
-      for (final k in order)
-        if (k == 'recent') k,
-    ];
-    final right = [
-      for (final k in order)
-        if (k != 'quick' && k != 'recent') k,
-    ];
-
     final recap = recapSeason(now);
     final level = levelBanner(context, now);
     // Satu ajakan saja sekaligus; data contoh didahulukan.
@@ -372,65 +388,46 @@ class RecordsScreen extends StatelessWidget {
                   ? RecapBanner(year: recap)
                   : null);
 
-    Widget spaced(List<Widget> children) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (i, x) in children.indexed) ...[
-          if (i > 0) const SizedBox(height: mosaicGap),
-          x,
-        ],
-      ],
+    final arrange = Center(
+      child: LinkButton(
+        'Atur Beranda',
+        icon: PhR.pencilSimple,
+        onPage: true,
+        onPressed: () => openHomeLayout(context),
+      ),
     );
 
     if (context.twoCol) {
       return ListView(
         key: const PageStorageKey('home'),
-        padding: const EdgeInsets.only(bottom: 40),
+        padding: EdgeInsets.fromLTRB(pad, 24, pad, 40),
         children: [
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1200),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  header,
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: pad),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        mosaic,
-                        const SizedBox(height: mosaicGap),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              flex: 11,
-                              child: spaced([
-                                if (show('quick'))
-                                  FadeIn(delay: 1, child: quick),
-                                ?banner,
-                                for (final k in left)
-                                  FadeIn(delay: 2, child: cards[k]!),
-                              ]),
-                            ),
-                            const SizedBox(width: mosaicGap),
-                            Expanded(
-                              flex: 10,
-                              child: spaced([
-                                if (week.any((v) => v != 0))
-                                  FadeIn(delay: 1, child: weekCard),
-                                for (final (i, k) in right.indexed)
-                                  FadeIn(delay: 1 + i ~/ 2, child: cards[k]!),
-                              ]),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
+          PageBody(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                header,
+                mosaic,
+                const SizedBox(height: gridGap),
+                if (banner != null) ...[
+                  banner,
+                  const SizedBox(height: gridGap),
                 ],
-              ),
+                CardGrid(
+                  cols: cols,
+                  children: [
+                    if (cols == 2 && show('quick'))
+                      FadeIn(delay: 1, child: quick),
+                    for (final (i, k) in order.indexed)
+                      if (k != 'quick')
+                        FadeIn(delay: 1 + i ~/ 2, child: cards[k]!),
+                    if (!weekOnTop && week.any((v) => v != 0))
+                      FadeIn(delay: 2, child: weekCard),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                arrange,
+              ],
             ),
           ),
         ],
@@ -464,13 +461,7 @@ class RecordsScreen extends StatelessWidget {
             const SizedBox(height: mosaicGap),
           ],
         ],
-        Center(
-          child: TextButton.icon(
-            onPressed: () => openHomeLayout(context),
-            icon: const Icon(PhR.pencilSimple, size: 16),
-            label: const Text('Atur Beranda'),
-          ),
-        ),
+        arrange,
       ],
     );
   }
