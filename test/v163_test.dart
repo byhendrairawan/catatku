@@ -1,52 +1,29 @@
-// v1.63: tema Lukisan. Jadi bawaan, terpasang sekali untuk pengguna lama, dan
-// teks yang langsung di atas lukisannya terbaca.
+// Teks yang langsung di atas lukisan halaman terbaca di kedua tema.
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:catatku/core/look.dart';
 import 'package:catatku/core/theme.dart';
-import 'package:catatku/data/repository.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sembast/sembast_memory.dart';
 
 double _contrast(double x, double y) =>
     x > y ? (x + .05) / (y + .05) : (y + .05) / (x + .05);
 
 void main() {
-  setUpAll(() => initializeDateFormatting('id_ID'));
-
-  test('bawaan, dan terpasang sekali untuk pengguna lama', () async {
-    final f = newDatabaseFactoryMemory();
-    Future<Repository> open() => Repository.open(() => f.openDatabase('a.db'));
-    var r = await open();
-    expect(r.settings.palette, 'lukisan');
-    // Pengguna versi sebelumnya yang memilih tema lain.
-    r.settings.palette = 'senja';
-    r.settings.extra.remove('look163');
-    await r.saveSettings();
-    r = await open();
-    expect(r.settings.palette, 'lukisan');
-    // Pilihan sesudah itu tidak disentuh lagi.
-    r.settings.palette = 'emerald';
-    await r.saveSettings();
-    r = await open();
-    expect(r.settings.palette, 'emerald');
-  });
-
   test('latar hitam pekat tidak memakai lukisan halaman', () {
     final c = colorsFor('lukisan', Brightness.dark, amoled: true);
     expect(c.pageArt(wide: false), isNull);
-    expect(c.coverArt, isNotNull);
-    expect(colorsFor('emerald', Brightness.dark).coverArt, isNull);
   });
 
   testWidgets('teks di atas lukisan halaman terbaca di semua tab', (t) async {
     final bad = <String>[];
-    for (final b in Brightness.values) {
+    for (final (key, b) in [
+      for (final p in palettes)
+        for (final b in Brightness.values) (p.key, b),
+    ]) {
       for (final wide in [false, true]) {
-        final file = colorsFor('lukisan', b).pageArt(wide: wide)!;
+        final file = colorsFor(key, b).pageArt(wide: wide)!;
         final (w, h, px) = (await t.runAsync(() async {
           final codec = await ui.instantiateImageCodec(
             File(file).readAsBytesSync(),
@@ -76,7 +53,7 @@ void main() {
           }
         }
         for (var tab = 0; tab < 4; tab++) {
-          final c = colorsFor('lukisan', b, tab: tab);
+          final c = colorsFor(key, b, tab: tab);
           for (final (n, fg) in [
             ('ink', c.ink),
             ('mute', c.mute),

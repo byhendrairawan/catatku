@@ -1,50 +1,50 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/season.dart';
+import 'icon_paint.dart' show IconPack;
 import 'theme.dart';
 
 /// Bentuk kartu di satu tema.
 enum CardStyle {
-  /// Bayangan halus.
-  soft,
-
-  /// Lembar kertas: garis tepi saja, tanpa bayangan.
+  /// Kertas berlapis (terang) atau kaca gelap bergaris emas (gelap).
   paper,
 
-  /// Garis tegas dan bayangan padat, seperti poster cetak.
-  poster,
-
-  /// Bibir tebal di bawah, seperti mainan plastik.
-  chunky,
-
-  /// Kertas berlapis (terang) atau kaca gelap bergaris emas (gelap).
-  painted,
+  /// Lembar cetak kayu: garis tepi tinta dan bayangan rata yang sedikit
+  /// bergeser, seperti cetakan yang tidak pas benar.
+  print,
 }
 
 /// Jilid di tepi atas sampul buku.
-enum Binding { spiral, stitch, rope, rings, tape, ribbon, coils, gold }
+enum Binding {
+  /// Kawat spiral berwarna emas.
+  gold,
 
-/// Gambar khas tema, dipakai samar di latar halaman dan di sampul.
-enum Scene { none, paper, waves, night, sun, petals, bubbles, painting }
+  /// Jahitan benang buku Jepang (yotsume toji).
+  toji,
+}
 
 /// Karakter satu tema selain warnanya: huruf judul, sudut, gaya kartu, jilid
-/// buku, dan gambar latar. Berlaku di semua tab, juga saat tab punya warna
-/// sendiri, supaya tema terasa di seluruh aplikasi.
+/// buku, lukisan, dan paket ikon. Berlaku di semua tab, juga saat tab punya
+/// warna sendiri, supaya tema terasa di seluruh aplikasi.
 @immutable
 class Look {
   const Look({
     this.font = kFont,
     this.scale = 1,
-    this.card = const BorderRadius.all(Radius.circular(20)),
-    this.small = const BorderRadius.all(Radius.circular(14)),
-    this.cover = const BorderRadius.all(Radius.circular(24)),
-    this.sheet = 28,
-    this.icon = .32,
-    this.style = CardStyle.soft,
-    this.binding = Binding.spiral,
-    this.scene = Scene.none,
-    this.sceneTint = const Color(0x00000000),
-    this.nightDock = false,
+    required this.card,
+    required this.small,
+    required this.cover,
+    required this.sheet,
+    required this.icon,
+    required this.style,
+    required this.binding,
+    required this.pack,
+    required this.art,
+    required this.pick,
+    required this.onPick,
+    required this.glint,
+    required this.dock,
+    required this.plate,
   });
 
   /// Huruf judul. Teks isi dan semua nominal tetap [kFont], supaya angka sejajar
@@ -64,37 +64,47 @@ class Look {
   final double icon;
   final CardStyle style;
   final Binding binding;
-  final Scene scene;
 
-  /// Warna gambar di sampul; teks putih harus tetap terbaca di atasnya.
-  final Color sceneTint;
+  /// Gambar dan gaya ikon.
+  final IconPack pack;
 
-  /// Navigasi berwarna malam walau aplikasinya di mode terang.
-  final bool nightDock;
+  /// Awalan berkas lukisan di assets/seni: mode terang, mode gelap.
+  final (String, String) art;
 
-  /// Tema berlatar lukisan (assets/seni).
-  bool get painted => scene == Scene.painting;
+  /// Bidang tab yang dibuka dan tombol catat, serta warna di atasnya.
+  final Color pick, onPick;
 
-  List<BoxShadow> shadow(AppColors c) => switch (style) {
-    CardStyle.soft => c.shadow,
-    CardStyle.paper => const [],
-    CardStyle.poster => [BoxShadow(color: edge(c), offset: const Offset(3, 3))],
-    CardStyle.chunky => [BoxShadow(color: c.line, offset: const Offset(0, 4))],
-    CardStyle.painted when c.dark => const [
+  /// Ikon kecil di atas sampul dan menu.
+  final Color glint;
+
+  /// Bidang, garis, dan tulisan navigasi di mode terang.
+  final (Color, Color, Color) dock;
+
+  /// Bidang di balik tulisan sampul, sewarna sisi kiri lukisannya: mode
+  /// terang, mode gelap.
+  final (Color, Color) plate;
+
+  List<BoxShadow> shadow(AppColors c) => switch ((style, c.dark)) {
+    (CardStyle.paper, true) => const [
       BoxShadow(color: Color(0x66000000), blurRadius: 14, offset: Offset(0, 6)),
     ],
-    CardStyle.painted => const [
+    (CardStyle.paper, false) => const [
       BoxShadow(color: Color(0x2E432A3A), blurRadius: 14, offset: Offset(0, 7)),
       BoxShadow(color: Color(0x1F432A3A), blurRadius: 3, offset: Offset(0, 2)),
     ],
+    (CardStyle.print, true) => const [
+      BoxShadow(color: Color(0xFF0D0A08), offset: Offset(2.5, 3)),
+    ],
+    (CardStyle.print, false) => const [
+      BoxShadow(color: Color(0xFFCDB78E), offset: Offset(2.5, 3)),
+    ],
   };
 
-  Color edge(AppColors c) => switch (style) {
-    CardStyle.soft => c.dark ? c.line : c.line.withValues(alpha: .7),
-    CardStyle.paper || CardStyle.chunky => c.line,
-    CardStyle.painted =>
-      c.dark ? const Color(0x73D9A860) : const Color(0xCCFFFFFF),
-    CardStyle.poster => Color.lerp(c.line, c.ink, c.dark ? .3 : .75)!,
+  Color edge(AppColors c) => switch ((style, c.dark)) {
+    (CardStyle.paper, true) => const Color(0x73D9A860),
+    (CardStyle.paper, false) => const Color(0xCCFFFFFF),
+    (CardStyle.print, true) => const Color(0x59E9DCC6),
+    (CardStyle.print, false) => const Color(0xA61B2740),
   };
 
   /// Huruf judul dengan ukuran dan warna dari [s].
@@ -113,123 +123,69 @@ extension LookX on BuildContext {
 
 BorderRadius _all(double r) => BorderRadius.all(Radius.circular(r));
 
-/// Kelopak: dua sudut bulat berseberangan, dua sudut runcing.
-BorderRadius _petal(double big, double small) => BorderRadius.only(
-  topLeft: Radius.circular(big),
-  topRight: Radius.circular(small),
-  bottomRight: Radius.circular(big),
-  bottomLeft: Radius.circular(small),
-);
-
-final lukisanLook = Look(
+final kertasLook = Look(
   card: _all(16),
   small: _all(12),
   cover: _all(20),
   sheet: 26,
   icon: .3,
-  style: CardStyle.painted,
-  binding: Binding.gold,
-  scene: Scene.painting,
-  nightDock: true,
-);
-final kremLook = Look(
-  font: 'JudulKrem',
-  card: _all(8),
-  small: _all(6),
-  cover: _all(10),
-  sheet: 12,
-  icon: .2,
   style: CardStyle.paper,
-  binding: Binding.stitch,
-  scene: Scene.paper,
-  sceneTint: const Color(0x14000000),
-);
-final lautLook = Look(
-  font: 'JudulLaut',
-  scale: 1.12,
-  card: _all(14),
-  small: _all(10),
-  cover: _all(18),
-  sheet: 22,
-  icon: .28,
-  binding: Binding.rope,
-  scene: Scene.waves,
-  sceneTint: const Color(0x2E001A44),
-);
-final unguLook = Look(
-  font: 'JudulUngu',
-  card: _all(26),
-  small: _all(16),
-  cover: _all(28),
-  sheet: 34,
-  icon: .4,
-  binding: Binding.rings,
-  scene: Scene.night,
-  sceneTint: const Color(0x40FFFFFF),
-  nightDock: true,
-);
-final senjaLook = Look(
-  font: 'JudulSenja',
-  card: _all(4),
-  small: _all(3),
-  cover: _all(4),
-  sheet: 6,
-  icon: .1,
-  style: CardStyle.poster,
-  binding: Binding.tape,
-  scene: Scene.sun,
-  sceneTint: const Color(0x33FFB347),
-  nightDock: true,
-);
-final anggrekLook = Look(
-  font: 'JudulAnggrek',
-  scale: 1.06,
-  card: _petal(30, 8),
-  small: _petal(16, 5),
-  cover: _petal(40, 10),
-  sheet: 40,
-  icon: .5,
-  binding: Binding.ribbon,
-  scene: Scene.petals,
-  sceneTint: const Color(0x24300030),
-);
-final toskaLook = Look(
-  font: 'JudulToska',
-  scale: 1.05,
-  card: _all(30),
-  small: _all(22),
-  cover: _all(34),
-  sheet: 38,
-  icon: .5,
-  style: CardStyle.chunky,
-  binding: Binding.coils,
-  scene: Scene.bubbles,
-  sceneTint: const Color(0x26002A33),
+  binding: Binding.gold,
+  pack: IconPack.kertas,
+  art: ('kertas', 'malam'),
+  pick: const Color(0xFFF3CE8E),
+  onPick: const Color(0xFF1E2A30),
+  glint: const Color(0xFFF3CE8E),
+  dock: (
+    const Color(0xFF1B4C58),
+    const Color(0xFF3C7480),
+    const Color(0xFFD5E3E1),
+  ),
+  plate: (const Color(0xFF1D5560), const Color(0xFF0B111C)),
 );
 
-/// Berkas lukisan untuk warna ini; null bila temanya tidak memakai lukisan.
+final jepangLook = Look(
+  font: 'JudulJepang',
+  scale: 1.06,
+  card: _all(6),
+  small: _all(5),
+  cover: _all(8),
+  sheet: 12,
+  icon: .16,
+  style: CardStyle.print,
+  binding: Binding.toji,
+  pack: IconPack.jepang,
+  art: ('ukiyo', 'sumi'),
+  pick: const Color(0xFFC23A26),
+  onPick: const Color(0xFFFFF7E6),
+  glint: const Color(0xFFF6E3BC),
+  dock: (
+    const Color(0xFF17345F),
+    const Color(0xFF4A6C97),
+    const Color(0xFFD9E1E6),
+  ),
+  plate: (const Color(0xFF1F4272), const Color(0xFF15110E)),
+);
+
+/// Berkas lukisan untuk warna ini.
 extension PaintingX on AppColors {
   /// Sampul kartu utama.
-  String? get coverArt => look.painted ? _art('sampul') : null;
+  String get coverArt => _art('sampul');
 
-  /// Sampul untuk [part] hari ini. Kertas digambar sore, malam digambar malam,
-  /// jadi keduanya memakai berkas bawaan. Mode gelap tidak punya siang supaya
-  /// tetap teduh di mata.
-  String? coverArtAt(DayPart part) => !look.painted
-      ? null
-      : switch ((dark, part)) {
-          (false, DayPart.dusk) ||
-          (true, DayPart.night) ||
-          (true, DayPart.day) => coverArt,
-          _ => _art('sampul-${part.file}'),
-        };
+  /// Sampul untuk [part] hari ini. Mode terang digambar sore, mode gelap
+  /// digambar malam, jadi keduanya memakai berkas bawaan. Mode gelap tidak
+  /// punya siang supaya tetap teduh di mata.
+  String coverArtAt(DayPart part) => switch ((dark, part)) {
+    (false, DayPart.dusk) ||
+    (true, DayPart.night) ||
+    (true, DayPart.day) => coverArt,
+    _ => _art('sampul-${part.file}'),
+  };
 
   /// Latar halaman. Latar hitam pekat (AMOLED) tetap hitam.
   String? pageArt({required bool wide}) =>
-      look.painted && bg != const Color(0xFF000000)
-      ? _art(wide ? 'lebar' : 'hp')
-      : null;
+      bg != const Color(0xFF000000) ? _art(wide ? 'lebar' : 'hp') : null;
 
   String _art(String part) =>
-      'assets/seni/${dark ? 'malam' : 'kertas'}-$part.webp';
+      'assets/seni/${dark ? look.art.$2 : look.art.$1}-$part.webp';
 }

@@ -33,7 +33,6 @@ class _Frame extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Theme(data: theme, child: const _Backdrop()),
             Row(
               children: [
                 if (menu > 0)
@@ -64,23 +63,6 @@ class _Frame extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Sapuan warna dan gambar khas tema. Lukisan sudah dipasang PaintedPage.
-class _Backdrop extends StatelessWidget {
-  const _Backdrop();
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    if (c.look.painted) return const SizedBox.shrink();
-    return RepaintBoundary(
-      child: AnimatedContainer(
-        duration: Motion.of(context, Motion.page),
-        decoration: _wash(c),
-        child: const SceneBackdrop(child: SizedBox.expand()),
       ),
     );
   }

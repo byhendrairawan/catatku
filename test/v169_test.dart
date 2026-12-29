@@ -86,7 +86,7 @@ void main() {
   });
 
   test('warna tema mengalir, bukan melompat di tengah', () {
-    const a = AppColors.light, b = AppColors.darkColors;
+    final a = palettes.first.light, b = palettes.first.dark;
     final mid = a.lerp(b, .5);
     expect(mid.bg, Color.lerp(a.bg, b.bg, .5));
     expect(mid.hero, hasLength(3));

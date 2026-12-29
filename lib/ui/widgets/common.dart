@@ -22,7 +22,6 @@ import '../../platform/sfx.dart';
 import 'cover.dart';
 import 'mascot.dart';
 import 'motion.dart';
-import 'painting.dart';
 
 export '../../platform/sfx.dart' show Sfx;
 
@@ -181,8 +180,8 @@ class Glyph extends StatelessWidget {
       ArtIcon(icon, size: size, color: color ?? context.c.ink);
 }
 
-/// Ikon kategori, akun, dan buku. Gaya "Berwarna" (bawaan): kotak bergradasi
-/// dengan kilau halus dan ikon penuh warna. Gaya "Garis": latar tipis + ikon berwarna.
+/// Ikon kategori, akun, dan buku. Gaya bawaan mengikuti paket ikon tema
+/// ([PackIcon]). Gaya "Emoji": gambar emoji 3D. Gaya "Garis": latar tipis + ikon berwarna.
 class IconTile extends StatelessWidget {
   const IconTile({
     super.key,
@@ -200,17 +199,8 @@ class IconTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = context.c.dark;
-    final saved = AppScope.maybeRepo(context)?.settings.iconStyle ?? 'illus';
-    // Di tema lukisan ikon bawaan dibuat kalem supaya menyatu dengan
-    // latarnya; pilihan emoji dan garis tetap dihormati.
-    final calm = context.look.painted && saved == 'illus';
-    final style = calm ? 'line' : saved;
-    final hue = toneOf(color, dark: dark);
-    final tone = !calm
-        ? hue
-        : dark
-        ? Color.lerp(hue, const Color(0xFFF0C987), .5)!
-        : Color.lerp(hue, const Color(0xFF17464F), .4)!;
+    final style = AppScope.maybeRepo(context)?.settings.iconStyle ?? 'illus';
+    final tone = toneOf(color, dark: dark);
     if (style == 'emoji') {
       return AnimatedContainer(
         duration: const Duration(milliseconds: 180),
@@ -234,33 +224,6 @@ class IconTile extends StatelessWidget {
       );
     }
     if (style != 'line') {
-      final g = illusOf(color);
-      final tile = Container(
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: g,
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(size * context.look.icon),
-          boxShadow: size < 30 || dark
-              ? null
-              : [
-                  BoxShadow(
-                    color: g[1].withValues(alpha: .28),
-                    blurRadius: size * .22,
-                    offset: Offset(0, size * .08),
-                  ),
-                ],
-        ),
-        child: CustomPaint(
-          painter: _GlossPainter(size * context.look.icon),
-          child: Center(
-            child: ArtIcon.onTile(icon, size: size * .72, tile: jewelOf(color)),
-          ),
-        ),
-      );
       return AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         width: size,
@@ -270,9 +233,9 @@ class IconTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(
             math.min(size * (context.look.icon + .04), size / 2),
           ),
-          border: filled ? Border.all(color: g[1], width: 2) : null,
+          border: filled ? Border.all(color: tone, width: 2) : null,
         ),
-        child: tile,
+        child: PackIcon(icon, color: color, size: size),
       );
     }
     return AnimatedContainer(
@@ -445,22 +408,6 @@ class _LogoTile extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Dua nada gradasi untuk ikon bergaya ilustrasi (sama di mode terang/gelap
-/// supaya ikon putih selalu terbaca).
-List<Color> illusOf(int stored) {
-  final h = HSLColor.fromColor(jewelOf(stored));
-  return [
-    h
-        .withHue((h.hue - 12) % 360)
-        .withLightness((h.lightness + .09).clamp(.0, .68).toDouble())
-        .toColor(),
-    h
-        .withHue((h.hue + 8) % 360)
-        .withLightness((h.lightness - .07).clamp(.0, 1.0).toDouble())
-        .toColor(),
-  ];
 }
 
 class _GlossPainter extends CustomPainter {
@@ -702,8 +649,8 @@ class LinkButton extends StatelessWidget {
   final Color? color;
   final VoidCallback onPressed;
 
-  /// Tombol langsung di atas halaman, bukan di dalam kartu. Tema berlukisan
-  /// memberinya alas supaya terbaca saat melewati gambar (bunga, awan).
+  /// Tombol langsung di atas halaman, bukan di dalam kartu. Diberi
+  /// alas supaya terbaca saat melewati gambar (bunga, awan).
   final bool onPage;
   final IconData? icon;
 
@@ -935,8 +882,7 @@ class HeroCard extends StatelessWidget {
     final m = moneyOf(context);
     final big = large || context.wide ? 40.0 : 32.0;
     // Beranda: pemandangan utuh di kanan, jadi angkanya berhenti sebelum itu.
-    final vivid =
-        large && context.look.painted && stats.isEmpty && !isBigText(context);
+    final vivid = large && stats.isEmpty && !isBigText(context);
     return NotebookCover(
       vivid: vivid,
       motif: motif,
@@ -1260,7 +1206,6 @@ class HeroStat extends StatelessWidget {
     required this.label,
     required this.value,
     this.icon,
-    this.color = 0xFF0CA678,
     this.plain = false,
   });
   final String label, value;
@@ -1268,9 +1213,8 @@ class HeroStat extends StatelessWidget {
   /// Tanpa kotak, untuk sampul ringkas.
   final bool plain;
 
-  /// Kunci ikon dan warna kotaknya.
+  /// Kunci ikon.
   final String? icon;
-  final int color;
   @override
   Widget build(BuildContext context) => Container(
     padding: plain
@@ -1286,9 +1230,7 @@ class HeroStat extends StatelessWidget {
     child: Row(
       children: [
         if (icon != null) ...[
-          context.look.painted
-              ? ArtIcon(icon!, size: 25, color: paintedGold)
-              : IconTile(icon: icon!, color: color, size: 29),
+          ArtIcon(icon!, size: 25, color: context.look.glint),
           const SizedBox(width: 10),
         ],
         Expanded(
@@ -1342,9 +1284,7 @@ class GlassButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     // Di atas pemandangan butuh alas yang pekat.
-    color: context.look.painted
-        ? context.c.hero[1].withValues(alpha: .9)
-        : Colors.white.withValues(alpha: .12),
+    color: context.c.hero[1].withValues(alpha: .9),
     shape: StadiumBorder(
       side: BorderSide(color: Colors.white.withValues(alpha: .14)),
     ),

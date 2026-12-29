@@ -46,18 +46,8 @@ class AssetsScreen extends StatelessWidget {
       label: 'Kekayaan bersih',
       amount: n.net,
       stats: [
-        HeroStat(
-          label: 'Total aset',
-          value: m(n.assets),
-          icon: 'vault',
-          color: 0xFF0CA678,
-        ),
-        HeroStat(
-          label: 'Total liabilitas',
-          value: m(n.debts),
-          icon: 'card',
-          color: 0xFFE5484D,
-        ),
+        HeroStat(label: 'Total aset', value: m(n.assets), icon: 'vault'),
+        HeroStat(label: 'Total liabilitas', value: m(n.debts), icon: 'card'),
       ],
     );
 

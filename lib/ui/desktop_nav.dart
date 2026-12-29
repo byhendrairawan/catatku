@@ -263,10 +263,11 @@ class _MenuItem extends StatelessWidget {
                 animation: pos,
                 builder: (_, _) {
                   final v = 1 - (pos.value - index).abs().clamp(0.0, 1.0);
-                  final icon = Icon(
-                    t.icon,
-                    size: 22,
+                  final icon = ArtIcon(
+                    t.art,
+                    size: 24,
                     color: Color.lerp(ink, accent, v),
+                    line: v < .5,
                   );
                   if (slim) return Center(child: icon);
                   return Row(
@@ -309,10 +310,7 @@ class _MenuProfile extends StatelessWidget {
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(
-          color: menu.look.painted ? paintedGold : menu.brand,
-          width: 2,
-        ),
+        border: Border.all(color: menu.look.glint, width: 2),
       ),
       child: ProfileAvatar(name, photo: me?.photo, size: slim ? 40 : 62),
     );
@@ -386,8 +384,7 @@ class _MenuAdd extends StatelessWidget {
   final AppColors menu;
   @override
   Widget build(BuildContext context) {
-    final painted = menu.look.painted;
-    final ink = painted ? _onGold : menu.onBrand;
+    final ink = menu.look.onPick;
     void add() => openTxnEditor(context);
     void quick() => openQuickEntry(context);
     return Semantics(
@@ -402,7 +399,7 @@ class _MenuAdd extends StatelessWidget {
         excludeFromSemantics: true,
         waitDuration: Duration(milliseconds: slim ? 200 : 900),
         child: Material(
-          color: painted ? paintedGold : menu.brand,
+          color: menu.look.pick,
           shape: const StadiumBorder(),
           child: InkWell(
             customBorder: const StadiumBorder(),

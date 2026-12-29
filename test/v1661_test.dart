@@ -27,7 +27,8 @@ void main() {
     ('lukisan', 'dark', false, true),
     ('lukisan', 'light', false, true),
     ('lukisan', 'dark', true, false),
-    ('emerald', 'dark', false, false),
+    ('jepang', 'dark', false, true),
+    ('jepang', 'light', false, true),
   ]) {
     testWidgets('tombol di Dompet: $palette $theme, hitam pekat $amoled', (
       t,

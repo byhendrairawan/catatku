@@ -6,7 +6,6 @@ import '../../core/look.dart';
 import '../../core/theme.dart';
 import 'live_cover.dart';
 import 'painting.dart';
-import 'scene.dart';
 
 /// Motif batik di sampul kartu utama. Tiap tab punya motif sendiri yang
 /// maknanya sesuai isinya, jadi tab bisa dikenali sebelum judulnya dibaca.
@@ -37,7 +36,7 @@ class NotebookCover extends StatelessWidget {
     this.vivid = false,
   });
 
-  /// Tema lukisan: tampilkan pemandangannya utuh di sisi kanan. Hanya untuk
+  /// Tampilkan pemandangannya utuh di sisi kanan. Hanya untuk
   /// sampul yang teksnya berhenti sebelum sana.
   final bool vivid;
   final Widget child;
@@ -72,7 +71,7 @@ class NotebookCover extends StatelessWidget {
             bottomRight: look.cover.bottomRight,
           ),
           border: Border.all(color: c.line),
-          boxShadow: bottom == 0 ? c.shadow : null,
+          boxShadow: bottom == 0 ? look.shadow(c) : null,
         ),
       ),
     );
@@ -115,19 +114,7 @@ class NotebookCover extends StatelessWidget {
                         : CoverArt(art, vivid: false),
                   ),
                 )
-              else if (look.scene != Scene.none)
-                Positioned.fill(
-                  child: RepaintBoundary(
-                    child: CustomPaint(
-                      painter: ScenePainter(
-                        look.scene,
-                        look.sceneTint,
-                        cover: true,
-                      ),
-                    ),
-                  ),
-                ),
-              if (art == null)
+              else
                 Positioned.fill(
                   child: RepaintBoundary(
                     child: CustomPaint(painter: painterOf(motif)),
@@ -149,9 +136,8 @@ class NotebookCover extends StatelessWidget {
             child: RepaintBoundary(
               child: CustomPaint(
                 painter: switch (look.binding) {
-                  Binding.spiral => const SpiralPainter(),
-                  Binding.gold => const SpiralPainter(gold: true),
-                  final b => BindingPainter(b, c.hero[1]),
+                  Binding.gold => const SpiralPainter(),
+                  Binding.toji => const StitchPainter(),
                 },
               ),
             ),
@@ -171,8 +157,7 @@ CustomPainter painterOf(Motif m) => switch (m) {
 
 /// Kawat jilid: pasangan lubang dan cincin yang jaraknya rata selebar sampul.
 class SpiralPainter extends CustomPainter {
-  const SpiralPainter({this.gold = false});
-  final bool gold;
+  const SpiralPainter();
   @override
   void paint(Canvas canvas, Size size) {
     const side = 30.0, gap = 24.0, w = 5.0, holeY = 21.0;
@@ -194,19 +179,9 @@ class SpiralPainter extends CustomPainter {
         ..drawRRect(
           ring,
           Paint()
-            ..shader = LinearGradient(
-              colors: gold
-                  ? const [
-                      Color(0xFFC08A3E),
-                      Color(0xFFFFEBC2),
-                      Color(0xFFB07A32),
-                    ]
-                  : const [
-                      Color(0xFFAAB4BE),
-                      Color(0xFFFFFFFF),
-                      Color(0xFF98A3AF),
-                    ],
-              stops: const [0, .4, 1],
+            ..shader = const LinearGradient(
+              colors: [Color(0xFFC08A3E), Color(0xFFFFEBC2), Color(0xFFB07A32)],
+              stops: [0, .4, 1],
             ).createShader(ring.outerRect),
         )
         ..drawRRect(ring, edge);
@@ -214,7 +189,53 @@ class SpiralPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant SpiralPainter o) => o.gold != gold;
+  bool shouldRepaint(covariant SpiralPainter o) => false;
+}
+
+/// Jahitan yotsume toji: benang mendatar sejajar tepi, dililitkan ke tepi atas
+/// di tiap lubang, seperti buku cetak kayu.
+class StitchPainter extends CustomPainter {
+  const StitchPainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    const top = 8.0, line = 20.0, side = 26.0;
+    final n = math.max(3, ((size.width - side * 2) / 62).round());
+    final step = (size.width - side * 2) / n;
+    final path = Path()
+      ..moveTo(0, line)
+      ..lineTo(size.width, line);
+    for (var i = 0; i <= n; i++) {
+      final x = side + step * i;
+      path
+        ..moveTo(x, line)
+        ..lineTo(x, top);
+    }
+    Paint pen(Color c, double w) => Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w
+      ..color = c;
+    canvas
+      ..drawPath(
+        path.shift(const Offset(1, 1.2)),
+        pen(const Color(0x59000000), 2.4),
+      )
+      ..drawPath(path, pen(const Color(0xFFF3DFB8), 2.4));
+    // Pilinan benang.
+    final twist = Path();
+    for (var x = 3.0; x < size.width; x += 5) {
+      twist
+        ..moveTo(x, line + 1.1)
+        ..lineTo(x + 1.6, line - 1.1);
+    }
+    canvas.drawPath(twist, pen(const Color(0x80916B3A), .8));
+    final hole = Paint()..color = const Color(0xB3000000);
+    for (var i = 0; i <= n; i++) {
+      canvas.drawCircle(Offset(side + step * i, line), 2.1, hole);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant StitchPainter o) => false;
 }
 
 /// Koin emas dari logo Catatku.

@@ -232,19 +232,13 @@ class _StatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const pad = EdgeInsets.symmetric(horizontal: 12, vertical: 10);
-    if (!context.look.painted) {
-      return AppCard(padding: pad, child: _row(context));
-    }
     final c = context.c;
     return AppCard(
       padding: EdgeInsets.zero,
       child: ClipRRect(
         borderRadius: context.look.card,
         child: CustomPaint(
-          painter: HillsPainter(
-            c.dark ? c.brand : jewelOf(stat.color),
-            line: c.dark,
-          ),
+          painter: cornerPainter(c, jewelOf(stat.color)),
           child: Padding(
             padding: pad,
             child: Align(

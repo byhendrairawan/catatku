@@ -32,14 +32,15 @@ void main() {
     final looks = [for (final p in palettes) p.light.look];
     for (final of in <Object Function(Look)>[
       (l) => l.binding,
-      (l) => l.scene,
+      (l) => l.pack,
+      (l) => l.art,
+      (l) => l.style,
       (l) => l.card,
       (l) => l.cover,
     ]) {
       expect(looks.map(of).toSet(), hasLength(palettes.length));
     }
-    // Zamrud dan Lukisan sama-sama memakai huruf isi untuk judulnya.
-    expect(looks.map((l) => l.font).toSet(), hasLength(palettes.length - 1));
+    expect(looks.map((l) => l.font).toSet(), hasLength(palettes.length));
     expect(palettes.map((p) => p.light.bg).toSet(), hasLength(palettes.length));
     for (final p in palettes) {
       expect(p.dark.look, same(p.light.look), reason: p.key);
@@ -85,17 +86,16 @@ void main() {
               (dock.ink, dock.surface),
               (dock.mute, dock.surface),
               (dock.brand, dock.surface),
-              // Sampul polos dan di atas gambar khasnya.
-              // Gambar malam hanya titik kecil, bukan bidang di balik teks.
-              for (final h in c.hero) ...[
-                (Colors.white, h),
-                if (c.look.scene != Scene.night)
-                  (Colors.white, Color.alphaBlend(c.look.sceneTint, h)),
-              ],
+              for (final h in c.hero) (Colors.white, h),
+              (c.look.onPick, c.look.pick),
+              (Colors.white, c.look.plate.$1),
+              (Colors.white, c.look.plate.$2),
             ]) {
               final k = _contrast(fg, bg);
               if (k < 4.5) bad.add('$why $fg di $bg: $k');
             }
+            // Ikon hiasan di sampul, bukan teks.
+            if (_contrast(c.look.glint, c.hero[1]) < 3) bad.add('$why glint');
           }
         }
       }
@@ -124,9 +124,9 @@ void main() {
     final shell = find.byType(Shell, skipOffstage: false);
     showPanel(t.element(shell), (_) => const PalettePicker()).ignore();
     await settle();
-    await t.tap(find.text('Senja'));
+    await t.tap(find.text('Lukisan Jepang'));
     await settle();
-    expect(repo.settings.palette, 'senja');
+    expect(repo.settings.palette, 'jepang');
     Navigator.of(t.element(find.byType(PalettePicker))).pop();
     await settle();
     final brands = <Color>{};
@@ -134,7 +134,7 @@ void main() {
       t.state<ShellState>(shell).go(i);
       await settle();
       final c = t.element(find.byType(AppCard).first).c;
-      expect(c.look, same(senjaLook), reason: 'tab $i');
+      expect(c.look, same(jepangLook), reason: 'tab $i');
       brands.add(c.brand);
     }
     expect(brands, hasLength(4));
@@ -144,7 +144,7 @@ void main() {
     await t.runAsync(repo.saveSettings);
     await settle();
     final c = t.element(find.byType(AppCard).first).c;
-    expect(c.brand, paletteOf('senja').light.brand);
+    expect(c.brand, paletteOf('jepang').light.brand);
     await t.pump(const Duration(seconds: 6));
   });
 }

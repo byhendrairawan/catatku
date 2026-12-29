@@ -59,12 +59,13 @@ class _LiveCoverState extends State<LiveCover> with WidgetsBindingObserver {
     return Stack(
       fit: StackFit.expand,
       children: [
-        CoverArt(c.coverArtAt(part)!, vivid: true),
+        CoverArt(c.coverArtAt(part), vivid: true),
         CustomPaint(
           painter: GardenPainter(
             stage: r == null ? 0 : gardenStage(recordedDaysOf(r)),
             season: seasonFor(r, now),
             dark: c.dark,
+            style: c.look.style,
             night: c.dark || part == DayPart.night,
           ),
         ),
@@ -81,7 +82,12 @@ class GardenPainter extends CustomPainter {
     required this.season,
     required this.dark,
     required this.night,
+    required this.style,
   });
+
+  /// Cetak kayu: tanamannya bergaris tinta, pohonnya pinus, rumahnya beratap
+  /// ilalang.
+  final CardStyle style;
   final int stage;
   final Season? season;
   final bool dark, night;
@@ -125,9 +131,13 @@ class GardenPainter extends CustomPainter {
 
   // ------------------------------------------------------------ tanaman
 
-  double get _x0 => dark ? 398 : 466;
+  bool get _print => style == CardStyle.print;
+
+  /// Di lukisan malam bertema kertas tanahnya mulai lebih ke kiri.
+  bool get _far => dark && !_print;
+  double get _x0 => _far ? 398 : 466;
   double _ground(double x) =>
-      dark ? 230 + (x - 398) * .14 : 206 + (x - 466) * .1;
+      _far ? 230 + (x - 398) * .14 : 206 + (x - 466) * .1;
 
   void _garden(Canvas canvas) {
     // Yang jauh digambar dulu.
@@ -231,12 +241,22 @@ class GardenPainter extends CustomPainter {
       final a = i * math.pi * 2 / 5 - math.pi / 2;
       canvas.drawCircle(o + Offset(math.cos(a), math.sin(a)) * 3.1, 2.5, p);
     }
+    if (_print) canvas.drawCircle(o, 5.4, Paint.from(_ink)..strokeWidth = .7);
     canvas.drawCircle(o, 1.9, Paint()..color = const Color(0xFFF2A53A));
   }
 
   void _bush(Canvas canvas, double x, double r) {
     final y = _ground(x);
     final p = Paint()..color = _tone(0xFF3E9A76, 0xFF2C6B68);
+    if (_print) {
+      for (final o in [
+        Offset(x - r * .8, y - r * .5),
+        Offset(x + r * .8, y - r * .5),
+        Offset(x, y - r * .8),
+      ]) {
+        canvas.drawCircle(o, o.dx == x ? r : r * .7, _ink);
+      }
+    }
     canvas
       ..drawCircle(Offset(x - r * .8, y - r * .5), r * .7, p)
       ..drawCircle(Offset(x + r * .8, y - r * .5), r * .7, p)
@@ -248,7 +268,87 @@ class GardenPainter extends CustomPainter {
       );
   }
 
+  static final _ink = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeJoin = StrokeJoin.round
+    ..strokeWidth = 1.2
+    ..color = const Color(0xFF141B2C);
+
+  /// Pinus matsu: batang meliuk dan daun yang bergumpal mendatar.
+  void _pine(Canvas canvas, double x, double h) {
+    final y = _ground(x), gold = stage >= 9;
+    Offset at(double dx, double dy) => Offset(x + dx * h, y + dy * h);
+    final bark = Path()
+      ..moveTo(x - h * .06, y + 1)
+      ..quadraticBezierTo(x - h * .16, y - h * .32, x, y - h * .5)
+      ..quadraticBezierTo(x + h * .08, y - h * .62, x, y - h * .84)
+      ..lineTo(x + h * .05, y - h * .84)
+      ..quadraticBezierTo(x + h * .16, y - h * .6, x + h * .07, y - h * .46)
+      ..quadraticBezierTo(x - h * .06, y - h * .3, x + h * .06, y + 1)
+      ..close();
+    canvas
+      ..drawPath(bark, Paint()..color = _tone(0xFF7A5240, 0xFF5B4638))
+      ..drawPath(bark, _ink);
+    final leaf = Paint()
+      ..color = gold
+          ? _tone(0xFFE0A33A, 0xFFC08A35)
+          : _tone(0xFF3C7A5A, 0xFF3A6152);
+    for (final (o, w) in [
+      (at(-.24, -.42), .24),
+      (at(.27, -.5), .22),
+      if (stage >= 6) (at(-.2, -.66), .2),
+      if (stage >= 6) (at(.24, -.74), .19),
+      (at(.02, -.86), .27),
+    ]) {
+      final r = w * h;
+      final tuft = Path()..moveTo(o.dx - r, o.dy);
+      for (var i = 0; i < 5; i++) {
+        final a = math.pi * (1 - (i + .5) / 5), b = math.pi * (1 - (i + 1) / 5);
+        tuft.quadraticBezierTo(
+          o.dx + math.cos(a) * r * 1.25,
+          o.dy - math.sin(a) * r * .85,
+          o.dx + math.cos(b) * r,
+          o.dy - math.sin(b) * r * .6,
+        );
+      }
+      tuft
+        ..quadraticBezierTo(o.dx, o.dy + r * .28, o.dx - r, o.dy)
+        ..close();
+      canvas
+        ..drawPath(tuft, leaf)
+        ..drawPath(tuft, _ink);
+    }
+  }
+
+  /// Rumah desa beratap ilalang.
+  void _minka(Canvas canvas, double x) {
+    final y = _ground(x) + 1;
+    final wall = Rect.fromLTRB(x - 15, y - 17, x + 15, y);
+    final roof = Path()
+      ..moveTo(x - 7, y - 40)
+      ..lineTo(x + 7, y - 40)
+      ..quadraticBezierTo(x + 13, y - 24, x + 25, y - 15)
+      ..lineTo(x - 25, y - 15)
+      ..quadraticBezierTo(x - 13, y - 24, x - 7, y - 40)
+      ..close();
+    canvas
+      ..drawRect(wall, Paint()..color = _tone(0xFFFBF3DF, 0xFF4A3F36))
+      ..drawRect(wall, _ink)
+      ..drawRect(
+        Rect.fromLTWH(x - 11, y - 12, 8, 7),
+        Paint()..color = _tone(0xFFE9B044, 0xFFFFD27A),
+      )
+      ..drawRect(
+        Rect.fromLTWH(x + 1, y - 12, 9, 12),
+        Paint()..color = _tone(0xFFC23A26, 0xFF9C3524),
+      )
+      ..drawPath(roof, Paint()..color = _tone(0xFFB98A52, 0xFF7A5C40))
+      ..drawPath(roof, _ink)
+      ..drawLine(Offset(x - 9, y - 40), Offset(x + 9, y - 40), _ink);
+  }
+
   void _tree(Canvas canvas, double x, double h) {
+    if (_print) return _pine(canvas, x, h);
     final y = _ground(x);
     final trunk = Paint()..color = _tone(0xFF8A5A44, 0xFF5C4350);
     canvas.drawPath(
@@ -301,6 +401,7 @@ class GardenPainter extends CustomPainter {
   }
 
   void _house(Canvas canvas, double x) {
+    if (_print) return _minka(canvas, x);
     final y = _ground(x) + 1;
     canvas
       ..save()
@@ -500,5 +601,6 @@ class GardenPainter extends CustomPainter {
       o.stage != stage ||
       o.season != season ||
       o.dark != dark ||
-      o.night != night;
+      o.night != night ||
+      o.style != style;
 }
