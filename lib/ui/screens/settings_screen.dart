@@ -1,6 +1,3 @@
-import '../../core/look.dart';
-import '../../core/ph.dart';
-
 import 'dart:async';
 import 'dart:convert';
 
@@ -9,76 +6,83 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
+import '../../core/ph.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
+import '../../core/version.dart';
+import '../../data/db_factory.dart' show DbStatus;
 import '../../data/models.dart';
-import '../../data/repository.dart';
+import '../../domain/bank_notice.dart';
 import '../../domain/errors.dart';
-import '../../domain/calc.dart';
-import '../../platform/device.dart';
+import '../../platform/ai.dart' show AiSettings;
 import '../../platform/backup.dart';
 import '../../platform/biometric.dart';
-import '../../platform/xlsx.dart';
-import '../../data/db_factory.dart' show DbStatus;
-import 'security.dart';
+import '../../platform/device.dart';
 import '../../platform/files.dart';
+import '../../platform/incoming.dart';
 import '../../platform/notify.dart';
 import '../../platform/services.dart';
-import '../../domain/bank_notice.dart';
-import '../../platform/incoming.dart';
-import '../sheets/device_sheet.dart';
+import '../../platform/sync.dart';
+import '../../platform/telegram.dart' show TelegramService, telegramLabel;
+import '../../platform/update_check.dart' show Updater;
+import '../../platform/xlsx.dart';
+import '../sheets/arisan_sheet.dart';
+import '../sheets/assistant_sheet.dart' show AiSettingsSheet;
 import '../sheets/bank_sheet.dart';
+import '../sheets/book_sheets.dart';
+import '../sheets/budget_sheets.dart';
+import '../sheets/category_sheets.dart';
+import '../sheets/compare_sheet.dart';
+import '../sheets/csv_export.dart';
+import '../sheets/csv_import_sheet.dart';
+import '../sheets/debt_sheets.dart';
+import '../sheets/device_sheet.dart';
+import '../sheets/drive_sheet.dart';
 import '../sheets/error_sheet.dart';
-import '../sheets/extras.dart';
-import '../sheets/home_layout.dart';
+import '../sheets/event_sheet.dart';
 import '../sheets/feature_hub.dart';
 import '../sheets/forecast_sheet.dart';
-import '../sheets/managers.dart';
-import '../sheets/plans.dart';
-import '../sheets/shortcut_sheet.dart';
-import 'assets_screen.dart';
-import 'invest_screen.dart';
-import '../sheets/profile.dart';
-import '../sheets/user_profile_sheet.dart';
-import 'business_screen.dart';
-import '../sheets/privacy_sheet.dart';
-import '../sheets/sync_sheet.dart';
-import '../sheets/drive_sheet.dart';
-import '../sheets/statement_sheet.dart';
-import '../sheets/telegram_sheet.dart';
-import '../../platform/telegram.dart' show TelegramService, telegramLabel;
-import '../sheets/assistant_sheet.dart' show AiSettingsSheet;
-import '../../platform/ai.dart' show AiSettings;
-import '../../core/version.dart';
-import '../../platform/sync.dart';
-import '../../platform/update_check.dart' show Updater;
-import '../sheets/update_sheet.dart';
-import '../sheets/patungan_sheet.dart';
-import '../sheets/struk_sheet.dart';
-import '../sheets/tax_sheet.dart';
-import '../sheets/wish_sheet.dart';
-import '../sheets/arisan_sheet.dart';
-import '../sheets/compare_sheet.dart';
-import '../sheets/event_sheet.dart';
+import '../sheets/form_parts.dart';
 import '../sheets/future_sheet.dart';
-import '../sheets/kas_sheet.dart';
-import '../sheets/sedekah_sheet.dart';
-import '../sheets/shop_sheet.dart';
+import '../sheets/goal_sheets.dart';
 import '../sheets/health_sheet.dart';
+import '../sheets/home_layout.dart';
+import '../sheets/kas_sheet.dart';
 import '../sheets/level_sheet.dart';
 import '../sheets/loan_sheet.dart';
-import '../sheets/salary_sheet.dart';
-import '../sheets/wealth_sheet.dart';
-import '../sheets/zakat_sheet.dart';
+import '../sheets/patungan_sheet.dart';
+import '../sheets/pin_setup.dart';
+import '../sheets/privacy_sheet.dart';
+import '../sheets/profile.dart';
+import '../sheets/recurring_sheets.dart';
+import '../sheets/report_sheet.dart';
 import '../sheets/restore_sheet.dart';
+import '../sheets/salary_sheet.dart';
+import '../sheets/sedekah_sheet.dart';
+import '../sheets/shop_sheet.dart';
+import '../sheets/shortcut_sheet.dart';
+import '../sheets/statement_sheet.dart';
+import '../sheets/struk_sheet.dart';
+import '../sheets/sync_sheet.dart';
+import '../sheets/tax_sheet.dart';
+import '../sheets/telegram_sheet.dart';
+import '../sheets/theme_picker.dart';
+import '../sheets/trash_sheet.dart';
+import '../sheets/txn_sheets.dart';
+import '../sheets/update_sheet.dart';
+import '../sheets/user_profile_sheet.dart';
+import '../sheets/wealth_sheet.dart';
+import '../sheets/wish_sheet.dart';
+import '../sheets/zakat_sheet.dart';
 import '../widgets/common.dart';
 import '../widgets/grid.dart';
-import '../widgets/painting.dart';
-import '../widgets/pin_pad.dart';
 import '../widgets/guard.dart';
-import '../sheets/trash_sheet.dart';
+import 'assets_screen.dart';
+import 'business_screen.dart';
 import 'history_screen.dart';
+import 'invest_screen.dart';
 import 'recap_screen.dart';
+import 'security.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -1066,9 +1070,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               try {
                 final b = await makeBackup(r, withPhotos: s.backupPhotos);
                 if (!context.mounted) return;
-                final ok = await _save(
+                final ok = await saveAndTell(
                   context,
-                  'catatku-cadangan-${_stamp()}.${b.ext}',
+                  'catatku-cadangan-${fileStamp()}.${b.ext}',
                   () => b.bytes,
                   mime: b.ext == 'zip' ? 'application/zip' : 'application/json',
                 );
@@ -1180,9 +1184,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: () async {
                   if (!await confirmIdentity(context, 'Ekspor Excel')) return;
                   if (!context.mounted) return;
-                  final ok = await _save(
+                  final ok = await saveAndTell(
                     context,
-                    'catatku-${_stamp()}.xlsx',
+                    'catatku-${fileStamp()}.xlsx',
                     () => buildXlsx(r),
                     mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                   );
@@ -1199,9 +1203,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: () async {
                   if (!await confirmIdentity(context, 'Ekspor CSV')) return;
                   if (!context.mounted) return;
-                  final ok = await _save(
+                  final ok = await saveAndTell(
                     context,
-                    'catatku-${_stamp()}.csv',
+                    'catatku-${fileStamp()}.csv',
                     () => Uint8List.fromList(utf8.encode(exportCsv(r))),
                     mime: 'text/csv',
                   );
@@ -1428,414 +1432,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
       ],
-    );
-  }
-}
-
-String exportCsv(Repository r) {
-  final rows = [
-    [
-      'Tanggal',
-      'Jam',
-      'Jenis',
-      'Kategori',
-      'Akun',
-      'Ke akun',
-      'Jumlah',
-      'Buku',
-      'Catatan',
-    ],
-  ];
-  final list = [...r.allTxns]
-    ..sort((a, b) => a.occurredAt.compareTo(b.occurredAt));
-  for (final t in list) {
-    // Satu baris per kategori bila dibagi, sama seperti di Excel, supaya
-    // jumlah per kategorinya benar.
-    final parts = t.kind == TxKind.transfer
-        ? [(t.categoryId, t.amount)]
-        : t.parts;
-    for (final (cat, amount) in parts) {
-      rows.add([
-        ymd(t.occurredAt),
-        ftime(t.occurredAt),
-        {
-          TxKind.expense: 'Pengeluaran',
-          TxKind.income: 'Pemasukan',
-          TxKind.transfer: 'Transfer',
-        }[t.kind]!,
-        _catPath(r, cat),
-        r.account(t.accountId)?.name ?? '',
-        r.account(t.toAccountId)?.name ?? '',
-        '$amount',
-        r.book(t.bookId)?.name ?? '',
-        t.memo,
-      ]);
-    }
-  }
-  return rows.map((x) => x.map(csvEscape).join(',')).join('\n');
-}
-
-/// "Induk/Sub" supaya bisa dibaca lagi oleh impor CSV.
-String _catPath(Repository r, String? id) {
-  final c = r.category(id);
-  if (c == null) return '';
-  final p = r.category(c.parentId);
-  return p == null || p.deleted ? c.name : '${p.name}/${c.name}';
-}
-
-/// Membuat lalu menyimpan berkas ekspor. Kegagalan (penyimpanan penuh, izin
-/// ditolak) disampaikan, tidak diam saja.
-Future<bool> _save(
-  BuildContext context,
-  String name,
-  Uint8List Function() bytes, {
-  required String mime,
-}) async {
-  try {
-    return await saveFile(name, bytes(), mime: mime);
-  } catch (e) {
-    if (context.mounted) {
-      toast(context, 'Berkas belum tersimpan. ${friendlyError(e)}');
-    }
-    return false;
-  }
-}
-
-String _stamp() {
-  final n = DateTime.now();
-  return '${n.year}${two(n.month)}${two(n.day)}';
-}
-
-class CopySheet extends StatelessWidget {
-  const CopySheet({
-    super.key,
-    required this.title,
-    required this.text,
-    required this.note,
-  });
-  final String title, text, note;
-  @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      PanelHeader(title),
-      panelBody([
-        Text(note, style: TextStyle(color: context.c.mute)),
-        const SizedBox(height: 8),
-        Container(
-          height: 220,
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: context.c.surface,
-            borderRadius: context.look.small,
-            border: Border.all(color: context.c.line),
-          ),
-          child: SingleChildScrollView(
-            child: SelectableText(
-              text,
-              style: const TextStyle(fontFamily: kMono, fontSize: 12),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        FilledButton.icon(
-          onPressed: () async {
-            await Clipboard.setData(ClipboardData(text: text));
-            if (context.mounted) toast(context, 'Disalin');
-          },
-          icon: const Icon(PhR.copy),
-          label: const Text('Salin'),
-        ),
-      ]),
-    ],
-  );
-}
-
-// ---------------------------------------------------------------- PIN
-class PinSetup extends StatefulWidget {
-  const PinSetup({super.key});
-  @override
-  State<PinSetup> createState() => _PinSetupState();
-}
-
-class _PinSetupState extends State<PinSetup> {
-  String a = '', first = '';
-  @override
-  Widget build(BuildContext context) {
-    final r = context.repo;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        PanelHeader(first.isEmpty ? 'Atur PIN baru' : 'Ulangi PIN'),
-        panelBody([
-          PinPad(
-            value: a,
-            onChanged: (v) {
-              setState(() => a = v);
-              if (v.length < 4) return;
-              if (first.isEmpty) {
-                setState(() {
-                  first = v;
-                  a = '';
-                });
-              } else if (v == first) {
-                r.settings.pin = v;
-                r.saveSettings();
-                Navigator.pop(context);
-                toast(context, 'PIN aktif');
-              } else {
-                setState(() {
-                  first = '';
-                  a = '';
-                });
-                toast(context, 'PIN tidak sama, ulangi');
-              }
-            },
-          ),
-          if (r.settings.pin.isNotEmpty)
-            TextButton(
-              onPressed: () {
-                r.settings
-                  ..pin = ''
-                  ..biometric = false;
-                r.saveSettings();
-                Navigator.pop(context);
-                toast(context, 'PIN dimatikan');
-              },
-              child: const Text('Matikan PIN'),
-            ),
-        ]),
-      ],
-    );
-  }
-}
-
-/// Pemilih tema dengan contoh kecil: latar, sampul, dan kartu tiap tema.
-class PalettePicker extends StatelessWidget {
-  const PalettePicker({super.key});
-  @override
-  Widget build(BuildContext context) {
-    final r = context.repo;
-    final s = r.settings;
-    final dark = context.c.dark;
-    final big = isBigText(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const PanelHeader(
-          'Gaya tema',
-          subtitle: 'Mengubah lukisan, warna, bentuk, huruf judul, dan ikon',
-        ),
-        Flexible(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
-            child: LayoutBuilder(
-              builder: (context, box) {
-                final w = (box.maxWidth - 12) / 2;
-                final h = w / (big ? .62 : .92);
-                return Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: [
-                    for (final (i, p) in palettes.indexed)
-                      SizedBox(
-                        // Yang terakhir selebar layar bila tidak berpasangan.
-                        width: i.isEven && i == palettes.length - 1
-                            ? box.maxWidth
-                            : w,
-                        height: h,
-                        child: _ThemeSample(
-                          p,
-                          dark ? p.dark : p.light,
-                          on: s.palette == p.key,
-                          onTap: () {
-                            haptic(context);
-                            s.palette = p.key;
-                            r.saveSettings();
-                          },
-                        ),
-                      ),
-                  ],
-                );
-              },
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Contoh kecil satu tema: latar, sampul dengan jilidnya, kartu, dan huruf
-/// judulnya, digambar dengan bagian yang sama dengan aplikasinya.
-class _ThemeSample extends StatelessWidget {
-  const _ThemeSample(this.p, this.ac, {required this.on, required this.onTap});
-  final Palette p;
-  final AppColors ac;
-  final bool on;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: on,
-      label: '${p.label}. ${p.tagline}',
-      excludeSemantics: true,
-      onTap: onTap,
-      child: Pressable(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: Motion.of(context, Motion.base),
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: ac.bg,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          foregroundDecoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: on ? ac.brand : context.c.line,
-              width: on ? 2.4 : 1,
-            ),
-          ),
-          child: Theme(
-            data: Theme.of(context).copyWith(extensions: [ac]),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: PaintedPage(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-                      child: ClipRect(
-                        child: LayoutBuilder(
-                          builder: (context, box) => FittedBox(
-                            fit: BoxFit.contain,
-                            alignment: Alignment.topCenter,
-                            child: SizedBox(
-                              width: box.maxWidth > box.maxHeight * 2
-                                  ? 470
-                                  : 230,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  const NotebookCover(
-                                    vivid: true,
-                                    child: SizedBox(
-                                      width: double.infinity,
-                                      child: Text(
-                                        'Rp 125.000',
-                                        textScaler: TextScaler.noScaling,
-                                        style: TextStyle(
-                                          letterSpacing: -.5,
-                                          fontSize: 28,
-                                          fontWeight: FontWeight.w700,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 10),
-                                  // Beberapa ikon dari paketnya.
-                                  AppCard(
-                                    padding: const EdgeInsets.all(12),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        for (final (icon, color)
-                                            in const [
-                                              ('home', 0xFF2F9E6E),
-                                              ('noodle', 0xFFE07A2F),
-                                              ('plane', 0xFF2B7BD6),
-                                              ('cat', 0xFFD6409F),
-                                              ('bell', 0xFFC0392B),
-                                              ('rice', 0xFF2F9E6E),
-                                              ('cap', 0xFF7752E2),
-                                              ('umbrella', 0xFF12A39B),
-                                            ].take(
-                                              box.maxWidth > box.maxHeight * 2
-                                                  ? 8
-                                                  : 4,
-                                            ))
-                                          IconTile(
-                                            icon: icon,
-                                            color: color,
-                                            size: 42,
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: 10),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                // Tulisannya di atas warna polos, bukan di atas lukisan.
-                Container(
-                  color: ac.surface,
-                  padding: const EdgeInsets.fromLTRB(12, 8, 10, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              p.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontFamily: ac.look.font,
-                                color: ac.ink,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 16,
-                              ),
-                            ),
-                          ),
-                          if (p.special)
-                            Container(
-                              margin: const EdgeInsets.only(right: 6),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: ac.brandSoft,
-                                borderRadius: ac.look.small,
-                              ),
-                              child: Text(
-                                'Edisi khusus',
-                                style: TextStyle(color: ac.ink, fontSize: 12),
-                              ),
-                            ),
-                          if (on)
-                            Icon(PhF.checkCircle, size: 18, color: ac.brand),
-                        ],
-                      ),
-                      Text(
-                        p.tagline,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: ac.mute, fontSize: 12),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

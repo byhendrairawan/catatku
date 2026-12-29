@@ -11,7 +11,7 @@ import '../../platform/files.dart';
 import '../../platform/gdrive.dart';
 import '../../platform/sync.dart';
 import '../widgets/common.dart';
-import 'managers.dart';
+import 'form_parts.dart';
 
 /// Kebijakan privasi dibaca langsung dari PRIVACY.md yang dipaket di aplikasi,
 /// jadi teks di aplikasi dan di repositori selalu sama.

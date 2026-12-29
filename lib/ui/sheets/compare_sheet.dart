@@ -7,7 +7,7 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../domain/compare.dart';
 import '../widgets/common.dart';
-import 'managers.dart' show panelBody;
+import 'form_parts.dart' show panelBody;
 
 /// Bandingkan bulan: kategori mana yang naik dan turun.
 Future<void> openCompare(BuildContext c, {int offset = 0}) =>

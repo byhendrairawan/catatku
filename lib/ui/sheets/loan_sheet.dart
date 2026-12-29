@@ -12,8 +12,9 @@ import '../../domain/health.dart';
 import '../../domain/loan.dart';
 import '../widgets/common.dart';
 import '../widgets/sum_row.dart';
-import 'managers.dart' show panelBody, parseAmount;
-import 'plans.dart' show DebtEditor, moneyField;
+import 'form_parts.dart' show panelBody, parseAmount;
+import 'debt_sheets.dart' show DebtEditor;
+import 'input_parts.dart' show moneyField;
 
 /// Simulasi cicilan: hitung cicilan dari bunga, atau bunga asli dari cicilan.
 Future<void> openLoan(BuildContext c) => showPanel(c, (_) => const LoanSheet());

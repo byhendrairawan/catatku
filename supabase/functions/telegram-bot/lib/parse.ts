@@ -1,5 +1,5 @@
 // Pengurai catat cepat untuk balasan bot. Meniru parseQuick/parseQuickMany di
-// lib/domain/extras.dart. Hasil di sini hanya untuk konfirmasi ke pengguna:
+// lib/domain/quick_entry.dart. Hasil di sini hanya untuk konfirmasi ke pengguna:
 // aplikasi mengurai ulang teks aslinya dengan kategori milik pengguna.
 
 import { EXPENSE_HINTS, INCOME_HINTS, KEYWORDS } from "./keywords.ts";

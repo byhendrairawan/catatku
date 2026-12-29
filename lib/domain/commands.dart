@@ -10,7 +10,7 @@ import 'assistant.dart';
 import 'auto_rule.dart';
 import 'calc.dart';
 import 'category_find.dart';
-import 'extras.dart';
+import 'quick_entry.dart';
 import 'spoken.dart';
 
 typedef Undo = Future<void> Function();

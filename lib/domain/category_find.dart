@@ -3,7 +3,7 @@ library;
 
 import '../data/models.dart';
 import '../data/repository.dart';
-import 'extras.dart';
+import 'quick_entry.dart';
 
 /// Kategori yang namanya persis [name], atau diawali olehnya bila hanya satu.
 Category? categoryNamed(Repository r, String name, {TxKind? kind}) {

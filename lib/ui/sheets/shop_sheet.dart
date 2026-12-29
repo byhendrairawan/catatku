@@ -9,10 +9,10 @@ import '../../data/repository.dart' show newId, tShopLists;
 import '../../domain/shopping.dart';
 import '../widgets/common.dart';
 import '../widgets/sum_row.dart';
-import 'extras.dart' show chooseAccount;
-import 'managers.dart' show panelBody, parseAmount, saveRow;
+import 'txn_sheets.dart' show chooseAccount;
+import 'form_parts.dart' show panelBody, parseAmount, saveRow;
 import 'pickers.dart';
-import 'plans.dart' show fmtInput, moneyField;
+import 'input_parts.dart' show fmtInput, moneyField;
 
 /// Daftar belanja: tulis, centang di toko, lalu catat sekali jadi.
 Future<void> openShopping(BuildContext c) =>

@@ -9,8 +9,8 @@ import '../../domain/calc.dart';
 import '../../domain/subscriptions.dart';
 import '../widgets/common.dart';
 import '../widgets/sum_row.dart';
-import 'managers.dart' show RecurringEditor, panelBody, sortedRules;
-import 'plans.dart' show RuleRow;
+import 'recurring_sheets.dart' show RecurringEditor, RuleRow, sortedRules;
+import 'form_parts.dart' show panelBody;
 
 const _ignoredKey = 'subs_ignored';
 

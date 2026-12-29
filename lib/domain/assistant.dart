@@ -11,7 +11,7 @@ import '../data/repository.dart';
 import 'calc.dart';
 import 'commands.dart';
 import 'month.dart';
-import 'extras.dart';
+import 'quick_entry.dart';
 import 'note_query.dart';
 import 'secrets.dart';
 import 'spoken.dart' show dayAgo, markDays, spanCount, spanPattern, takeDay;

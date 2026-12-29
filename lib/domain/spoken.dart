@@ -6,7 +6,7 @@ import '../data/models.dart';
 import '../data/repository.dart';
 import 'auto_rule.dart';
 import 'calc.dart' show addMonths, daysBetween;
-import 'extras.dart';
+import 'quick_entry.dart';
 import 'habits.dart';
 
 const _digits = {

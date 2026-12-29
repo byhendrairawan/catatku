@@ -13,7 +13,7 @@ import '../widgets/common.dart';
 import '../widgets/level_badge.dart';
 import '../widgets/sum_row.dart';
 import 'compare_sheet.dart' show openCompare;
-import 'managers.dart' show panelBody;
+import 'form_parts.dart' show panelBody;
 
 /// Level belanja: laporan sebulan, boros atau hemat, beserta julukannya.
 Future<void> openSpendLevel(BuildContext c, {int offset = 0}) =>

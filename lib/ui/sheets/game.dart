@@ -11,8 +11,8 @@ import '../../domain/game.dart';
 import '../widgets/common.dart';
 import '../widgets/fx.dart';
 import 'cipi_sheet.dart';
-import 'managers.dart';
-import 'plans.dart';
+import 'form_parts.dart';
+import 'input_parts.dart';
 
 /// Kategori tantangan beserta subkategorinya.
 Set<String>? challengeCats(Repository r, Challenge c) => c.categoryId == null

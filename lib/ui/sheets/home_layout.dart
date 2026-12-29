@@ -5,7 +5,7 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../widgets/common.dart';
-import 'managers.dart' show panelBody;
+import 'form_parts.dart' show panelBody;
 
 /// Atur Beranda: tampilkan/sembunyikan kartu dan ubah urutannya.
 Future<void> openHomeLayout(BuildContext c) =>

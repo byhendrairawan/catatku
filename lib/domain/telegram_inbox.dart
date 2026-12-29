@@ -7,7 +7,7 @@ import 'package:uuid/uuid.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import 'auto_rule.dart';
-import 'extras.dart';
+import 'quick_entry.dart';
 import 'receipt.dart';
 
 /// Id transaksi tetap per kiriman, jadi dua perangkat yang memproses kiriman

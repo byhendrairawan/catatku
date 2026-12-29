@@ -7,8 +7,8 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/txn_links.dart';
 import '../widgets/common.dart';
-import 'managers.dart' show panelBody, parseAmount;
-import 'plans.dart' show fmtInput, moneyField;
+import 'form_parts.dart' show panelBody, parseAmount;
+import 'input_parts.dart' show fmtInput, moneyField;
 
 /// Mengelompokkan [list] menurut siapa yang mengganti (huruf besar/kecil
 /// dianggap sama), urutannya mengikuti daftar. Yang tanpa nama paling bawah.

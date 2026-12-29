@@ -1,4 +1,4 @@
-// Dibuat dari lib/domain/extras.dart (tabel kata kunci catat cepat).
+// Dibuat dari lib/domain/quick_entry.dart (tabel kata kunci catat cepat).
 // Jalankan ulang tool/gen_bot_keywords.py bila tabel di Dart berubah.
 
 export const KEYWORDS: Record<string, string[]> = {

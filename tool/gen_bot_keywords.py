@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Menyalin tabel kata kunci catat cepat dari lib/domain/extras.dart ke bot
+"""Menyalin tabel kata kunci catat cepat dari lib/domain/quick_entry.dart ke bot
 Telegram (supabase/functions/telegram-bot/lib/keywords.ts)."""
 import json
 import os
 import re
 
 root = os.path.join(os.path.dirname(__file__), '..')
-s = open(os.path.join(root, 'lib/domain/extras.dart')).read()
+s = open(os.path.join(root, 'lib/domain/quick_entry.dart')).read()
 
 
 def grab(name):
@@ -17,7 +17,7 @@ def grab(name):
 
 inc = re.findall(r"'([^']+)'", re.search(r'const _incomeHints = \[(.*?)\];', s, re.S).group(1))
 exp = re.findall(r"'([^']+)'", re.search(r'const _expenseHints = \[(.*?)\];', s, re.S).group(1))
-ts = ('// Dibuat dari lib/domain/extras.dart (tabel kata kunci catat cepat).\n'
+ts = ('// Dibuat dari lib/domain/quick_entry.dart (tabel kata kunci catat cepat).\n'
       '// Jalankan ulang tool/gen_bot_keywords.py bila tabel di Dart berubah.\n\n'
       'export const KEYWORDS: Record<string, string[]> = {\n')
 for k, w in grab('_keywords'):

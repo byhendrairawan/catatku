@@ -6,12 +6,12 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/patungan_ops.dart';
-import '../../domain/extras.dart' show parseQuick;
+import '../../domain/quick_entry.dart' show parseQuick;
 import '../../domain/patungan.dart';
 import '../widgets/common.dart';
-import 'extras.dart' show chooseAccount;
-import 'managers.dart' show panelBody, parseAmount;
-import 'plans.dart' show moneyField;
+import 'txn_sheets.dart' show chooseAccount;
+import 'form_parts.dart' show panelBody, parseAmount;
+import 'input_parts.dart' show moneyField;
 
 /// Patungan: bagi tagihan bersama, kirim rinciannya, dan catat yang ditalangi.
 Future<void> openPatungan(BuildContext c) =>

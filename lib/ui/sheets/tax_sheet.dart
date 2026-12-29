@@ -22,9 +22,12 @@ import '../../platform/tax_xlsx.dart';
 import '../widgets/common.dart';
 import '../widgets/guard.dart';
 import 'asset_sheets.dart';
-import 'invest_sheets.dart' show DecimalFormatter, openInvestment;
-import 'managers.dart' show AccountEditor, panelBody, parseAmount, saveRow;
-import 'plans.dart' show DebtEditor, fmtInput, moneyField;
+import 'invest_parts.dart' show DecimalFormatter;
+import 'invest_detail.dart' show openInvestment;
+import 'account_editor.dart' show AccountEditor;
+import 'form_parts.dart' show panelBody, parseAmount, saveRow;
+import 'debt_sheets.dart' show DebtEditor;
+import 'input_parts.dart' show fmtInput, moneyField;
 import 'vehicles.dart' show openVehicle;
 
 /// Rekap SPT: harta, utang, hitungan pajak, dan yang perlu dicek sebelum lapor.

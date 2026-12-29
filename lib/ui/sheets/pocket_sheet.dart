@@ -9,9 +9,9 @@ import '../../data/repository.dart';
 import '../../data/seed.dart' show palette;
 import '../../domain/pocket.dart';
 import '../widgets/common.dart';
-import 'managers.dart'
-    show AccountEditor, choose, panelBody, parseAmount, saveRow;
-import 'plans.dart' show fmtInput, moneyField;
+import 'account_editor.dart' show AccountEditor;
+import 'form_parts.dart' show choose, panelBody, parseAmount, saveRow;
+import 'input_parts.dart' show fmtInput, moneyField;
 import 'wallet_sheet.dart' show openWallet;
 
 /// Kantong di dalam satu dompet: saldonya terbagi ke mana saja.

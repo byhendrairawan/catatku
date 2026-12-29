@@ -7,7 +7,7 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../platform/error_log.dart';
 import '../widgets/common.dart';
-import 'managers.dart';
+import 'form_parts.dart';
 
 Future<void> openErrorLog(BuildContext c) =>
     showPanel(c, (_) => const ErrorSheet());

@@ -13,8 +13,9 @@ import '../../domain/forecast.dart';
 import '../../domain/invest_income.dart' show investForecast;
 import '../../domain/salary.dart' show salaryEvents;
 import '../widgets/common.dart';
-import 'managers.dart' show RecurringEditor, panelBody, parseAmount;
-import 'plans.dart' show fmtInput, moneyField;
+import 'recurring_sheets.dart' show RecurringEditor;
+import 'form_parts.dart' show panelBody, parseAmount;
+import 'input_parts.dart' show fmtInput, moneyField;
 
 Forecast _forecast(Repository r, int days, {bool withDaily = true}) {
   final now = DateTime.now();

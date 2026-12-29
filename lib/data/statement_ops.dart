@@ -16,7 +16,7 @@ import 'package:crypto/crypto.dart' show md5;
 
 import '../core/presets.dart' show bankMarkOf, isPrepaid;
 import '../domain/auto_rule.dart';
-import '../domain/extras.dart' show parseQuick;
+import '../domain/quick_entry.dart' show parseQuick;
 import '../domain/statement.dart';
 import 'models.dart';
 import 'repository.dart';

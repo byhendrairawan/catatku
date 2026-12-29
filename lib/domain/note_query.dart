@@ -8,7 +8,7 @@ import '../data/repository.dart';
 import 'assistant.dart';
 import 'calc.dart';
 import 'category_find.dart';
-import 'extras.dart';
+import 'quick_entry.dart';
 import 'secrets.dart';
 import 'spoken.dart';
 import 'txn_filter.dart';

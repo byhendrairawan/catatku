@@ -11,7 +11,7 @@ import '../data/repository.dart';
 import 'arisan.dart' show arisanUnpaid;
 import 'assistant.dart';
 import 'calc.dart';
-import 'extras.dart' show cardBills;
+import 'credit_card.dart' show cardBills;
 import 'month.dart';
 import 'vehicle.dart';
 

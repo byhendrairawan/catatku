@@ -8,7 +8,7 @@ import '../../core/theme.dart';
 import '../../platform/sync.dart';
 import '../widgets/common.dart';
 import 'account_sheets.dart';
-import 'managers.dart';
+import 'form_parts.dart';
 import '../widgets/guard.dart';
 
 Future<void> openSync(BuildContext c) => showPanel(c, (_) => const SyncSheet());

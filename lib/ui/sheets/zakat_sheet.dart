@@ -7,14 +7,14 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart' show newId;
 import '../../domain/calc.dart' show netWorthParts, openDebtTotals;
-import '../../domain/extras.dart';
+import '../../domain/zakat.dart';
 import '../../domain/health.dart' show monthlyAverage;
 import '../../domain/invest.dart';
 import '../widgets/common.dart';
 import '../widgets/sum_row.dart';
-import 'extras.dart' show chooseAccount;
-import 'managers.dart' show panelBody, parseAmount;
-import 'plans.dart' show fmtInput, moneyField;
+import 'txn_sheets.dart' show chooseAccount;
+import 'form_parts.dart' show panelBody, parseAmount;
+import 'input_parts.dart' show fmtInput, moneyField;
 
 /// Kalkulator zakat harta, penghasilan, dan fitrah.
 Future<void> openZakat(BuildContext c) =>

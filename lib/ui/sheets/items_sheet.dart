@@ -12,9 +12,9 @@ import '../../data/models.dart';
 import '../../domain/receipt.dart';
 import '../widgets/common.dart';
 import '../widgets/sum_row.dart';
-import 'managers.dart' show panelBody, parseAmount;
+import 'form_parts.dart' show panelBody, parseAmount;
 import 'pickers.dart';
-import 'plans.dart' show fmtInput, moneyField;
+import 'input_parts.dart' show fmtInput, moneyField;
 
 /// "Indomie 5×".
 String itemLabel(BoughtItem i) => i.qty == 1

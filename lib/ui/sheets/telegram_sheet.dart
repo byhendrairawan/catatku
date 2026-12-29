@@ -10,13 +10,13 @@ import '../../core/format.dart';
 import '../../core/ph.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart' show two;
-import '../../domain/extras.dart';
+import '../../domain/quick_entry.dart';
 import '../../platform/sync.dart';
 import '../../platform/telegram.dart';
 import '../widgets/common.dart';
 import '../widgets/guard.dart';
 import 'account_sheets.dart' show friendlyError;
-import 'managers.dart';
+import 'form_parts.dart';
 import 'sync_sheet.dart';
 
 Future<void> openTelegram(BuildContext c) =>

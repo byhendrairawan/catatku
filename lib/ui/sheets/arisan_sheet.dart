@@ -10,9 +10,9 @@ import '../../data/repository.dart' show newId, tArisans;
 import '../../domain/arisan.dart';
 import '../widgets/common.dart';
 import '../widgets/fx.dart' show showCelebration;
-import 'extras.dart' show chooseAccount;
-import 'managers.dart' show panelBody, parseAmount, saveRow;
-import 'plans.dart' show dateChip, fmtInput, moneyField;
+import 'txn_sheets.dart' show chooseAccount;
+import 'form_parts.dart' show panelBody, parseAmount, saveRow;
+import 'input_parts.dart' show dateChip, fmtInput, moneyField;
 
 /// Arisan: anggota, kocokan, iuran, dan giliran.
 Future<void> openArisans(BuildContext c) =>

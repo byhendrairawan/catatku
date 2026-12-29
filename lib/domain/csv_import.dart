@@ -7,7 +7,8 @@ import '../data/models.dart';
 import '../data/repository.dart';
 import '../data/seed.dart' show palette;
 import 'auto_rule.dart' show ruleCategory;
-import 'extras.dart';
+import 'quick_entry.dart';
+import 'csv_text.dart';
 
 /// Letak tiap kolom; null berarti tidak ada di berkas.
 class CsvColumns {

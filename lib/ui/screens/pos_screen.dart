@@ -9,7 +9,7 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../domain/pos.dart';
 import '../../platform/barcode.dart';
-import '../sheets/business_sheets.dart';
+import '../sheets/product_editor.dart';
 import '../sheets/pos_sheets.dart';
 import '../widgets/common.dart';
 import '../widgets/fx.dart';

@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/look.dart';
 import '../../core/theme.dart';
 import '../widgets/common.dart';
-import 'managers.dart' show panelBody;
+import 'form_parts.dart' show panelBody;
 
 /// Perangkat yang biasanya punya papan ketik.
 bool get hasKeyboard =>

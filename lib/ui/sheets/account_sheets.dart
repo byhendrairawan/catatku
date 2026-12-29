@@ -8,7 +8,7 @@ import '../../core/ph.dart';
 import '../../core/theme.dart';
 import '../../platform/sync.dart';
 import '../widgets/common.dart';
-import 'managers.dart';
+import 'form_parts.dart';
 import '../../domain/errors.dart';
 
 export '../../domain/errors.dart' show friendlyError;

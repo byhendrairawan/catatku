@@ -9,14 +9,14 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart' show newId;
-import '../../domain/extras.dart' show nisabPenghasilan2026;
+import '../../domain/zakat.dart' show nisabPenghasilan2026;
 import '../../domain/health.dart' show monthlyAverage;
 import '../../domain/sedekah.dart';
 import '../widgets/common.dart';
 import '../widgets/sum_row.dart';
-import 'extras.dart' show chooseAccount;
-import 'managers.dart' show panelBody, parseAmount;
-import 'plans.dart' show fmtInput, moneyField;
+import 'txn_sheets.dart' show chooseAccount;
+import 'form_parts.dart' show panelBody, parseAmount;
+import 'input_parts.dart' show fmtInput, moneyField;
 
 /// Yang wajib (zakat penghasilan) dan yang sukarela (sedekah) dari pemasukan,
 /// lalu catat yang diberikan.

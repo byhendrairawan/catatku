@@ -7,7 +7,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../data/models.dart';
 import '../domain/arisan.dart' show ArisanDue;
-import '../domain/extras.dart' show CardBill;
+import '../domain/credit_card.dart' show CardBill;
 import '../domain/reminders.dart';
 import '../domain/salary.dart' show SalaryDue;
 

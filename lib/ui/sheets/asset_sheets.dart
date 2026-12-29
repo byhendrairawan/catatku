@@ -14,9 +14,10 @@ import '../../data/txn_links.dart' show restoreTxns;
 import '../../domain/asset.dart';
 import '../../domain/invest.dart' show fmtUnits, parseUnits;
 import '../widgets/common.dart';
-import 'invest_sheets.dart' show DecimalFormatter, gainColor;
-import 'managers.dart';
-import 'plans.dart';
+import 'invest_parts.dart' show DecimalFormatter, gainColor;
+import 'form_parts.dart';
+import 'input_parts.dart';
+import 'debt_sheets.dart';
 import 'tax_sheet.dart' show openTaxItem;
 import 'vehicles.dart' show openVehicle;
 

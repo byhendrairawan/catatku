@@ -6,8 +6,9 @@ import '../../core/theme.dart';
 import '../../domain/health.dart';
 import '../../domain/salary_split.dart';
 import '../widgets/common.dart';
-import 'managers.dart' show openBudgets, panelBody, parseAmount;
-import 'plans.dart' show fmtInput, moneyField;
+import 'budget_sheets.dart' show openBudgets;
+import 'form_parts.dart' show panelBody, parseAmount;
+import 'input_parts.dart' show fmtInput, moneyField;
 
 /// Bagi gaji ke pos kebutuhan, keinginan, dan tabungan, lalu jadikan anggaran.
 Future<void> openSalarySplit(BuildContext c) =>

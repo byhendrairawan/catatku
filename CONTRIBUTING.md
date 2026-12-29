@@ -43,6 +43,10 @@ Susunan foldernya dijelaskan di [docs/arsitektur.md](docs/arsitektur.md).
 
 - Logika murni (perhitungan, aturan) di `lib/domain/` dan wajib ada unit
   test. Coverage lapisan logika dijaga minimal 85%.
+- Tes baru ditaruh di `test/logika/` (tanpa layar) atau `test/layar/`, dengan
+  nama menurut fiturnya, bukan nomor versinya.
+- Satu berkas untuk satu urusan. Bila sebuah berkas mulai memuat beberapa
+  lembar atau fitur, pecah menurut fiturnya.
 - Akses data lewat `Repository` (`lib/data/`). Field baru disimpan di
   `extra` bila memungkinkan supaya tidak perlu migrasi skema.
 - Teks antarmuka, komentar, dan pesan commit berbahasa Indonesia yang
