@@ -4,7 +4,7 @@ import '../../core/ph.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/db_factory.dart' show DbStatus;
-import '../sheets/managers.dart' show panelBody;
+import '../sheets/form_parts.dart' show panelBody;
 import '../widgets/common.dart';
 
 /// Pilihan kunci otomatis dalam detik (-1 = hanya saat aplikasi dibuka).

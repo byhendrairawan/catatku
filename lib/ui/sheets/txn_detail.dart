@@ -17,7 +17,7 @@ import '../../platform/sync.dart';
 import '../widgets/common.dart';
 import '../widgets/paper.dart';
 import '../widgets/sum_row.dart';
-import 'extras.dart' show ProofAction, askProof, pickProof, showReceipt;
+import 'proof_sheets.dart' show ProofAction, askProof, pickProof, showReceipt;
 import 'items_sheet.dart' show itemLabel;
 import 'reimburse_sheet.dart';
 import 'salary_pay_sheet.dart';

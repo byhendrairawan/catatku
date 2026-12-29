@@ -22,7 +22,8 @@ import '../../platform/shared_book.dart';
 import '../../platform/sync.dart';
 import '../widgets/common.dart';
 import 'duel_card.dart';
-import 'managers.dart';
+import 'form_parts.dart';
+import 'book_sheets.dart';
 import 'sync_sheet.dart' show openSync;
 
 /// Daftar buku bersama, dan pintu untuk bergabung.

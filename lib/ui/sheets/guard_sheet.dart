@@ -8,7 +8,7 @@ import '../../data/repository.dart';
 import '../../domain/anomaly.dart';
 import '../widgets/common.dart';
 import '../widgets/txn_list.dart';
-import 'managers.dart' show panelBody;
+import 'form_parts.dart' show panelBody;
 import 'txn_detail.dart' show deleteTxnWithUndo;
 
 /// Catatan yang tampak salah ketik. Dihitung sekali sampai datanya berubah.

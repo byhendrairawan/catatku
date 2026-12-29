@@ -10,7 +10,7 @@ import '../../core/theme.dart';
 import '../../data/repository.dart';
 import '../../platform/biometric.dart';
 import 'common.dart';
-import '../sheets/managers.dart' show panelBody;
+import '../sheets/form_parts.dart' show panelBody;
 import 'pin_pad.dart';
 
 /// Pembatas tebakan PIN: setelah 5 kali salah, tunggu 30 detik, lalu dua kali

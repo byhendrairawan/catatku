@@ -14,7 +14,7 @@ import '../../data/models.dart';
 import '../../domain/spoken.dart';
 import '../../platform/voice.dart';
 import '../widgets/common.dart';
-import 'managers.dart' show panelBody;
+import 'form_parts.dart' show panelBody;
 import 'txn_editor.dart';
 
 Future<void> openVoice(BuildContext c) =>

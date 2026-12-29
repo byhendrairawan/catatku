@@ -14,8 +14,8 @@ import '../../domain/schedule.dart';
 import '../widgets/common.dart';
 import 'arisan_sheet.dart';
 import 'bill_pay.dart';
-import 'managers.dart';
-import 'plans.dart';
+import 'recurring_sheets.dart';
+import 'debt_sheets.dart';
 import 'txn_editor.dart';
 
 /// Ikon, warna, dan nama satu tagihan.

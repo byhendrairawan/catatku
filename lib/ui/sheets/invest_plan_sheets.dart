@@ -18,9 +18,13 @@ import '../../platform/invest_xlsx.dart';
 import '../widgets/common.dart';
 import '../widgets/guard.dart';
 import '../widgets/sum_row.dart';
-import 'invest_sheets.dart';
-import 'managers.dart';
-import 'plans.dart';
+import 'invest_parts.dart';
+import 'invest_editor.dart';
+import 'invest_trade_sheet.dart';
+import 'invest_detail.dart';
+import 'form_parts.dart';
+import 'account_editor.dart';
+import 'input_parts.dart';
 import 'txn_editor.dart';
 import 'wallet_sheet.dart' show openWallet;
 

@@ -7,8 +7,8 @@ import '../../domain/health.dart';
 import '../widgets/common.dart';
 import '../widgets/sum_row.dart';
 import 'loan_sheet.dart' show openPayoff;
-import 'managers.dart' show panelBody;
-import 'plans.dart' show GoalEditor;
+import 'form_parts.dart' show panelBody;
+import 'goal_sheets.dart' show GoalEditor;
 import 'salary_sheet.dart' show openSalarySplit;
 
 /// Cek kesehatan keuangan: skor dan empat rasio dari catatan sendiri.

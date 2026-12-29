@@ -13,7 +13,7 @@ import '../../domain/auto_rule.dart';
 import '../../domain/commands.dart';
 import '../../platform/ai.dart';
 import '../widgets/common.dart';
-import 'managers.dart';
+import 'form_parts.dart';
 
 Future<void> openAssistant(BuildContext c, {String? ask}) =>
     showPanel(c, (_) => AssistantSheet(initial: ask), maxWidth: 720);

@@ -21,8 +21,9 @@ import '../../platform/attach.dart' show canUseCamera;
 import '../../platform/profile_photo.dart';
 import '../widgets/common.dart';
 import '../widgets/fx.dart';
-import 'managers.dart';
-import 'plans.dart';
+import 'form_parts.dart';
+import 'input_parts.dart';
+import 'goal_sheets.dart';
 
 // ================================================================ foto impian
 

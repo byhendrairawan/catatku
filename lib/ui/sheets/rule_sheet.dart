@@ -10,7 +10,7 @@ import '../../data/models.dart';
 import '../../data/repository.dart' show Repository, newId;
 import '../../domain/auto_rule.dart';
 import '../widgets/common.dart';
-import 'managers.dart' show choose, panelBody, saveRow;
+import 'form_parts.dart' show choose, panelBody, saveRow;
 import 'pickers.dart';
 
 Future<void> openRules(BuildContext c) =>

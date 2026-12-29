@@ -13,7 +13,7 @@ import '../../domain/update.dart';
 import '../../platform/update_check.dart';
 import '../widgets/common.dart';
 import '../widgets/lock_gate.dart';
-import 'managers.dart' show panelBody;
+import 'form_parts.dart' show panelBody;
 
 /// Untuk menampilkan pemberitahuan pembaruan dari luar layar mana pun.
 final appMessenger = GlobalKey<ScaffoldMessengerState>();

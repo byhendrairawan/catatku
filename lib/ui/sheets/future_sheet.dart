@@ -7,8 +7,9 @@ import '../../domain/future_value.dart';
 import '../../domain/loan.dart' show parseRate;
 import '../widgets/common.dart';
 import '../widgets/sum_row.dart';
-import 'managers.dart' show panelBody, parseAmount;
-import 'plans.dart' show GoalEditor, fmtInput, moneyField;
+import 'form_parts.dart' show panelBody, parseAmount;
+import 'goal_sheets.dart' show GoalEditor;
+import 'input_parts.dart' show fmtInput, moneyField;
 
 /// Simulasi masa depan: dana tujuan, dana pensiun, dan hasil nabung rutin.
 /// Dengan [have] atau [monthly] terisi, langsung ke hitungan nabung rutin.

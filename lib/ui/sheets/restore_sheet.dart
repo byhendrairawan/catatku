@@ -13,7 +13,7 @@ import '../../domain/errors.dart';
 import '../../platform/backup.dart';
 import '../../platform/files.dart';
 import '../widgets/common.dart';
-import 'managers.dart';
+import 'form_parts.dart';
 
 Future<void> openRestore(BuildContext c) =>
     showPanel(c, (_) => const RestoreSheet());

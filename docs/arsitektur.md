@@ -31,7 +31,7 @@ lib/
 
 ## Data
 
-- Model ada di `lib/data/models.dart`, disimpan sebagai JSON. Field baru
+- Model ada di `lib/data/models/`, disimpan sebagai JSON. Field baru
   disimpan di `Entity.extra` bila bisa, supaya tidak perlu migrasi.
 - Nominal selalu bilangan bulat rupiah.
 - Menghapus berarti memberi tanda `deleted`, supaya perangkat lain ikut
@@ -39,6 +39,18 @@ lib/
 - Catatan lebih dari setahun dipadatkan per bulan (`lib/data/txn_pack.dart`).
 - Berkas database dienkripsi AES-256-GCM (`db_crypto.dart`), kuncinya di
   penyimpanan aman milik sistem.
+
+## Tes
+
+```
+test/
+  logika/       hitungan dan data, tanpa layar
+  layar/        layar dan alur pemakaian
+  rilis/        penjaga perbaikan dan fitur per versi, supaya bug lama tidak kembali
+  ocr/          pembaca struk dengan foto sungguhan (butuh mesin OCR, jalan di CI)
+  integration/  sinkron dengan database sungguhan (butuh Docker)
+  fixtures/     data dan foto contoh
+```
 
 ## Sinkronisasi
 

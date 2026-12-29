@@ -6,7 +6,7 @@ library;
 import '../data/models.dart';
 import 'arisan.dart' show ArisanDue;
 import 'calc.dart';
-import 'extras.dart';
+import 'credit_card.dart';
 import 'vehicle.dart';
 
 class ForecastEvent {

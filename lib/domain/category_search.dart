@@ -4,7 +4,7 @@ library;
 
 import '../core/icons.dart' show categoryIconGroups, iconLabels;
 import '../data/models.dart';
-import 'extras.dart' show categoryKeywords;
+import 'quick_entry.dart' show categoryKeywords;
 
 String _norm(String s) => s
     .toLowerCase()

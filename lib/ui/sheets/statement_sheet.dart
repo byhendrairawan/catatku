@@ -11,8 +11,8 @@ import '../../domain/statement.dart';
 import '../../platform/files.dart';
 import '../screens/statement_screen.dart';
 import '../widgets/common.dart';
-import 'extras.dart' show openCsvImport;
-import 'managers.dart' show panelBody;
+import 'csv_import_sheet.dart' show openCsvImport;
+import 'form_parts.dart' show panelBody;
 
 Future<void> openStatementImport(BuildContext c) =>
     showPanel(c, (_) => const StatementSheet());

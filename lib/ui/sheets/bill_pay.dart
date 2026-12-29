@@ -12,8 +12,9 @@ import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../domain/calc.dart';
 import '../widgets/common.dart';
-import 'managers.dart' show RecurringEditor, panelBody, parseAmount;
-import 'plans.dart' show fmtInput, moneyField;
+import 'recurring_sheets.dart' show RecurringEditor;
+import 'form_parts.dart' show panelBody, parseAmount;
+import 'input_parts.dart' show fmtInput, moneyField;
 
 /// Mencatat jadwal berikutnya dari [rule] sebesar [amount], lalu memajukannya.
 /// [skip] hanya memajukan. False bila sementara itu sudah dicatat di perangkat

@@ -8,7 +8,7 @@ import '../../core/ph.dart';
 import '../../core/theme.dart';
 import '../../platform/device.dart';
 import '../widgets/common.dart';
-import 'managers.dart' show panelBody;
+import 'form_parts.dart' show panelBody;
 
 Future<void> openAppIcons(BuildContext context) =>
     showPanel(context, (_) => const AppIconSheet());

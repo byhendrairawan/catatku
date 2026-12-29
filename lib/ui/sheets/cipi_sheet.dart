@@ -15,7 +15,7 @@ import '../widgets/common.dart';
 import '../widgets/live_cover.dart';
 import '../widgets/mascot.dart';
 import 'game.dart' show badgeProgressOf;
-import 'managers.dart' show panelBody;
+import 'form_parts.dart' show panelBody;
 import 'story_sheet.dart' show Nudge;
 
 Future<void> openWardrobe(BuildContext context) =>

@@ -8,7 +8,7 @@ import '../data/models.dart';
 import 'arisan.dart' show ArisanDue;
 import 'asset.dart' show warranties;
 import 'calc.dart';
-import 'extras.dart' show CardBill;
+import 'credit_card.dart' show CardBill;
 import 'invest.dart';
 import 'invest_income.dart';
 import 'salary.dart' show SalaryDue;

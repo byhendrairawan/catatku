@@ -119,7 +119,7 @@ SYNC_TEST_URL=http://localhost:3000 flutter test test/integration  # aplikasi + 
 cd supabase/functions/telegram-bot && SYNC_TEST_URL=http://localhost:3000 deno test --allow-env --allow-net
 ```
 
-Bila tabel kata kunci catat cepat di `lib/domain/extras.dart` berubah,
+Bila tabel kata kunci catat cepat di `lib/domain/quick_entry.dart` berubah,
 jalankan `python3 tool/gen_bot_keywords.py` supaya balasan bot ikut sama.
 
 ## Masalah umum

@@ -8,8 +8,8 @@ import '../../data/models.dart';
 import '../../data/seed.dart';
 import '../../domain/profiles.dart';
 import '../widgets/common.dart';
-import 'managers.dart';
-import 'plans.dart';
+import 'form_parts.dart';
+import 'input_parts.dart';
 
 /// Profil awal: menyiapkan tagihan, pemasukan rutin, anggaran, dan kategori
 /// sesuai keadaan pengguna (mahasiswa, pekerja, keluarga, usaha).

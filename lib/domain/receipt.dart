@@ -5,7 +5,7 @@ import '../core/format.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import 'auto_rule.dart';
-import 'extras.dart';
+import 'quick_entry.dart';
 
 class ReceiptGuess {
   ReceiptGuess({this.total, this.date, this.merchant = ''});

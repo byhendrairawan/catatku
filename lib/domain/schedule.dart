@@ -6,7 +6,7 @@ import '../data/models.dart';
 import '../data/repository.dart';
 import 'arisan.dart';
 import 'calc.dart';
-import 'extras.dart';
+import 'credit_card.dart';
 import 'vehicle.dart';
 
 sealed class DueItem {

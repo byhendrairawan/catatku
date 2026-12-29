@@ -10,7 +10,7 @@ import '../domain/arisan.dart';
 import '../domain/salary.dart' show salaryDue;
 import '../domain/budget_alert.dart';
 import '../domain/calc.dart';
-import '../domain/extras.dart' show cardBills;
+import '../domain/credit_card.dart' show cardBills;
 import '../domain/game.dart' show recordStreak, streakAlive;
 import '../domain/month.dart';
 import '../domain/spend_level.dart';

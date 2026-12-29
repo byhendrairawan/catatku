@@ -13,8 +13,8 @@ import '../../data/models.dart';
 import '../../domain/duel.dart';
 import '../../platform/sync.dart';
 import '../widgets/common.dart';
-import 'managers.dart' show choose, panelBody, parseAmount;
-import 'plans.dart' show moneyField;
+import 'form_parts.dart' show choose, panelBody, parseAmount;
+import 'input_parts.dart' show moneyField;
 
 String _who(String name) => name.isEmpty ? 'Kamu' : name;
 

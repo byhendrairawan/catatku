@@ -12,9 +12,10 @@ import '../../domain/event_plan.dart';
 import '../../domain/subscriptions.dart' show daysBetween;
 import '../widgets/common.dart';
 import '../widgets/sum_row.dart';
-import 'extras.dart' show chooseAccount;
-import 'managers.dart' show openTxnSheet, panelBody, parseAmount, saveRow;
-import 'plans.dart' show GoalEditor, dateChip, fmtInput, moneyField;
+import 'txn_sheets.dart' show chooseAccount, openTxnSheet;
+import 'form_parts.dart' show panelBody, parseAmount, saveRow;
+import 'goal_sheets.dart' show GoalEditor;
+import 'input_parts.dart' show dateChip, fmtInput, moneyField;
 
 /// Rencana acara: anggaran per pos dan yang sudah dibayar.
 Future<void> openEvents(BuildContext c) =>

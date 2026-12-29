@@ -9,8 +9,8 @@ import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../domain/salary.dart';
 import '../widgets/common.dart';
-import 'managers.dart' show panelBody, parseAmount, saveRow;
-import 'plans.dart' show dateChip, fmtInput, moneyField;
+import 'form_parts.dart' show panelBody, parseAmount, saveRow;
+import 'input_parts.dart' show dateChip, fmtInput, moneyField;
 import 'txn_detail.dart' show openTxnDetail;
 
 /// Gaji dicicil: berapa yang sudah dibayar dan berapa sisanya.

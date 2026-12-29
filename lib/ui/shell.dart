@@ -32,7 +32,7 @@ import 'screens/records_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/stats_screen.dart';
 import 'sheets/bank_sheet.dart';
-import 'sheets/extras.dart';
+import 'sheets/quick_entry_sheet.dart';
 import 'sheets/game.dart';
 import 'sheets/notice_open.dart';
 import 'sheets/shortcut_sheet.dart';

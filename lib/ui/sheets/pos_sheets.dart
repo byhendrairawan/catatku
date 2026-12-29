@@ -10,9 +10,9 @@ import '../../domain/loan.dart' show parseRate;
 import '../../domain/pos.dart';
 import '../../platform/invoice_pdf.dart';
 import '../widgets/common.dart';
-import 'business_sheets.dart';
-import 'managers.dart';
-import 'plans.dart';
+import 'contact_editor.dart';
+import 'form_parts.dart';
+import 'input_parts.dart';
 
 Widget _amountRow(
   BuildContext context,

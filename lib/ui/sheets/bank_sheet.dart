@@ -14,10 +14,10 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../domain/bank_notice.dart';
-import '../../domain/extras.dart' show parseQuick;
+import '../../domain/quick_entry.dart' show parseQuick;
 import '../../platform/incoming.dart';
 import '../widgets/common.dart';
-import 'managers.dart';
+import 'form_parts.dart';
 import 'txn_detail.dart' show openTxnDetail;
 import 'txn_editor.dart';
 

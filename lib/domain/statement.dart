@@ -12,7 +12,7 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart' show ZipDecoder;
 
-import 'extras.dart' show parseCsv;
+import 'csv_text.dart' show parseCsv;
 import 'pdf_text.dart';
 
 /// Satu baris mutasi. [amount] positif untuk uang masuk, negatif untuk keluar.

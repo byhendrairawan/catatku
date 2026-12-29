@@ -7,14 +7,15 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart' show newId;
-import '../../domain/extras.dart' show parseQuick;
+import '../../domain/quick_entry.dart' show parseQuick;
 import '../../domain/month.dart';
 import '../../domain/reflect.dart';
 import '../../domain/wish.dart';
 import '../widgets/common.dart';
-import 'extras.dart' show chooseAccount;
-import 'managers.dart' show panelBody, parseAmount, saveRow;
-import 'plans.dart' show GoalEditor, fmtInput, moneyField;
+import 'txn_sheets.dart' show chooseAccount;
+import 'form_parts.dart' show panelBody, parseAmount, saveRow;
+import 'goal_sheets.dart' show GoalEditor;
+import 'input_parts.dart' show fmtInput, moneyField;
 
 /// Daftar keinginan: tahan dulu beberapa hari, baru putuskan.
 Future<void> openWishes(BuildContext c) =>

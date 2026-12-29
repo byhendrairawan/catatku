@@ -6,7 +6,7 @@ library;
 import '../data/models.dart';
 import '../data/repository.dart';
 import 'auto_rule.dart';
-import 'extras.dart' show parseQuick;
+import 'quick_entry.dart' show parseQuick;
 
 /// Banyaknya catatan terakhir yang dilihat.
 const _window = 1500;

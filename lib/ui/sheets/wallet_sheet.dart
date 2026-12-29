@@ -15,8 +15,9 @@ import '../../domain/reconcile.dart';
 import '../widgets/common.dart';
 import '../widgets/sum_row.dart';
 import '../widgets/txn_list.dart';
-import 'managers.dart' show AccountEditor, choose, panelBody, parseAmount;
-import 'plans.dart' show moneyField;
+import 'account_editor.dart' show AccountEditor;
+import 'form_parts.dart' show choose, panelBody, parseAmount;
+import 'input_parts.dart' show moneyField;
 import 'pocket_sheet.dart' show openPockets;
 import 'txn_editor.dart';
 

@@ -13,7 +13,7 @@ import '../screens/assets_screen.dart';
 import '../widgets/common.dart';
 import '../widgets/level_badge.dart';
 import '../widgets/sum_row.dart';
-import 'managers.dart' show panelBody;
+import 'form_parts.dart' show panelBody;
 
 /// Level kekayaan: julukan dari aset dikurangi utang, perkiraan desil, dan
 /// kelas pengeluaran.

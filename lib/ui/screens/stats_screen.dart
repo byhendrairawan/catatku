@@ -12,7 +12,7 @@ import '../../domain/month.dart';
 import '../../domain/txn_filter.dart';
 export '../../domain/txn_filter.dart' show txnMatches;
 import '../sheets/compare_sheet.dart';
-import '../sheets/managers.dart';
+import '../sheets/txn_sheets.dart';
 import '../sheets/txn_editor.dart';
 import '../widgets/common.dart';
 import '../widgets/grid.dart';

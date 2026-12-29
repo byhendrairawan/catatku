@@ -7,8 +7,8 @@ import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../domain/auto_budget.dart';
 import '../widgets/common.dart';
-import 'managers.dart' show panelBody, parseAmount;
-import 'plans.dart' show ThousandsFormatter, fmtInput;
+import 'form_parts.dart' show panelBody, parseAmount;
+import 'input_parts.dart' show ThousandsFormatter, fmtInput;
 
 List<BudgetIdea> _ideas(Repository r) {
   final now = DateTime.now();

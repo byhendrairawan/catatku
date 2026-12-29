@@ -17,7 +17,7 @@ import '../widgets/common.dart';
 import '../widgets/fx.dart';
 import '../widgets/paper.dart';
 import '../widgets/sum_row.dart';
-import 'managers.dart' show choose, panelBody;
+import 'form_parts.dart' show choose, panelBody;
 import 'txn_detail.dart' show TxnDetail;
 
 /// Ajakan di Beranda dengan Cipi atau foto kecil di kirinya.

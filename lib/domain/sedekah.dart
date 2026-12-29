@@ -9,7 +9,7 @@ library;
 import '../data/models.dart';
 import '../data/repository.dart';
 import 'calc.dart';
-import 'extras.dart' show zakatIncome;
+import 'zakat.dart' show zakatIncome;
 
 /// Persen yang ditawarkan, dalam per sepuluh ribu (250 = 2,5%).
 const sedekahRates = [250, 500, 1000];

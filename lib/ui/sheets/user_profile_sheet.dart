@@ -12,7 +12,7 @@ import '../../domain/person.dart';
 import '../../platform/attach.dart' show canUseCamera;
 import '../../platform/profile_photo.dart';
 import '../widgets/common.dart';
-import 'managers.dart' show choose, panelBody, saveRow;
+import 'form_parts.dart' show choose, panelBody, saveRow;
 
 /// Profil pemilik catatan: foto, nama, tanggal lahir, dan jenis kelamin.
 Future<void> openUserProfile(BuildContext c) =>

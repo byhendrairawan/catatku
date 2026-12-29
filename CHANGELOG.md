@@ -9,6 +9,8 @@ rilis, judulnya diganti menjadi nomor versi dan tanggalnya
 
 ## Belum dirilis
 
+## 1.86.0 (2026-12-29)
+
 - **Scan struk** kini ada di Windows dan Linux juga, dibaca di komputer sendiri
   tanpa internet. Tombolnya ada di Beranda; Struk bulanan pindah ke Semua fitur.
 - Scan struk jauh lebih tahan foto miring, tidur, gelap, dan struk panjang.
@@ -25,6 +27,8 @@ rilis, judulnya diganti menjadi nomor versi dan tanggalnya
   25 MB. Semua fitur tetap sama, termasuk membaca struk tanpa internet.
 - 141 subkategori dan 3 kategori utama baru: Hobi & kerajinan, Pasangan & kencan, serta Royalti & lisensi. Kategori yang sudah kamu ubah atau hapus tidak disentuh.
 - 67 ikon baru dengan emoji 3D pasangannya, dan pemilih ikon per kelompok yang bisa dicari.
+- Hitungan diperiksa ulang: uang pinjaman di buku usaha bukan omzet, zakat harta hanya dikurangi utang setahun ke depan dan menghitung piutang, peringatan anggaran tidak muncul terlalu cepat, dan PDF serta Excel sama dengan Statistik.
+- Versi web: nilai barang tidak lagi 0, dan sisa utang benar setelah catatan pembayarannya diubah atau dihapus.
 
 ## 1.85.0 (2026-12-29)
 

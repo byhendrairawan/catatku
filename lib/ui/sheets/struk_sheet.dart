@@ -14,7 +14,7 @@ import '../../domain/month_receipt.dart';
 import '../../platform/invoice_pdf.dart' show canShareFiles, sharePng;
 import '../widgets/common.dart';
 import '../widgets/paper.dart';
-import 'managers.dart' show panelBody;
+import 'form_parts.dart' show panelBody;
 
 /// Struk bulanan: belanja sebulan dicetak seperti struk kasir, bisa dibagikan.
 Future<void> openStruk(BuildContext c) =>
