@@ -9,11 +9,8 @@ rilis, judulnya diganti menjadi nomor versi dan tanggalnya
 
 ## Belum dirilis
 
-- Hitungan diperiksa ulang: uang pinjaman di buku usaha bukan omzet, zakat harta
-  hanya dikurangi utang setahun ke depan dan menghitung piutang, peringatan
-  anggaran tidak muncul terlalu cepat, dan PDF serta Excel sama dengan Statistik.
-- Versi web: nilai barang tidak lagi 0, dan sisa utang benar setelah catatan
-  pembayarannya diubah atau dihapus.
+- Unduhan aplikasi Android hampir separuh lebih kecil, dari sekitar 47 MB menjadi
+  25 MB. Semua fitur tetap sama, termasuk membaca struk tanpa internet.
 - 141 subkategori dan 3 kategori utama baru: Hobi & kerajinan, Pasangan & kencan, serta Royalti & lisensi. Kategori yang sudah kamu ubah atau hapus tidak disentuh.
 - 67 ikon baru dengan emoji 3D pasangannya, dan pemilih ikon per kelompok yang bisa dicari.
 
