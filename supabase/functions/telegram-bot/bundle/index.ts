@@ -29,6 +29,17 @@ var KEYWORDS = {
     "iklan",
     "promosi",
   ],
+  "Hobi & kerajinan": [
+    "hobi",
+    "kerajinan"
+  ],
+  "Pasangan & kencan": [
+    "pasangan",
+    "pacar"
+  ],
+  "Royalti & lisensi": [
+    "royalti"
+  ],
   "Dokumen & surat": [
     "paspor",
     "skck",
@@ -236,6 +247,7 @@ var INCOME_HINTS = [
   "lembur",
   "dividen",
   "jual",
+  "royalti",
   "penjualan",
   "freelance",
   "fee",
@@ -273,6 +285,7 @@ var INCOME_CATS = /* @__PURE__ */ new Set([
   "Investasi",
   "Dapat arisan",
   "Bantuan & subsidi",
+  "Royalti & lisensi"
 ]);
 function toAmount(num, unit) {
   const n = num.replace(/[.,](?=\d{3}\b)/g, "").replace(",", ".");

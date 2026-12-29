@@ -14,6 +14,8 @@ rilis, judulnya diganti menjadi nomor versi dan tanggalnya
 - **Pindahan dari aplikasi lain** lewat CSV: dompet, kategori, dan transfer ikut terbaca, dan bisa dibatalkan.
 - Huruf bisa dibesarkan sampai 200%, warna teks lebih jelas, dan semua tombol terbaca oleh pembaca layar.
 - Daftar pintasan keyboard di layar lebar (F1), ditambah Ctrl+N untuk mencatat dan Ctrl+F untuk mencari.
+- 141 subkategori dan 3 kategori utama baru: Hobi & kerajinan, Pasangan & kencan, serta Royalti & lisensi. Kategori yang sudah kamu ubah atau hapus tidak disentuh.
+- 67 ikon baru dengan emoji 3D pasangannya, dan pemilih ikon per kelompok yang bisa dicari.
 
 ## 1.85.0 (2026-12-29)
 

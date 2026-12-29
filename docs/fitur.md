@@ -8,6 +8,7 @@ Ringkasannya ada di [README](../README.md).
   - Pengeluaran, pemasukan, dan transfer, dengan keypad kalkulator.
   - **Catat cepat** dari teks ("makan siang 25rb", "gaji 8jt"). Tekan lama tombol +, atau tombol Q di desktop.
   - **Split** satu transaksi ke beberapa kategori, **#tag** di catatan, **mata uang asing** dengan kurs terbaru sekali ketuk, dan **bukti transaksi** (foto struk, nota, atau tangkapan layar transfer) untuk pengeluaran, pemasukan, dan transfer, langsung dari tombol **Bukti** di layar catat.
+- **Kategori lengkap khas Indonesia**: 42 kategori utama pengeluaran dan 20 pemasukan dengan ratusan subkategori, lebih dari 240 ikon (gambar atau emoji 3D), dan pemilih ikon yang bisa dicari.
 - **Riwayat**: cari di semua waktu, saring menurut jenis, kategori, dompet, tanggal, dan jumlah, lalu **pilih banyak** untuk mengganti kategori atau dompet, memberi tag, atau menghapus sekaligus.
   - **Tempat sampah**: catatan terhapus bisa dikembalikan selama 90 hari, dihapus permanen satu per satu, atau dikosongkan sekaligus.
 - **Asisten**: mencatat lewat obrolan, menjawab dari **seluruh riwayat** di perangkat ("berapa kali beli kopi tahun ini?", "kapan terakhir servis motor?", "belanja di atas 500 ribu bulan lalu"), dan **menjalankan perintah** ("buat anggaran makan 1,5 juta", "pindahkan semua Gojek ke Transportasi", "tambah tagihan internet 350 ribu tiap tanggal 5"). Setiap perintah ditampilkan dulu untuk disetujui dan bisa dibatalkan.

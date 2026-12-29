@@ -117,13 +117,19 @@ class _Traffic extends http.BaseClient {
 
   /// Halaman tarikan sesudah yang pertama gagal.
   bool cut = false;
+
+  /// Setiap penulisan data catatan gagal; menarik dan mengganti kunci tetap bisa.
+  bool failWrites = false;
   @override
   Future<http.StreamedResponse> send(http.BaseRequest q) async {
     if (cut && q.url.queryParameters.containsKey('or')) {
       throw http.ClientException('putus');
     }
     if (hang) return Completer<http.StreamedResponse>().future;
-    if (q.method == 'POST' && q.url.path.endsWith('vault_items')) writes++;
+    if (q.method == 'POST' && q.url.path.endsWith('vault_items')) {
+      if (failWrites) throw http.ClientException('putus');
+      writes++;
+    }
     final r = await http.Response.fromStream(await _real.send(q));
     if (q.method == 'GET') bytes += r.bodyBytes.length;
     return http.StreamedResponse(
@@ -132,19 +138,6 @@ class _Traffic extends http.BaseClient {
       headers: r.headers,
       request: q,
     );
-  }
-}
-
-/// Server yang putus setiap kali data catatan ditulis.
-class _FailWrites extends PostgrestClient {
-  _FailWrites(this._real) : super(_url!, headers: _real.headers);
-  final PostgrestClient _real;
-  int _items = 0;
-  @override
-  PostgrestQueryBuilder from(String table) {
-    // Panggilan pertama ke vault_items adalah tarikan di awal penggantian.
-    if (table == 'vault_items' && ++_items > 1) throw Exception('putus');
-    return _real.from(table);
   }
 }
 
@@ -214,6 +207,11 @@ void main() {
       final a = await Device.create(userA, client: net);
       a.addTxn(1, 'punya a');
       await a.unlock('kata sandi');
+      // Kursor sudah diam: kategori bawaan (lebih dari satu halaman) tidak
+      // terbaca ulang, jadi halaman pertama berisi kiriman B.
+      a.core.settle = Duration.zero;
+      await a.sync();
+      await a.sync();
       final b = await Device.create(userA);
       await b.unlock('kata sandi');
       final t = b.addTxn(0, 'pertama');
@@ -610,12 +608,15 @@ void main() {
     test(
       'kirim ulang terputus saat ganti kata sandi dilanjutkan kunci baru',
       () async {
-        final a = await Device.create(userA);
+        final net = _Traffic();
+        final a = await Device.create(userA, client: net);
         final t = a.addTxn(15000, 'harus selamat');
         await a.unlock('sandi-lama-123');
         // Putus tepat setelah kata sandi di server berganti.
-        final broken = SyncCore(a.repo, _FailWrites(a.core.db))..rounds = 1000;
-        final v = await broken.rekey(a.vault!, 'sandi-baru-456');
+        net.failWrites = true;
+        final v = await a.core.rekey(a.vault!, 'sandi-baru-456');
+        net.failWrites = false;
+        expect(a.repo.pending, greaterThan(0));
         // Aplikasi dibuka ulang: kunci diambil dari pengaturan.
         final key = a.repo.settings.extra['vault_key'] as String;
         expect(key, await v.exportKey());
