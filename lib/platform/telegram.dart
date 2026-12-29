@@ -168,19 +168,8 @@ class TelegramService extends ChangeNotifier {
     return r;
   }
 
-  Future<String?> _ocr(PendingReceipt p) async {
-    final ref = await storeReceiptBytes(
-      base64Decode(p.photo!),
-      p.mime,
-      'ocr-${p.inboxId}',
-    );
-    try {
-      final path = await receiptPath(ref);
-      return path == null ? null : await recognizeText(path);
-    } finally {
-      await deleteReceipt(ref);
-    }
-  }
+  Future<String?> _ocr(PendingReceipt p) =>
+      readReceiptText(base64Decode(p.photo!), p.inboxId);
 
   /// Menyimpan struk yang nominalnya diisi pengguna.
   Future<void> savePending(PendingReceipt p, int amount) async {

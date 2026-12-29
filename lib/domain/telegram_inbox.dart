@@ -107,10 +107,11 @@ Txn? txnFromReceipt(
   final at = date == null
       ? p.at
       : DateTime(date.year, date.month, date.day, p.at.hour, p.at.minute);
-  final guess = parseQuick(
-    '$merchant ${p.caption} ${ocrText ?? ''} 1',
-    r.categories,
-  );
+  // Nama tokonya lebih tepat daripada kata di dalam struknya.
+  final shop = parseQuick('$merchant ${p.caption} 1', r.categories);
+  final guess = shop?.categoryId != null
+      ? shop
+      : parseQuick('${ocrText ?? ''} 1', r.categories);
   final memo = fromCaption != null && fromCaption.memo.isNotEmpty
       ? fromCaption.memo
       : merchant;

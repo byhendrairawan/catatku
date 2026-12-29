@@ -12,6 +12,7 @@ import '../screens/business_screen.dart';
 import '../screens/history_screen.dart';
 import '../screens/invest_screen.dart';
 import '../screens/recap_screen.dart';
+import '../../platform/ocr.dart';
 import '../../platform/voice.dart';
 import '../widgets/common.dart';
 import '../widgets/guard.dart';
@@ -122,6 +123,13 @@ class _FeatureHubState extends State<FeatureHub> {
       'Catat',
       [
         ('Catat cepat', 'quick', 0xFFF59F00, openQuickEntry),
+        if (ocrSupported)
+          (
+            'Scan struk',
+            'receipt',
+            0xFF0F5C4D,
+            (c) => openTxnEditor(c, kind: TxKind.expense, scan: true),
+          ),
         if (Voice.supported) ('Catat suara', 'mic', 0xFFE5484D, openVoice),
         (
           'Transfer',

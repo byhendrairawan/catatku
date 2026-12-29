@@ -9,6 +9,13 @@ rilis, judulnya diganti menjadi nomor versi dan tanggalnya
 
 ## Belum dirilis
 
+- **Scan struk** kini ada di Windows dan Linux juga, dibaca di komputer sendiri
+  tanpa internet. Tombolnya ada di Beranda; Struk bulanan pindah ke Semua fitur.
+- Scan struk jauh lebih tahan foto miring, tidur, gelap, dan struk panjang.
+  Total dicocokkan dengan uang tunai dan kembaliannya, dan nama toko dikenali
+  walau logonya berupa gambar.
+- Bukti yang sudah terlampir bisa dibaca ulang, dan foto dari kamera tidak
+  hilang lagi bila Android menutup Catatku di tengah jalan.
 - **Riwayat dompet**: ketuk dompet untuk melihat semua catatannya dan saldo tiap hari.
 - **Cocokkan saldo**: masukkan saldo asli dari bank, lalu Catatku menunjukkan catatan yang mungkin salah, dobel, atau terlewat.
 - **Pindahan dari aplikasi lain** lewat CSV: dompet, kategori, dan transfer ikut terbaca, dan bisa dibatalkan.

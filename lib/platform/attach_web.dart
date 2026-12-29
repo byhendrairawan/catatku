@@ -14,6 +14,10 @@ String? receiptName(String ref) =>
 
 Future<void> initReceipts() async {}
 
+Future<void> markScan(bool on) async {}
+
+Future<bool> markedScan() async => false;
+
 Future<String?> receiptPath(String ref) async => null;
 
 Future<Uint8List?> readReceipt(String ref) async =>

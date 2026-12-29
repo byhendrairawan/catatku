@@ -4,7 +4,7 @@ Ringkasannya ada di [README](../README.md).
 
 - **Beranda**: sisa uang bulan ini, batas aman belanja per hari (sudah dikurangi tagihan yang akan datang), **perkiraan saldo** 30 sampai 90 hari ke depan (bisa mencoba "bagaimana kalau" beli sesuatu, ada tagihan baru, atau lebih hemat), insight bulanan, tagihan terdekat, ringkasan anggaran, dan hari tanpa belanja.
 - **Catat**:
-  - **Scan struk otomatis** di HP: foto struk, lalu total, tanggal, dan nama toko terisi sendiri (dibaca di perangkat, tanpa internet).
+  - **Scan struk otomatis** di HP, Windows, dan Linux: foto struk, lalu total, tanggal, dan nama toko terisi sendiri (dibaca di perangkat, tanpa internet).
   - Pengeluaran, pemasukan, dan transfer, dengan keypad kalkulator.
   - **Catat cepat** dari teks ("makan siang 25rb", "gaji 8jt"). Tekan lama tombol +, atau tombol Q di desktop.
   - **Split** satu transaksi ke beberapa kategori, **#tag** di catatan, **mata uang asing** dengan kurs terbaru sekali ketuk, dan **bukti transaksi** (foto struk, nota, atau tangkapan layar transfer) untuk pengeluaran, pemasukan, dan transfer, langsung dari tombol **Bukti** di layar catat.

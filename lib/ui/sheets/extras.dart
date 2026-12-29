@@ -1444,7 +1444,7 @@ Future<void> showReceipt(BuildContext context, String ref) => showPop(
   ),
 );
 
-enum ProofAction { view, scan, camera, file, remove }
+enum ProofAction { view, read, scan, camera, file, remove }
 
 /// Menanyakan apa yang dilakukan dengan bukti transaksi. Di komputer tanpa
 /// kamera langsung ke pemilih berkas, karena tidak ada yang perlu dipilih.
@@ -1454,15 +1454,21 @@ Future<ProofAction?> askProof(
   bool scan = false,
 }) async {
   final cam = canUseCamera;
-  if (!attached && !cam) return ProofAction.file;
+  if (!attached && !cam && !scan) return ProofAction.file;
   final items = <(ProofAction, IconData, String)>[
     if (attached) (ProofAction.view, PhR.eye, 'Lihat bukti'),
+    if (scan && attached)
+      (ProofAction.read, PhR.scan, 'Baca bukti ini, isi otomatis'),
     if (scan) (ProofAction.scan, PhR.scan, 'Scan struk, isi otomatis'),
     if (cam) (ProofAction.camera, PhR.camera, 'Ambil foto'),
     (
       ProofAction.file,
       PhB.image,
-      cam ? 'Pilih dari galeri' : 'Ganti dengan gambar lain',
+      cam
+          ? 'Pilih dari galeri'
+          : attached
+          ? 'Ganti dengan gambar lain'
+          : 'Lampirkan gambar saja',
     ),
     if (attached) (ProofAction.remove, PhR.trash, 'Lepas bukti'),
   ];

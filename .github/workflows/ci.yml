@@ -134,6 +134,10 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter build linux --release
+      - name: Pembaca struk dengan foto sungguhan
+        env:
+          OCR_PAKET: build/linux/x64/release/bundle
+        run: flutter test test/ocr
       - run: tool/package_linux.sh v0.0.0-ci
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -155,6 +159,10 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter build windows --release
+      - name: Pembaca struk dengan foto sungguhan
+        env:
+          OCR_PAKET: build\windows\x64\runner\Release
+        run: flutter test test/ocr
       - name: Pasang Inno Setup
         run: choco install innosetup -y --no-progress
       - name: Bungkus pemasang dan zip

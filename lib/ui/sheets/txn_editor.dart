@@ -352,7 +352,7 @@ class _TxnEditorState extends State<TxnEditor> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         final photo = widget.photo;
-        photo == null ? _scan() : _readPhoto(() => attachPhoto(photo, d.id));
+        photo == null ? _scan() : _readPhoto(() async => photo);
       });
     }
   }
@@ -400,6 +400,7 @@ class _TxnEditorState extends State<TxnEditor> {
 
   /// Foto struk → baca teks di perangkat → isi jumlah, tanggal, toko, dan kategori.
   Future<void> _scan() async {
+    if (!canUseCamera) return _readPhoto(pickScan);
     final src = await showModalBottomSheet<bool>(
       context: context,
       sheetAnimationStyle: Motion.sheet,
@@ -422,21 +423,38 @@ class _TxnEditorState extends State<TxnEditor> {
       ),
     );
     if (src == null || !mounted) return;
-    await _readPhoto(() => pickReceipt(d.id, camera: src));
+    await _readPhoto(() => pickScan(camera: src));
   }
 
-  Future<void> _readPhoto(Future<String?> Function() pick) async {
-    setState(() => scanning = true);
+  /// Membaca foto dari [pick] lalu melampirkannya. [attached] berarti fotonya
+  /// sudah terlampir.
+  Future<void> _readPhoto(
+    Future<Uint8List?> Function() pick, {
+    bool attached = false,
+  }) async {
+    if (scanning) return;
     try {
-      final ref = await pick();
-      if (ref == null) return;
-      final path = await receiptPath(ref);
-      final text = path == null ? null : await recognizeText(path);
+      final photo = await pick();
+      if (photo == null || !mounted) return;
+      setState(() => scanning = true);
+      // Dilampirkan dulu, supaya fotonya tidak hilang bila gagal dibaca.
+      if (!attached) {
+        final ref = await attachPhoto(photo, d.id);
+        if (!mounted) return;
+        setState(() => d.attachment = ref);
+      }
+      final text = await readReceiptText(photo, d.id);
       if (!mounted) return;
-      final g = parseReceipt(text ?? '');
+      if (text == null || text.trim().isEmpty) {
+        return toast(
+          context,
+          'Tulisan di foto tidak terbaca. Foto lagi lebih dekat, lurus, dan '
+          'di tempat terang.',
+        );
+      }
+      final g = parseReceipt(text);
       final r = context.repo;
       setState(() {
-        d.attachment = ref;
         if (g.total != null) expr = '${g.total}';
         if (g.date != null) {
           d.occurredAt = DateTime(
@@ -450,14 +468,21 @@ class _TxnEditorState extends State<TxnEditor> {
         if (g.merchant.isNotEmpty && memo.text.trim().isEmpty) {
           memo.text = g.merchant;
         }
-        // Aturan sendiri untuk tokonya menang atas kata di struknya.
-        final guess = parseQuick('${g.merchant} ${text ?? ''} 1', r.categories);
+        // Aturan sendiri untuk tokonya menang, lalu nama tokonya, baru kata di
+        // struknya: belanja di minimarket bukan "Mi instan" hanya karena ada
+        // mi di dalamnya.
+        String? known(String words) {
+          final g = parseQuick('$words 1', r.categories);
+          return g?.kind == TxKind.expense ? g?.categoryId : null;
+        }
+
         final category =
             ruleCategory(r, TxKind.expense, memo.text) ??
-            (guess?.kind == TxKind.expense ? guess?.categoryId : null);
+            known(g.merchant) ??
+            known(text);
         if (category != null) _pickCategory(category);
       });
-      final items = parseReceiptItems(text ?? '', total: g.total);
+      final items = parseReceiptItems(text, total: g.total);
       if (items.length > 1) {
         guessItems(r, items);
         return await _openItems(items);
@@ -513,6 +538,8 @@ class _TxnEditorState extends State<TxnEditor> {
         await showReceipt(context, d.attachment!);
       case ProofAction.remove:
         setState(() => d.attachment = null);
+      case ProofAction.read:
+        await _readPhoto(() => readReceipt(d.attachment!), attached: true);
       case ProofAction.scan:
         await _scan();
       case ProofAction.camera || ProofAction.file:
@@ -1530,6 +1557,17 @@ class _TxnEditorState extends State<TxnEditor> {
           _ProofButton(attachment: d.attachment, busy: scanning, onTap: _proof),
         ],
       ),
+      if (scanning)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Semantics(
+            liveRegion: true,
+            child: Text(
+              'Membaca struk…',
+              style: TextStyle(fontSize: 13, color: context.c.mute),
+            ),
+          ),
+        ),
       if (secret != null)
         Padding(
           padding: const EdgeInsets.only(top: 6),
