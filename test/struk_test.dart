@@ -207,6 +207,12 @@ void main() {
     );
     expect(total('0060 TAS 880100\nTOTAL(2 item) 120,000\nCC 0'), 120000);
     expect(total('NASI 45.000\nTotal item 3'), 45000);
+    expect(
+      total('Cub Total 15,000\nTotal 16,50\nCash 50,000\nKembal i 33,500'),
+      16500,
+    );
+    expect(total('SUS T8TAL. 194,000\n19,400\nTOTAL 174,600'), 174600);
+    expect(total('A 28.000\nTOTAL 88. 00\nCASH 88. 000\nCHANGED 0'), 88000);
     expect(total('SUBTOTAL 325,600\nTOTAL 377-859'), 377859);
   });
   test('barang: baris jumlah dengan tulisan apa pun bukan barang', () {

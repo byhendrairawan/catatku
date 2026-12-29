@@ -15,12 +15,50 @@ final OcrFiles? _desktop = Platform.isWindows || Platform.isLinux
 bool get ocrSupported => _phone || _desktop != null;
 
 Future<String?> recognizeText(String path) async {
-  if (_phone) return layoutText(await _mlKit(path));
+  if (_phone) return layoutText(await readOnPhone(path));
   final files = _desktop;
   return files == null ? null : layoutText(await readImageFile(path, files));
 }
 
-Future<List<OcrPiece>> _mlKit(String path) async {
+/// Huruf di gambar kecil (kiriman WhatsApp, tangkapan layar) terlalu kecil
+/// untuk ML Kit: 88.000 terbaca 88.00. Diperbesar dua kali jauh lebih tepat.
+Future<File?> _enlarged(String path) async {
+  final codec = await ui.instantiateImageCodecWithSize(
+    await ui.ImmutableBuffer.fromUint8List(await File(path).readAsBytes()),
+    getTargetSize: (w, h) => max(w, h) < 2000
+        ? ui.TargetImageSize(width: w * 2, height: h * 2)
+        // Sudah cukup besar; tidak perlu dibuka utuh.
+        : const ui.TargetImageSize(width: 1, height: 1),
+  );
+  final img = (await codec.getNextFrame()).image;
+  codec.dispose();
+  try {
+    if (img.width == 1) return null;
+    final png = await img.toByteData(format: ui.ImageByteFormat.png);
+    final dir = await Directory.systemTemp.createTemp('struk');
+    return await File('${dir.path}/besar.png')
+        .writeAsBytes(png!.buffer.asUint8List());
+  } finally {
+    img.dispose();
+  }
+}
+
+/// Membaca berkas gambar dengan ML Kit (Android dan iOS).
+Future<List<OcrPiece>> readOnPhone(String path) async {
+  File? big;
+  try {
+    big = await _enlarged(path);
+  } catch (_) {
+    // Format yang tidak dikenali Flutter diserahkan apa adanya ke ML Kit.
+  }
+  try {
+    return await _mlKitPieces(big?.path ?? path);
+  } finally {
+    await big?.parent.delete(recursive: true);
+  }
+}
+
+Future<List<OcrPiece>> _mlKitPieces(String path) async {
   final r = TextRecognizer(script: TextRecognitionScript.latin);
   try {
     final res = await r.processImage(InputImage.fromFilePath(path));

@@ -76,12 +76,17 @@ bool _near(String a, String b) {
   return a.length - i - j <= slack && b.length - i - j <= slack;
 }
 
-String _keyText(String line) =>
-    line.toLowerCase().replaceAllMapped(RegExp('[a-z][a-z0-9]{3,}'), (m) {
+String _keyText(String line) => line
+    .toLowerCase()
+    .replaceAllMapped(RegExp('[a-z][a-z0-9]{3,}'), (m) {
       final w = m[0]!;
       if (_words.contains(w)) return w;
       return _words.firstWhere((k) => _near(w, k), orElse: () => w);
-    });
+    })
+    .replaceFirst(_likeSub, 'sub total');
+
+/// "Cub Total", "SUS TOTAL": subtotal yang huruf depannya salah baca.
+final _likeSub = RegExp(r'\b(?:s[a-z0-9]{2}|[a-z0-9]ub)\W{1,2}total');
 
 /// Kata kunci total, dari yang paling meyakinkan.
 const _totalKeys = [
@@ -332,7 +337,7 @@ int? _amountAt(List<String> lines, int i) {
   return RegExp('[A-Za-z]{3}').hasMatch(next) ? null : _amountIn(next);
 }
 
-final _changeWord = RegExp(r'\bkembali(?:an)?\b|\bchanged?\b');
+final _changeWord = RegExp(r'\bkembal ?i(?:an)?\b|\bchanged?\b');
 final _cashWord = RegExp(r'\btunai\b|\bcash\b|^\W*(?:di)?bayar\b');
 
 final _cashless = RegExp(
@@ -361,6 +366,7 @@ int _withTax(List<String> lines, List<String> low, int i, int sub) {
 
 int? _findTotal(List<String> lines, List<String> low) {
   int? total;
+  var sub = 0; // terisi bila totalnya cuma dikira-kira dari subtotal
   outer:
   for (final key in _totalKeys) {
     if (key == _beforeTax) {
@@ -394,6 +400,7 @@ int? _findTotal(List<String> lines, List<String> low) {
       // Hanya subtotal yang terbaca: tambah pajak dan layanan di bawahnya.
       if (key == _beforeTax || key.startsWith('sub')) {
         total = _withTax(lines, low, i, v);
+        sub = v;
         break outer;
       }
       if (!loose) {
@@ -407,18 +414,21 @@ int? _findTotal(List<String> lines, List<String> low) {
 
   // Uang tunai dikurangi kembalian adalah yang benar-benar dibayar.
   int? cash, change;
+  var exact = false; // uangnya pas, kembaliannya 0
   for (var i = 0; i < lines.length; i++) {
     if (_changeWord.hasMatch(low[i])) {
       change ??= _amountAt(lines, i);
+      exact |= RegExp(r'\D[0o]$').hasMatch(low[i]);
     } else if (_cashWord.hasMatch(low[i]) && !low[i].contains('total')) {
       cash ??= _amountAt(lines, i);
     }
   }
-  if (cash != null && change != null && cash > change) {
-    final paid = cash - change;
+  if (cash != null && (exact && change == null || (change ?? cash) < cash)) {
+    final paid = cash - (change ?? 0);
     // Totalnya tidak terbaca, atau terbaca lain padahal selisih itu tercetak
     // juga di struknya.
     if (total == null ||
+        sub > 0 && paid >= sub && paid <= sub * 1.3 ||
         total != paid && lines.any((l) => _amountsIn(l).contains(paid))) {
       return paid;
     }
