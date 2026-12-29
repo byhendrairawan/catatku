@@ -9,6 +9,9 @@ rilis, judulnya diganti menjadi nomor versi dan tanggalnya
 
 ## Belum dirilis
 
+- 141 subkategori dan 3 kategori utama baru: Hobi & kerajinan, Pasangan & kencan, serta Royalti & lisensi. Kategori yang sudah kamu ubah atau hapus tidak disentuh.
+- 67 ikon baru dengan emoji 3D pasangannya, dan pemilih ikon per kelompok yang bisa dicari.
+
 ## 1.85.0 (2026-12-29)
 
 - Gulir lebih ringan, dan tiga perbaikan bug investasi.

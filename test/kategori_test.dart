@@ -135,7 +135,9 @@ void main() {
     await migrateCategories(r, since: 5);
     expect(r.rootsOf(TxKind.expense).map((c) => c.name), [
       'Ngopi',
+      'Hobi & kerajinan',
       'Iklan & promosi',
+      'Pasangan & kencan',
       'Pertanian & ternak',
       'Tak terduga',
       'Lainnya',
@@ -153,7 +155,7 @@ void main() {
       u.rootsOf(TxKind.expense).where((c) => c.name == 'Iklan & promosi'),
       hasLength(1),
     );
-    expect(u.childrenOf('i'), hasLength(10));
+    expect(u.childrenOf('i'), hasLength(13));
   });
 
   test('membuka data v1.45 menambah kategori iklan sekali saja', () async {
@@ -177,7 +179,8 @@ void main() {
     r.settings.extra
       ..remove('catV6')
       ..remove('catV7')
-      ..remove('catV8');
+      ..remove('catV8')
+      ..remove('catV9');
     await r.saveSettings();
     await db.close();
     r = await open();
@@ -203,7 +206,8 @@ void main() {
     await stringMapStoreFactory.store('categories').record(id).delete(db);
     r.settings.extra
       ..remove('catV7')
-      ..remove('catV8');
+      ..remove('catV8')
+      ..remove('catV9');
     // Kategori lama yang sudah diganti namanya tidak boleh muncul lagi.
     await r.upsert(byName(r, 'Sumbangan')!..name = 'Donasi');
     await r.saveSettings();
