@@ -9,6 +9,12 @@ rilis, judulnya diganti menjadi nomor versi dan tanggalnya
 
 ## Belum dirilis
 
+- **Riwayat dompet**: ketuk dompet untuk melihat semua catatannya dan saldo tiap hari.
+- **Cocokkan saldo**: masukkan saldo asli dari bank, lalu Catatku menunjukkan catatan yang mungkin salah, dobel, atau terlewat.
+- **Pindahan dari aplikasi lain** lewat CSV: dompet, kategori, dan transfer ikut terbaca, dan bisa dibatalkan.
+- Huruf bisa dibesarkan sampai 200%, warna teks lebih jelas, dan semua tombol terbaca oleh pembaca layar.
+- Daftar pintasan keyboard di layar lebar (F1), ditambah Ctrl+N untuk mencatat dan Ctrl+F untuk mencari.
+
 ## 1.85.0 (2026-12-29)
 
 - Gulir lebih ringan, dan tiga perbaikan bug investasi.
