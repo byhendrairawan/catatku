@@ -1,0 +1,39 @@
+name: Laporan bug
+description: Ada yang tidak berjalan semestinya
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Halaman ini terbuka untuk umum. Tutupi nama, nominal, dan nomor
+        rekening sebelum melampirkan gambar. Untuk celah keamanan, jangan pakai
+        formulir ini; ikuti SECURITY.md.
+  - type: textarea
+    id: masalah
+    attributes:
+      label: Apa yang terjadi, dan apa yang seharusnya terjadi?
+    validations:
+      required: true
+  - type: textarea
+    id: langkah
+    attributes:
+      label: Langkah untuk mengulanginya
+      placeholder: |
+        1. Buka ...
+        2. Tekan ...
+    validations:
+      required: true
+  - type: input
+    id: versi
+    attributes:
+      label: Versi aplikasi
+      description: Lihat Pengaturan, bagian Tentang.
+    validations:
+      required: true
+  - type: dropdown
+    id: perangkat
+    attributes:
+      label: Perangkat
+      options: [Android, Windows, Linux, Web, iOS, macOS]
+    validations:
+      required: true

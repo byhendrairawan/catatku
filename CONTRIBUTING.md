@@ -8,7 +8,8 @@ dialihkan ke pemilik proyek.
 ## Persiapan
 
 - Flutter **stable** terbaru (proyek memakai `package:material_ui`).
-- Linux: `clang cmake ninja-build pkg-config libgtk-3-dev`.
+- Linux: `clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev
+  libunwind-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev`.
 - Docker (opsional) untuk integration test sinkronisasi.
 
 ```bash
@@ -37,6 +38,8 @@ tool/sync_test_server.sh stop
 ```
 
 ## Gaya kode
+
+Susunan foldernya dijelaskan di [docs/arsitektur.md](docs/arsitektur.md).
 
 - Logika murni (perhitungan, aturan) di `lib/domain/` dan wajib ada unit
   test. Coverage lapisan logika dijaga minimal 85%.
@@ -73,7 +76,9 @@ tool/sync_test_server.sh stop
 
 - Satu PR untuk satu tujuan. Jelaskan apa yang berubah bagi pengguna dan
   cara mengujinya.
-- Naikkan `version` di `pubspec.yaml` hanya saat menyiapkan rilis.
+- Catat perubahan yang terasa bagi pengguna di [CHANGELOG.md](CHANGELOG.md),
+  bagian **Belum dirilis**.
+- Naikkan versi hanya saat menyiapkan rilis: [docs/rilis.md](docs/rilis.md).
 
 ## Melaporkan bug
 
