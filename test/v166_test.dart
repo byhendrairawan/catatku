@@ -1,3 +1,4 @@
+import 'package:catatku/core/look.dart';
 import 'package:catatku/core/presets.dart';
 import 'package:catatku/core/theme.dart';
 import 'package:catatku/data/models.dart';
@@ -21,9 +22,10 @@ void main() {
     double text = 1,
     int balance = 12620330,
     int variant = 1,
+    String theme = 'lukisan',
   }) => t.pumpWidget(
     MaterialApp(
-      theme: buildTheme(Brightness.dark),
+      theme: buildTheme(Brightness.dark, palette: theme),
       home: MediaQuery(
         data: MediaQueryData(textScaler: TextScaler.linear(text)),
         child: Scaffold(
@@ -57,16 +59,19 @@ void main() {
   test('teks terbaca di bukit terdepan untuk semua warna dompet', () {
     for (final color in [...palette, for (final m in bankMarks) m.color]) {
       for (final dark in [true, false]) {
-        final ground = CardScenePainter.groundOf(
-          moneyCardColors(color, dark: dark),
-        );
-        // Nama ditulis putih 90%.
-        final name = Color.alphaBlend(const Color(0xE6FFFFFF), ground);
-        expect(
-          (name.computeLuminance() + .05) / (ground.computeLuminance() + .05),
-          greaterThan(4.5),
-          reason: '$color gelap: $dark',
-        );
+        for (final style in CardStyle.values) {
+          final ground = CardScenePainter.groundOf(
+            moneyCardColors(color, dark: dark),
+            style,
+          );
+          // Nama ditulis putih 90%.
+          final name = Color.alphaBlend(const Color(0xE6FFFFFF), ground);
+          expect(
+            (name.computeLuminance() + .05) / (ground.computeLuminance() + .05),
+            greaterThan(4.5),
+            reason: '$color gelap: $dark $style',
+          );
+        }
       }
     }
   });
@@ -116,5 +121,14 @@ void main() {
     }
     await show(t, name: 'BCA', kind: 'credit');
     expect(scene(t).sun, isFalse);
+  });
+
+  testWidgets('gambar kartu mengikuti tema', (t) async {
+    for (final p in palettes) {
+      await show(t, name: 'BCA', kind: 'bank', theme: p.key);
+      await t.pumpAndSettle();
+      expect(scene(t).style, p.light.look.style, reason: p.key);
+    }
+    expect({for (final p in palettes) p.light.look.style}, hasLength(3));
   });
 }

@@ -6,6 +6,7 @@ import '../../core/look.dart';
 import '../../core/theme.dart';
 import 'common.dart';
 import 'money_card.dart';
+import 'painting.dart';
 
 /// Map kertas: lidah di kiri atas, dua lembar kertas mengintip dengan beberapa
 /// ikon isinya, dan sampul depan bernama. Sampulnya condong saat dibuka.
@@ -50,6 +51,7 @@ class PaperFolder extends StatelessWidget {
         ? Color.lerp(c.surface, c.ink, .1)!
         : Color.lerp(c.surface, Colors.white, .7)!;
     final height = heightOf(context);
+    final plain = context.look.style == CardStyle.paper;
     return Semantics(
       button: true,
       expanded: open,
@@ -113,7 +115,16 @@ class PaperFolder extends StatelessWidget {
                           ..setEntry(3, 2, 1 / 420)
                           ..rotateX(.38 * t),
                         child: Container(
-                          padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+                          clipBehavior: Clip.antiAlias,
+                          foregroundDecoration: plain
+                              ? null
+                              : BoxDecoration(
+                                  borderRadius: small,
+                                  border: Border.all(
+                                    color: context.look.edge(c),
+                                    width: 1.4,
+                                  ),
+                                ),
                           decoration: BoxDecoration(
                             color: front,
                             borderRadius: small,
@@ -125,31 +136,42 @@ class PaperFolder extends StatelessWidget {
                               ),
                             ],
                           ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                name,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 15,
-                                  height: 1.25,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                          child: CustomPaint(
+                            // Motif temanya memudar dari pojok sampul.
+                            painter: plain
+                                ? null
+                                : cornerPainter(c, const Color(0xFFF6E3B8)),
+                            child: Container(
+                              width: double.infinity,
+                              height: double.infinity,
+                              padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    name,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 15,
+                                      height: 1.25,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  Text(
+                                    note,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 13,
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              Text(
-                                note,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 13,
-                                  height: 1.4,
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
                         ),
                       ),

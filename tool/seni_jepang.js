@@ -89,7 +89,7 @@ function ukiyo(kind,W,H,part){
   +fuji(700,352,1040,232,{top:'#8fa3bb',mid:'#c3cbd0',foot:'#f3e8d4',snow:'#fbf5e6',line:'#6f819c',lineA:.55,lw:1.3})
   +kasumi(930,166,1.7,'#faf1de',.95)+kasumi(330,250,2,'#faf1de',.95)+kasumi(300,60,1.4,'#faf1de',.7)+kasumi(980,300,1.9,'#faf1de',.9)
   +seigaiha(0,370,W,H-530,30,'#b7a47c',.2)
-  +crane(470,110,1,-8)+crane(400,150,.7,-4)+crane(540,72,.6,-10)+sea(H-86,1.25);
+  +crane(690,104,1,-8)+crane(620,144,.7,-4)+crane(760,66,.6,-10)+sea(H-86,1.25);
  }else{
   const p=PART[part??'sore'];const [s,sk]=lin(p.sky);sd=sk;const line=p.night?'#0f1a33':INK,fc=p.night?'#dfe3ea':FOAM;
   const stars=()=>{const R=rng(12);let t='';for(let i=0;i<22;i++)t+=`<circle cx="${f(380+R()*180)}" cy="${f(R()*110)}" r="${f(.5+R()*.8)}" fill="#fbf0cd" opacity="${f(.4+R()*.6)}"/>`;return t};
@@ -132,7 +132,7 @@ function sumi(kind,W,H,part){
   +kasumi(wide?900:236,wide?160:112,wide?1.6:.9,'#2c2520',.9)+kasumi(wide?320:-20,wide?250:176,wide?1.9:1.1,'#241e1a',.9)
   +seigaiha(0,wide?380:270,W,H-(wide?530:420),wide?30:22,'#d8c6a6',.045)
   +bamboo(wide?1262:384,wide?470:330,wide?420:270,wide?10:7,'#53493f',.4,-5)+bamboo(wide?1226:366,wide?470:330,wide?330:200,wide?7:5,'#453c34',.4,-9)
-  +(wide?crane(470,110,1,-8,{white:cream,ink:'#0f0c0a'})+crane(400,150,.7,-4,{white:cream,ink:'#0f0c0a'}):crane(276,30,.42,-8,{white:cream,ink:'#0f0c0a'})+crane(248,15,.28,-4,{white:cream,ink:'#0f0c0a'}))+foot(H-(wide?130:128),k);
+  +(wide?crane(690,104,1,-8,{white:cream,ink:'#0f0c0a'})+crane(620,144,.7,-4,{white:cream,ink:'#0f0c0a'}):crane(276,30,.42,-8,{white:cream,ink:'#0f0c0a'})+crane(248,15,.28,-4,{white:cream,ink:'#0f0c0a'}))+foot(H-(wide?130:128),k);
  }else{const p=SPART[part??'malam'];const [s,sd]=lin(p.sky);d=sd;
   o=`<rect width="${W}" height="${H}" fill="url(#${s})"/>`+disc(500,p.my,52,p.moon[0],p.moon[1],{glow:.13})
   +wash(W,190,120,5,'#8c8073',.5)+fuji(470,222,300,112,{top:'#14100e',mid:'#3b322c',foot:'#6b5d50',footA:.2,snow:'#e6d9c3',line:'#0f0c0a',lw:1})
