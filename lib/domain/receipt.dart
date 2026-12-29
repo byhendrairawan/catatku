@@ -14,37 +14,101 @@ class ReceiptGuess {
   final String merchant;
 }
 
+/// Angka uang: ribuan bertitik atau berkoma, boleh dengan sen di belakangnya.
 final _num = RegExp(
-  r'(?:rp\.?\s*)?(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?|\d{4,9}(?:[.,]\d{2})?)',
-  caseSensitive: false,
+  r'(?<!\d|\d[.,])(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?|\d{4,9}(?:[.,]\d{2})?)(?![\d%]|[.,]\d)',
 );
+
+/// Huruf yang sering tertukar dengan angka, dan spasi di tengah nominal.
+final _spacedNumber = RegExp(r'(\d) ?([.,]) ?(?=\d{3}(?!\d))');
+final _mixedNumber = RegExp(
+  r'(?<![A-Za-z0-9])(?=[^ ]*\d)[\dOoIl|SB]{1,3}(?:[.,][\dOoIl|SB]{3})+(?![A-Za-z0-9])',
+);
+final _zeroInWord = RegExp(
+  '(?<=[A-Za-z]{2})0(?=[A-Za-z])|(?<=[A-Za-z])0(?=[A-Za-z]{2})',
+);
+
+/// Membetulkan salah baca yang umum: "94.9OO" menjadi "94.900", "T0TAL"
+/// menjadi "TOTAL", "27 .500" menjadi "27.500".
+String cleanReceiptText(String text) => text
+    .replaceAll('×', 'x')
+    .replaceAllMapped(
+      _mixedNumber,
+      (m) => m[0]!
+          .replaceAll(RegExp('[Oo]'), '0')
+          .replaceAll(RegExp('[Il|]'), '1')
+          .replaceAll('S', '5')
+          .replaceAll('B', '8'),
+    )
+    .replaceAllMapped(_spacedNumber, (m) => '${m[1]}${m[2]}')
+    .replaceAllMapped(_zeroInWord, (m) {
+      // Ikut besar kecilnya huruf di sebelah kirinya.
+      final before = m.input[m.start - 1];
+      return before == before.toUpperCase() ? 'O' : 'o';
+    });
+
+/// Kata kunci yang salah baca satu huruf ("TOTAI", "KEMBAL1") tetap dikenali.
+const _words = [
+  'total', 'subtotal', 'tunai', 'kembali', 'kembalian', 'jumlah', //
+  'belanja', 'diskon', 'pembayaran', 'tagihan',
+];
+
+bool _near(String a, String b) {
+  if ((a.length - b.length).abs() > 1) return false;
+  var i = 0;
+  while (i < a.length && i < b.length && a[i] == b[i]) {
+    i++;
+  }
+  var j = 0;
+  while (j < a.length - i &&
+      j < b.length - i &&
+      a[a.length - 1 - j] == b[b.length - 1 - j]) {
+    j++;
+  }
+  return a.length - i - j <= 1 && b.length - i - j <= 1;
+}
+
+String _keyText(String line) =>
+    line.toLowerCase().replaceAllMapped(RegExp('[a-z][a-z0-9]{3,}'), (m) {
+      final w = m[0]!;
+      if (_words.contains(w)) return w;
+      return _words.firstWhere((k) => _near(w, k), orElse: () => w);
+    });
 
 /// Kata kunci total, dari yang paling meyakinkan.
 const _totalKeys = [
   'grand total',
   'total bayar',
-  'total belanja',
   'total pembayaran',
-  'total harga',
+  'total yang dibayar',
   'jumlah bayar',
+  'jumlah pembayaran',
   'total tagihan',
   'harus dibayar',
   'amount due',
+  'total belanja',
+  'total harga',
+  'total transaksi',
   'total',
   'jumlah',
   'tagihan',
   'netto',
+  'nominal',
   // "Total (termasuk PPN)", "Total debit": dipakai bila tidak ada yang lebih
   // jelas di atas.
   _looseTotal,
+  'harga jual',
   'subtotal',
   'sub total',
+  'subttl',
 ];
 
 const _looseTotal = 'total ';
 
 /// Baris "total ..." yang jelas bukan jumlah belanja.
-const _neverTotal = ['diskon', 'disc', 'hemat', 'poin', 'point', 'kembali'];
+const _neverTotal = [
+  'diskon', 'disc', 'hemat', 'poin', 'point', 'kembali', 'saldo', 'sisa', //
+];
 
 const _notTotal = [
   'kembali',
@@ -56,6 +120,7 @@ const _notTotal = [
   'disc',
   'hemat',
   'ppn',
+  'dpp',
   'pajak',
   'tax',
   'qty',
@@ -67,54 +132,205 @@ const _notTotal = [
   'kartu',
 ];
 
+/// Baris yang angkanya bukan uang.
+final _notMoney = RegExp(
+  r'\b(?:telp|tel|tlp|phone|hp|wa|npwp|no|kasir|trx|id|member|call|sms|fax|'
+  r'kode|ref|rrn|stan|mid|tid|approval|invoice|order|bon|struk|jl|jalan)\b',
+);
+
 int? _amountIn(String line) {
   int? best;
-  for (final m in _num.allMatches(line)) {
-    var t = m.group(1)!;
-    t = t.replaceFirst(RegExp(r'[.,]\d{2}$'), '');
-    final v = int.tryParse(t.replaceAll(RegExp(r'[.,]'), ''));
-    if (v == null || v < 100) continue;
-    if (best == null || v > best) best = v;
+  for (final v in _amountsIn(line)) {
+    if (v >= 100 && (best == null || v > best)) best = v;
   }
   return best;
 }
 
-DateTime? _dateIn(String line) {
-  final pats = [
-    RegExp(r'\d{4}-\d{1,2}-\d{1,2}'),
-    RegExp(r'\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}'),
-    RegExp(r'\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}'),
-  ];
-  for (final p in pats) {
-    final m = p.firstMatch(line);
-    if (m == null) continue;
-    final d = parseLooseDate(m.group(0)!);
-    if (d != null &&
-        d.month >= 1 &&
-        d.month <= 12 &&
-        d.day >= 1 &&
-        d.day <= 31 &&
-        d.year > 2000 &&
-        d.year < 2100) {
-      return d;
-    }
-  }
-  return null;
+Iterable<int> _amountsIn(String line) => [
+  for (final m in _num.allMatches(line)) _int(m[1]!),
+];
+
+final _dates = [
+  RegExp(r'(?<!\d|\d\.)(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?=\D|\d\d:|$)'),
+  RegExp(
+    r'(?<!\d|\d\.)(\d{1,2})\s?[/.-]\s?(\d{1,2})\s?[/.-]\s?(\d{4})(?=\D|\d\d:|$)',
+  ),
+  RegExp(r'(?<!\d|\d\.)(\d{1,2})[/.-](\d{1,2})[/.-](\d{2})(?=\D|\d\d:|$)'),
+  RegExp(
+    r"(?<!\d)(\d{1,2})[\s/.'-]{0,2}([a-z]{3,9})\.?[\s/.,'-]{0,2}(\d{4}|\d{2})(?=\D|\d\d:|$)",
+    caseSensitive: false,
+  ),
+  RegExp(
+    r'\b([a-z]{3,9})\.?\s?(\d{1,2}),?\s?(\d{4})(?=\D|\d\d:|$)',
+    caseSensitive: false,
+  ),
+];
+
+DateTime? _real(int y, int m, int d) {
+  if (y < 100) y += 2000;
+  if (y <= 2000 || y >= 2100 || m < 1 || m > 12 || d < 1) return null;
+  final x = DateTime(y, m, d);
+  return x.month == m && x.day == d ? x : null;
 }
 
-ReceiptGuess parseReceipt(String text) {
-  final lines = text
-      .split('\n')
-      .map((l) => l.trim())
-      .where((l) => l.isNotEmpty)
-      .toList();
-  final lower = lines.map((l) => l.toLowerCase()).toList();
+int _month(String s) =>
+    const {
+      'jan': 1, 'feb': 2, 'mar': 3, 'apr': 4, 'mei': 5, 'may': 5, 'jun': 6, //
+      'jul': 7, 'agu': 8, 'ags': 8, 'aug': 8, 'sep': 9, 'okt': 10, 'oct': 10,
+      'nov': 11, 'nop': 11, 'des': 12, 'dec': 12,
+    }[s.toLowerCase().substring(0, 3)] ??
+    0;
 
+/// Semua tanggal yang mungkin di [line].
+Iterable<DateTime> _datesIn(String line) sync* {
+  for (final (i, p) in _dates.indexed) {
+    for (final m in p.allMatches(line)) {
+      int at(int g) => int.parse(m[g]!);
+      yield* switch (i) {
+        0 => [_real(at(1), at(2), at(3))],
+        // "12/25/2026" hanya masuk akal sebagai bulan/tanggal.
+        1 => [_real(at(3), at(2), at(1)) ?? _real(at(3), at(1), at(2))],
+        // Mesin kasir juga menulis 26/12/28 (tahun di depan).
+        2 => [_real(at(3), at(2), at(1)), _real(at(1), at(2), at(3))],
+        3 => [_real(at(3), _month(m[2]!), at(1))],
+        _ => [_real(at(3), _month(m[1]!), at(2))],
+      }.nonNulls;
+    }
+  }
+}
+
+final _otherDate = RegExp('berlaku|exp|sampai|s/d|promo|jatuh tempo');
+final _dateWord = RegExp('tgl|tanggal|date|waktu');
+final _hour = RegExp(r'\d:\d{2}');
+
+/// Tanggal belanja: bukan di masa depan, lebih percaya baris yang menyebut
+/// tanggal atau jam, lalu yang paling baru. Angka lain di struk (versi mesin,
+/// masa berlaku) sering mirip tanggal.
+DateTime? _findDate(List<String> lines, DateTime now) {
+  DateTime? best;
+  var bestRank = -2;
+  final limit = DateTime(now.year, now.month, now.day + 1);
+  for (final l in lines) {
+    final low = l.toLowerCase();
+    if (_otherDate.hasMatch(low)) continue;
+    final rank =
+        (_dateWord.hasMatch(low) ? 2 : 0) + (_hour.hasMatch(low) ? 1 : 0);
+    for (final d in _datesIn(l)) {
+      if (d.isAfter(limit)) continue;
+      // Lebih dari dua tahun lalu hampir selalu salah baca.
+      final r = now.difference(d).inDays > 730 ? -1 : rank;
+      if (r > bestRank || r == bestRank && d.isAfter(best!)) {
+        best = d;
+        bestRank = r;
+      }
+    }
+  }
+  return best;
+}
+
+/// Toko yang logonya berupa gambar, jadi namanya hanya muncul di baris lain.
+const _brands = {
+  'indomaret': 'Indomaret',
+  'indomarco': 'Indomaret',
+  'alfamart': 'Alfamart',
+  'sumber alfaria': 'Alfamart',
+  'alfamidi': 'Alfamidi',
+  'midi utama': 'Alfamidi',
+  'lawson': 'Lawson',
+  'familymart': 'FamilyMart',
+  'circle k': 'Circle K',
+  'super indo': 'Super Indo',
+  'superindo': 'Super Indo',
+  'lion super': 'Super Indo',
+  'hypermart': 'Hypermart',
+  'transmart': 'Transmart',
+  'lotte mart': 'Lotte Mart',
+  'pertamina': 'Pertamina',
+  'pertamax': 'Pertamina',
+  'pertalite': 'Pertamina',
+  'guardian': 'Guardian',
+  'watsons': 'Watsons',
+  'kimia farma': 'Kimia Farma',
+  'mcdonald': "McDonald's",
+  'rekso nasional': "McDonald's",
+  'fastfood indonesia': 'KFC',
+  'fast food indonesia': 'KFC',
+  'starbucks': 'Starbucks',
+  'mixue': 'Mixue',
+  'hokben': 'HokBen',
+  'eka bogainti': 'HokBen',
+  'mr. diy': 'MR.DIY',
+  'mr.diy': 'MR.DIY',
+  'miniso': 'Miniso',
+  'gramedia': 'Gramedia',
+};
+
+final _notShop = RegExp(
+  r'^\W*(?:jl|jln|jalan|telp|tel|tlp|phone|npwp|no|www|http|selamat|welcome|'
+  r'struk|nota|receipt|invoice|copy|kasir|cashier|tanggal|tgl|date|table|meja|'
+  r'order|ruko|komplek|lantai|terima kasih|thank|cabang|alamat|waktu|jam|'
+  r'transaksi|pembayaran|detail|bukti|rt|kec|kel|kab|kota|provinsi)\b|\.com|'
+  r'\bnpwp\b|@',
+  caseSensitive: false,
+);
+final _company = RegExp(r'\bpt\b|\btbk\b');
+
+String _brandIn(String low) {
+  for (final e in _brands.entries) {
+    if (low.contains(e.key)) return e.value;
+  }
+  return '';
+}
+
+String _findShop(List<String> lines) {
+  final low = [for (final l in lines) l.toLowerCase()];
+  String tidy(String l) => l
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .replaceAll(RegExp(r'^[^A-Za-z0-9]+|[\s\-_=*.,:;|]+$'), '');
+  // Baris atas yang memuat nama merek, lengkap dengan cabangnya.
+  for (var i = 0; i < lines.length && i < 6; i++) {
+    if (_brandIn(low[i]).isEmpty ||
+        _notShop.hasMatch(low[i]) ||
+        _company.hasMatch(low[i]) ||
+        _amountIn(lines[i]) != null) {
+      continue;
+    }
+    return tidy(lines[i]);
+  }
+  for (final l in low) {
+    // Merek di baris berharga adalah nama barang, bukan toko.
+    if (_brandIn(l) case final b when b.isNotEmpty && _amountIn(l) == null) {
+      return b;
+    }
+  }
+  for (final l in lines.take(6)) {
+    final letters = l.replaceAll(RegExp(r'[^A-Za-z]'), '').length;
+    if (letters < 3) continue;
+    if (_notShop.hasMatch(l) || _stop.hasMatch(l)) continue;
+    if (_datesIn(l).isNotEmpty || _amountIn(l) != null) continue;
+    return tidy(l);
+  }
+  return '';
+}
+
+/// Uang di baris ke-[i]: di baris itu, atau di baris berikutnya bila baris itu
+/// hanya berisi kata kuncinya.
+int? _amountAt(List<String> lines, int i) {
+  final here = _amountIn(lines[i]);
+  if (here != null || i + 1 == lines.length) return here;
+  final next = lines[i + 1];
+  return RegExp('[A-Za-z]{3}').hasMatch(next) ? null : _amountIn(next);
+}
+
+final _changeWord = RegExp(r'\bkembali(?:an)?\b|\bchange\b');
+final _cashWord = RegExp(r'\btunai\b|\bcash\b|^\W*(?:di)?bayar\b');
+
+int? _findTotal(List<String> lines, List<String> low) {
   int? total;
   outer:
   for (final key in _totalKeys) {
     for (var i = 0; i < lines.length; i++) {
-      final l = lower[i];
+      final l = low[i];
       final loose = key == _looseTotal;
       if (!l.contains(loose ? 'total' : key)) continue;
       if (_neverTotal.any(l.contains)) continue;
@@ -126,9 +342,7 @@ ReceiptGuess parseReceipt(String text) {
           (l.contains('sub') || l.contains('item') || l.contains('qty'))) {
         continue;
       }
-      final v =
-          _amountIn(lines[i]) ??
-          (i + 1 < lines.length ? _amountIn(lines[i + 1]) : null);
+      final v = _amountAt(lines, i);
       if (v == null) continue;
       if (!loose) {
         total = v;
@@ -138,36 +352,51 @@ ReceiptGuess parseReceipt(String text) {
     }
     if (total != null) break;
   }
-  // Cadangan: angka terbesar, kecuali baris uang tunai/kembalian.
-  if (total == null) {
-    for (var i = 0; i < lines.length; i++) {
-      if (_notTotal.any((n) => lower[i].contains(n))) continue;
-      final v = _amountIn(lines[i]);
-      if (v != null && v < 100000000 && (total == null || v > total)) total = v;
+
+  // Uang tunai dikurangi kembalian adalah yang benar-benar dibayar.
+  int? cash, change;
+  for (var i = 0; i < lines.length; i++) {
+    if (_changeWord.hasMatch(low[i])) {
+      change ??= _amountAt(lines, i);
+    } else if (_cashWord.hasMatch(low[i]) && !low[i].contains('total')) {
+      cash ??= _amountAt(lines, i);
     }
   }
-
-  DateTime? date;
-  for (final l in lines) {
-    date = _dateIn(l);
-    if (date != null) break;
-  }
-
-  var merchant = '';
-  for (final l in lines.take(4)) {
-    final letters = l.replaceAll(RegExp(r'[^A-Za-z]'), '');
-    final ll = l.toLowerCase();
-    if (letters.length < 3) continue;
-    if (RegExp(r'^(jl|jln|jalan|telp|tel|npwp|no\.|www|http)').hasMatch(ll)) {
-      continue;
+  if (cash != null && change != null && cash > change) {
+    final paid = cash - change;
+    // Totalnya tidak terbaca, atau terbaca lain padahal selisih itu tercetak
+    // juga di struknya.
+    if (total == null ||
+        total != paid && lines.any((l) => _amountsIn(l).contains(paid))) {
+      return paid;
     }
-    merchant = l.replaceAll(RegExp(r'\s+'), ' ');
-    break;
   }
+  if (total != null) return total;
+
+  // Cadangan: angka terbesar yang masuk akal sebagai uang.
+  for (var i = 0; i < lines.length; i++) {
+    if (_notTotal.any(low[i].contains) || _notMoney.hasMatch(low[i])) continue;
+    if (_datesIn(lines[i]).isNotEmpty) continue;
+    final v = _amountIn(lines[i]);
+    if (v == null || v >= 100000000) continue;
+    // Tanpa titik ribuan, angka ganjil biasanya nomor atau kode pos.
+    if (v % 100 != 0 && !RegExp(r'\d[.,]\d{3}').hasMatch(lines[i])) continue;
+    if (total == null || v > total) total = v;
+  }
+  // Yang terakhir: hanya ada baris pembayarannya.
+  return total ?? cash;
+}
+
+/// [now] menentukan tanggal mana yang masih di masa depan.
+ReceiptGuess parseReceipt(String text, {DateTime? now}) {
+  final lines = [
+    for (final l in cleanReceiptText(text).split('\n'))
+      if (l.trim().isNotEmpty) l.trim(),
+  ];
   return ReceiptGuess(
-    total: total,
-    date: date,
-    merchant: clipText(merchant, 40),
+    total: _findTotal(lines, [for (final l in lines) _keyText(l)]),
+    date: _findDate(lines, now ?? DateTime.now()),
+    merchant: clipText(_findShop(lines), 40),
   );
 }
 
@@ -185,7 +414,8 @@ final _lineEnd = RegExp(
 /// "NAMA 5 3.100", "NAMA 2 x @3.500", atau "1 x 75.000" di depan harga baris.
 final _qtyUnit = RegExp(
   '^(.*?)(?:^|\\s)(\\d{1,3}(?:[.,]\\d{1,3})?)\\s*'
-  r'(?:pcs|pc|bh|buah|bks|btl|kg|ktk|pack|porsi)?\s*[x*]?\s*@?\s*(?:rp\.?\s*)?'
+  r'(?:(?:pcs|pc|bh|buah|bks|btl|kg|ktk|pack|porsi)?\s*[x*]?|[a-z]{1,8}\.?\s*[x*])'
+  r'\s*@?\s*(?:rp\.?\s*)?'
   '($_price)\\s*=?\$',
   caseSensitive: false,
 );
@@ -195,9 +425,9 @@ final _unitOnly = RegExp(
 );
 
 /// "2 x" tanpa harga satuan: harga di baris itu harga satu buah.
-final _timesOnly = RegExp(r'^(.*?)(?:^|\s)(\d{1,3})\s*[x*]\s*@?$');
+final _timesOnly = RegExp(r'^(.*?)(?:^|\s)(\d{1,3})\s*[xX*]\s*@?$');
 final _qtyLast = RegExp(
-  r'^(.*?\D)\s+(\d{1,2})\s*(?:pcs|pc|bh|buah|porsi|x)?$',
+  r'^(.*?\D)\s+(?:x\s*)?(\d{1,2})\s*(?:pcs|pc|bh|buah|porsi|x)?$',
   caseSensitive: false,
 );
 final _qtyFirst = RegExp(r'^(\d{1,2})\s*x?\s+(?=[A-Za-z])(.+)$');
@@ -215,7 +445,8 @@ final _cut = RegExp(
 final _head = RegExp(
   r'\b(?:jl|jln|jalan|telp|tel|npwp|kasir|cashier|struk|nota|no|invoice|'
   r'tanggal|tgl|date|meja|table|member|pelanggan|kota|kec|kel|www|http|'
-  r'order|trx|id|shift|pos|hp|wa|cs|layanan|qty|harga|item)\b[\s.:#]',
+  r'order|trx|id|shift|pos|hp|wa|cs|layanan|qty|harga|item|volume|pompa|'
+  r'operator|nopol|odometer)\b[\s.:#/]',
   caseSensitive: false,
 );
 final _clock = RegExp(
@@ -248,7 +479,7 @@ bool _named(String s) => RegExp('[A-Za-z]').allMatches(s).length >= 2;
 List<BoughtItem> parseReceiptItems(String text, {int? total}) {
   final out = <BoughtItem>[];
   var above = ''; // nama barang di baris sendiri, harganya di baris berikutnya
-  for (final raw in text.split('\n')) {
+  for (final raw in cleanReceiptText(text).split('\n')) {
     final line = raw.trim().replaceAll(RegExp(r'\s+'), ' ');
     if (line.isEmpty) continue;
     if (_stop.hasMatch(line)) {

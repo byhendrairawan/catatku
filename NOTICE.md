@@ -56,6 +56,8 @@ Paket langsung yang paling penting:
 | Komponen | Lisensi / ketentuan | Catatan |
 |---|---|---|
 | Google ML Kit Text Recognition (Android/iOS) | [Ketentuan Layanan ML Kit](https://developers.google.com/ml-kit/terms) | Berjalan di perangkat. Gambar struk tidak dikirim ke Google. |
+| [ONNX Runtime](https://github.com/microsoft/onnxruntime) 1.20.1 (Windows dan Linux) | MIT | Menjalankan model pembaca struk. Lisensi lengkapnya ikut di folder `data/ocr/onnxruntime` aplikasi. |
+| Model [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) PP-OCRv3 dan PP-OCRv4 (Windows dan Linux) | Apache-2.0 | Diperkecil dengan `tool/gen_ocr_models.py`: hanya huruf Latin, bobot float16. Lisensinya ikut di `data/ocr`. |
 | Google ML Kit Barcode Scanning (Android, lewat Layanan Google Play) | [Ketentuan Layanan ML Kit](https://developers.google.com/ml-kit/terms) | Berjalan di perangkat. Di iOS dan macOS dipakai Apple Vision. |
 | [Frankfurter](https://frankfurter.dev) | Layanan gratis tanpa kunci | Kurs dan harga emas dunia, hanya bila diminta. |
 | Pengenal suara sistem (Android, iOS, macOS, Windows, peramban) | Ketentuan pembuat perangkat | Hanya saat Catat suara dipakai. Suaranya bisa diproses di server pembuatnya. |

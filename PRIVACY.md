@@ -54,8 +54,8 @@ aplikasi pada penyimpanan internal.
 Fitur-fitur berikut **berjalan sepenuhnya di perangkat** dan tidak mengirim
 data ke mana pun:
 
-- **Scan struk**: teks dibaca oleh Google ML Kit di perangkat. Gambar tidak
-  diunggah.
+- **Scan struk**: teks dibaca di perangkat, oleh Google ML Kit di HP dan oleh
+  model PaddleOCR di Windows dan Linux. Gambar tidak diunggah.
 - **Sidik jari/wajah**: diperiksa oleh sistem operasi. Catatku hanya menerima
   hasil "berhasil/gagal", tidak pernah menerima data biometrik.
 - **Notifikasi pengingat**: dijadwalkan lokal oleh sistem operasi.

@@ -5,6 +5,15 @@ String friendlyError(Object e) {
   final l = m.toLowerCase();
   bool has(String s) => l.contains(s.toLowerCase());
 
+  // ---- foto
+  if (has('camera_access_denied')) {
+    return 'Izin kamera ditolak. Nyalakan di pengaturan HP, atau pilih fotonya '
+        'dari galeri.';
+  }
+  if (has('Invalid image data') || has('Failed to decode image')) {
+    return 'Berkas itu bukan gambar yang didukung. Pakai JPG, PNG, atau WebP.';
+  }
+
   // ---- akun sinkron (Supabase Auth)
   if (has('Invalid login credentials')) {
     return 'Email atau kata sandi akun salah.';

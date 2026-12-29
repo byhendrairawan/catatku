@@ -16,6 +16,7 @@ import '../data/models.dart';
 import '../data/repository.dart';
 import '../domain/bank_notice.dart';
 import '../domain/reminders.dart';
+import '../platform/attach.dart' show lostScan;
 import '../platform/home_widget.dart';
 import '../platform/incoming.dart';
 import '../platform/notify.dart';
@@ -83,6 +84,7 @@ class ShellState extends State<Shell> {
     listenHomeWidget(_fromWidget);
     Notifier.onOpen(_fromNotice);
     listenShare(_fromShare);
+    unawaited(_takeLostScan());
     // Notifikasi bank dititipkan ke layanan Android selagi Catatku tertutup.
     _life = AppLifecycleListener(onResume: _takeBank);
     _takeBank();
@@ -166,6 +168,15 @@ class ShellState extends State<Shell> {
   }
 
   /// Foto atau teks dari menu Bagikan aplikasi lain.
+  Future<void> _takeLostScan() async {
+    try {
+      final photo = await lostScan();
+      if (photo != null) _fromShare((image: photo, text: null));
+    } catch (e) {
+      debugPrint('Foto struk: $e');
+    }
+  }
+
   void _fromShare(SharedItem item) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || onboarding) return;

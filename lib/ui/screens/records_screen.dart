@@ -27,6 +27,7 @@ import '../sheets/forecast_sheet.dart';
 import '../sheets/patungan_sheet.dart';
 import '../sheets/cipi_sheet.dart';
 import '../sheets/story_sheet.dart';
+import '../../platform/ocr.dart';
 import '../sheets/struk_sheet.dart';
 import 'history_screen.dart';
 import 'recap_screen.dart';
@@ -80,7 +81,15 @@ class RecordsScreen extends StatelessWidget {
         ('Usaha', 'shop', 0xFF0F5C4D, () => openBusiness(context))
       else
         ('Patungan', 'people', 0xFFE64980, () => openPatungan(context)),
-      ('Struk', 'receipt', 0xFF0F5C4D, () => openStruk(context)),
+      if (ocrSupported)
+        (
+          'Scan struk',
+          'receipt',
+          0xFF0F5C4D,
+          () => openTxnEditor(context, kind: TxKind.expense, scan: true),
+        )
+      else
+        ('Struk', 'receipt', 0xFF0F5C4D, () => openStruk(context)),
       ('Semua', 'grid', 0xFF64748B, () => openFeatures(context)),
     ];
 

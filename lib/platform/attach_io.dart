@@ -63,6 +63,23 @@ Future<String?> receiptPath(String ref) async {
   return await f.exists() ? f.path : null;
 }
 
+/// Tanda bahwa kamera sedang dibuka untuk scan struk (lihat lostScan).
+Future<File> _scanMark() async =>
+    File(p.join((await getApplicationSupportDirectory()).path, 'scan.tanda'));
+
+Future<void> markScan(bool on) async {
+  if (!Platform.isAndroid) return;
+  final f = await _scanMark();
+  if (on) {
+    await f.writeAsString('');
+  } else if (await f.exists()) {
+    await f.delete();
+  }
+}
+
+Future<bool> markedScan() async =>
+    Platform.isAndroid && await (await _scanMark()).exists();
+
 Future<Uint8List?> readReceipt(String ref) async {
   final path = await receiptPath(ref);
   return path == null ? null : File(path).readAsBytes();

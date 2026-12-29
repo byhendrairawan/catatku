@@ -60,6 +60,9 @@ add_subdirectory("runner")
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# Pembaca struk offline (lihat native/ocr).
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../native/ocr" native_ocr)
+
 
 # === Installation ===
 # Support files are copied into place next to the executable, so that it can
@@ -89,6 +92,8 @@ if(PLUGIN_BUNDLED_LIBRARIES)
     DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
     COMPONENT Runtime)
 endif()
+
+include("${CMAKE_CURRENT_SOURCE_DIR}/../native/ocr/install.cmake")
 
 # Copy the native assets provided by the hook/build.dart from all packages.
 set(NATIVE_ASSETS_DIR "${PROJECT_BUILD_DIR}native_assets/windows/")
