@@ -34,11 +34,15 @@ class NotebookCover extends StatelessWidget {
     this.padding = const EdgeInsets.all(20),
     this.colors,
     this.vivid = false,
+    this.birthday = true,
   });
 
   /// Tampilkan pemandangannya utuh di sisi kanan. Hanya untuk
   /// sampul yang teksnya berhenti sebelum sana.
   final bool vivid;
+
+  /// Lihat [LiveCover.birthday].
+  final bool birthday;
   final Widget child;
   final Motif motif;
   final EdgeInsets padding;
@@ -110,7 +114,7 @@ class NotebookCover extends StatelessWidget {
                 Positioned.fill(
                   child: RepaintBoundary(
                     child: vivid
-                        ? const LiveCover()
+                        ? LiveCover(birthday: birthday)
                         : CoverArt(art, vivid: false),
                   ),
                 )
