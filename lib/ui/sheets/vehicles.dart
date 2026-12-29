@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/calc.dart' show daysBetween;
 import '../../core/look.dart';
 import '../../core/format.dart';
 import '../../core/ph.dart';
@@ -855,7 +856,7 @@ List<UrgentItem> urgentItems(BuildContext context) {
   final m = moneyOf(context);
   final now = DateTime.now();
   final today = dayOf(now);
-  int daysTo(DateTime d) => dayOf(d).difference(today).inDays;
+  int daysTo(DateTime d) => daysBetween(today, d);
   final rows = <UrgentItem>[];
   for (final v in r.settings.simple ? const <Vehicle>[] : r.vehicles) {
     for (final a in vehicleAlerts(v, now).where((a) => a.soon)) {

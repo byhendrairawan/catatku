@@ -235,7 +235,7 @@ void main() {
       LiveCover.clock = () => DateTime(2026, 12, 29, 17);
       final repo = (await t.runAsync(() async {
         final r = await Repository.open(
-          () => newDatabaseFactoryMemory().openDatabase('v179.db'),
+          () => newDatabaseFactoryMemory().openDatabase('v180.db'),
         );
         await applyFixture(r, FixtureState.demo);
         r.settings.palette = p.key;

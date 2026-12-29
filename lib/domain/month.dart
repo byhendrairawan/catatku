@@ -15,7 +15,7 @@ int reservedUntil(Repository r, DateRange range, DateTime now) {
   final sel = r.book(r.settings.selectedBookId);
   final bookId = sel == null || sel.deleted ? null : sel.id;
   final today = DateTime(now.year, now.month, now.day);
-  final left = range.end.difference(today).inHours / 24;
+  final left = daysBetween(today, range.end);
   final biz = bookId == null ? businessOnly(r) : const <String>{};
   var sum = 0;
   if (left > 0) {
@@ -26,7 +26,7 @@ int reservedUntil(Repository r, DateRange range, DateTime now) {
             (bookId == null ? !biz.contains(x.bookId) : x.bookId == bookId),
       ),
       now,
-      days: left.round(),
+      days: left,
     )) {
       if ((u.rule.ask || u.date.isAfter(today)) &&
           !dayOf(u.date).isAfter(range.end)) {
@@ -53,6 +53,29 @@ int reservedUntil(Repository r, DateRange range, DateTime now) {
     sum += x.arisan.amount;
   }
   return sum;
+}
+
+/// Bagian [reservedUntil] yang berupa pokok uang pinjaman. Mengembalikannya
+/// bukan belanja, jadi tidak menambah perkiraan belanja akhir periode.
+int loanDueUntil(Repository r, DateRange range) {
+  if (r.book(r.settings.selectedBookId) case final b?
+      when !b.deleted && b.business) {
+    return 0;
+  }
+  final cash = {
+    for (final t in r.allTxns)
+      if (t.kind == TxKind.income) ?t.loanOf,
+  };
+  return [
+    for (final d in r.debts)
+      if (d.kind == DebtKind.owe &&
+          !d.settled &&
+          !d.isInstallment &&
+          cash.contains(d.id) &&
+          d.due != null &&
+          !dayOf(d.due!).isAfter(range.end))
+        d.remaining,
+  ].fold(0, (a, v) => a + v);
 }
 
 /// Buku usaha yang tidak ikut hitungan pribadi saat semua buku ditampilkan.
@@ -163,6 +186,7 @@ MonthInsight currentMonthInsight(Repository r, DateTime now) {
     now,
     budget: budget,
     reserved: reservedUntil(r, cur, now),
+    loanDue: loanDueUntil(r, cur),
     // Anggaran adalah batas belanja, jadi menabung tidak menguranginya.
     setAside:
         loanFlow(txns, cur, budgeted: budget != null) +

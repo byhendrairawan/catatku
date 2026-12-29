@@ -12,6 +12,7 @@ import 'month.dart';
 import 'extras.dart';
 import 'note_query.dart';
 import 'secrets.dart';
+import 'spoken.dart' show dayAgo, markDays, spanCount, spanPattern, takeDay;
 
 class AssistantReply {
   AssistantReply(
@@ -39,12 +40,40 @@ class TxDraft {
     this.memo = '',
     this.date,
   });
-  factory TxDraft.fromQuick(QuickParse p) => TxDraft(
+  factory TxDraft.fromQuick(QuickParse p, {DateTime? date}) => TxDraft(
     kind: p.kind,
     amount: p.amount,
     categoryId: p.categoryId,
     memo: p.memo,
+    date: date,
   );
+
+  /// Calon catatan dari [text]. "Kemarin makan 20rb, bensin 50rb": harinya
+  /// berlaku sampai disebut hari lain.
+  static List<TxDraft> many(
+    String text,
+    List<Category> categories,
+    DateTime now,
+  ) {
+    int? ago;
+    return [
+      for (final p in parseQuickMany(markDays(text, now), categories))
+        () {
+          final day = takeDay(p.memo);
+          ago = day.ago ?? ago;
+          return TxDraft.fromQuick(
+            QuickParse(
+              kind: p.kind,
+              amount: p.amount,
+              categoryId: p.categoryId,
+              memo: day.rest,
+            ),
+            date: (ago ?? 0) == 0 ? null : dayAgo(now, ago!),
+          );
+        }(),
+    ];
+  }
+
   TxKind kind;
   int amount;
   String? categoryId;
@@ -83,7 +112,7 @@ bool _has(String s, List<String> words) =>
     words.any((w) => RegExp('\\b$w', caseSensitive: false).hasMatch(s));
 
 const _monthRe =
-    'januari|jan|februari|feb|maret|april|apr|mei|juni|jun|juli|jul|agustus|'
+    'januari|jan|februari|feb|maret|mar|april|apr|mei|juni|jun|juli|jul|agustus|'
     'agu|agt|september|sept|sep|oktober|okt|november|nov|desember|des';
 const _monthKeys = [
   'jan', 'feb', 'mar', 'apr', 'mei', 'jun', //
@@ -129,6 +158,18 @@ final _yearRe = RegExp('\\b(?:tahun|$_monthRe) 20\\d\\d\\b');
   if (year != null) {
     return (PeriodType.year, int.parse(year) - today.year, 'tahun $year');
   }
+  if (agoRe.firstMatch(s) case final m?) {
+    final n = spanCount(m[1]);
+    final type = switch (m[2]) {
+      'hari' => PeriodType.day,
+      'minggu' || 'pekan' => PeriodType.week,
+      'bulan' => PeriodType.month,
+      _ => PeriodType.year,
+    };
+    if (n > 1 || type == PeriodType.day) {
+      return (type, -n, n == 1 ? 'kemarin' : '$n ${m[2]} lalu');
+    }
+  }
   // "bulan/minggu/tahun kemarin" = periode lalu, jadi dicek sebelum "kemarin".
   bool last(String unit) => RegExp('$unit (lalu|kemarin)').hasMatch(s);
   if (last('(minggu|pekan)')) return (PeriodType.week, -1, 'minggu lalu');
@@ -141,6 +182,31 @@ final _yearRe = RegExp('\\b(?:tahun|$_monthRe) 20\\d\\d\\b');
   }
   if (s.contains('tahun')) return (PeriodType.year, 0, 'tahun ini');
   return (PeriodType.month, 0, 'bulan ini');
+}
+
+/// "3 bulan lalu": satu hari, minggu, bulan, atau tahun itu saja.
+final agoRe = RegExp('$spanPattern(?: yang)? lalu\\b');
+
+/// "3 bulan terakhir": rentang sampai hari ini.
+final lastSpanRe = RegExp('$spanPattern(?: yang)? terakhir\\b');
+
+/// Rentang dari [lastSpanRe]. Bulan dan tahun dihitung per bulan keuangan
+/// termasuk bulan ini, kecuali "sebulan terakhir" yang berarti 30 hari.
+DateRange lastSpan(RegExpMatch m, DateTime now, {int monthStart = 1}) {
+  final n = spanCount(m[1]).clamp(1, 366);
+  final today = dayOf(now);
+  DateRange days(int d) =>
+      DateRange(DateTime(today.year, today.month, today.day - d + 1), today);
+  DateRange months(int k) => DateRange(
+    periodRange(PeriodType.month, 1 - k, now, monthStart: monthStart).start,
+    today,
+  );
+  return switch (m[2]) {
+    'hari' => days(n),
+    'minggu' || 'pekan' => days(7 * n),
+    'bulan' => n == 1 ? days(30) : months(n),
+    _ => months(12 * n),
+  };
 }
 
 String _pct(double v) => '${(v * 100).abs().round()}%';
@@ -204,7 +270,15 @@ class Assistant {
     if (parseCommand(r, text, now: now) case final c?) {
       return AssistantReply(c.text, action: c.action);
     }
-    final drafts = parseQuickMany(text, r.categories);
+    // "Pengeluaran 3 bulan lalu": angkanya waktu, bukan nominal.
+    final low = text.toLowerCase();
+    final onlySpan =
+        (agoRe.hasMatch(low) || lastSpanRe.hasMatch(low)) &&
+        !RegExp(r'\d')
+            .hasMatch(low.replaceAll(agoRe, '').replaceAll(lastSpanRe, ''));
+    final drafts = onlySpan
+        ? const <TxDraft>[]
+        : TxDraft.many(text, r.categories, now);
     if (parseQuery(r, text, now: now) case final q?
         when drafts.isEmpty ||
             q.filter.min != null ||
@@ -225,7 +299,7 @@ class Assistant {
         drafts.length == 1
             ? 'Siap dicatat. Periksa dulu, lalu tekan Simpan.'
             : '${drafts.length} catatan siap disimpan. Periksa dulu, lalu tekan Simpan semua.',
-        drafts: [for (final p in drafts) TxDraft.fromQuick(p)],
+        drafts: drafts,
       );
     }
     final l = text.toLowerCase();
@@ -253,8 +327,12 @@ class Assistant {
       return balances();
     }
     if (_has(l, ['anggaran', 'budget', 'sisa'])) return budgets();
-    final (pt, off, label) = periodOf(l, now: now, monthStart: s.monthStart);
-    final d = range(pt, off);
+    var (pt, off, label) = periodOf(l, now: now, monthStart: s.monthStart);
+    var d = range(pt, off);
+    if (lastSpanRe.firstMatch(l) case final p?) {
+      d = lastSpan(p, now, monthStart: s.monthStart);
+      label = p[0]!.trim();
+    }
     if (_has(l, ['terbesar', 'paling', 'boros', 'kategori'])) {
       final tops = topCats(inRange(d), 5);
       if (tops.isEmpty) return AssistantReply('Belum ada pengeluaran $label.');
@@ -314,7 +392,7 @@ class Assistant {
               DateTime(
                 before.start.year,
                 before.start.month,
-                before.start.day + dayOf(now).difference(d.start).inDays,
+                before.start.day + daysBetween(d.start, now),
               ),
             )
           : before;
@@ -403,14 +481,17 @@ class Assistant {
       );
     }
     // Kategori yang paling melonjak dibanding bulan lalu (pada titik yang sama).
-    final elapsed = DateTime(
-      now.year,
-      now.month,
-      now.day,
-    ).difference(cur.start).inDays;
+    final elapsed = daysBetween(cur.start, now);
+    // Tanggal 31 dibandingkan dengan seluruh bulan lalu yang lebih pendek,
+    // tidak sampai masuk ke bulan ini.
+    final same = DateTime(
+      prev.start.year,
+      prev.start.month,
+      prev.start.day + elapsed,
+    );
     final prevCut = DateRange(
       prev.start,
-      DateTime(prev.start.year, prev.start.month, prev.start.day + elapsed),
+      same.isAfter(prev.end) ? prev.end : same,
     );
     final before = perRoot(inRange(prevCut), TxKind.expense);
     final nowCats = perRoot(txns, TxKind.expense);

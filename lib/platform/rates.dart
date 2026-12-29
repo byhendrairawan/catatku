@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../domain/calc.dart' show daysBetween;
 import '../data/models.dart';
 import '../data/repository.dart';
 import '../domain/invest.dart';
@@ -50,7 +51,7 @@ class RateService {
     } catch (e) {
       debugPrint('Kurs $code gagal diambil: $e');
       final old = kept?.$1;
-      return old != null && today.difference(old.date).inDays <= 7 ? old : null;
+      return old != null && daysBetween(old.date, today) <= 7 ? old : null;
     }
   }
 

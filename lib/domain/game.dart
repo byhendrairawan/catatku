@@ -3,6 +3,7 @@
 /// impor, atau transaksi yang diubah belakangan.
 library;
 
+import 'calc.dart' show daysBetween;
 import '../data/models.dart';
 
 DateTime _day(DateTime d) => dayOf(d);
@@ -128,7 +129,7 @@ ChallengeState evaluateChallenge(
   }
   final finished = today.isAfter(end);
   final last = finished ? end : today;
-  final dayIndex = last.difference(start).inDays + 1;
+  final dayIndex = daysBetween(start, last) + 1;
   final inRange = [
     for (final t in txns)
       if (!t.deleted &&
@@ -160,7 +161,7 @@ ChallengeState evaluateChallenge(
         if (passed && !spentByDay.containsKey(d)) free++;
       }
       final need = c.target <= 0 ? 1 : c.target;
-      final daysLeft = finished ? 0 : end.difference(today).inDays + 1;
+      final daysLeft = finished ? 0 : daysBetween(today, end) + 1;
       final st = free >= need
           ? ChallengeStatus.won
           : free + daysLeft < need

@@ -116,7 +116,11 @@ bool toggleWeek(Goal g, int week, DateTime now, {String? accountId}) {
     w.done.remove(week);
     // Setoran yang sama persis dihapus supaya riwayatnya bersih; bila sudah
     // tidak ada, dicatat sebagai penarikan.
-    final i = g.deposits.lastIndexWhere((d) => d.amount == amount);
+    // Dari dompet yang sama lebih dulu, supaya riwayat dompet lain utuh.
+    var i = g.deposits.lastIndexWhere(
+      (d) => d.amount == amount && d.accountId == accountId,
+    );
+    if (i < 0) i = g.deposits.lastIndexWhere((d) => d.amount == amount);
     i >= 0
         ? g.deposits.removeAt(i)
         : g.deposits.add(GoalDeposit(now, -amount, accountId: accountId));

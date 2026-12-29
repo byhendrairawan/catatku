@@ -85,6 +85,13 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   String q = '';
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   /// Kartu yang baris lanjutannya sedang dibuka.
   final open = <String>{};
@@ -1327,13 +1334,67 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
 
-    return ListView(
-      padding: EdgeInsets.fromLTRB(
-        pad,
-        context.wide ? 24 : 12,
-        pad,
-        context.wide ? 40 : 112,
+    final cards = [
+      (lookAny, look),
+      (periodAny, period),
+      (remindAny, remind),
+      (manageAny, manage),
+      (toolsAny, tools),
+      (dataAny, data),
+      (aboutAny, about),
+    ];
+    final top = [
+      const PageTitle('Pengaturan'),
+      FadeIn(child: profile),
+      const SizedBox(height: 16),
+      TextField(
+        controller: _search,
+        decoration: const InputDecoration(
+          prefixIcon: Icon(PhR.magnifyingGlass),
+          hintText: 'Cari pengaturan atau alat',
+        ),
+        onChanged: (v) => setState(() => q = v),
       ),
+      const SizedBox(height: 16),
+      if (!cards.any((x) => x.$1))
+        const EmptyState(
+          icon: 'gear',
+          mood: Mood.think,
+          title: 'Pengaturan tidak ditemukan',
+          subtitle: 'Coba kata lain, mis. "tema" atau "cadangan"',
+        ),
+    ];
+    final version = Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: Center(
+        child: Text(
+          'Catatku $appVersion',
+          style: TextStyle(color: context.c.faint, fontSize: 13),
+        ),
+      ),
+    );
+    final edge = EdgeInsets.fromLTRB(
+      pad,
+      context.wide ? 24 : 12,
+      pad,
+      context.wide ? 40 : 112,
+    );
+    if (!context.twoCol) {
+      // Tiap kartu menjadi anak daftar sendiri, jadi yang belum terlihat
+      // tidak ikut disusun saat tab ini dibuka.
+      return ListView(
+        padding: edge,
+        children: [
+          ...top,
+          for (final (any, card) in cards)
+            if (any)
+              Padding(padding: const EdgeInsets.only(bottom: 16), child: card),
+          version,
+        ],
+      );
+    }
+    return ListView(
+      padding: edge,
       children: [
         Center(
           child: ConstrainedBox(
@@ -1341,71 +1402,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const PageTitle('Pengaturan'),
-                FadeIn(child: profile),
-                const SizedBox(height: 16),
-                TextField(
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(PhR.magnifyingGlass),
-                    hintText: 'Cari pengaturan atau alat',
-                  ),
-                  onChanged: (v) => setState(() => q = v),
+                ...top,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: column(cards.sublist(0, 3))),
+                    const SizedBox(width: 16),
+                    Expanded(child: column(cards.sublist(3))),
+                  ],
                 ),
-                const SizedBox(height: 16),
-                if (![
-                  lookAny,
-                  periodAny,
-                  remindAny,
-                  manageAny,
-                  toolsAny,
-                  dataAny,
-                  aboutAny,
-                ].contains(true))
-                  const EmptyState(
-                    icon: 'gear',
-                    mood: Mood.think,
-                    title: 'Pengaturan tidak ditemukan',
-                    subtitle: 'Coba kata lain, mis. "tema" atau "cadangan"',
-                  )
-                else if (context.twoCol)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: column([
-                          (lookAny, look),
-                          (periodAny, period),
-                          (remindAny, remind),
-                        ]),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: column([
-                          (manageAny, manage),
-                          (toolsAny, tools),
-                          (dataAny, data),
-                          (aboutAny, about),
-                        ]),
-                      ),
-                    ],
-                  )
-                else
-                  column([
-                    (lookAny, look),
-                    (periodAny, period),
-                    (remindAny, remind),
-                    (manageAny, manage),
-                    (toolsAny, tools),
-                    (dataAny, data),
-                    (aboutAny, about),
-                  ]),
-                const SizedBox(height: 20),
-                Center(
-                  child: Text(
-                    'Catatku $appVersion',
-                    style: TextStyle(color: context.c.faint, fontSize: 13),
-                  ),
-                ),
+                version,
               ],
             ),
           ),
@@ -1856,7 +1862,7 @@ class _ThemeSample extends StatelessWidget {
       child: Pressable(
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration: Motion.of(context, Motion.base),
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: ac.bg,
