@@ -212,6 +212,10 @@ void main() {
       16500,
     );
     expect(total('SUS T8TAL. 194,000\n19,400\nTOTAL 174,600'), 174600);
+    expect(
+      total('KUE 63.000\nTOTAL 83.000\nCASH 70. 000\nCHANGED 7.000'),
+      63000,
+    );
     expect(total('A 28.000\nTOTAL 88. 00\nCASH 88. 000\nCHANGED 0'), 88000);
     expect(total('SUBTOTAL 325,600\nTOTAL 377-859'), 377859);
   });

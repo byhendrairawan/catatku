@@ -425,10 +425,11 @@ int? _findTotal(List<String> lines, List<String> low) {
   }
   if (cash != null && (exact && change == null || (change ?? cash) < cash)) {
     final paid = cash - (change ?? 0);
-    // Totalnya tidak terbaca, atau terbaca lain padahal selisih itu tercetak
-    // juga di struknya.
+    // Totalnya tidak terbaca, melebihi uangnya, atau terbaca lain padahal
+    // selisih itu cocok dengan angka lain di struknya.
     if (total == null ||
         sub > 0 && paid >= sub && paid <= sub * 1.3 ||
+        total > cash && _itemSum(lines.join('\n')) == paid ||
         total != paid && lines.any((l) => _amountsIn(l).contains(paid))) {
       return paid;
     }
@@ -451,13 +452,16 @@ int? _findTotal(List<String> lines, List<String> low) {
 
 final _cheaper = RegExp('dis[ck]|hemat|poin|voucher|promo|potong|free|gratis');
 
+int _itemSum(String text) =>
+    parseReceiptItems(text).fold(0, (a, i) => a + i.price);
+
 /// Total yang lebih kecil dari satu barangnya, padahal tidak ada potongan,
 /// pasti kehilangan satu angka ("5 ,000" dari 54.000).
 int? _sane(int? total, List<String> low, String text) {
   if (total == null || low.any(_cheaper.hasMatch)) return total;
   final items = parseReceiptItems(text);
   if (items.every((i) => i.price <= total)) return total;
-  final sum = '${items.fold<int>(0, (a, i) => a + i.price)}';
+  final sum = '${_itemSum(text)}';
   // Persis satu angka yang hilang; selain itu barangnyalah yang salah baca.
   for (var i = 0; i < sum.length; i++) {
     if (sum.replaceRange(i, i + 1, '') == '$total') return int.parse(sum);
