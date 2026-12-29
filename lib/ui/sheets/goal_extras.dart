@@ -2,6 +2,8 @@
 /// dan papan nabung 52 minggu.
 library;
 
+import 'dart:math' as math;
+
 import 'dart:typed_data';
 import 'dart:ui' show ImageFilter, TileMode;
 
@@ -464,7 +466,7 @@ class WeekBoard extends StatelessWidget {
           onTap: () => once('week:${g.id}', () => _toggle(context, i)),
           child: SizedBox(
             width: size,
-            height: isBigText(context) ? 68 : 48,
+            height: math.max(48, MediaQuery.textScalerOf(context).scale(42)),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [

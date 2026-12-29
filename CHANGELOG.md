@@ -9,6 +9,11 @@ rilis, judulnya diganti menjadi nomor versi dan tanggalnya
 
 ## Belum dirilis
 
+- **Riwayat dompet**: ketuk dompet untuk melihat semua catatannya dan saldo tiap hari.
+- **Cocokkan saldo**: masukkan saldo asli dari bank, lalu Catatku menunjukkan catatan yang mungkin salah, dobel, atau terlewat.
+- **Pindahan dari aplikasi lain** lewat CSV: dompet, kategori, dan transfer ikut terbaca, dan bisa dibatalkan.
+- Huruf bisa dibesarkan sampai 200%, warna teks lebih jelas, dan semua tombol terbaca oleh pembaca layar.
+- Daftar pintasan keyboard di layar lebar (F1), ditambah Ctrl+N untuk mencatat dan Ctrl+F untuk mencari.
 - Unduhan aplikasi Android hampir separuh lebih kecil, dari sekitar 47 MB menjadi
   25 MB. Semua fitur tetap sama, termasuk membaca struk tanpa internet.
 - 141 subkategori dan 3 kategori utama baru: Hobi & kerajinan, Pasangan & kencan, serta Royalti & lisensi. Kategori yang sudah kamu ubah atau hapus tidak disentuh.

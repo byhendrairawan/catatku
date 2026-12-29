@@ -24,10 +24,12 @@ import 'package:catatku/ui/sheets/device_sheet.dart';
 import 'package:catatku/ui/sheets/duel_card.dart';
 import 'package:catatku/ui/sheets/story_sheet.dart';
 import 'package:catatku/ui/sheets/struk_sheet.dart';
+import 'package:catatku/ui/sheets/shortcut_sheet.dart';
 import 'package:catatku/ui/sheets/tax_sheet.dart';
 import 'package:catatku/ui/screens/assets_screen.dart';
 import 'package:catatku/ui/sheets/asset_sheets.dart';
 import 'package:catatku/ui/sheets/wealth_sheet.dart';
+import 'package:catatku/ui/sheets/wallet_sheet.dart';
 import 'package:catatku/ui/sheets/wish_sheet.dart';
 import 'package:catatku/ui/sheets/arisan_sheet.dart';
 import 'package:catatku/ui/sheets/compare_sheet.dart';
@@ -147,6 +149,18 @@ final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
   'dompetinvestasi': (c, r) => openPlace(c, _big(r).accountId!),
   'dompetinvestasiubah': (c, _) =>
       showPanel(c, (_) => const AccountEditor(kind: 'investment')),
+  'dompet': (c, r) => openWallet(c, r.accounts.first),
+  'kartu': (c, r) => openWallet(c, r.accounts.last),
+  'csv': (c, _) => openCsvImport(
+    c,
+    initial:
+        'Date,Type,Category,Account,To account,Amount,Note\n'
+        '12/25/2026,Expense,Keperluan yang sangat panjang sekali > Sub yang juga panjang,Rekening Bersama Keluarga Besar,,-123456789012,Belanja\n'
+        '12/05/2026,Transfer,,Rekening Bersama Keluarga Besar,Tabungan Haji Sekeluarga,50000,\n'
+        'rusak,,,,,,',
+  ),
+  'pintasan': (c, _) => openShortcuts(c),
+  'cocokkan': (c, r) => openReconcile(c, r.accounts.first),
   'mutasi': (c, _) => openStatementImport(c),
   'mutasikunci': (c, _) =>
       showPanel(c, (_) => StatementSheet(locked: Uint8List(0))),
@@ -248,7 +262,7 @@ bool surfaceReady(String k, Repository r) => switch (k) {
   'detail' || 'kilas' || 'reimbayar' => r.allTxns.isNotEmpty,
   'kendaraan' => r.vehicles.isNotEmpty,
   'bayar-utang' => r.debts.any((d) => d.kind == DebtKind.owe && !d.settled),
-  'baris' => r.accounts.isNotEmpty,
+  'baris' || 'dompet' || 'kartu' || 'cocokkan' => r.accounts.isNotEmpty,
   'arisanrinci' || 'arisanubah' => r.arisans.isNotEmpty,
   'belanjarinci' ||
   'belanjabarang' ||

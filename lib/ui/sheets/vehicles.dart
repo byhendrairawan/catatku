@@ -240,12 +240,20 @@ class VehicleDetail extends StatelessWidget {
                     color: alertColor(context, a),
                   ),
                   const SizedBox(width: 8),
-                  Expanded(child: Text(a.label)),
-                  Text(
-                    alertText(a),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: alertColor(context, a),
+                  Expanded(
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      spacing: 12,
+                      children: [
+                        Text(a.label),
+                        Text(
+                          alertText(a),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: alertColor(context, a),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],

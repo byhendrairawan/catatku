@@ -12,6 +12,7 @@ import '../widgets/common.dart';
 import 'managers.dart'
     show AccountEditor, choose, panelBody, parseAmount, saveRow;
 import 'plans.dart' show fmtInput, moneyField;
+import 'wallet_sheet.dart' show openWallet;
 
 /// Kantong di dalam satu dompet: saldonya terbagi ke mana saja.
 Future<void> openPockets(BuildContext c, Account a) =>
@@ -229,6 +230,12 @@ class PocketSheet extends StatelessWidget {
                 showPanel(context, (_) => PocketEditor(a), maxWidth: 520),
             icon: const Icon(PhB.plus, size: 18),
             label: const Text('Kantong baru'),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: () => openWallet(context, a),
+            icon: const Icon(PhB.scales, size: 18),
+            label: const Text('Riwayat dan cocokkan saldo'),
           ),
           if (pockets.isNotEmpty) ...[
             const SizedBox(height: 12),

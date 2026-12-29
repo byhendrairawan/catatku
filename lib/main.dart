@@ -104,10 +104,10 @@ class CatatkuApp extends StatelessWidget {
         builder: (context, child) {
           // Status bar transparan dengan ikon yang mengikuti tema.
           final dark = Theme.of(context).brightness == Brightness.dark;
-          // Ukuran huruf sistem dihormati sampai 160%; di atas itu kartu dan
+          // Ukuran huruf sistem dihormati sampai 200% (WCAG 1.4.4); di atas itu kartu dan
           // angka uang tidak lagi muat di layar HP.
           return MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 1.6,
+            maxScaleFactor: 2,
             child: AnnotatedRegion<SystemUiOverlayStyle>(
               value:
                   (dark

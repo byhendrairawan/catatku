@@ -32,6 +32,8 @@ Ringkasannya ada di [README](../README.md).
   - Jenis dompet: tunai, bank, e-wallet, e-money (Mandiri e-money, Flazz, Brizzi, TapCash, JakCard, Kartu Multi Trip), investasi, kartu kredit, dan paylater, dengan pilihan cepat bank/e-wallet Indonesia.
   - **Nomor rekening** bank, nomor akun e-wallet, dan nomor kartu e-money bisa disimpan di dompetnya, tampil tersamar di kartunya, dan disalin sekali ketuk.
   - **Kantong**: saldo satu dompet dibagi ke beberapa kantong seperti di bank digital, bisa diberi target, dan dipilih saat mencatat. Saldo dompetnya tidak berubah.
+  - **Riwayat dompet**: ketuk dompet untuk melihat semua catatannya beserta saldo di akhir tiap hari.
+  - **Cocokkan saldo**: bandingkan dengan saldo asli dari bank. Bila berbeda, catatan yang mungkin salah, dobel, atau terlewat ditunjukkan, dan ada peringatan bila catatan lama berubah setelah dicocokkan.
   - **Grafik kekayaan bersih** 12 bulan.
   - **Aset & liabilitas**: catat HP, laptop, sepeda, motor, rumah, tanah, dan jenis lain. Penyusutannya dihitung tiap bulan, nilainya bisa diperbarui sendiri, dan hasil jualnya masuk dompet. Utang bisa diberi jenis (KPR, kredit kendaraan, dan lainnya). Neracanya dibandingkan dengan akhir tahun lalu, dan masa garansi bisa diingatkan.
   - **Rekap SPT Tahunan**: harta dan utang per 31 Desember menurut kode dan tabel Coretax, perkiraan PPh Pasal 17 dan PPh final UMKM, pemeriksaan sebelum lapor, dan ekspor Excel atau PDF.
@@ -67,7 +69,7 @@ Ringkasannya ada di [README](../README.md).
   - Catatan yang lebih dari setahun disimpan ringkas, supaya aplikasi tetap ringan setelah bertahun-tahun. Semuanya tetap ada di Riwayat dan tetap bisa diubah.
   - **Laporan PDF** bulanan/tahunan.
   - **Impor mutasi bank** dari e-statement PDF (termasuk yang berkata sandi), Excel, CSV, atau teks tempel. Dibaca di perangkat, catatan ganda dikenali, transfer antar dompet digabung, dan semua baris ditinjau sebelum disimpan.
-  - **Impor CSV** dari aplikasi lain, ekspor **Excel (.xlsx)** dan CSV.
+  - **Impor CSV** dari aplikasi lain, lengkap dengan dompet, kategori, dan transfernya, dan bisa dibatalkan. Ekspor **Excel (.xlsx)** dan CSV.
   - Cadangan ke berkas (`.zip` bila ada foto struk, `.json` bila tidak) atau Google Drive, **termasuk foto struk**, plus **cadangan otomatis harian** (5 salinan terakhir, tanpa foto) yang bisa dipulihkan langsung dari aplikasi. Isi cadangan diperiksa dulu sebelum dipulihkan, dan pemulihan bisa dibatalkan.
 - **Keamanan & pengingat**:
   - PIN plus **sidik jari/wajah**, **kunci otomatis** yang bisa diatur, dan batas tebakan PIN.
@@ -77,4 +79,5 @@ Ringkasannya ada di [README](../README.md).
   - **Peringatan** bila catatan berisi PIN, kata sandi, atau nomor kartu.
   - **Notifikasi** pengingat mencatat harian (diam di hari yang sudah dicatat, dengan tombol **Tidak belanja**), serta pengingat H-1 untuk tagihan, utang, kartu kredit, paylater, dan arisan, dan laporan level di hari terakhir bulan (Android, iOS, macOS, Windows; di Linux selama aplikasi terbuka). Pengingat tagihan punya tombol **Sudah dibayar** dan **Ingatkan besok**.
 - **Pembaruan**: aplikasi memberi tahu bila ada rilis baru, lalu mengunduh dan memasangnya langsung dari dalam aplikasi (Android, Linux .deb/.tar.gz, pemasang Windows). Versi .zip Windows dan perangkat lain diarahkan ke halaman unduhan.
-- **Responsif**: kapsul navigasi mengambang di bawah pada HP; menu samping penuh dengan profil di aplikasi Windows dan Linux; kapsul tegak di kiri pada tablet dan web; pintasan keyboard (N = catat, Q = catat cepat, 1–5 = pindah tab) di semua layar lebar.
+- **Responsif**: kapsul navigasi mengambang di bawah pada HP; menu samping penuh dengan profil di aplikasi Windows dan Linux; kapsul tegak di kiri pada tablet dan web; pintasan keyboard (N = catat, Q = catat cepat, / = cari, 1–5 = pindah tab, F1 = daftar pintasan) di semua layar lebar.
+- **Mudah dibaca**: huruf mengikuti ukuran sistem sampai 200%, warna teks memenuhi kontras WCAG AA di semua tema, dan tombol diberi nama untuk pembaca layar.

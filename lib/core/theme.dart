@@ -257,6 +257,13 @@ Color readableOn(Color text, Color background, {required bool dark}) {
   return out;
 }
 
+/// Warna teks [col] di atas alas tipis dari warna yang sama.
+Color onTint(BuildContext context, Color col, double alpha) => readableOn(
+  col,
+  Color.alphaBlend(col.withValues(alpha: alpha), context.c.bg),
+  dark: context.c.dark,
+);
+
 /// Angka uang: tabular supaya kolom rapi, sedikit dirapatkan.
 const moneyFeatures = [FontFeature.tabularFigures()];
 
@@ -306,7 +313,7 @@ final palettes = <Palette>[
       brandSoft: const Color(0xFFFBE3B6),
       onBrand: const Color(0xFFFFFFFF),
       expense: const Color(0xFFC8281C),
-      spend: const Color(0xFFB4532A),
+      spend: const Color(0xFFAB4E27),
       income: const Color(0xFF067647),
       gold: const Color(0xFF7E5B12),
       hero: const [Color(0xFF17464F), Color(0xFF1D5560), Color(0xFF2B7076)],
@@ -351,7 +358,7 @@ final palettes = <Palette>[
       brandSoft: const Color(0xFFF3D3BC),
       onBrand: const Color(0xFFFFFFFF),
       expense: const Color(0xFFB92B1B),
-      spend: const Color(0xFFA84B25),
+      spend: const Color(0xFFA54924),
       income: const Color(0xFF1F6B45),
       gold: const Color(0xFF79560F),
       hero: const [Color(0xFF17345F), Color(0xFF1F4272), Color(0xFF2A5B8B)],

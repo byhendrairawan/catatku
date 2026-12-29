@@ -883,7 +883,7 @@ class DebtSummary extends StatelessWidget {
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
                       fontSize: 13,
-                      color: col,
+                      color: onTint(context, col, .08),
                     ),
                   ),
                 ),
@@ -978,9 +978,13 @@ class DebtList extends StatelessWidget {
                           : d.person.characters.first.toUpperCase(),
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: d.kind == DebtKind.owe
-                            ? context.c.spend
-                            : context.c.income,
+                        color: onTint(
+                          context,
+                          d.kind == DebtKind.owe
+                              ? context.c.spend
+                              : context.c.income,
+                          .12,
+                        ),
                       ),
                     ),
                   ),
@@ -1483,13 +1487,13 @@ class _DebtEditorState extends State<DebtEditor> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: 12,
                     children: [
-                      Expanded(
-                        child: Text(
-                          'Sudah dibayar ${m.tight(d.paid)}',
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
+                      Text(
+                        'Sudah dibayar ${m.tight(d.paid)}',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                       Text(
                         'Sisa ${m.tight(d.remaining)}',
