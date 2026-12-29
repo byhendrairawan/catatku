@@ -20,9 +20,9 @@ void main() {
 
   for (final (width, scale, state) in const [
     (320.0, 1.0, FixtureState.worst),
-    (320.0, 1.6, FixtureState.worst),
+    (320.0, 2.0, FixtureState.worst),
     (390.0, 1.0, FixtureState.demo),
-    (390.0, 1.6, FixtureState.worst),
+    (390.0, 2.0, FixtureState.worst),
     (390.0, 1.0, FixtureState.empty),
     (1366.0, 1.0, FixtureState.worst),
   ]) {

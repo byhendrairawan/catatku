@@ -19,6 +19,7 @@ import '../sheets/managers.dart';
 import '../sheets/plans.dart' show openDebts, openGoals;
 import '../sheets/pocket_sheet.dart';
 import '../sheets/txn_editor.dart';
+import '../sheets/wallet_sheet.dart';
 import '../sheets/wealth_sheet.dart';
 import '../widgets/common.dart';
 import '../widgets/grid.dart';
@@ -153,12 +154,12 @@ class _AccountsScreenState extends State<AccountsScreen> {
         note: placed[a.id] == null || a.kind != 'investment'
             ? ''
             : 'Aset ${m.short(placed[a.id]!)}',
-        // Yang saldonya dibagi langsung menampilkan isi kantongnya.
+        // Riwayat dompetnya. Yang saldonya dibagi menampilkan isi kantongnya.
         onTap: () => a.kind == 'investment' && placed[a.id] != null
             ? openPlace(context, a.id)
             : pocketsOf(a).isNotEmpty
             ? openPockets(context, a)
-            : showPanel(context, (_) => AccountEditor(existing: a)),
+            : openWallet(context, a),
       ),
     );
 

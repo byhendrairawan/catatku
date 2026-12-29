@@ -9,9 +9,9 @@ import '../../data/models.dart';
 import '../../domain/asset.dart';
 import '../sheets/asset_sheets.dart';
 import '../sheets/extras.dart' show NetWorthCard;
-import '../sheets/managers.dart' show AccountEditor;
 import '../sheets/plans.dart' show DebtEditor, openDebts;
 import '../sheets/tax_sheet.dart' show openTaxRecap;
+import '../sheets/wallet_sheet.dart' show openWallet;
 import '../sheets/wealth_sheet.dart';
 import '../widgets/common.dart';
 import '../widgets/grid.dart';
@@ -162,12 +162,9 @@ class AssetsScreen extends StatelessWidget {
             title: l.name,
             line: l.label,
             value: m(l.value),
-            onTap: () => showPanel(
-              context,
-              (_) => l.debt != null
-                  ? DebtEditor(existing: l.debt)
-                  : AccountEditor(existing: l.account),
-            ),
+            onTap: () => l.account != null
+                ? openWallet(context, l.account!)
+                : showPanel(context, (_) => DebtEditor(existing: l.debt)),
           ),
       ];
     }

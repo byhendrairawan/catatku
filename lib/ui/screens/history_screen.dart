@@ -26,14 +26,23 @@ import '../widgets/txn_list.dart';
 Future<void> openHistory(
   BuildContext context, {
   TxnFilter filter = const TxnFilter(),
-}) => pushScreen<void>(context, (_) => HistoryScreen(filter: filter));
+  bool find = false,
+}) =>
+    pushScreen<void>(context, (_) => HistoryScreen(filter: filter, find: find));
 
 /// Riwayat semua catatan: cari di semua waktu, saring, dan ubah atau hapus
 /// banyak sekaligus. Barisnya dibangun saat terlihat, jadi puluhan ribu
 /// catatan tetap lancar digulir.
 class HistoryScreen extends StatefulWidget {
-  const HistoryScreen({super.key, this.filter = const TxnFilter()});
+  const HistoryScreen({
+    super.key,
+    this.filter = const TxnFilter(),
+    this.find = false,
+  });
   final TxnFilter filter;
+
+  /// Langsung siap mengetik di kolom cari.
+  final bool find;
   @override
   State<HistoryScreen> createState() => _HistoryScreenState();
 }
@@ -477,6 +486,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           );
 
     final find = TextField(
+      autofocus: widget.find,
       controller: search,
       textInputAction: TextInputAction.search,
       decoration: InputDecoration(

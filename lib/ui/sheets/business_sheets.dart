@@ -299,28 +299,38 @@ class InvoiceList extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        m(i.total),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontFeatures: moneyFeatures,
-                        ),
+                  // Huruf besar: nominalnya mengecil, tidak meluap.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: MediaQuery.sizeOf(context).width * .4,
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            m(i.total),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: moneyFeatures,
+                            ),
+                          ),
+                          if (i.settled)
+                            Pill('Lunas', color: context.c.income)
+                          else
+                            Pill(
+                              i.due != null && i.due!.isBefore(dayOf(now))
+                                  ? 'Lewat tempo · sisa ${m.short(i.remaining)}'
+                                  : 'Sisa ${m.short(i.remaining)}',
+                              color:
+                                  i.due != null && i.due!.isBefore(dayOf(now))
+                                  ? context.c.expense
+                                  : context.c.gold,
+                            ),
+                        ],
                       ),
-                      if (i.settled)
-                        Pill('Lunas', color: context.c.income)
-                      else
-                        Pill(
-                          i.due != null && i.due!.isBefore(dayOf(now))
-                              ? 'Lewat tempo · sisa ${m.short(i.remaining)}'
-                              : 'Sisa ${m.short(i.remaining)}',
-                          color: i.due != null && i.due!.isBefore(dayOf(now))
-                              ? context.c.expense
-                              : context.c.gold,
-                        ),
-                    ],
+                    ),
                   ),
                 ],
               ),

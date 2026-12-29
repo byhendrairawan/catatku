@@ -11,6 +11,7 @@ import '../../core/theme.dart';
 import '../../data/invest_ops.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart';
+import '../../data/statement_ops.dart' show accountDelta;
 import '../../domain/invest.dart' show fmtUnits;
 import '../sheets/txn_detail.dart';
 import '../sheets/txn_editor.dart';
@@ -25,9 +26,14 @@ class TxnTile extends StatelessWidget {
     this.onTap,
     this.onLongPress,
     this.selected,
+    this.wallet,
   });
   final Txn t;
   final bool showDate;
+
+  /// Dilihat dari satu dompet: transfer ditampilkan sebagai uang masuk atau
+  /// keluar dompet itu.
+  final String? wallet;
 
   /// Pengganti aksi bawaan (membuka rincian).
   final VoidCallback? onTap;
@@ -69,6 +75,7 @@ class TxnTile extends StatelessWidget {
       else
         isTr ? transferRoute(r, t) : (r.account(t.accountId)?.name ?? '—'),
     ].join(' · ');
+    final side = wallet == null ? 0 : accountDelta(t, wallet!);
     final when = showDate
         ? fshort(t.occurredAt)
         : showTime
@@ -121,13 +128,15 @@ class TxnTile extends StatelessWidget {
               fit: BoxFit.scaleDown,
               alignment: big ? Alignment.centerLeft : Alignment.centerRight,
               child: Text(
-                isTr
+                side != 0
+                    ? m(side.abs(), sign: side < 0 ? '-' : '+')
+                    : isTr
                     ? m(t.amount)
                     : m(t.amount, sign: t.kind == TxKind.expense ? '-' : '+'),
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
                   fontSize: 15,
-                  color: t.kind == TxKind.income
+                  color: t.kind == TxKind.income || side > 0
                       ? context.c.income
                       : context.c.ink,
                   fontFeatures: moneyFeatures,
@@ -246,7 +255,10 @@ class SwipeTxn extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 label,
-                style: TextStyle(color: color, fontWeight: FontWeight.w600),
+                style: TextStyle(
+                  color: onTint(context, color, .14),
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
           ),

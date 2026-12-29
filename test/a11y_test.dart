@@ -1,13 +1,19 @@
 import 'dart:io';
 
+import 'package:catatku/core/theme.dart';
 import 'package:catatku/data/repository.dart';
 import 'package:catatku/main.dart';
+import 'package:catatku/ui/screens/history_screen.dart';
+import 'package:catatku/ui/sheets/txn_editor.dart';
 import 'package:catatku/ui/shell.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sembast/sembast_memory.dart';
+import 'package:sembast/sembast_memory.dart' hide Finder;
+
+import 'fixtures/surfaces.dart';
+import 'fixtures/worst_case.dart';
 
 Future<Repository> _repo() =>
     Repository.open(() => newDatabaseFactoryMemory().openDatabase('t.db'));
@@ -74,7 +80,7 @@ void main() {
     });
   }
 
-  for (final scale in [1.3, 1.6]) {
+  for (final scale in [1.3, 1.6, 2.0]) {
     testWidgets('huruf sistem ${(scale * 100).round()}%', (t) async {
       final errors = <String>[];
       final old = FlutterError.onError;
@@ -94,4 +100,95 @@ void main() {
       expect(errors.toSet().toList(), isEmpty);
     });
   }
+
+  testWidgets('semua lembar berlabel dan mudah disentuh', (t) async {
+    final h = t.ensureSemantics();
+    final r = await open(t);
+    await t.runAsync(() => applyFixture(r, FixtureState.demo));
+    await t.pump(const Duration(seconds: 2));
+    final shell = find.byType(Shell, skipOffstage: false);
+    final bad = <String>[];
+    for (final e in surfaces.entries) {
+      if (!surfaceReady(e.key, r)) continue;
+      e.value(t.element(shell), r).ignore();
+      await t.pump(const Duration(milliseconds: 700));
+      await t.pump(const Duration(milliseconds: 700));
+      for (final g in [labeledTapTargetGuideline, androidTapTargetGuideline]) {
+        final x = await g.evaluate(t);
+        if (!x.passed) bad.add('${e.key}: ${x.reason}');
+      }
+      Navigator.of(
+        t.element(shell),
+        rootNavigator: true,
+      ).popUntil((r) => r.isFirst);
+      await t.pump(const Duration(milliseconds: 700));
+      await t.pump(const Duration(milliseconds: 700));
+    }
+    await t.pump(const Duration(seconds: 6));
+    expect(bad, isEmpty);
+    h.dispose();
+  });
+
+  testWidgets('pintasan keyboard membuka yang dijanjikan', (t) async {
+    await open(t);
+    Future<void> press(
+      LogicalKeyboardKey k,
+      Finder want, {
+      bool ctrl = false,
+    }) async {
+      if (ctrl) await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await t.sendKeyEvent(k);
+      if (ctrl) await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await t.pump(const Duration(seconds: 1));
+      await t.pump(const Duration(seconds: 1));
+      expect(want, findsOneWidget, reason: k.keyLabel);
+      Navigator.of(
+        t.element(find.byType(Shell, skipOffstage: false)),
+        rootNavigator: true,
+      ).popUntil((r) => r.isFirst);
+      await t.pump(const Duration(seconds: 1));
+      await t.pump(const Duration(seconds: 1));
+    }
+
+    await press(LogicalKeyboardKey.f1, find.text('Pintasan keyboard'));
+    await press(LogicalKeyboardKey.slash, find.byType(HistoryScreen));
+    await press(
+      LogicalKeyboardKey.keyF,
+      find.byType(HistoryScreen),
+      ctrl: true,
+    );
+    await press(LogicalKeyboardKey.keyN, find.byType(TxnEditor), ctrl: true);
+    await t.pump(const Duration(seconds: 6));
+  });
+
+  test('warna teks tiap tema terbaca di semua alasnya', () {
+    double ratio(Color a, Color b) {
+      final x = a.computeLuminance(), y = b.computeLuminance();
+      return x > y ? (x + .05) / (y + .05) : (y + .05) / (x + .05);
+    }
+
+    final bad = <String>[];
+    for (final p in palettes) {
+      for (final c in [p.light, p.dark]) {
+        for (final (name, text) in [
+          ('ink', c.ink),
+          ('mute', c.mute),
+          ('faint', c.faint),
+          ('brand', c.brand),
+          ('expense', c.expense),
+          ('spend', c.spend),
+          ('income', c.income),
+          ('gold', c.gold),
+        ]) {
+          for (final back in [c.bg, c.surface, c.soft]) {
+            final v = ratio(text, back);
+            if (v < 4.5) {
+              bad.add('${p.key} ${c.dark ? 'gelap' : 'terang'} $name: $v');
+            }
+          }
+        }
+      }
+    }
+    expect(bad, isEmpty);
+  });
 }

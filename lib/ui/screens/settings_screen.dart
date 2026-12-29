@@ -35,6 +35,7 @@ import '../sheets/feature_hub.dart';
 import '../sheets/forecast_sheet.dart';
 import '../sheets/managers.dart';
 import '../sheets/plans.dart';
+import '../sheets/shortcut_sheet.dart';
 import 'assets_screen.dart';
 import 'invest_screen.dart';
 import '../sheets/profile.dart';
@@ -155,13 +156,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
       String sub,
       bool v,
       ValueChanged<bool> on,
-    ) => item(
-      icon,
-      color,
-      title,
-      sub,
-      trailing: Switch(value: v, onChanged: on),
-      onTap: () => on(!v),
+    ) => MergeSemantics(
+      child: item(
+        icon,
+        color,
+        title,
+        sub,
+        trailing: Switch(value: v, onChanged: on),
+        onTap: () => on(!v),
+      ),
     );
     Widget val(String v) => Row(
       mainAxisSize: MainAxisSize.min,
@@ -1226,6 +1229,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'Data apa yang disimpan dan cara menghapusnya',
             onTap: () => openPrivacy(context),
           ),
+          if (hasKeyboard)
+            item(
+              'quick',
+              0xFF7048E8,
+              'Pintasan keyboard',
+              'Catat, cari, dan pindah tab tanpa tetikus',
+              onTap: () => openShortcuts(context),
+            ),
           if (Updater.supported)
             ListenableBuilder(
               listenable: Updater.instance,

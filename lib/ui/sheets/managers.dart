@@ -18,6 +18,7 @@ import '../../domain/calc.dart';
 import '../../domain/category_search.dart';
 import '../../domain/invest.dart' show fmtUnits, parseUnits;
 import '../../domain/pocket.dart';
+import '../../domain/reconcile.dart' show keepChecked;
 import '../widgets/common.dart';
 import '../widgets/money_card.dart' show moneyCardColors;
 import '../widgets/txn_list.dart';
@@ -1091,7 +1092,10 @@ class _AccountEditorState extends State<AccountEditor> {
               }
               a.main = main;
               // Kantong diatur di lembarnya sendiri, yang bisa dibuka dari sini.
-              if (old != null) a.pockets = r.live(old).pockets;
+              if (old != null) {
+                a.pockets = r.live(old).pockets;
+                keepChecked(r.live(old), a);
+              }
               await r.upsert(a);
               // Hanya satu dompet utama.
               if (main) await r.setMainAccount(a.id);

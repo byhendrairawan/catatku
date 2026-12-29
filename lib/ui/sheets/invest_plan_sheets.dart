@@ -22,6 +22,7 @@ import 'invest_sheets.dart';
 import 'managers.dart';
 import 'plans.dart';
 import 'txn_editor.dart';
+import 'wallet_sheet.dart' show openWallet;
 
 Widget _hint(BuildContext c, String text) =>
     Text(text, style: TextStyle(color: c.c.mute, fontSize: 13));
@@ -643,6 +644,10 @@ class PlaceSheet extends StatelessWidget {
               OutlinedButton(
                 onPressed: () => openInvestmentEditor(context, place: a.id),
                 child: const Text('Tambah aset'),
+              ),
+              OutlinedButton(
+                onPressed: () => openWallet(context, a),
+                child: const Text('Riwayat saldo'),
               ),
             ],
           ),
