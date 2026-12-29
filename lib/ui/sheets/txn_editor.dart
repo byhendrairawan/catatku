@@ -38,6 +38,7 @@ import 'managers.dart';
 import 'pocket_sheet.dart' show pickPocket;
 import 'reimburse_sheet.dart';
 import 'txn_detail.dart';
+import '../../domain/budget_alert.dart' show budgetWarning;
 import '../../domain/errors.dart';
 
 Future<void> openTxnEditor(
@@ -639,7 +640,7 @@ class _TxnEditorState extends State<TxnEditor> {
     }
     if (!mounted) return;
     final odd = oddWarning(context, r, d);
-    final warn = odd ?? _budgetWarning(r, d);
+    final warn = odd ?? budgetWarning(r, d, DateTime.now());
     if (again && isNew) {
       // Simpan & catat lagi: kosongkan jumlah dan catatan, pertahankan jenis,
       // kategori, akun, buku, dan tanggal supaya transaksi berikutnya cepat.
@@ -688,26 +689,6 @@ class _TxnEditorState extends State<TxnEditor> {
   }
 
   int savedCount = 0;
-
-  String? _budgetWarning(Repository r, Txn t) {
-    if (t.kind != TxKind.expense) return null;
-    final cats = {for (final (c, _) in t.parts) ?c};
-    for (final b in r.budgets) {
-      // Anggaran buku lain tidak terpengaruh catatan ini.
-      if (b.bookId != null && b.bookId != t.bookId) continue;
-      final ids = b.items.map((e) => e.categoryId).toSet();
-      if (ids.isNotEmpty &&
-          !cats.any((c) => ids.contains(c) || ids.contains(r.parentMap[c]))) {
-        continue;
-      }
-      final u = r.usageOf(b, DateTime.now());
-      if (!u.range.contains(t.occurredAt)) continue;
-      final p = (u.ratio(b.limit) * 100).round();
-      if (p >= 100) return 'Anggaran "${b.name}" terlampaui ($p%)';
-      if (p >= 80) return 'Anggaran "${b.name}" sudah $p%';
-    }
-    return null;
-  }
 
   Future<void> delete() async {
     final nav = Navigator.of(context);

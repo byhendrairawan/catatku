@@ -8,6 +8,7 @@ import '../data/models.dart';
 import 'calc.dart';
 import 'asset.dart' show belongings;
 import 'invest.dart';
+import 'vehicle.dart' show installmentsLeft;
 
 // ---------------------------------------------------------------- catat cepat
 
@@ -1426,7 +1427,7 @@ List<(DateTime, int)> netWorthHistory(
               now.year,
               now.month - i + 1,
               1,
-            ).subtract(const Duration(seconds: 1)),
+            ).subtract(const Duration(milliseconds: 1)),
     );
   }
   final ids = {for (final a in accounts) a.id};
@@ -1526,6 +1527,26 @@ class Zakat {
   final int nisab;
   final int due; // 0 bila di bawah nisab
   bool get obligatory => nisab > 0 && wealth >= nisab;
+}
+
+/// Utang yang boleh mengurangi harta zakat pada [now]: yang jatuh tempo dalam
+/// setahun, termasuk yang sudah lewat dan yang tidak bertanggal. Cicilan panjang
+/// seperti KPR hanya bagian setahun ke depan, bukan seluruh sisanya.
+int zakatDebts(Iterable<Debt> debts, DateTime now) {
+  final year = addMonths(dayOf(now), 12);
+  var sum = 0;
+  for (final d in debts) {
+    if (d.deleted || d.settled || d.kind != DebtKind.owe) continue;
+    if (d.isInstallment) {
+      for (final x in installmentsLeft(d)) {
+        if (dayOf(x.date).isAfter(year)) break;
+        sum += x.pay;
+      }
+    } else if (d.due == null || !dayOf(d.due!).isAfter(year)) {
+      sum += d.remaining;
+    }
+  }
+  return sum;
 }
 
 /// Zakat maal 2,5% dari harta bersih bila mencapai nisab 85 gram emas.

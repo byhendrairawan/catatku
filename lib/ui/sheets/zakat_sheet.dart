@@ -1,5 +1,3 @@
-import 'dart:math' show max, min;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/look.dart';
@@ -8,6 +6,7 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart' show newId;
+import '../../domain/calc.dart' show netWorthParts, openDebtTotals;
 import '../../domain/extras.dart';
 import '../../domain/health.dart' show monthlyAverage;
 import '../../domain/invest.dart';
@@ -40,6 +39,9 @@ class _ZakatSheetState extends State<ZakatSheet> {
   final perHead = TextEditingController();
   ZakatKind kind = ZakatKind.maal;
   bool filled = false;
+
+  /// Piutang yang masih bisa ditagih ikut dihitung sebagai harta.
+  bool countLent = true;
 
   @override
   void initState() {
@@ -108,19 +110,19 @@ class _ZakatSheetState extends State<ZakatSheet> {
   Widget build(BuildContext context) {
     final r = context.repo;
     final m = moneyOf(context);
-    final assets = r.accounts
-        .where((a) => a.type == AccountType.asset)
-        .fold<int>(0, (s, a) => s + max(0, r.balanceToday(a)));
-    final liab = r.accounts
-        .where((a) => a.type == AccountType.liability)
-        .fold<int>(0, (s, a) => s - min(0, r.balanceToday(a)));
-    final owe = r.debts
-        .where((d) => d.kind == DebtKind.owe)
-        .fold<int>(0, (s, d) => s + d.remaining);
-    final invest = portfolio(r.investments, DateTime.now()).value;
+    final now = DateTime.now();
+    // Dompet minus adalah utang, kartu kredit lebih bayar adalah uang.
+    final wallets = netWorthParts([
+      for (final a in r.accounts) r.balanceToday(a),
+    ]);
+    final assets = wallets.assets;
+    final owe = wallets.debts + zakatDebts(r.debts, now);
+    final lentAll = openDebtTotals(r.debts).lent;
+    final lent = countLent ? lentAll : 0;
+    final invest = portfolio(r.investments, now).value;
     final z = zakatMaal(
-      assets: assets + invest + parseAmount(other.text),
-      debts: liab + owe,
+      assets: assets + invest + lent + parseAmount(other.text),
+      debts: owe,
       goldPricePerGram: parseAmount(gold.text),
     );
     return Column(
@@ -167,6 +169,14 @@ class _ZakatSheetState extends State<ZakatSheet> {
               other,
               'Harta lain di luar aplikasi (opsional)',
             ),
+            if (lentAll > 0)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: countLent,
+                onChanged: (v) => setState(() => countLent = v),
+                title: const Text('Hitung piutang'),
+                subtitle: const Text('Matikan bila sulit ditagih'),
+              ),
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(16),
@@ -178,9 +188,10 @@ class _ZakatSheetState extends State<ZakatSheet> {
                 children: [
                   SumRow('Saldo dompet aset', m(assets)),
                   if (invest > 0) SumRow('Investasi', m(invest)),
+                  if (lent > 0) SumRow('Piutang', m(lent)),
                   if (parseAmount(other.text) > 0)
                     SumRow('Harta lain', m(parseAmount(other.text))),
-                  SumRow('Utang & tagihan', '−${m.tight(liab + owe)}'),
+                  SumRow('Utang jatuh tempo setahun', '−${m.tight(owe)}'),
                   const Divider(height: 18),
                   SumRow('Harta bersih', m(z.wealth), bold: true),
                   SumRow('Nisab (85 g emas)', z.nisab == 0 ? '—' : m(z.nisab)),
@@ -245,7 +256,7 @@ class _ZakatSheetState extends State<ZakatSheet> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Perhitungan ini perkiraan. Zakat maal wajib bila harta mencapai nisab dan sudah dimiliki satu tahun (haul).',
+              'Perhitungan ini perkiraan. Zakat maal wajib bila harta mencapai nisab dan sudah dimiliki satu tahun (haul). Dari utang panjang seperti KPR, hanya cicilan setahun ke depan yang mengurangi harta.',
               style: TextStyle(color: context.c.faint, fontSize: 12),
             ),
             const SizedBox(height: 14),

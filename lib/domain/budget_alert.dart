@@ -35,6 +35,31 @@ List<BudgetAlert> budgetAlerts(
   return out;
 }
 
+/// Pesan setelah [t] disimpan bila anggarannya hampir atau sudah habis. Null
+/// bila masih longgar atau [t] bukan belanja pribadi.
+String? budgetWarning(Repository r, Txn t, DateTime now) {
+  if (t.kind != TxKind.expense || !t.personal) return null;
+  final cats = {for (final (c, _) in t.parts) ?c};
+  for (final b in r.budgets) {
+    // Anggaran buku lain tidak terpengaruh catatan ini.
+    if (b.bookId != null && b.bookId != t.bookId) continue;
+    final ids = b.items.map((e) => e.categoryId).toSet();
+    if (ids.isNotEmpty &&
+        !cats.any((c) => ids.contains(c) || ids.contains(r.parentMap[c]))) {
+      continue;
+    }
+    final u = r.usageOf(b, now);
+    final cap = u.cap(b.limit);
+    if (cap <= 0 || !u.range.contains(t.occurredAt)) continue;
+    // Dibulatkan ke bawah: 99,6% belum terlampaui.
+    final p = (u.ratio(b.limit) * 100).floor();
+    if (u.spent > cap) return 'Anggaran "${b.name}" terlampaui ($p%)';
+    if (u.spent == cap) return 'Anggaran "${b.name}" habis';
+    if (p >= 80) return 'Anggaran "${b.name}" sudah $p%';
+  }
+  return null;
+}
+
 /// Yang belum pernah diberitahukan. Pemeriksaan pertama hanya mencatat keadaan
 /// sekarang, supaya anggaran yang sudah lama lewat batas tidak muncul
 /// bersamaan. Mengembalikan daftar kunci baru untuk disimpan, null bila sama.

@@ -335,10 +335,13 @@ List<XSheet> xlsxSheets(Repository r) {
   }
 
   // 2. Ringkasan bulanan (tanpa transfer dan reimburse, seperti statistik).
+  // Bulannya mengikuti tanggal awal bulan keuangan.
+  final start = r.settings.monthStart;
   final months = <DateTime, (int, int)>{};
   for (final t in list) {
     if (t.kind == TxKind.transfer || !t.personal) continue;
-    final k = DateTime(t.occurredAt.year, t.occurredAt.month);
+    final d = t.occurredAt;
+    final k = DateTime(d.year, d.month - (d.day < start ? 1 : 0));
     final v = months[k] ?? (0, 0);
     months[k] = t.kind == TxKind.income
         ? (v.$1 + t.amount, v.$2)

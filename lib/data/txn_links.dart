@@ -16,6 +16,7 @@ library;
 
 import 'package:uuid/uuid.dart';
 
+import '../domain/calc.dart' show maxAmount;
 import 'models.dart';
 import 'repository.dart';
 
@@ -112,7 +113,7 @@ int _paymentIndex(Debt d, int amount, DateTime at) {
 
 /// Membatalkan pembayaran utang yang dicatat oleh [t].
 void _unpay(Debt d, Txn t) {
-  d.paid = (d.paid - t.amount).clamp(0, 1 << 52);
+  d.paid = (d.paid - t.amount).clamp(0, maxAmount);
   final i = _paymentIndex(d, t.amount, t.occurredAt);
   if (i >= 0) d.payments.removeAt(i);
 }
@@ -429,6 +430,18 @@ Future<void> syncReimburseAfterEdit(Repository r, Txn t, {Txn? before}) async {
     // Bukan uang pinjaman lagi.
     await r.upsert(t..loanOf = null);
   }
+  final lent = before == null ? null : r.debt(t.loanOf);
+  if (lent != null && !lent.deleted && !lent.isInstallment) {
+    // Uang pinjamannya dibetulkan: utang atau piutangnya ikut, seperti
+    // sebaliknya di layar utang. Yang memang sudah berbeda dibiarkan.
+    final resized = before!.amount == lent.amount && t.amount != lent.amount;
+    final moved =
+        dayOf(before.occurredAt) == dayOf(lent.startDate) &&
+        dayOf(t.occurredAt) != dayOf(lent.startDate);
+    if (resized) lent.amount = t.amount;
+    if (moved) lent.startDate = dayOf(t.occurredAt);
+    if (resized || moved) await r.upsert(lent);
+  }
   final debt = r.debt(debtIdOf(t));
   if (before != null && debtIdOf(t) != null && t.kind != before.kind) {
     // Bukan pembayaran utang lagi: yang sudah terhitung dibatalkan.
@@ -441,7 +454,7 @@ Future<void> syncReimburseAfterEdit(Repository r, Txn t, {Txn? before}) async {
     final delta = t.amount - before.amount;
     final moved = dayOf(t.occurredAt) != dayOf(before.occurredAt);
     if (delta != 0 || moved) {
-      debt.paid = (debt.paid + delta).clamp(0, 1 << 52);
+      debt.paid = (debt.paid + delta).clamp(0, maxAmount);
       final i = _paymentIndex(debt, before.amount, before.occurredAt);
       if (i >= 0) {
         debt.payments[i] = GoalDeposit(

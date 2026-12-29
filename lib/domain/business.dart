@@ -110,6 +110,8 @@ class ProfitLoss {
 bool _op(Txn t) =>
     !t.deleted &&
     t.equity == null &&
+    // Uang pinjaman bukan omzet, dan mengembalikannya bukan biaya.
+    !t.loan &&
     t.invoiceId == null &&
     t.reimburse == 0 &&
     // Uang pengganti bukan omzet: pengeluarannya juga tidak dihitung biaya.
@@ -143,17 +145,23 @@ class CashFlow {
     this.purchasesOut,
     this.expensesOut,
     this.capitalIn,
-    this.drawings,
-  );
+    this.drawings, [
+    this.loansIn = 0,
+    this.loansOut = 0,
+  ]);
   final int salesIn, otherIn, purchasesOut, expensesOut, capitalIn, drawings;
-  int get cashIn => salesIn + otherIn + capitalIn;
-  int get cashOut => purchasesOut + expensesOut + drawings;
+
+  /// Pokok pinjaman yang masuk dan keluar, bukan hasil usaha.
+  final int loansIn, loansOut;
+  int get cashIn => salesIn + otherIn + capitalIn + loansIn;
+  int get cashOut => purchasesOut + expensesOut + drawings + loansOut;
   int get net => cashIn - cashOut;
   int get operating => salesIn + otherIn - purchasesOut - expensesOut;
 }
 
 CashFlow cashFlow(List<Txn> bookTxns, DateRange range) {
   var salesIn = 0, otherIn = 0, purch = 0, exp = 0, cap = 0, draw = 0;
+  var loanIn = 0, loanOut = 0;
   for (final t in bookTxns) {
     if (t.deleted || !range.contains(t.occurredAt)) continue;
     if (t.kind == TxKind.transfer) continue;
@@ -164,11 +172,13 @@ CashFlow cashFlow(List<Txn> bookTxns, DateRange range) {
       draw += inc ? -t.amount : t.amount;
     } else if (t.invoiceId != null) {
       inc ? salesIn += t.amount : purch += t.amount;
+    } else if (t.loan) {
+      inc ? loanIn += t.amount : loanOut += t.amount;
     } else {
       inc ? otherIn += t.amount : exp += t.amount;
     }
   }
-  return CashFlow(salesIn, otherIn, purch, exp, cap, draw);
+  return CashFlow(salesIn, otherIn, purch, exp, cap, draw, loanIn, loanOut);
 }
 
 class BalanceSheet {
@@ -178,13 +188,19 @@ class BalanceSheet {
     required this.inventory,
     required this.payables,
     required this.capital,
+    this.loans = 0,
+    this.lent = 0,
   });
   final int cash, receivables, inventory, payables;
 
   /// Modal disetor dikurangi prive.
   final int capital;
-  int get assets => cash + receivables + inventory;
-  int get equity => assets - payables;
+
+  /// Sisa uang pinjaman yang masuk ke kas usaha, dan yang dipinjamkan darinya.
+  final int loans, lent;
+  int get assets => cash + receivables + inventory + lent;
+  int get debts => payables + loans;
+  int get equity => assets - debts;
 
   /// Laba ditahan (selisih ekuitas dengan modal bersih).
   int get retained => equity - capital;
@@ -196,11 +212,27 @@ BalanceSheet balanceSheet(
   List<Txn> bookTxns,
 ) {
   var cash = 0, capital = 0;
+  // Per utang: dipinjam positif, dipinjamkan negatif.
+  final loan = <String, int>{};
+  final opened = <String, bool>{};
   for (final t in bookTxns) {
     if (t.deleted || t.kind == TxKind.transfer) continue;
     final v = t.kind == TxKind.income ? t.amount : -t.amount;
     cash += v;
-    if (t.equity != null) capital += v;
+    if (t.equity != null) {
+      capital += v;
+    } else if (t.loan && t.invoiceId == null) {
+      final id = t.loanOf ?? '${t.extra['debt_id']}';
+      loan[id] = (loan[id] ?? 0) + v;
+      if (t.loanOf != null) opened[id] = v > 0;
+    }
+  }
+  // Pelunasan tanpa catatan uang pinjamannya tidak punya pasangan di buku ini.
+  var loans = 0, lent = 0;
+  for (final MapEntry(key: id, value: borrowed) in opened.entries) {
+    final v = loan[id]!;
+    if (borrowed && v > 0) loans += v;
+    if (!borrowed && v < 0) lent -= v;
   }
   final live = invoices.where((i) => !i.deleted);
   return BalanceSheet(
@@ -215,6 +247,8 @@ BalanceSheet balanceSheet(
         .where((i) => i.kind == InvoiceKind.purchase)
         .fold(0, (a, i) => a + i.remaining),
     capital: capital,
+    loans: loans,
+    lent: lent,
   );
 }
 
