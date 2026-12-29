@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -63,40 +64,48 @@ class PageBar extends StatelessWidget implements PreferredSizeWidget {
 /// Letaknya tidak berubah saat sebuah kartu dibuka atau dilipat; dihitung lagi
 /// hanya bila jumlah kartu, jumlah kolom, atau [token] berganti.
 class CardGrid extends MultiChildRenderObjectWidget {
-  const CardGrid({
+  CardGrid({
     super.key,
-    required super.children,
+    required List<Widget> children,
     required this.cols,
     this.gap = gridGap,
     this.drop = 0,
     this.token,
   }) : spans = null,
-       even = false;
+       even = false,
+       super(children: _cells(children));
 
   /// Satu baris: semua kartu setinggi yang tertinggi. [spans] adalah berapa
   /// kolom yang dipakai tiap kartu.
-  const CardGrid.row({
+  CardGrid.row({
     super.key,
-    required super.children,
+    required List<Widget> children,
     required this.cols,
     required List<int> this.spans,
     this.gap = gridGap,
     this.drop = 0,
   }) : token = null,
        even = false,
-       assert(spans.length == children.length);
+       assert(spans.length == children.length),
+       super(children: _cells(children));
 
   /// Satu kolom yang mengisi tinggi dari induknya; sisanya dibagi rata, atau
   /// diberikan ke kartu terakhir bila [even] false.
-  const CardGrid.column({
+  CardGrid.column({
     super.key,
-    required super.children,
+    required List<Widget> children,
     this.gap = gridGap,
     this.even = false,
   }) : cols = 1,
        spans = null,
        token = null,
-       drop = 0;
+       drop = 0,
+       super(children: _cells(children));
+
+  static List<Widget> _cells(List<Widget> cards) => [
+    for (final k in cards)
+      _Cell(key: k.key == null ? null : ValueKey(k.key), child: k),
+  ];
 
   final int cols;
   final double gap;
@@ -115,6 +124,17 @@ class CardGrid extends MultiChildRenderObjectWidget {
   @override
   void updateRenderObject(BuildContext context, RenderCardGrid renderObject) {
     final o = renderObject;
+    // Halaman disusun ulang di setiap perubahan data; kartunya ditata lagi
+    // hanya bila kisinya sendiri berubah. Kartu yang isinya berubah meminta
+    // sendiri.
+    if (o._cols == cols &&
+        o._gap == gap &&
+        o._drop == drop &&
+        o._even == even &&
+        o._token == token &&
+        listEquals(o._spans, spans)) {
+      return;
+    }
     if (o._cols != cols || o._token != token) o._place = null;
     o
       .._cols = cols
@@ -124,6 +144,37 @@ class CardGrid extends MultiChildRenderObjectWidget {
       .._even = even
       .._token = token
       ..markNeedsLayout();
+  }
+}
+
+/// Pembungkus satu kartu yang mengingat tinggi aslinya. Kartu ditata dua kali:
+/// setinggi isinya, lalu direntang supaya kaki kolom rata. Dengan ingatan ini,
+/// membuka satu kartu tidak menata ulang semua kartu lain dari awal.
+class _Cell extends SingleChildRenderObjectWidget {
+  const _Cell({super.key, required super.child});
+  @override
+  _RenderCell createRenderObject(BuildContext context) => _RenderCell();
+}
+
+class _RenderCell extends RenderProxyBox {
+  double? _height, _width;
+
+  /// Isinya berubah: tingginya perlu diukur lagi.
+  @override
+  void markNeedsLayout() {
+    _height = null;
+    super.markNeedsLayout();
+  }
+
+  /// Tinggi kartu tanpa direntang.
+  double natural(double width) {
+    if (_height case final h? when _width == width) return h;
+    layout(
+      BoxConstraints(minWidth: width, maxWidth: width),
+      parentUsesSize: true,
+    );
+    _width = width;
+    return _height = size.height;
   }
 }
 
@@ -175,21 +226,22 @@ class RenderCardGrid extends RenderBox
       BoxConstraints(minWidth: w, maxWidth: w, minHeight: min),
       parentUsesSize: true,
     );
+    double high(RenderBox k, double w) => (k as _RenderCell).natural(w);
     void at(RenderBox k, double dx, double dy) =>
         (k.parentData! as _GridData).offset = Offset(dx, dy);
 
     if (_spans case final spans?) {
       var bottom = constraints.minHeight, col = 0;
-      final cells = <(RenderBox, double, double, double)>[];
+      final cells = <(RenderBox, double, double, double, double)>[];
       for (final (i, k) in kids.indexed) {
         final cell = w(col, spans[i]), top = col == 0 ? 0.0 : _drop;
-        put(k, cell);
-        cells.add((k, x(col), top, cell));
-        bottom = math.max(bottom, top + k.size.height);
+        final h = high(k, cell);
+        cells.add((k, x(col), top, cell, h));
+        bottom = math.max(bottom, top + h);
         col += spans[i];
       }
-      for (final (k, dx, top, cell) in cells) {
-        if (bottom - top > k.size.height) put(k, cell, bottom - top);
+      for (final (k, dx, top, cell, h) in cells) {
+        put(k, cell, bottom - top > h ? bottom - top : 0);
         at(k, dx, top);
       }
       size = constraints.constrain(Size(width, bottom));
@@ -197,12 +249,10 @@ class RenderCardGrid extends RenderBox
     }
 
     final one = w(0, 1);
-    for (final k in kids) {
-      put(k, one);
-    }
+    final heights = {for (final k in kids) k: high(k, one)};
     if (_place?.length != kids.length) {
       _place = balance(
-        [for (final k in kids) k.size.height + _gap],
+        [for (final h in heights.values) h + _gap],
         [for (var i = 0; i < _cols; i++) i == 0 ? 0.0 : _drop],
       );
     }
@@ -216,7 +266,7 @@ class RenderCardGrid extends RenderBox
     ];
     double tall(int i) => columns[i].fold(
       (i == 0 ? 0 : _drop) - _gap,
-      (a, k) => a + k.size.height + _gap,
+      (a, k) => a + heights[k]! + _gap,
     );
     final bottom = [
       constraints.minHeight,
@@ -224,16 +274,18 @@ class RenderCardGrid extends RenderBox
     ].reduce(math.max);
     for (final (i, list) in columns.indexed) {
       final rest = bottom - tall(i);
-      if (list.isNotEmpty &&
-          rest > 0 &&
-          (_cols == 1 || rest <= _stretch * list.length)) {
-        final last = _cols == 1 && !_even;
-        for (final k in last ? [list.last] : list) {
-          put(k, one, k.size.height + (last ? rest : rest / list.length));
-        }
-      }
+      final fill = rest > 0 && (_cols == 1 || rest <= _stretch * list.length);
+      final last = _cols == 1 && !_even;
       var y = i == 0 ? 0.0 : _drop;
       for (final k in list) {
+        final more = !fill
+            ? 0.0
+            : !last
+            ? rest / list.length
+            : k == list.last
+            ? rest
+            : 0.0;
+        put(k, one, more > 0 ? heights[k]! + more : 0);
         at(k, x(i), y);
         y += k.size.height + _gap;
       }

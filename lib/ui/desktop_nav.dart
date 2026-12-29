@@ -268,6 +268,7 @@ class _MenuItem extends StatelessWidget {
                     size: 24,
                     color: Color.lerp(ink, accent, v),
                     line: v < .5,
+                    moving: v > 0 && v < 1,
                   );
                   if (slim) return Center(child: icon);
                   return Row(

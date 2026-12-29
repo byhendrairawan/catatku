@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -562,6 +563,7 @@ class ArtIcon extends StatelessWidget {
     this.size = 24,
     this.color,
     this.line = false,
+    this.moving = false,
   });
   final String icon;
   final double size;
@@ -569,6 +571,9 @@ class ArtIcon extends StatelessWidget {
 
   /// Garis luarnya saja.
   final bool line;
+
+  /// Warnanya sedang berubah tiap bingkai, jadi gambarnya tidak disimpan.
+  final bool moving;
 
   @override
   Widget build(BuildContext context) => CustomPaint(
@@ -580,7 +585,7 @@ class ArtIcon extends StatelessWidget {
       IconPack.of(context),
       false,
       0,
-    )),
+    ), width: moving ? 0 : size * MediaQuery.devicePixelRatioOf(context)),
   );
 }
 
@@ -606,22 +611,131 @@ class PackIcon extends StatelessWidget {
         pack,
         c.dark,
         c.look.icon,
-      )),
+      ), width: size * MediaQuery.devicePixelRatioOf(context)),
     );
   }
 }
 
 class _ArtPainter extends CustomPainter {
-  const _ArtPainter(this.id);
+  _ArtPainter(this.id, {this.width = 0}) : super(repaint: _stamps);
   final _Key id;
 
-  @override
-  void paint(Canvas canvas, Size size) => canvas
-    ..save()
-    ..scale(size.width / 48, size.height / 48)
-    ..drawPicture(_pictureOf(id))
-    ..restore();
+  /// Lebar ikon dalam piksel layar; 0 berarti selalu digambar dari jalurnya.
+  /// Tetap sama selama ikonnya hanya mengecil sebentar karena animasi.
+  final double width;
 
   @override
-  bool shouldRepaint(_ArtPainter o) => o.id != id;
+  void paint(Canvas canvas, Size size) {
+    final stamp = width == 0 ? null : _stamps.of(id, width);
+    if (stamp != null) {
+      final (image, side) = stamp;
+      // Gambarnya lebih lebar dari ikonnya, lihat [_Stamps.margin].
+      final k = size.width / side;
+      final edge = -_Stamps.margin * size.width / 48;
+      canvas.drawImageRect(
+        image,
+        Offset.zero & Size.square(image.width.toDouble()),
+        Offset(edge, edge) & Size.square(image.width * k),
+        _smooth,
+      );
+      return;
+    }
+    canvas
+      ..save()
+      ..scale(size.width / 48, size.height / 48)
+      ..drawPicture(_pictureOf(id))
+      ..restore();
+  }
+
+  static final _smooth = Paint()..filterQuality = FilterQuality.medium;
+
+  @override
+  bool shouldRepaint(_ArtPainter o) => o.id != id || o.width != width;
 }
+
+/// Ikon yang sudah jadi gambar. Satu ikon berisi puluhan jalur yang dihitung
+/// ulang di setiap bingkai saat layar digulir; gambarnya cukup ditempel. Selama
+/// gambarnya belum siap (atau gagal dibuat), ikonnya digambar dari jalurnya,
+/// jadi tidak pernah ada ikon yang kosong.
+class _Stamps extends ChangeNotifier {
+  /// Batas memori semua gambar ikon.
+  static const _most = 12 << 20;
+
+  /// Ruang di sekeliling bidang 48: tepi krem ikon batik sedikit keluar dari
+  /// bidangnya dan tidak boleh terpotong.
+  static const margin = 4.0;
+
+  static int _full(int side) => (side * (48 + 2 * margin) / 48).ceil();
+
+  /// Gambar dan kapan terakhir dipakai, yang paling lama di depan.
+  final _ready = <(_Key, int), (ui.Image, Duration)>{};
+  final _clock = Stopwatch()..start();
+  final _making = <(_Key, int)>{};
+  var _bytes = 0;
+  var _told = false;
+
+  /// Gambar [id] selebar [width] piksel layar bila sudah siap, dan berapa
+  /// piksel lebar ikonnya di gambar itu.
+  (ui.Image, int)? of(_Key id, double width) {
+    // Layar biasa: digambar dua kali lebih besar lalu dirapatkan, supaya
+    // tepinya tetap halus walau letaknya bukan di piksel bulat.
+    final side = width.ceil() * (width > 72 ? 1 : 2);
+    if (side <= 0 || side > 512) return null;
+    final key = (id, side);
+    final hit = _ready.remove(key);
+    // Yang baru dipakai pindah ke belakang; yang terdepan dibuang lebih dulu.
+    if (hit != null) {
+      _ready[key] = (hit.$1, _clock.elapsed);
+      return (hit.$1, side);
+    }
+    if (_making.add(key)) unawaited(_make(key));
+    return null;
+  }
+
+  Future<void> _make((_Key, int) key) async {
+    final (id, side) = key;
+    final rec = ui.PictureRecorder();
+    Canvas(rec)
+      ..scale(side / 48)
+      ..translate(margin, margin)
+      ..drawPicture(_pictureOf(id));
+    final pic = rec.endRecording();
+    final full = _full(side);
+    try {
+      final image = await pic.toImage(full, full);
+      _making.remove(key);
+      final size = full * full * 4;
+      while (_bytes + size > _most) {
+        final MapEntry(key: old, value: (picture, used)) = _ready.entries.first;
+        // Semuanya sedang tampil: yang ini tetap digambar dari jalurnya,
+        // supaya gambar tidak saling menggusur tanpa henti.
+        if (_clock.elapsed - used < const Duration(seconds: 2)) {
+          image.dispose();
+          return;
+        }
+        _ready.remove(old);
+        _bytes -= picture.width * picture.width * 4;
+        picture.dispose();
+      }
+      _ready[key] = (image, _clock.elapsed);
+      _bytes += size;
+      _tell();
+    } catch (_) {
+      // Dibiarkan tercatat di [_making]: ikon ini tetap digambar dari jalurnya.
+    } finally {
+      pic.dispose();
+    }
+  }
+
+  /// Ikon yang selesai berdekatan diberitahukan sekaligus.
+  void _tell() {
+    if (_told) return;
+    _told = true;
+    scheduleMicrotask(() {
+      _told = false;
+      notifyListeners();
+    });
+  }
+}
+
+final _stamps = _Stamps();

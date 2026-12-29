@@ -216,7 +216,9 @@ List<InvestEvent> investEvents(
     final s = investStat(i, now);
     if (!s.held) continue;
     for (final c in coupons(i, today, last)) {
-      if (c.on == today && couponRecorded(i, c.on)) continue;
+      // Bunga boleh dicatat beberapa hari lebih awal; yang sudah dicatat tidak
+      // dihitung lagi.
+      if (couponRecorded(i, c.on)) continue;
       out.add(InvestEvent(InvestEventKind.coupon, c.on, i, c.net));
     }
     final due = dueOf(i, now);
