@@ -20,7 +20,7 @@ FetchContent_MakeAvailable(onnxruntime)
 add_library(catatku_ocr SHARED catatku_ocr.c)
 target_include_directories(catatku_ocr PRIVATE "${onnxruntime_SOURCE_DIR}/include")
 if(WIN32)
-  target_link_libraries(catatku_ocr PRIVATE "${onnxruntime_SOURCE_DIR}/lib/onnxruntime.lib")
+  # Tidak ditautkan; catatku_ocr.c memuatnya sendiri dengan alamat lengkap.
   set(ORT_LIBRARY "${onnxruntime_SOURCE_DIR}/lib/onnxruntime.dll")
 else()
   # Tautan ke nama .so.1, nama yang dicari saat dijalankan.

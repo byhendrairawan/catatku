@@ -73,7 +73,7 @@ String layoutText(List<OcrPiece> pieces) {
     for (final f in flat)
       if (f.steady) (f.y0, (f.y1 - f.y0) / f.w, f.w),
   ], typical);
-  var rows = _rows(flat, tilt);
+  var rows = _bestRows(flat, tilt, typical);
   for (var i = 0; i < 2; i++) {
     tilt = _Tilt([
       for (final r in rows)
@@ -84,7 +84,10 @@ String layoutText(List<OcrPiece> pieces) {
             r.last.x1 - r.first.x0,
           ),
     ], typical);
-    rows = _rows(flat, tilt);
+    final again = _rows(flat, tilt.at);
+    // Kertas yang terlipat atau melengkung tidak punya satu kemiringan.
+    if (again.length > rows.length) break;
+    rows = again;
   }
 
   // Urutan dari atas ke bawah diukur di garis tegak yang sama.
@@ -109,11 +112,23 @@ String layoutText(List<OcrPiece> pieces) {
     for (final (_, r) in order)
       [
         for (var i = 0; i < r.length; i++) ...[
-          if (i > 0) r[i].x0 - r[i - 1].x1 > r[i].h * 1.2 ? '  ' : ' ',
+          if (i > 0) _space(r[i - 1], r[i]),
           r[i].text,
         ],
       ].join(),
   ].join('\n');
+}
+
+/// Jarak antarkolom ditulis dua spasi. Angka yang bertumpuk adalah satu angka
+/// yang terpotong: "Rp66.0" dan "00".
+String _space(_Flat a, _Flat b) {
+  final gap = b.x0 - a.x1;
+  if (gap < 0 &&
+      RegExp(r'\d$').hasMatch(a.text) &&
+      RegExp(r'^\d').hasMatch(b.text)) {
+    return '';
+  }
+  return gap > b.h * 1.2 ? '  ' : ' ';
 }
 
 /// Kemiringan baris di tiap ketinggian: foto berperspektif miringnya berbeda
@@ -143,8 +158,45 @@ class _Tilt {
   }
 }
 
+/// Kemiringan dari potongan pendek bisa meleset: di foto berperspektif, label
+/// lalu bertemu nominal baris di atasnya. Beberapa kemiringan di sekitarnya
+/// dicoba, dan yang dipilih yang paling banyak mempertemukan potongan, sebab
+/// salah satu baris selalu menyisakan label dan nominal yang sendirian.
+List<List<_Flat>> _bestRows(List<_Flat> flat, _Tilt tilt, double typical) {
+  final ys = [for (final f in flat) f.y0]..sort();
+  final mid = (ys.first + ys.last) / 2;
+  final half = max(typical, (ys.last - ys.first) / 2);
+  List<List<_Flat>>? best;
+  var bestCost = double.infinity;
+  for (var p = -5; p <= 5; p++) {
+    for (var q = -3; q <= 3; q++) {
+      double at(double y) => tilt.at(y) + .02 * p + .02 * q * (y - mid) / half;
+      final rows = _rows(flat, at);
+      var off = 0.0, n = 0;
+      for (final r in rows) {
+        for (var i = 1; i < r.length; i++, n++) {
+          off += _off(r[i - 1], r[i], at);
+        }
+      }
+      final cost =
+          rows.length +
+          .2 * (p.abs() + q.abs()) +
+          (n == 0 ? 0 : off / n / typical);
+      if (cost < bestCost) {
+        best = rows;
+        bestCost = cost;
+      }
+    }
+  }
+  return best!;
+}
+
+/// Selisih tinggi [f] dari sambungan baris yang berakhir di [t].
+double _off(_Flat t, _Flat f, double Function(double y) slope) =>
+    (t.y1 + slope(t.y1) * (f.x0 - t.x1) - f.y0).abs();
+
 /// Menyambung potongan dari kiri ke kanan ke baris yang paling segaris.
-List<List<_Flat>> _rows(List<_Flat> flat, _Tilt tilt) {
+List<List<_Flat>> _rows(List<_Flat> flat, double Function(double y) slope) {
   final rows = <List<_Flat>>[];
   for (final f in flat) {
     List<_Flat>? best;
@@ -152,9 +204,9 @@ List<List<_Flat>> _rows(List<_Flat> flat, _Tilt tilt) {
     for (final row in rows) {
       final t = row.last;
       final gap = f.x0 - t.x1;
-      if (gap < -.6 * min(f.h, t.h)) continue;
-      final y = t.y1 + tilt.at(t.y1) * gap;
-      final off = (y - f.y0).abs();
+      // Nominal yang terbaca dalam dua potongan ujungnya bertumpuk sedikit.
+      if (gap < -min(f.h, t.h) || f.x1 <= t.x1) continue;
+      final off = _off(t, f, slope);
       // Setengah tinggi huruf; "TOTAL" sering dicetak lebih besar dari
       // nominalnya.
       if (off < .5 * (f.h + t.h) / 2 && off < bestOff) {

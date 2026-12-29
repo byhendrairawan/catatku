@@ -22,8 +22,13 @@ final _num = RegExp(
 /// Huruf yang sering tertukar dengan angka, dan spasi di tengah nominal.
 final _spacedNumber = RegExp(r'(\d) ?([.,]) ?(?=\d{3}(?!\d))');
 final _mixedNumber = RegExp(
-  r'(?<![A-Za-z0-9])(?=[^ ]*\d)[\dOoIl|SB]{1,3}(?:[.,][\dOoIl|SB]{3})+(?![A-Za-z0-9])',
+  r'(?<![A-Za-z0-9])(?=[^ ]*\d)[\dOoIil|SB]{1,3}(?:[.,][\dOoIil|SB]{3})+(?![A-Za-z0-9])',
 );
+final _dashed = RegExp(
+  r'(total\D{0,12}\d{1,3})-(?=\d{3}(?!\d))',
+  caseSensitive: false,
+);
+final _lastZero = RegExp(r'(?<=\d[.,]\d\d)[eoOQD](?![A-Za-z0-9])');
 final _zeroInWord = RegExp(
   '(?<=[A-Za-z]{2})0(?=[A-Za-z])|(?<=[A-Za-z])0(?=[A-Za-z]{2})',
 );
@@ -36,10 +41,12 @@ String cleanReceiptText(String text) => text
       _mixedNumber,
       (m) => m[0]!
           .replaceAll(RegExp('[Oo]'), '0')
-          .replaceAll(RegExp('[Il|]'), '1')
+          .replaceAll(RegExp('[Iil|]'), '1')
           .replaceAll('S', '5')
           .replaceAll('B', '8'),
     )
+    .replaceAll(_lastZero, '0')
+    .replaceAllMapped(_dashed, (m) => '${m[1]}.')
     .replaceAllMapped(_spacedNumber, (m) => '${m[1]}${m[2]}')
     .replaceAllMapped(_zeroInWord, (m) {
       // Ikut besar kecilnya huruf di sebelah kirinya.
@@ -47,14 +54,15 @@ String cleanReceiptText(String text) => text
       return before == before.toUpperCase() ? 'O' : 'o';
     });
 
-/// Kata kunci yang salah baca satu huruf ("TOTAI", "KEMBAL1") tetap dikenali.
+/// Kata kunci yang salah baca satu huruf (dua untuk kata panjang) ("TOTAI", "KEMBAL1") tetap dikenali.
 const _words = [
   'total', 'subtotal', 'tunai', 'kembali', 'kembalian', 'jumlah', //
-  'belanja', 'diskon', 'pembayaran', 'tagihan',
+  'belanja', 'diskon', 'pembayaran', 'tagihan', 'grand', 'grandtotal', 'subttl',
 ];
 
 bool _near(String a, String b) {
-  if ((a.length - b.length).abs() > 1) return false;
+  final slack = b.length >= 8 ? 2 : 1;
+  if ((a.length - b.length).abs() > slack) return false;
   var i = 0;
   while (i < a.length && i < b.length && a[i] == b[i]) {
     i++;
@@ -65,7 +73,7 @@ bool _near(String a, String b) {
       a[a.length - 1 - j] == b[b.length - 1 - j]) {
     j++;
   }
-  return a.length - i - j <= 1 && b.length - i - j <= 1;
+  return a.length - i - j <= slack && b.length - i - j <= slack;
 }
 
 String _keyText(String line) =>
@@ -97,13 +105,13 @@ const _totalKeys = [
   // "Total (termasuk PPN)", "Total debit": dipakai bila tidak ada yang lebih
   // jelas di atas.
   _looseTotal,
-  'harga jual',
+  _beforeTax,
   'subtotal',
   'sub total',
   'subttl',
 ];
 
-const _looseTotal = 'total ';
+const _looseTotal = 'total ', _beforeTax = 'harga jual';
 
 /// Baris "total ..." yang jelas bukan jumlah belanja.
 const _neverTotal = [
@@ -155,7 +163,9 @@ final _dates = [
   RegExp(
     r'(?<!\d|\d\.)(\d{1,2})\s?[/.-]\s?(\d{1,2})\s?[/.-]\s?(\d{4})(?=\D|\d\d:|$)',
   ),
-  RegExp(r'(?<!\d|\d\.)(\d{1,2})[/.-](\d{1,2})[/.-](\d{2})(?=\D|\d\d:|$)'),
+  RegExp(
+    r'(?<!\d|\d\.)(\d{1,2}) ?[/.-] ?(\d{1,2}) ?[/.-] ?(\d{2})(?=\D|\d\d:|$)',
+  ),
   RegExp(
     r"(?<!\d)(\d{1,2})[\s/.'-]{0,2}([a-z]{3,9})\.?[\s/.,'-]{0,2}(\d{4}|\d{2})(?=\D|\d\d:|$)",
     caseSensitive: false,
@@ -322,13 +332,48 @@ int? _amountAt(List<String> lines, int i) {
   return RegExp('[A-Za-z]{3}').hasMatch(next) ? null : _amountIn(next);
 }
 
-final _changeWord = RegExp(r'\bkembali(?:an)?\b|\bchange\b');
+final _changeWord = RegExp(r'\bkembali(?:an)?\b|\bchanged?\b');
 final _cashWord = RegExp(r'\btunai\b|\bcash\b|^\W*(?:di)?bayar\b');
+
+final _cashless = RegExp(
+  r'\b(?:qris|debit|debet|kredit|credit|gopay|ovo|dana|shopeepay|linkaja|e-?money|flazz|brizzi|tapcash)\b',
+);
+
+/// [sub] di baris ke-[i] ditambah baris-baris sesudahnya sampai ketemu angka
+/// yang sama dengan jumlahnya; itulah totalnya. Selain itu tetap [sub].
+int _withTax(List<String> lines, List<String> low, int i, int sub) {
+  var sum = sub;
+  for (var j = i + 1; j < lines.length && j <= i + 5; j++) {
+    final v = _amountIn(lines[j]);
+    if (v == null) continue;
+    if (sum > sub && (v - sum).abs() <= 1) return v;
+    sum += _neverTotal.any(low[j].contains) ? -v : v;
+  }
+  // Atau yang ditambah kembaliannya sama dengan uangnya: 8.999, 10.000, 1.001.
+  final after = [for (final l in lines.skip(i + 1).take(8)) ?_amountIn(l)];
+  for (var a = 0; a + 2 < after.length; a++) {
+    if (after[a] >= sub && after[a] + after[a + 2] == after[a + 1]) {
+      return after[a];
+    }
+  }
+  return sub;
+}
 
 int? _findTotal(List<String> lines, List<String> low) {
   int? total;
   outer:
   for (final key in _totalKeys) {
+    if (key == _beforeTax) {
+      // Nominal di baris Total tidak terbaca; yang dibayar nontunai pasti pas,
+      // sedangkan subtotal belum tentu.
+      for (var i = 0; i < lines.length; i++) {
+        if (!_cashless.hasMatch(low[i]) || _notTotal.any(low[i].contains)) {
+          continue;
+        }
+        total = _amountAt(lines, i);
+        if (total != null) break outer;
+      }
+    }
     for (var i = 0; i < lines.length; i++) {
       final l = low[i];
       final loose = key == _looseTotal;
@@ -338,12 +383,19 @@ int? _findTotal(List<String> lines, List<String> low) {
           (key == 'total' || !l.contains('total'))) {
         continue;
       }
-      if ((key == 'total' || loose) &&
-          (l.contains('sub') || l.contains('item') || l.contains('qty'))) {
-        continue;
-      }
+      if ((key == 'total' || loose) && l.contains('sub')) continue;
       final v = _amountAt(lines, i);
       if (v == null) continue;
+      // "Total item 3" bukan uang, "TOTAL (2 item) 120.000" uang.
+      if ((l.contains('item') || l.contains('qty')) &&
+          !(loose && RegExp(r'\d[.,]\d{3}').hasMatch(lines[i]))) {
+        continue;
+      }
+      // Hanya subtotal yang terbaca: tambah pajak dan layanan di bawahnya.
+      if (key == _beforeTax || key.startsWith('sub')) {
+        total = _withTax(lines, low, i, v);
+        break outer;
+      }
       if (!loose) {
         total = v;
         break outer;
@@ -387,14 +439,31 @@ int? _findTotal(List<String> lines, List<String> low) {
   return total ?? cash;
 }
 
+final _cheaper = RegExp('dis[ck]|hemat|poin|voucher|promo|potong|free|gratis');
+
+/// Total yang lebih kecil dari satu barangnya, padahal tidak ada potongan,
+/// pasti kehilangan satu angka ("5 ,000" dari 54.000).
+int? _sane(int? total, List<String> low, String text) {
+  if (total == null || low.any(_cheaper.hasMatch)) return total;
+  final items = parseReceiptItems(text);
+  if (items.every((i) => i.price <= total)) return total;
+  final sum = '${items.fold<int>(0, (a, i) => a + i.price)}';
+  // Persis satu angka yang hilang; selain itu barangnyalah yang salah baca.
+  for (var i = 0; i < sum.length; i++) {
+    if (sum.replaceRange(i, i + 1, '') == '$total') return int.parse(sum);
+  }
+  return total;
+}
+
 /// [now] menentukan tanggal mana yang masih di masa depan.
 ReceiptGuess parseReceipt(String text, {DateTime? now}) {
   final lines = [
     for (final l in cleanReceiptText(text).split('\n'))
       if (l.trim().isNotEmpty) l.trim(),
   ];
+  final low = [for (final l in lines) _keyText(l)];
   return ReceiptGuess(
-    total: _findTotal(lines, [for (final l in lines) _keyText(l)]),
+    total: _sane(_findTotal(lines, low), low, text),
     date: _findDate(lines, now ?? DateTime.now()),
     merchant: clipText(_findShop(lines), 40),
   );
@@ -402,7 +471,8 @@ ReceiptGuess parseReceipt(String text, {DateTime? now}) {
 
 // ------------------------------------------------------------------- barang
 
-const _price = r'(?:\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?|\d{4,7}|\d{3})';
+const _price =
+    r'(?:\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?|\d{4,9}[.,]\d{2}|\d{4,7}|\d{3})';
 
 /// Baris yang diakhiri harga, boleh dengan kode pajak satu huruf di belakang.
 final _lineEnd = RegExp(
@@ -433,9 +503,10 @@ final _qtyLast = RegExp(
 final _qtyFirst = RegExp(r'^(\d{1,2})\s*x?\s+(?=[A-Za-z])(.+)$');
 
 final _stop = RegExp(
-  r'^\W*(?:sub\s?total|grand|total|jumlah|tunai|cash|kembali|kembalian|change|'
-  r'bayar|harga jual|netto|ppn|dpp|pajak|tax|pb1|service|servis charge|'
-  r'debit|kredit|qris|kartu|voucher|anda hemat)\b',
+  r'^\W*(?:sub\W?total|subttl|grand|grandtotal|(?:[a-z]{1,3}\W)?total|jumlah|'
+  r'tunai|cash|kembali|kembalian|change|bayar|harga jual|netto|ppn|dpp|pajak|'
+  r'(?:\w+ )?tax|pb\W?1|service|serv\w* ch\w*|svc|debit|kredit|qris|kartu|'
+  r'card|voucher|anda hemat|rounding|pembulatan|items?(?:\(s\))?\s?:?\s?\d.*)\b',
   caseSensitive: false,
 );
 final _cut = RegExp(
@@ -443,7 +514,7 @@ final _cut = RegExp(
   caseSensitive: false,
 );
 final _head = RegExp(
-  r'\b(?:jl|jln|jalan|telp|tel|npwp|kasir|cashier|struk|nota|no|invoice|'
+  r'\b(?:j[l1i]|jln|jalan|telp|tel|npwp|kasir|cashier|struk|nota|no|invoice|'
   r'tanggal|tgl|date|meja|table|member|pelanggan|kota|kec|kel|www|http|'
   r'order|trx|id|shift|pos|hp|wa|cs|layanan|qty|harga|item|volume|pompa|'
   r'operator|nopol|odometer)\b[\s.:#/]',
@@ -471,18 +542,44 @@ String _itemName(String s) => clipText(
   60,
 );
 
-bool _named(String s) => RegExp('[A-Za-z]').allMatches(s).length >= 2;
+bool _named(String s) =>
+    RegExp('[A-Za-z]')
+        .allMatches(s.replaceAll(RegExp(r'\brp\b', caseSensitive: false), ''))
+        .length >=
+    2;
+
+/// Nama yang menempel ke harganya ("CAKE230,000"), atau dua harga yang
+/// menempel ("10,00070,000").
+final _glued = RegExp(
+  r'(?:[A-Za-z)](?<!\brp)|(?<=[.,]\d\d)\d)(?=\d{1,3}(?:[.,]\d{3})+(?:\s|$))',
+  caseSensitive: false,
+);
+
+/// Harga ini sama dengan jumlah beberapa barang tepat di atasnya: mungkin
+/// subtotal per bagian ("MAKANAN 214.000"), apa pun tulisannya.
+bool _maybeSum(List<BoughtItem> items, int price) {
+  var sum = 0;
+  for (var i = items.length - 1; i >= 0 && sum < price; i--) {
+    sum += items[i].price;
+    if (sum == price && i < items.length - 1) return true;
+  }
+  return false;
+}
 
 /// Barang yang terbaca di struk, urut seperti di kertasnya. [total] membuang
 /// angka yang jelas bukan harga barang. Potongan harga dikurangkan dari barang
 /// di atasnya.
 List<BoughtItem> parseReceiptItems(String text, {int? total}) {
   final out = <BoughtItem>[];
+  final sums = <BoughtItem>[];
   var above = ''; // nama barang di baris sendiri, harganya di baris berikutnya
   for (final raw in cleanReceiptText(text).split('\n')) {
-    final line = raw.trim().replaceAll(RegExp(r'\s+'), ' ');
+    final line = raw
+        .trim()
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .replaceAllMapped(_glued, (m) => '${m[0]} ');
     if (line.isEmpty) continue;
-    if (_stop.hasMatch(line)) {
+    if (_stop.hasMatch(_keyText(line))) {
       if (out.isNotEmpty) break;
       continue;
     }
@@ -499,8 +596,15 @@ List<BoughtItem> parseReceiptItems(String text, {int? total}) {
     }
     var price = _int(m[3]!);
     final head = m[1]!.trim();
-    if (m[2]!.isNotEmpty || m[4]!.isNotEmpty || _cut.hasMatch(head)) {
-      if (out.isNotEmpty && price < out.last.price) out.last.price -= price;
+    // Garis di depan harga barang pertama atau yang lebih mahal cuma hiasan.
+    final minus = m[2]!.isNotEmpty || m[4]!.isNotEmpty;
+    final real = m[2] == '-' && (out.isEmpty || price > out.last.price);
+    if (_cut.hasMatch(head) || minus && !(real && _named(head))) {
+      if (out.isNotEmpty && price < out.last.price) {
+        out.last.price -= price;
+      } else if (out.isNotEmpty && price == out.last.price) {
+        out.removeLast(); // digratiskan
+      }
       above = '';
       continue;
     }
@@ -531,8 +635,14 @@ List<BoughtItem> parseReceiptItems(String text, {int? total}) {
     above = '';
     if (!_named(name) || price < 100) continue;
     if (total != null && price > total) continue;
-    out.add(BoughtItem(name, price, qty: qty > 0 && qty <= 999 ? qty : 1));
+    final item = BoughtItem(name, price, qty: qty > 0 && qty <= 999 ? qty : 1);
+    if (_maybeSum(out, price)) sums.add(item);
+    out.add(item);
     if (out.length == 80) break;
+  }
+  // Benar jumlah, bukan barang, bila tanpa dibuang melebihi totalnya.
+  if (total != null && out.fold(0, (a, i) => a + i.price) > total) {
+    out.removeWhere(sums.contains);
   }
   return out;
 }

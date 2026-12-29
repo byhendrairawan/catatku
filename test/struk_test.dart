@@ -62,6 +62,21 @@ void main() {
       expect(text, want);
     });
 
+    test('nominal yang terbaca dalam dua potongan bertumpuk', () {
+      // Hasil ML Kit di Android untuk foto miring 10 derajat.
+      OcrPiece piece(String t, List<double> q) => OcrPiece.corners(t, [
+        for (var i = 0; i < 8; i += 2) (x: q[i], y: q[i + 1]),
+      ]);
+      expect(
+        layoutText([
+          piece('Total', [233, 574, 316, 559, 320, 582, 237, 597]),
+          piece('Rp66.0', [670, 503, 746, 489, 750, 513, 674, 527]),
+          piece('00', [732, 493, 773, 485, 777, 508, 736, 516]),
+          piece('Rp66.000', [659, 541, 774, 518, 778, 541, 663, 564]),
+        ]),
+        'Total  Rp66.000\nRp66.000',
+      );
+    });
     test('kosong dan potongan tak berarti', () {
       expect(layoutText([]), '');
       expect(
@@ -166,6 +181,71 @@ void main() {
     ]) {
       test(name, () => expect(total(text), want));
     }
+  });
+
+  test('total: nominal rusak dibantu baris nontunai, nol terbaca huruf', () {
+    int? total(String s) => parseReceipt('TOKO\n$s').total;
+    expect(total('Subtotal 76.000\nTotal Rp66.0\nQRIS Rp66.000'), 66000);
+    expect(total('Nasi 40.000\nTotal 36.00e'), 36000);
+    expect(total('KUE 22.000\nTEH 32.000\nTOTAL 5 ,000\nCARD 5,000'), 54000);
+    expect(total('TOTAL 63.00\nCASH 70.000\nCHANGED 7.000'), 63000);
+  });
+
+  // Susunan yang ditemui di foto struk Indonesia sungguhan.
+  test('total: subtotal ditambah pajak, "TL", dan jumlah barang di label', () {
+    int? total(String s) => parseReceipt('TOKO\n$s').total;
+    expect(
+      total(
+        'SUBTOTAL 1,343,000\nSERVICE CHARGE 80,580\nTax 10% 142,358\n'
+        'DU 1,565,938',
+      ),
+      1565938,
+    );
+    expect(
+      total('SUBTOTAL .8,181\nTAX .818\nTL 8.999\nCASH 10,000\nCG .1,001'),
+      8999,
+    );
+    expect(total('0060 TAS 880100\nTOTAL(2 item) 120,000\nCC 0'), 120000);
+    expect(total('NASI 45.000\nTotal item 3'), 45000);
+    expect(total('SUBTOTAL 325,600\nTOTAL 377-859'), 377859);
+  });
+  test('barang: baris jumlah dengan tulisan apa pun bukan barang', () {
+    List<(String, int)> items(String s, int total) => [
+      for (final i in parseReceiptItems(s, total: total)) (i.name, i.price),
+    ];
+    expect(items('KOPI 24.000\nSU8TOTAL 24.000\nTOTAL 24.000', 24000), [
+      ('KOPI', 24000),
+    ]);
+    expect(items('ROTI 28.182\nSUBTTL 28.182\nPB-1 10% 2.818', 31000), [
+      ('ROTI', 28182),
+    ]);
+    expect(
+      items(
+        'JUS 32,000\nSODA 32,000\n**BEVERAGE 64,000\nCUMI 85,000\n'
+        'IKAN 129,000\n**FOOD 214,000\nSUBTTL 278,000',
+        330264,
+      ),
+      [('JUS', 32000), ('SODA', 32000), ('CUMI', 85000), ('IKAN', 129000)],
+    );
+    expect(items('KUE CAK230,000\nNASI 47619.00\nCASH 1', 300000), [
+      ('KUE CAK', 230000),
+      ('NASI', 47619),
+    ]);
+    // Harga yang kebetulan sama dengan jumlah dua di atasnya tetap barang.
+    expect(items('A1B 3.000\nC2D 5.000\nE3F 8.000\nTOTAL', 16000).length, 3);
+    // Barang yang digratiskan.
+    expect(items('PESTO 85,500\nPESTO 85,500\nDisc-100% -85,500', 113886), [
+      ('PESTO', 85500),
+    ]);
+  });
+  test('tanggal dan harga dengan spasi di tengahnya', () {
+    expect(
+      parseReceipt(
+        '28.12. 26-10:15 2.1.23/ANI',
+        now: DateTime(2026, 12, 29),
+      ).date,
+      DateTime(2026, 12, 28),
+    );
   });
 
   group('tanggal', () {

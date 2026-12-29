@@ -5,6 +5,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
 #include "onnxruntime_c_api.h"
 
 #ifdef _WIN32
@@ -36,8 +40,35 @@ static int ok(const OrtApi* ort, OrtStatus* s) {
   return 0;
 }
 
+#ifdef _WIN32
+// Windows membawa onnxruntime.dll sendiri di System32, versi lama, dan bisa
+// termuat lebih dulu. Karena itu milik Catatku dimuat dengan alamat lengkap,
+// dari folder yang sama dengan pustaka ini.
+static const OrtApiBase* api_base(void) {
+  static const wchar_t name[] = L"onnxruntime.dll";
+  wchar_t path[1024];
+  HMODULE self, lib;
+  if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                              GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                          (LPCWSTR)&api_base, &self))
+    return NULL;
+  DWORD n = GetModuleFileNameW(self, path, 1024);
+  while (n > 0 && path[n - 1] != L'\\' && path[n - 1] != L'/') n--;
+  if (n == 0 || n + sizeof(name) / sizeof(name[0]) > 1024) return NULL;
+  memcpy(path + n, name, sizeof(name));
+  lib = LoadLibraryExW(path, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
+  if (!lib) return NULL;
+  typedef const OrtApiBase*(ORT_API_CALL * GetBase)(void);
+  GetBase get = (GetBase)GetProcAddress(lib, "OrtGetApiBase");
+  return get ? get() : NULL;
+}
+#else
+static const OrtApiBase* api_base(void) { return OrtGetApiBase(); }
+#endif
+
 API Model* catatku_ocr_open(const uint8_t* data, int64_t size, int32_t threads) {
-  const OrtApi* ort = OrtGetApiBase()->GetApi(ORT_API_VERSION);
+  const OrtApiBase* base = api_base();
+  const OrtApi* ort = base ? base->GetApi(ORT_API_VERSION) : NULL;
   if (!ort) return NULL;
   Model* m = (Model*)calloc(1, sizeof(Model));
   if (!m) return NULL;
