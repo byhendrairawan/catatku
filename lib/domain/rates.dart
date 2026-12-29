@@ -1,4 +1,5 @@
-/// Kurs dan harga emas dunia dari Frankfurter (rata-rata bank sentral).
+/// Kurs dan harga emas dunia dari Frankfurter (rata-rata bank sentral), serta
+/// harga kripto dari pasar Indodax.
 /// Murni: hanya membaca jawabannya dan menghitung, tanpa jaringan.
 library;
 
@@ -7,6 +8,20 @@ const troyOunceGrams = 31.1034768;
 
 /// Kode emas dunia (satu troy ounce).
 const goldCode = 'XAU';
+
+/// Pasangan kripto di Indodax ("btcidr") dari kode yang diketik pengguna. Null
+/// bila kodenya tidak mungkin sah.
+String? coinPair(String code) {
+  final c = code.trim().toLowerCase();
+  return RegExp(r'^[a-z0-9]{2,12}$').hasMatch(c) ? '${c}idr' : null;
+}
+
+/// Membaca harga terakhir dari `{"ticker":{"last":"117136000",...}}`.
+double? parseTicker(Object? json) {
+  final t = json is Map ? json['ticker'] : null;
+  final v = t is Map ? double.tryParse('${t['last']}') : null;
+  return v == null || !v.isFinite || v <= 0 ? null : v;
+}
 
 /// Rupiah untuk satu unit [code] pada tanggal [date].
 class RateQuote {

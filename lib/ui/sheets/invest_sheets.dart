@@ -5,6 +5,7 @@ import '../../core/look.dart';
 import '../../core/format.dart';
 import '../../core/icons.dart';
 import '../../core/ph.dart';
+import '../../core/presets.dart' show currencies;
 import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/invest_ops.dart';
@@ -12,9 +13,12 @@ import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../data/txn_links.dart';
 import '../../domain/invest.dart';
+import '../../domain/invest_income.dart';
+import '../../domain/invest_return.dart';
 import '../../domain/rates.dart';
 import '../../platform/rates.dart';
 import '../widgets/common.dart';
+import 'invest_plan_sheets.dart';
 import 'managers.dart';
 import 'plans.dart';
 
@@ -50,7 +54,7 @@ class DecimalFormatter extends TextInputFormatter {
   }
 }
 
-Widget _decimalField(
+Widget decimalField(
   TextEditingController c,
   String label, {
   String? hint,
@@ -81,6 +85,18 @@ String priceText(Money m, double p) => p >= 10000 || p == p.roundToDouble()
     ? '••••'
     : '${m.s.showSymbol ? '${m.s.currencySymbol} ' : ''}${fmtUnits(p, digits: p >= 100 ? 2 : (p >= 1 ? 4 : 8))}';
 
+/// Harga dalam mata uang asalnya: "US\$ 512,30".
+String foreignPrice(Money m, String currency, double v) => m.s.hideAmounts
+    ? '••••'
+    : '$currency ${fmtUnits(v, digits: v >= 1 ? 2 : 6)}';
+
+/// Persen sebagai isian kolom.
+String _percentInput(double v, {bool zero = false}) =>
+    v == 0 && !zero ? '' : fmtUnits(v, digits: 3);
+
+/// Jenis yang punya kode di bursa.
+const _coded = {'stock', 'foreign', 'crypto'};
+
 /// Harga sebagai isian kolom.
 String _priceInput(double p) =>
     p >= 100000 ? fmtInput(p.round()) : fmtUnits(p, digits: p >= 1 ? 4 : 8);
@@ -93,7 +109,12 @@ Color gainColor(BuildContext c, int gain) =>
     gain == 0 ? c.c.mute : (gain > 0 ? c.c.income : c.c.expense);
 
 /// Tombol "Batalkan" setelah menghapus.
-void _undo(ScaffoldMessengerState ms, Repository r, TxnSnapshot s, String msg) {
+void undoSnack(
+  ScaffoldMessengerState ms,
+  Repository r,
+  TxnSnapshot s,
+  String msg,
+) {
   ms
     ..hideCurrentSnackBar()
     ..showSnackBar(
@@ -109,14 +130,20 @@ void _undo(ScaffoldMessengerState ms, Repository r, TxnSnapshot s, String msg) {
 
 // ================================================================ aset
 
-Future<void> openInvestmentEditor(BuildContext c, {Investment? existing}) =>
-    showPanel(c, (_) => InvestmentEditor(existing: existing));
+Future<void> openInvestmentEditor(
+  BuildContext c, {
+  Investment? existing,
+  String? place,
+}) => showPanel(c, (_) => InvestmentEditor(existing: existing, place: place));
 
 /// Tambah atau ubah aset. Setelah aset baru disimpan, langsung lanjut ke
 /// catatan pembelian pertamanya.
 class InvestmentEditor extends StatefulWidget {
-  const InvestmentEditor({super.key, this.existing});
+  const InvestmentEditor({super.key, this.existing, this.place});
   final Investment? existing;
+
+  /// Dompet penyimpan awal untuk aset baru.
+  final String? place;
   @override
   State<InvestmentEditor> createState() => _InvestmentEditorState();
 }
@@ -126,11 +153,34 @@ class _InvestmentEditorState extends State<InvestmentEditor> {
   late DateTime? due = widget.existing?.due;
   late final name = TextEditingController(text: widget.existing?.name);
   late final note = TextEditingController(text: widget.existing?.note);
+  late final code = TextEditingController(text: widget.existing?.code);
+  late final rate = TextEditingController(
+    text: _percentInput(widget.existing?.rate ?? 0),
+  );
+  late final tax = TextEditingController(
+    text: _percentInput(
+      widget.existing == null ? defaultTax(kind) : taxOf(widget.existing!),
+      zero: true,
+    ),
+  );
+  late String? place = widget.existing?.accountId ?? widget.place;
+  late String? currency = widget.existing?.currency;
+  late int every = widget.existing?.payEvery ?? 0;
+  late int roll = widget.existing?.rollMonths ?? 0;
+
+  void _setKind(String v) => setState(() {
+    kind = v;
+    tax.text = _percentInput(defaultTax(v), zero: true);
+    // Kupon obligasi biasanya bulanan; bunga deposito di akhir.
+    every = v == 'bond' || v == 'p2p' ? 1 : 0;
+    if (widget.existing == null) currency = v == 'foreign' ? 'USD' : null;
+  });
 
   @override
   void dispose() {
-    name.dispose();
-    note.dispose();
+    for (final c in [name, note, code, rate, tax]) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -139,6 +189,15 @@ class _InvestmentEditorState extends State<InvestmentEditor> {
   Future<void> _save() async {
     final n = name.text.trim();
     if (n.isEmpty) return toast(context, 'Isi nama aset');
+    final k = investKindOf(kind);
+    final percent = parseUnits(rate.text) ?? 0;
+    final cut = parseUnits(tax.text) ?? 0;
+    if (k.hasDue && (percent > 100 || cut > 100)) {
+      return toast(context, 'Persennya paling banyak 100');
+    }
+    if (k.hasDue && roll > 0 && due == null) {
+      return toast(context, 'Isi tanggal jatuh tempo pertamanya');
+    }
     final r = context.repo;
     final nav = Navigator.of(context);
     final i = widget.existing == null
@@ -148,7 +207,16 @@ class _InvestmentEditorState extends State<InvestmentEditor> {
       ..name = n
       ..kind = kind
       ..note = note.text.trim()
-      ..due = investKindOf(kind).hasDue ? due : null;
+      ..due = k.hasDue ? due : null
+      ..code = _coded.contains(kind) ? code.text.trim() : ''
+      ..accountId = place
+      ..currency = kind == 'foreign' ? currency : null
+      ..rate = k.hasDue ? percent : 0
+      ..taxPct = k.hasDue && percent > 0 ? cut : null
+      ..payEvery = k.hasDue ? every : 0
+      ..rollMonths = k.hasDue ? roll : 0;
+    if (kind != 'crypto') i.followCoin = false;
+    if (kind != 'gold') i.followGold = false;
     await r.upsert(i);
     if (!mounted) return;
     nav.pop();
@@ -188,8 +256,26 @@ class _InvestmentEditorState extends State<InvestmentEditor> {
     if (ok != true) return;
     final snap = await deleteInvestment(r, i);
     nav.pop();
-    _undo(ms, r, snap, '${i.name} dihapus');
+    undoSnack(ms, r, snap, '${i.name} dihapus');
   }
+
+  Widget _months(
+    String label,
+    int value,
+    Map<int, String> options,
+    ValueChanged<int> on,
+  ) => DropdownButtonFormField<int>(
+    key: ValueKey('$label$kind'),
+    isExpanded: true,
+    icon: const Icon(PhB.caretDown, size: 16),
+    initialValue: options.containsKey(value) ? value : 0,
+    decoration: InputDecoration(labelText: label),
+    items: [
+      for (final e in options.entries)
+        DropdownMenuItem(value: e.key, child: Text(e.value)),
+    ],
+    onChanged: (v) => setState(() => on(v ?? 0)),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -197,6 +283,16 @@ class _InvestmentEditorState extends State<InvestmentEditor> {
     // Jenis dengan nominal saja dan jenis dengan unit menyimpan jumlah secara
     // berbeda, jadi tidak bisa saling ditukar setelah ada catatan.
     final locked = widget.existing?.trades.isNotEmpty ?? false;
+    final r = context.repo;
+    // Akun investasi didahulukan.
+    final places = [
+      for (final a in r.accounts)
+        if (a.kind == 'investment') a,
+      for (final a in r.accounts)
+        if (a.kind != 'investment' && a.type == AccountType.asset) a,
+      for (final a in r.accounts)
+        if (a.id == place && a.type != AccountType.asset) a,
+    ];
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -218,7 +314,7 @@ class _InvestmentEditorState extends State<InvestmentEditor> {
                     label: Text(x.label),
                     selected: x == k,
                     showCheckmark: false,
-                    onSelected: (_) => setState(() => kind = x.key),
+                    onSelected: (_) => _setKind(x.key),
                   ),
             ],
           ),
@@ -233,6 +329,52 @@ class _InvestmentEditorState extends State<InvestmentEditor> {
               counterText: '',
             ),
           ),
+          if (_coded.contains(kind)) ...[
+            const SizedBox(height: 12),
+            TextField(
+              controller: code,
+              maxLength: 12,
+              autocorrect: false,
+              textCapitalization: TextCapitalization.characters,
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp('[0-9A-Za-z.]')),
+              ],
+              decoration: InputDecoration(
+                labelText: kind == 'crypto'
+                    ? 'Kode koin (opsional)'
+                    : 'Kode saham (opsional)',
+                hintText: switch (kind) {
+                  'crypto' => 'Contoh: BTC',
+                  'stock' => 'Contoh: BBCA',
+                  _ => 'Contoh: VOO',
+                },
+                helperText: kind == 'crypto'
+                    ? 'Diperlukan untuk mengambil harga pasar'
+                    : null,
+                counterText: '',
+              ),
+            ),
+          ],
+          if (kind == 'foreign') ...[
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String?>(
+              isExpanded: true,
+              icon: const Icon(PhB.caretDown, size: 16),
+              initialValue: currencies.containsKey(currency) ? currency : null,
+              decoration: const InputDecoration(
+                labelText: 'Mata uang harganya',
+              ),
+              items: [
+                const DropdownMenuItem(child: Text('Rupiah')),
+                for (final e in currencies.entries)
+                  DropdownMenuItem(
+                    value: e.key,
+                    child: Text('${e.key} (${e.value})'),
+                  ),
+              ],
+              onChanged: (v) => setState(() => currency = v),
+            ),
+          ],
           if (k.hasDue) ...[
             const SizedBox(height: 12),
             dateChip(
@@ -241,7 +383,56 @@ class _InvestmentEditorState extends State<InvestmentEditor> {
               due,
               (d) => setState(() => due = d),
             ),
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: decimalField(rate, 'Bunga per tahun', suffix: '%'),
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: decimalField(tax, 'Pajak bunga', suffix: '%')),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(switch (kind) {
+              'deposit' => 'Bunga deposito dipotong 20%. Isi 0 bila total simpananmu di bank itu tidak lebih dari Rp 7,5 juta.',
+              'bond' => 'Kupon obligasi dan SBN dipotong 10%.',
+              _ => 'Bunga P2P umumnya dipotong 15%.',
+            }, style: TextStyle(color: context.c.mute, fontSize: 13)),
+            const SizedBox(height: 12),
+            _months('Bunga dibayar', every, const {
+              0: 'Saat jatuh tempo',
+              1: 'Tiap bulan',
+              3: 'Tiap 3 bulan',
+              6: 'Tiap 6 bulan',
+              12: 'Tiap tahun',
+            }, (v) => every = v),
+            const SizedBox(height: 12),
+            _months('Perpanjangan otomatis', roll, const {
+              0: 'Tidak',
+              1: 'Tiap bulan',
+              3: 'Tiap 3 bulan',
+              6: 'Tiap 6 bulan',
+              12: 'Tiap tahun',
+            }, (v) => roll = v),
           ],
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String?>(
+            isExpanded: true,
+            icon: const Icon(PhB.caretDown, size: 16),
+            initialValue: r.accounts.any((a) => a.id == place) ? place : null,
+            decoration: const InputDecoration(labelText: 'Disimpan di'),
+            items: [
+              const DropdownMenuItem(child: Text('Belum dipilih')),
+              for (final a in places)
+                DropdownMenuItem(
+                  value: a.id,
+                  child: Text(a.name, overflow: TextOverflow.ellipsis),
+                ),
+            ],
+            onChanged: (v) => setState(() => place = v),
+          ),
           const SizedBox(height: 12),
           TextField(
             controller: note,
@@ -270,10 +461,20 @@ Future<void> openTrade(
   Investment i, {
   InvestTrade? existing,
   TradeKind kind = TradeKind.buy,
-}) => showPanel(
-  c,
-  (_) => TradeSheet(investment: i, existing: existing, kind: kind),
-);
+  int amount = 0,
+  int fee = 0,
+}) => existing != null && !existing.hasMoney
+    ? openAdjust(c, i, existing: existing)
+    : showPanel(
+        c,
+        (_) => TradeSheet(
+          investment: i,
+          existing: existing,
+          kind: kind,
+          amount: amount,
+          fee: fee,
+        ),
+      );
 
 class TradeSheet extends StatefulWidget {
   const TradeSheet({
@@ -281,10 +482,15 @@ class TradeSheet extends StatefulWidget {
     required this.investment,
     this.existing,
     this.kind = TradeKind.buy,
+    this.amount = 0,
+    this.fee = 0,
   });
   final Investment investment;
   final InvestTrade? existing;
   final TradeKind kind;
+
+  /// Isian awal, mis. dari jadwal nabung rutin atau perkiraan bunga.
+  final int amount, fee;
   @override
   State<TradeSheet> createState() => _TradeSheetState();
 }
@@ -299,8 +505,12 @@ class _TradeSheetState extends State<TradeSheet> {
   final total = TextEditingController();
   final fee = TextEditingController();
   final note = TextEditingController();
+  final fx = TextEditingController();
   String? account;
   bool ready = false;
+
+  /// Biaya diisi sendiri; tidak lagi dihitung dari persen dompetnya.
+  bool feeTyped = false;
 
   /// Yang terakhir diketik antara jumlah dan harga; menentukan mana yang
   /// menyesuaikan saat total diketik langsung.
@@ -315,7 +525,9 @@ class _TradeSheetState extends State<TradeSheet> {
     final e = widget.existing;
     if (e != null) {
       if (e.qty > 0) qty.text = fmtUnits(e.qty / k.lot);
-      if (e.price > 0) price.text = _priceInput(e.price);
+      if (e.fx != null) fx.text = _priceInput(e.fx!);
+      if (e.price > 0) price.text = _priceInput(e.price / _fx);
+      feeTyped = true;
       total.text = fmtInput(e.amount);
       fee.text = fmtInput(e.fee);
       note.text = e.note;
@@ -323,41 +535,138 @@ class _TradeSheetState extends State<TradeSheet> {
       priceLed = false;
       return;
     }
-    final p = priceAt(i, at);
-    if (p != null) price.text = _priceInput(p);
+    final q = quoteAt(i, at);
+    if (q?.fx != null && cur != null) fx.text = _priceInput(q!.fx!);
+    if (q != null && (cur == null || q.fx != null)) {
+      price.text = _priceInput(q.price / _fx);
+    }
     // Dompet yang terakhir dipakai untuk aset ini, atau dompet utama.
     final last = sortedTrades(i).lastOrNull;
     account = last != null
         ? tradeAccountId(r, last.id)
-        : r.accounts.where((a) => a.type == AccountType.asset).firstOrNull?.id;
+        : liveAccount(r, i.accountId)?.id ??
+              r.accounts
+                  .where((a) => a.type == AccountType.asset)
+                  .firstOrNull
+                  ?.id;
+    if (widget.amount <= 0) return;
+    total.text = fmtInput(widget.amount);
+    if (widget.fee > 0) {
+      fee.text = fmtInput(widget.fee);
+      feeTyped = true;
+    }
+    if (kind != TradeKind.income && !k.byValue && _price > 0) {
+      if (k.lot == 1) {
+        qty.text = fmtUnits(widget.amount / _price, digits: _digits);
+      } else {
+        // Saham dibeli per lot utuh: sebanyak yang cukup dengan uangnya.
+        final lots = widget.amount ~/ (_price * k.lot);
+        qty.text = lots == 0 ? '' : '$lots';
+        total.text = fmtInput((lots * k.lot * _price).round());
+      }
+    }
+    _autoFee();
+  }
+
+  int get _digits => k.key == 'crypto' ? 8 : 4;
+
+  /// Biaya dari persen yang diatur di dompet penyimpan asetnya.
+  void _autoFee() {
+    if (feeTyped) return;
+    final r = context.repo;
+    final w = liveAccount(r, i.accountId) ?? liveAccount(r, account);
+    final pct = switch (kind) {
+      TradeKind.buy => w?.buyFee ?? 0,
+      TradeKind.sell => w?.sellFee ?? 0,
+      _ => 0.0,
+    };
+    fee.text = fmtInput((parseAmount(total.text) * pct / 100).round());
+  }
+
+  Future<void> _fetchFx() async {
+    final q = await RateService.instance.quote(context.repo, cur!);
+    if (!mounted) return;
+    if (q == null) {
+      return toast(context, 'Kurs belum bisa diambil. Isi sendiri dulu.');
+    }
+    fx.text = _priceInput(q.neat);
+    _fromParts(byPrice: true);
   }
 
   @override
   void dispose() {
-    for (final c in [qty, price, total, fee, note]) {
+    for (final c in [qty, price, total, fee, note, fx]) {
       c.dispose();
     }
     super.dispose();
   }
 
   double get _qty => (parseUnits(qty.text) ?? 0) * k.lot;
-  double get _price => parseUnits(price.text) ?? 0;
+
+  /// Mata uang harganya; null = rupiah.
+  String? get cur => i.currency;
+  double get _fx => cur == null ? 1 : parseUnits(fx.text) ?? 0;
+
+  /// Harga per unit dalam rupiah.
+  double get _price => (parseUnits(price.text) ?? 0) * _fx;
 
   void _fromParts({required bool byPrice}) => setState(() {
     priceLed = byPrice;
     if (_qty > 0 && _price > 0) total.text = fmtInput((_qty * _price).round());
+    _autoFee();
   });
 
   void _fromTotal() => setState(() {
+    _autoFee();
     final t = parseAmount(total.text);
     if (t <= 0) return;
     // Saham dibeli per lot utuh, jadi yang menyesuaikan selalu harganya.
     if (priceLed && _price > 0 && k.lot == 1) {
-      qty.text = fmtUnits(t / _price, digits: k.key == 'crypto' ? 8 : 4);
-    } else if (_qty > 0) {
-      price.text = _priceInput(t / _qty);
+      qty.text = fmtUnits(t / _price, digits: _digits);
+    } else if (_qty > 0 && _fx > 0) {
+      price.text = _priceInput(t / _qty / _fx);
     }
   });
+
+  /// Akibat dari isian sekarang: modal rata-rata yang baru, atau untung dari
+  /// penjualan ini.
+  (String, Color?)? _impact(Money m) {
+    final amount = parseAmount(total.text);
+    if (k.byValue || kind == TradeKind.income || amount <= 0 || _qty <= 0) {
+      return null;
+    }
+    final e = widget.existing;
+    final t = InvestTrade(
+      id: e?.id ?? 'baru',
+      kind: kind,
+      at: at,
+      qty: _qty,
+      amount: amount,
+      fee: parseAmount(fee.text),
+    );
+    final x = Investment.fromJson(i.toJson())
+      ..trades.removeWhere((y) => y.id == t.id);
+    final before = investStat(x, at);
+    x.trades.add(t);
+    if (!tradesValid(x.trades)) return null;
+    if (kind == TradeKind.buy) {
+      if (!before.held) return null;
+      final s = investStat(x, at);
+      return (
+        'Modal rata-rata jadi ${priceText(m, s.cost / s.qty)}, sebelumnya ${priceText(m, before.cost / before.qty)}.'
+            .replaceAll('Rp ', 'Rp\u00a0'),
+        null,
+      );
+    }
+    Realized? sold;
+    investStat(x, at, onSell: (y) => y.trade.id == t.id ? sold = y : null);
+    if (sold == null || sold!.cost <= 0) return null;
+    final gain = sold!.gain.round();
+    return (
+      '${gain < 0 ? 'Rugi' : 'Untung'} dari penjualan ini ${gainText(m, gain, gain / sold!.cost)}.',
+      gainColor(context, gain),
+    );
+  }
 
   Future<void> save() => once(this, _save);
 
@@ -399,6 +708,7 @@ class _TradeSheetState extends State<TradeSheet> {
       amount: amount,
       fee: parseAmount(fee.text),
       note: note.text.trim(),
+      fx: cur != null && _fx > 0 && kind != TradeKind.income ? _fx : null,
     );
     if (t.cash <= 0) return toast(context, 'Biaya lebih besar dari nilainya');
     if (!tradesValid([
@@ -432,7 +742,7 @@ class _TradeSheetState extends State<TradeSheet> {
     }
     final snap = await deleteTrade(r, i, e);
     nav.pop();
-    _undo(ms, r, snap, 'Catatan dihapus');
+    undoSnack(ms, r, snap, 'Catatan dihapus');
   }
 
   @override
@@ -467,7 +777,10 @@ class _TradeSheetState extends State<TradeSheet> {
               ),
             ],
             selected: {kind},
-            onSelectionChanged: (s) => setState(() => kind = s.first),
+            onSelectionChanged: (s) => setState(() {
+              kind = s.first;
+              _autoFee();
+            }),
           ),
           if (income) ...[
             const SizedBox(height: 8),
@@ -489,7 +802,7 @@ class _TradeSheetState extends State<TradeSheet> {
           ),
           const SizedBox(height: 12),
           if (units) ...[
-            _decimalField(
+            decimalField(
               qty,
               'Jumlah',
               suffix: k.inputUnit,
@@ -506,11 +819,27 @@ class _TradeSheetState extends State<TradeSheet> {
                 ),
               ),
             const SizedBox(height: 12),
-            _decimalField(
+            decimalField(
               price,
               'Harga per ${k.unit}',
+              suffix: cur,
               onChanged: (_) => _fromParts(byPrice: true),
             ),
+            if (cur != null) ...[
+              const SizedBox(height: 12),
+              decimalField(
+                fx,
+                'Kurs 1 $cur dalam rupiah',
+                onChanged: (_) => _fromParts(byPrice: true),
+              ),
+              LinkRow(
+                child: LinkButton(
+                  'Ambil kurs hari ini',
+                  icon: PhB.arrowsClockwise,
+                  onPressed: () => once(this, _fetchFx),
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
           ],
           TextField(
@@ -550,8 +879,19 @@ class _TradeSheetState extends State<TradeSheet> {
                   : 'Biaya dan pajak (opsional)',
               prefixText: '${m.s.currencySymbol} ',
             ),
-            onChanged: (_) => setState(() {}),
+            onChanged: (_) => setState(() => feeTyped = true),
           ),
+          if (_impact(m) case final x?) ...[
+            const SizedBox(height: 8),
+            Text(
+              x.$1,
+              style: TextStyle(
+                color: x.$2 ?? context.c.mute,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           DropdownButtonFormField<String?>(
             key: ValueKey(kind),
@@ -574,7 +914,10 @@ class _TradeSheetState extends State<TradeSheet> {
                 ),
               ),
             ],
-            onChanged: (v) => setState(() => account = v),
+            onChanged: (v) => setState(() {
+              account = v;
+              _autoFee();
+            }),
           ),
           const SizedBox(height: 8),
           Text(
@@ -624,6 +967,9 @@ class PricesSheet extends StatefulWidget {
 
 class _PricesSheetState extends State<PricesSheet> {
   final fields = <String, TextEditingController>{};
+
+  /// Kurs per mata uang.
+  final rates = <String, TextEditingController>{};
   DateTime at = dayOf(DateTime.now());
   bool busy = false;
   String note = '';
@@ -651,21 +997,76 @@ class _PricesSheetState extends State<PricesSheet> {
     });
   }
 
+  /// Mengisi kolom kripto dengan harga pasar; belum disimpan.
+  Future<void> fetchCoins(List<Investment> coins) async {
+    setState(() {
+      busy = true;
+      note = '';
+    });
+    final got = <String, double>{};
+    for (final c in {for (final i in coins) i.code}) {
+      if (await RateService.instance.coin(c) case final p?) got[c] = p;
+    }
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      if (got.isEmpty) {
+        note = 'Harga kripto belum bisa diambil. Periksa internet dan kode koinnya, atau isi sendiri.';
+        return;
+      }
+      at = dayOf(DateTime.now());
+      for (final i in coins) {
+        if (got[i.code] case final p?) fields[i.id]?.text = _priceInput(p);
+      }
+      final missing = [
+        for (final i in coins)
+          if (!got.containsKey(i.code)) i.code,
+      ];
+      note = missing.isEmpty
+          ? 'Harga terakhir di Indodax. Harga di aplikasi lain bisa sedikit berbeda.'
+          : 'Harga terakhir di Indodax. Tidak ditemukan: ${missing.toSet().join(', ')}.';
+    });
+  }
+
+  /// Mengisi kurs semua mata uang; belum disimpan.
+  Future<void> fetchRates() async {
+    setState(() {
+      busy = true;
+      note = '';
+    });
+    final failed = <String>[];
+    for (final e in rates.entries.toList()) {
+      final q = await RateService.instance.quote(context.repo, e.key);
+      if (!mounted) return;
+      q == null ? failed.add(e.key) : e.value.text = _priceInput(q.neat);
+    }
+    setState(() {
+      busy = false;
+      if (failed.isNotEmpty) {
+        note =
+            'Kurs ${failed.join(', ')} belum bisa diambil. Isi sendiri dulu.';
+      }
+    });
+  }
+
   Future<void> follow(Investment i, bool on) async {
     final r = context.repo;
-    final x = Investment.fromJson(r.live(i).toJson())..followGold = on;
+    final x = Investment.fromJson(r.live(i).toJson());
+    x.kind == 'crypto' ? x.followCoin = on : x.followGold = on;
     await r.upsert(x);
-    if (on) await RateService.instance.updateGold(r);
+    if (on) await RateService.instance.updateFollowed(r);
     if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
-    for (final c in fields.values) {
+    for (final c in fields.values.followedBy(rates.values)) {
       c.dispose();
     }
     super.dispose();
   }
+
+  double _rate(Investment i) => parseUnits(rates[i.currency]?.text ?? '') ?? 0;
 
   Future<void> save(List<Investment> list) => once(this, () => _save(list));
 
@@ -676,12 +1077,33 @@ class _PricesSheetState extends State<PricesSheet> {
     final r = context.repo;
     final nav = Navigator.of(context);
     final out = <Investment>[];
+    // Diperiksa dulu semuanya: gagal di tengah tidak boleh mengubah sebagian.
+    for (final i in list) {
+      if (i.currency != null &&
+          (parseUnits(fields[i.id]?.text ?? '') ?? 0) > 0 &&
+          _rate(i) <= 0) {
+        return toast(context, 'Isi kurs ${i.currency}');
+      }
+    }
     for (final i in list) {
       final v = parseUnits(fields[i.id]?.text ?? '') ?? 0;
-      if (v <= 0) continue;
+      final fx = i.currency == null ? null : _rate(i);
+      if (v <= 0) {
+        // Harganya tetap, kursnya saja yang diperbarui.
+        final q = quoteAt(i, at);
+        if (fx == null || fx <= 0 || q?.fx == null || q!.fx == fx) continue;
+        setPrice(i, at, q.price / q.fx! * fx, fx: fx);
+        out.add(i);
+        continue;
+      }
       final held = investStat(i, at).qty;
       if (investKindOf(i.kind).byValue && held <= 0) continue;
-      setPrice(i, at, investKindOf(i.kind).byValue ? v / held : v);
+      setPrice(
+        i,
+        at,
+        investKindOf(i.kind).byValue ? v / held : v * (fx ?? 1),
+        fx: fx,
+      );
       out.add(i);
     }
     if (out.isEmpty) return toast(context, 'Isi paling sedikit satu harga');
@@ -705,6 +1127,18 @@ class _PricesSheetState extends State<PricesSheet> {
       for (final i in list)
         if (i.kind == 'gold') i,
     ];
+    final coins = [
+      for (final i in list)
+        if (i.kind == 'crypto' && coinPair(i.code) != null) i,
+    ];
+    for (final i in list) {
+      if (i.currency case final c?) {
+        rates.putIfAbsent(c, () {
+          final fx = quoteAt(i, now)?.fx;
+          return TextEditingController(text: fx == null ? '' : _priceInput(fx));
+        });
+      }
+    }
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -724,24 +1158,44 @@ class _PricesSheetState extends State<PricesSheet> {
               clearable: false,
             ),
           ),
-          if (gold.isNotEmpty) ...[
-            Align(
-              alignment: Alignment.centerLeft,
-              child: LinkButton(
-                busy ? 'Mengambil harga...' : 'Ambil harga emas dunia',
-                icon: PhB.arrowsClockwise,
-                onPressed: () => once(this, () => fetchGold(gold)),
+          for (final (show, label, run)
+              in <(bool, String, Future<void> Function())>[
+                (
+                  gold.isNotEmpty,
+                  'Ambil harga emas dunia',
+                  () => fetchGold(gold),
+                ),
+                (
+                  coins.isNotEmpty,
+                  'Ambil harga kripto',
+                  () => fetchCoins(coins),
+                ),
+                (rates.isNotEmpty, 'Ambil kurs hari ini', fetchRates),
+              ])
+            if (show)
+              LinkRow(
+                child: LinkButton(
+                  busy ? 'Mengambil harga...' : label,
+                  icon: PhB.arrowsClockwise,
+                  onPressed: () => once(this, run),
+                ),
               ),
-            ),
-            if (note.isNotEmpty)
-              Text(note, style: TextStyle(color: context.c.mute, fontSize: 13)),
+          if (note.isNotEmpty)
+            Text(note, style: TextStyle(color: context.c.mute, fontSize: 13)),
+          for (final e in rates.entries) ...[
+            const SizedBox(height: 12),
+            decimalField(e.value, 'Kurs 1 ${e.key} dalam rupiah'),
           ],
           for (final i in list)
             Builder(
               builder: (context) {
                 final k = investKindOf(i.kind);
-                final p = priceAt(i, at);
+                final q = quoteAt(i, at);
+                final p = q?.price;
                 final s = investStat(i, at);
+                final own = q?.fx == null || i.currency == null
+                    ? null
+                    : q!.price / q.fx!;
                 return Padding(
                   padding: const EdgeInsets.only(top: 16),
                   child: Column(
@@ -755,23 +1209,30 @@ class _PricesSheetState extends State<PricesSheet> {
                             style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
                         ),
-                      _decimalField(
+                      decimalField(
                         fields.putIfAbsent(i.id, TextEditingController.new),
                         k.byValue
                             ? 'Nilai seluruhnya sekarang'
                             : 'Harga per ${k.unit}',
+                        suffix: i.currency,
                         autofocus: list.length == 1,
                         hint: p == null
                             ? null
                             : k.byValue
                             ? fmtInput(s.value)
+                            : i.currency != null
+                            ? (own == null ? null : _priceInput(own))
                             : _priceInput(p),
                       ),
                       if (p != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 4),
                           child: Text(
-                            'Terakhir ${k.byValue ? m(s.value) : priceText(m, p)}, ${fdate(pricedOn(i) ?? now)}',
+                            'Terakhir ${k.byValue
+                                ? m(s.value)
+                                : own != null
+                                ? foreignPrice(m, i.currency!, own)
+                                : priceText(m, p)}, ${fdate(pricedOn(i) ?? now)}',
                             style: TextStyle(
                               color: context.c.mute,
                               fontSize: 13,
@@ -785,6 +1246,16 @@ class _PricesSheetState extends State<PricesSheet> {
                           title: const Text('Ikuti harga emas dunia'),
                           subtitle: const Text(
                             'Diisi sendiri sekali sehari. Cocok untuk emas 24 karat.',
+                          ),
+                          onChanged: (v) => once(i.id, () => follow(i, v)),
+                        ),
+                      if (i.kind == 'crypto' && coinPair(i.code) != null)
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          value: i.followCoin,
+                          title: const Text('Ikuti harga pasar'),
+                          subtitle: const Text(
+                            'Diisi sendiri sekali sehari dari Indodax.',
                           ),
                           onChanged: (v) => once(i.id, () => follow(i, v)),
                         ),
@@ -824,7 +1295,18 @@ class InvestmentDetail extends StatelessWidget {
     final now = DateTime.now();
     final k = investKindOf(i.kind);
     final s = investStat(i, now);
-    final p = priceAt(i, now);
+    final quote = quoteAt(i, now);
+    final p = quote?.price;
+    final yearly = yearlyReturn(investFlows([i], until: now), s.value, now);
+    final place = liveAccount(r, i.accountId);
+    final parts = splitGain(i, now);
+    final due = dueOf(i, now);
+    final next = s.held
+        ? coupons(i, now, DateTime(now.year + 40)).firstOrNull
+        : null;
+    final accrued = s.held ? accruedInterest(i, now) : 0;
+    final sellFee = place?.sellFee ?? 0;
+    final plan = nextPlan(i, now);
     final hist = portfolioHistory([i], now);
     // Grafik mulai dari bulan pertama punya aset ini.
     final from = hist.indexWhere((x) => x.$2 > 0);
@@ -834,7 +1316,12 @@ class InvestmentDetail extends StatelessWidget {
       if (p != null && !k.byValue && s.held)
         (
           'Harga per ${k.unit}',
-          '${priceText(m, p)}\n${fdate(pricedOn(i)!)}',
+          [
+            if (quote?.fx != null && i.currency != null)
+              foreignPrice(m, i.currency!, p / quote!.fx!),
+            priceText(m, p),
+            fdate(pricedOn(i)!),
+          ].join('\n'),
           null,
         ),
       if (s.held && !k.byValue)
@@ -846,6 +1333,24 @@ class InvestmentDetail extends StatelessWidget {
           gainText(m, s.gain, s.gainRatio),
           gainColor(context, s.gain),
         ),
+      if (parts != null && s.held) ...[
+        (
+          '  dari harganya',
+          m(parts.price, sign: parts.price > 0 ? '+' : ''),
+          gainColor(context, parts.price),
+        ),
+        (
+          '  dari kurs ${i.currency}',
+          m(parts.currency, sign: parts.currency > 0 ? '+' : ''),
+          gainColor(context, parts.currency),
+        ),
+      ],
+      if (s.held && sellFee > 0)
+        (
+          'Bersih bila dijual sekarang',
+          m((s.value * (1 - sellFee / 100)).round()),
+          null,
+        ),
       if (s.realized != 0)
         (
           'Untung/rugi terjual',
@@ -854,7 +1359,38 @@ class InvestmentDetail extends StatelessWidget {
         ),
       if (s.income != 0)
         ('Hasil diterima', m(s.income, sign: '+'), context.c.income),
-      if (i.due != null) ('Jatuh tempo', fdate(i.due!), null),
+      if (yearly != null)
+        (
+          'Hasil per tahun',
+          '${yearly > 0 ? '+' : ''}${fmtPercent(yearly)}',
+          gainColor(context, yearly == 0 ? 0 : (yearly > 0 ? 1 : -1)),
+        ),
+      if (i.rate > 0)
+        (
+          'Bunga',
+          '${fmtUnits(i.rate, digits: 3)}% setahun, pajak ${fmtUnits(taxOf(i), digits: 2)}%',
+          null,
+        ),
+      if (accrued > 0) ('Bunga berjalan (perkiraan)', m(accrued), null),
+      if (next != null)
+        (
+          'Bunga berikutnya (perkiraan)',
+          '${m(next.net)}\n${fdate(next.on)}',
+          null,
+        ),
+      if (due != null)
+        (
+          'Jatuh tempo',
+          i.rollMonths > 0
+              ? '${fdate(due)}\ndiperpanjang otomatis'
+              : fdate(due),
+          null,
+        ),
+      if (plan != null)
+        ('Nabung rutin', '${m(i.planAmount)}\ntiap tanggal ${i.planDay}', null),
+      if (i.priceHigh > 0) ('Target harga', priceText(m, i.priceHigh), null),
+      if (i.priceLow > 0) ('Batas rugi', priceText(m, i.priceLow), null),
+      if (place != null) ('Disimpan di', place.name, null),
       if (i.note.isNotEmpty) ('Keterangan', i.note, null),
     ];
     final trades = sortedTrades(i).reversed.toList();
@@ -864,7 +1400,7 @@ class InvestmentDetail extends StatelessWidget {
       children: [
         PanelHeader(
           i.name,
-          subtitle: k.label,
+          subtitle: i.code.isEmpty ? k.label : '${i.code}, ${k.label}',
           trailing: IconButton(
             tooltip: 'Ubah aset',
             icon: const Icon(PhR.pencilSimple),
@@ -913,8 +1449,17 @@ class InvestmentDetail extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: OutlinedButton(
-                  onPressed: () =>
-                      openTrade(context, i, kind: TradeKind.income),
+                  // Bunga yang jadwalnya sudah dekat langsung terisi.
+                  onPressed: () {
+                    final c = couponToRecord(i, now);
+                    openTrade(
+                      context,
+                      i,
+                      kind: TradeKind.income,
+                      amount: c?.gross ?? 0,
+                      fee: c?.tax ?? 0,
+                    );
+                  },
                   child: const _Fit('Hasil'),
                 ),
               ),
@@ -928,6 +1473,24 @@ class InvestmentDetail extends StatelessWidget {
               label: Text(k.byValue ? 'Perbarui nilai' : 'Perbarui harga'),
             ),
           ],
+          const SizedBox(height: 4),
+          LinkRow(
+            child: LinkButton(
+              k.byValue ? 'Nabung rutin' : 'Nabung rutin dan batas harga',
+              icon: PhR.target,
+              onPressed: () => openAssetPlan(context, i),
+            ),
+          ),
+          if (s.held && !k.byValue && i.kind != 'gold')
+            LinkRow(
+              child: LinkButton(
+                _shares.contains(i.kind)
+                    ? 'Saham bonus atau pecah saham'
+                    : 'Unit tambahan tanpa membeli',
+                icon: PhR.arrowsSplit,
+                onPressed: () => openAdjust(context, i),
+              ),
+            ),
           const SizedBox(height: 16),
           for (final (a, b, col) in rows)
             Padding(
@@ -986,6 +1549,9 @@ class InvestmentDetail extends StatelessWidget {
   }
 }
 
+/// Jenis yang bisa dipecah atau digabung sahamnya.
+const _shares = {'stock', 'foreign'};
+
 class _Fit extends StatelessWidget {
   const _Fit(this.text);
   final String text;
@@ -1009,16 +1575,21 @@ class _TradeRow extends StatelessWidget {
       TradeKind.buy => 'Beli',
       TradeKind.sell => k.byValue ? 'Cairkan' : 'Jual',
       TradeKind.income => 'Hasil',
+      TradeKind.bonus => 'Bonus',
+      TradeKind.split =>
+        t.ratio >= 1
+            ? 'Pecah saham 1 jadi ${fmtUnits(t.ratio, digits: 4)}'
+            : 'Gabung saham ${fmtUnits(1 / t.ratio, digits: 4)} jadi 1',
     };
     final sub = [
       fdate(t.at),
-      if (t.kind != TradeKind.income && !k.byValue)
+      if (t.hasMoney && t.kind != TradeKind.income && !k.byValue)
         '@ ${priceText(m, t.price)}',
       ?acc,
       if (t.note.isNotEmpty) t.note,
     ].join(' · ');
     final amount = Text(
-      m(t.cash, sign: t.kind == TradeKind.buy ? '-' : '+'),
+      t.hasMoney ? m(t.cash, sign: t.kind == TradeKind.buy ? '-' : '+') : '',
       style: TextStyle(
         fontWeight: FontWeight.w600,
         color: t.kind == TradeKind.buy ? context.c.ink : context.c.income,
@@ -1038,7 +1609,9 @@ class _TradeRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    t.kind == TradeKind.income || q.isEmpty
+                    t.kind == TradeKind.income ||
+                            t.kind == TradeKind.split ||
+                            q.isEmpty
                         ? title
                         : '$title $q',
                     style: const TextStyle(fontWeight: FontWeight.w600),

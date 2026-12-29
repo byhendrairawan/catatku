@@ -85,7 +85,7 @@ const _alias = {
   'Laporan PDF': 'cetak ekspor',
   'Aset & liabilitas': 'barang harta penyusutan hp laptop motor mobil rumah tanah neraca kekayaan bersih',
   'Level kekayaan': 'desil dessil kelas menengah miskin kaya juragan sultan crazy rich peringkat',
-  'Investasi': 'emas saham reksa dana deposito kripto',
+  'Investasi': 'emas saham reksa dana deposito kripto sbn obligasi portofolio dividen kupon bunga p2p dplk rebalancing alokasi nabung rutin',
   'Utang': 'hutang piutang pinjaman cicilan',
   'Rencana lunas': 'utang snowball',
   'Reimburse': 'kantor ganti uang',
@@ -147,7 +147,7 @@ class _FeatureHubState extends State<FeatureHub> {
         ('Acara', 'party', 0xFFAE3EC9, openEvents),
         ('Arisan', 'arisan', 0xFFAE3EC9, openArisans),
         ('Simulasi cicilan', 'percent', 0xFFE8590C, openLoan),
-        ('Masa depan', 'hourglass', 0xFFF59F00, openFuture),
+        ('Masa depan', 'hourglass', 0xFFF59F00, (c) => openFuture(c)),
       ],
     ),
     (

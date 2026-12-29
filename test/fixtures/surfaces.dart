@@ -4,6 +4,7 @@ import 'package:catatku/ui/screens/business_screen.dart';
 import 'package:catatku/ui/screens/history_screen.dart';
 import 'package:catatku/domain/pos.dart';
 import 'package:catatku/ui/screens/invest_screen.dart';
+import 'package:catatku/ui/sheets/invest_plan_sheets.dart';
 import 'package:catatku/ui/sheets/invest_sheets.dart';
 import 'package:catatku/ui/screens/pos_screen.dart';
 import 'package:catatku/ui/screens/recap_screen.dart';
@@ -133,6 +134,19 @@ final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
   'asetbaru': (c, _) => openInvestmentEditor(c),
   'jual': (c, r) => openTrade(c, r.investments.last, kind: TradeKind.sell),
   'harga': (c, _) => openPrices(c),
+  'asetsaham': (c, r) => openInvestment(c, _big(r)),
+  'asetubah': (c, r) => openInvestmentEditor(c, existing: _big(r)),
+  'belisaham': (c, r) => openTrade(c, _big(r), amount: 9876543210),
+  'depositoubah': (c, r) =>
+      openInvestmentEditor(c, existing: r.investments.last),
+  'pecahsaham': (c, r) => openAdjust(c, _big(r)),
+  'nabungaset': (c, r) => openAssetPlan(c, _big(r)),
+  'susunan': (c, _) => openMix(c),
+  'pembanding': (c, _) => openBench(c),
+  'rekapinvestasi': (c, _) => openInvestReport(c),
+  'dompetinvestasi': (c, r) => openPlace(c, _big(r).accountId!),
+  'dompetinvestasiubah': (c, _) =>
+      showPanel(c, (_) => const AccountEditor(kind: 'investment')),
   'mutasi': (c, _) => openStatementImport(c),
   'mutasikunci': (c, _) =>
       showPanel(c, (_) => StatementSheet(locked: Uint8List(0))),
@@ -226,6 +240,9 @@ final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
   'kilas': (c, r) => openRecap(c, year: r.txns.first.occurredAt.year),
 };
 
+Investment _big(Repository r) =>
+    r.investments.firstWhere((i) => i.currency != null);
+
 /// Lembar yang perlu datanya ada lebih dulu.
 bool surfaceReady(String k, Repository r) => switch (k) {
   'detail' || 'kilas' || 'reimbayar' => r.allTxns.isNotEmpty,
@@ -245,7 +262,13 @@ bool surfaceReady(String k, Repository r) => switch (k) {
   'barangnilai' => r.assets.isNotEmpty,
   'utangubah' => r.debts.isNotEmpty,
   'sptdompet' => r.accounts.isNotEmpty,
-  'aset' || 'jual' => r.investments.isNotEmpty,
+  'aset' || 'jual' || 'depositoubah' => r.investments.isNotEmpty,
+  'asetsaham' ||
+  'asetubah' ||
+  'belisaham' ||
+  'pecahsaham' ||
+  'nabungaset' ||
+  'dompetinvestasi' => r.investments.any((i) => i.currency != null),
   'usaha' ||
   'kasir' ||
   'bayar' ||

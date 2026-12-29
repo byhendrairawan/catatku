@@ -15,6 +15,7 @@ import '../widgets/common.dart';
 import 'arisan_sheet.dart';
 import 'asset_sheets.dart';
 import 'bill_pay.dart';
+import '../../domain/invest_income.dart';
 import 'invest_sheets.dart';
 import 'level_sheet.dart';
 import 'managers.dart';
@@ -102,6 +103,25 @@ void openNotice(BuildContext context, String key, {bool paid = false}) {
     case 'invest':
       if (find<Investment>(tInvestments) case final x?) {
         openInvestment(context, x);
+      }
+    case 'kupon':
+      if (find<Investment>(tInvestments) case final x?) {
+        final c = couponToRecord(x, DateTime.now());
+        c == null
+            ? openInvestment(context, x)
+            : openTrade(
+                context,
+                x,
+                kind: TradeKind.income,
+                amount: c.gross,
+                fee: c.tax,
+              );
+      }
+    case 'nabung':
+      if (find<Investment>(tInvestments) case final x?) {
+        x.planAmount == 0 || boughtThisMonth(x, DateTime.now())
+            ? openInvestment(context, x)
+            : openTrade(context, x, amount: x.planAmount);
       }
     case 'warranty':
       if (find<OwnedAsset>(tAssets) case final x?) openAsset(context, x);

@@ -3,6 +3,8 @@
 /// mode AI daring ada di lib/platform/ai.dart dan memakai ringkasan dari sini.
 library;
 
+import 'invest.dart';
+import 'invest_return.dart';
 import '../core/format.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
@@ -323,6 +325,10 @@ class Assistant {
         suggestions: const ['Sisa anggaran', 'Insight bulan ini'],
       );
     }
+    if (_has(l, ['portofolio', 'investasi', 'investasiku']) &&
+        !_has(l, ['pengeluaran', 'pemasukan', 'keluar', 'masuk'])) {
+      return investments();
+    }
     if (_has(l, ['saldo', 'uangku', 'uang saya', 'kekayaan'])) {
       return balances();
     }
@@ -417,6 +423,29 @@ class Assistant {
     '• "insight bulan ini" atau "tips hemat"',
     suggestions: assistantStarters,
   );
+
+  AssistantReply investments() {
+    final list = r.investments;
+    final s = portfolio(list, now);
+    if (!s.held) {
+      return AssistantReply(
+        'Belum ada investasi yang kamu miliki. Catat di Dompet, bagian Investasi.',
+      );
+    }
+    final year = yearlyReturn(investFlows(list, until: now), s.value, now);
+    final top = [for (final i in list) (i, investStat(i, now))]
+      ..removeWhere((x) => !x.$2.held)
+      ..sort((a, b) => b.$2.value.compareTo(a.$2.value));
+    return AssistantReply(
+      [
+        'Nilai investasimu ${m(s.value)} dari modal ${m(s.cost)}, '
+            '${s.gain < 0 ? 'rugi' : 'untung'} ${m(s.gain.abs())} (${fmtPercent(s.gainRatio.abs())}).',
+        if (year != null) 'Hasil per tahun ${fmtPercent(year)}.',
+        for (final (i, x) in top.take(5))
+          '• ${i.name}: ${m(x.value)} (${x.gain < 0 ? '−' : '+'}${fmtPercent(x.gainRatio.abs())})',
+      ].join('\n'),
+    );
+  }
 
   AssistantReply balances() {
     final list = [for (final a in r.accounts) (a, r.balanceToday(a))]

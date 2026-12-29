@@ -9,10 +9,12 @@ import '../../core/presets.dart';
 import '../../domain/asset.dart';
 import '../../domain/calc.dart';
 import '../../domain/invest.dart';
+import '../../domain/invest_mix.dart' show investPlaces;
 import '../../domain/month.dart' show goalMoneyByAccount;
 import '../../domain/pocket.dart' show pocketsOf;
 import '../sheets/statement_sheet.dart';
 import '../sheets/extras.dart';
+import '../sheets/invest_plan_sheets.dart' show openPlace;
 import '../sheets/managers.dart';
 import '../sheets/plans.dart' show openDebts, openGoals;
 import '../sheets/pocket_sheet.dart';
@@ -128,14 +130,29 @@ class _AccountsScreenState extends State<AccountsScreen> {
         ...bal.entries.where((e) => kindOf(e.key.kind).key == k.key),
     ];
 
+    // Dompet investasi memperlihatkan nilai aset yang disimpan di dalamnya.
+    final placed = {
+      for (final p in investPlaces(
+        r.investments,
+        now,
+        (id) => r.accounts.any((a) => a.id == id),
+      ))
+        ?p.accountId: p.value,
+    };
+
     Widget accountCard(Account a, int v, int variant, double width) => SizedBox(
       width: width,
       child: MoneyCard(
         account: a,
         balance: v,
         variant: variant,
+        note: placed[a.id] == null || a.kind != 'investment'
+            ? ''
+            : 'Aset ${m.short(placed[a.id]!)}',
         // Yang saldonya dibagi langsung menampilkan isi kantongnya.
-        onTap: () => pocketsOf(a).isNotEmpty
+        onTap: () => a.kind == 'investment' && placed[a.id] != null
+            ? openPlace(context, a.id)
+            : pocketsOf(a).isNotEmpty
             ? openPockets(context, a)
             : showPanel(context, (_) => AccountEditor(existing: a)),
       ),

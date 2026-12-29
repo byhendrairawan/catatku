@@ -8,25 +8,29 @@ import '../../domain/loan.dart' show parseRate;
 import '../widgets/common.dart';
 import '../widgets/sum_row.dart';
 import 'managers.dart' show panelBody, parseAmount;
-import 'plans.dart' show GoalEditor, moneyField;
+import 'plans.dart' show GoalEditor, fmtInput, moneyField;
 
 /// Simulasi masa depan: dana tujuan, dana pensiun, dan hasil nabung rutin.
-Future<void> openFuture(BuildContext c) =>
-    showPanel(c, (_) => const FutureSheet());
+/// Dengan [have] atau [monthly] terisi, langsung ke hitungan nabung rutin.
+Future<void> openFuture(BuildContext c, {int have = 0, int monthly = 0}) =>
+    showPanel(c, (_) => FutureSheet(have: have, monthly: monthly));
 
 enum _Mode { goal, pension, save }
 
 class FutureSheet extends StatefulWidget {
-  const FutureSheet({super.key});
+  const FutureSheet({super.key, this.have = 0, this.monthly = 0});
+  final int have, monthly;
   @override
   State<FutureSheet> createState() => _FutureSheetState();
 }
 
 class _FutureSheetState extends State<FutureSheet> {
-  _Mode mode = _Mode.goal;
-  final money = TextEditingController(),
-      start = TextEditingController(),
-      years = TextEditingController(text: '10'),
+  late _Mode mode = widget.have > 0 || widget.monthly > 0
+      ? _Mode.save
+      : _Mode.goal;
+  late final money = TextEditingController(text: fmtInput(widget.monthly)),
+      start = TextEditingController(text: fmtInput(widget.have));
+  final years = TextEditingController(text: '10'),
       span = TextEditingController(text: '20'),
       inflation = TextEditingController(text: '4'),
       yearly = TextEditingController(text: '5');

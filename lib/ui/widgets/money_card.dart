@@ -33,10 +33,14 @@ class MoneyCard extends StatelessWidget {
     required this.balance,
     required this.onTap,
     this.variant = 0,
+    this.note = '',
   });
   final Account account;
   final int balance;
   final VoidCallback onTap;
+
+  /// Menggantikan baris nomor, mis. nilai aset di dompet investasi.
+  final String note;
 
   /// Bentuk pemandangan, supaya kartu yang berdampingan tidak kembar.
   final int variant;
@@ -65,7 +69,7 @@ class MoneyCard extends StatelessWidget {
       fontFeatures: moneyFeatures,
     );
     final kind = kindOf(account.kind).label;
-    final number = account.maskedNumber;
+    final number = note.isEmpty ? account.maskedNumber : note;
     final scaler = MediaQuery.textScalerOf(context);
     final amountHeight = scaler.scale(24);
     // Tinggi baris nama dikunci supaya bukit terdepan selalu menutupi teksnya.
@@ -118,7 +122,8 @@ class MoneyCard extends StatelessWidget {
                     // Tinggi tetap: kartu dengan nomor sama tinggi dengan yang
                     // belum diisi nomornya.
                     SizedBox(
-                      height: math.max(_badge, scaler.scale(32)),
+                      // Tinggi baris teks dibulatkan ke atas, jadi dua barisnya juga.
+                      height: math.max(_badge, scaler.scale(16).ceil() * 2),
                       child: Row(
                         children: [
                           AccountBadge(account, size: _badge, onColor: true),
@@ -139,8 +144,9 @@ class MoneyCard extends StatelessWidget {
                                     number,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    semanticsLabel:
-                                        'nomor berakhir ${number.split(' ').last}',
+                                    semanticsLabel: note.isNotEmpty
+                                        ? null
+                                        : 'nomor berakhir ${number.split(' ').last}',
                                     style: numberStyle,
                                   ),
                               ],

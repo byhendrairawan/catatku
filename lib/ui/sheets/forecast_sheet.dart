@@ -5,10 +5,12 @@ import '../../core/format.dart';
 import '../../core/ph.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
+import '../../data/invest_ops.dart' show usualWallet;
 import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../domain/arisan.dart' show arisanPayIds, arisanUnpaid;
 import '../../domain/forecast.dart';
+import '../../domain/invest_income.dart' show investForecast;
 import '../../domain/salary.dart' show salaryEvents;
 import '../widgets/common.dart';
 import 'managers.dart' show RecurringEditor, panelBody, parseAmount;
@@ -28,11 +30,15 @@ Forecast _forecast(Repository r, int days, {bool withDaily = true}) {
       days: days,
       withDaily: withDaily,
       arisanPayments: arisanPayIds(r),
-      salaries: salaryEvents(
-        r,
-        now,
-        DateTime(now.year, now.month, now.day + days),
-      ),
+      salaries: [
+        ...salaryEvents(r, now, DateTime(now.year, now.month, now.day + days)),
+        ...investForecast(
+          r.investments,
+          now,
+          DateTime(now.year, now.month, now.day + days),
+          (i, kind) => usualWallet(r, i, kind),
+        ),
+      ],
       arisans: arisanUnpaid(
         r,
         now,

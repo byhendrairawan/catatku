@@ -181,13 +181,17 @@ baru diunduh dari GitHub setelah Anda menekan "Perbarui", lalu dicocokkan
 dengan sidik SHA-256 rilisnya sebelum dipasang. Bisa dimatikan di
 Pengaturan › Pembaruan aplikasi › Periksa otomatis.
 
-### Kurs dan harga emas
+### Kurs, harga emas, dan harga kripto
 
 Bila Anda menekan "Ambil kurs hari ini" atau "Ambil harga emas dunia", atau
 menyalakan pengambilan otomatisnya, Catatku membaca angkanya dari Frankfurter
 (api.frankfurter.dev). Yang dikirim hanya kode mata uangnya, misalnya USD;
 nominal dan catatan Anda tidak ikut. Frankfurter melihat alamat IP dan waktu
 permintaan. Pengambilan otomatis mati sampai Anda menyalakannya.
+
+Harga kripto dibaca dari Indodax (indodax.com) dengan cara yang sama, saat Anda
+menekan "Ambil harga kripto" atau menyalakan "Ikuti harga pasar". Yang dikirim
+hanya kode koinnya, misalnya BTC; jumlah koin Anda tidak ikut.
 
 ### Barcode
 

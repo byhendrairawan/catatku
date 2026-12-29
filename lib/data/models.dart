@@ -265,6 +265,15 @@ class Account extends Entity {
       ? extra.remove('kantong')
       : extra['kantong'] = [for (final p in v) p.toJson()];
 
+  /// Biaya beli dan jual di aplikasi investasi ini, dalam persen dari nilai
+  /// transaksi (0 = isi sendiri tiap kali).
+  double get buyFee => (extra['buy_fee'] as num?)?.toDouble() ?? 0;
+  set buyFee(double v) =>
+      v <= 0 ? extra.remove('buy_fee') : extra['buy_fee'] = v;
+  double get sellFee => (extra['sell_fee'] as num?)?.toDouble() ?? 0;
+  set sellFee(double v) =>
+      v <= 0 ? extra.remove('sell_fee') : extra['sell_fee'] = v;
+
   /// Dompet utama: dipilih lebih dulu saat mencatat.
   bool get main => extra['main'] == true;
   set main(bool v) => v ? extra['main'] = true : extra.remove('main');
@@ -1121,6 +1130,20 @@ class Settings {
       ? extra.remove('snoozed')
       : extra['snoozed'] = {for (final e in v.entries) e.key: ymd(e.value)};
 
+  /// Susunan investasi yang diinginkan: jenis aset ke persen, jumlahnya 100.
+  /// Kosong = belum diatur.
+  Map<String, int> get investMix => {
+    for (final e in (extra['invest_mix'] as Map? ?? const {}).entries)
+      if (e.value case final num v when v > 0) '${e.key}': v.toInt(),
+  };
+  set investMix(Map<String, int> v) =>
+      v.isEmpty ? extra.remove('invest_mix') : extra['invest_mix'] = {...v};
+
+  /// Bunga pembanding (persen per tahun, setelah pajak); 0 = belum diisi.
+  double get investBench => (extra['invest_bench'] as num?)?.toDouble() ?? 0;
+  set investBench(double v) =>
+      v <= 0 ? extra.remove('invest_bench') : extra['invest_bench'] = v;
+
   /// Kurs di lembar mata uang asing langsung diambil dari internet.
   bool get autoRate => extra['auto_rate'] == true;
   set autoRate(bool v) => extra['auto_rate'] = v;
@@ -1695,7 +1718,17 @@ class Challenge extends Entity {
 
 // ---------------------------------------------------------------- investasi
 
-enum TradeKind { buy, sell, income }
+enum TradeKind {
+  buy,
+  sell,
+  income,
+
+  /// Unit tambahan tanpa membayar: saham bonus, dividen saham, staking.
+  bonus,
+
+  /// Pecah atau gabung saham: jumlah unit dikali [InvestTrade.ratio].
+  split,
+}
 
 /// Satu catatan jual/beli/hasil investasi. Bila uangnya keluar-masuk dompet,
 /// transaksinya memakai [id] yang sama (lihat data/invest_ops.dart).
@@ -1708,6 +1741,8 @@ class InvestTrade {
     required this.amount,
     this.fee = 0,
     this.note = '',
+    this.ratio = 1,
+    this.fx,
   });
   final String id;
   TradeKind kind;
@@ -1720,6 +1755,15 @@ class InvestTrade {
   int amount;
   int fee;
   String note;
+
+  /// Pecah saham: 1 lembar menjadi [ratio] lembar (di bawah 1 = digabung).
+  double ratio;
+
+  /// Kurs rupiah saat transaksi, untuk aset bermata uang asing.
+  double? fx;
+
+  /// Benar bila ada uang yang berpindah.
+  bool get hasMoney => kind.index <= TradeKind.income.index;
 
   /// Harga per unit saat transaksi.
   double get price => qty <= 0 ? 0 : amount / qty;
@@ -1735,6 +1779,8 @@ class InvestTrade {
     'amount': amount,
     'fee': fee,
     'note': note,
+    if (ratio != 1) 'ratio': ratio,
+    'fx': ?fx,
   };
   factory InvestTrade.fromJson(Json j) => InvestTrade(
     id: j['id'] as String,
@@ -1744,14 +1790,23 @@ class InvestTrade {
     amount: (j['amount'] as num?)?.toInt() ?? 0,
     fee: (j['fee'] as num?)?.toInt() ?? 0,
     note: j['note'] as String? ?? '',
+    ratio: switch (j['ratio']) {
+      final num v when v > 0 && v.isFinite => v.toDouble(),
+      _ => 1,
+    },
+    fx: (j['fx'] as num?)?.toDouble(),
   );
 }
 
 /// Harga per unit pada satu tanggal, diisi sendiri oleh pengguna.
 class PricePoint {
-  PricePoint(this.at, this.price);
+  PricePoint(this.at, this.price, {this.fx});
   final DateTime at;
+
+  /// Selalu dalam rupiah. [fx] = kurs yang dipakai bila asetnya berharga
+  /// mata uang asing.
   final double price;
+  final double? fx;
 }
 
 /// Satu aset investasi: emas, reksa dana, saham, deposito, dan lainnya.
@@ -1788,6 +1843,63 @@ class Investment extends Entity {
   set followGold(bool v) =>
       v ? extra['follow_gold'] = true : extra.remove('follow_gold');
 
+  /// Kripto: harganya diisi sendiri tiap hari dari pasar Indodax ([code]).
+  bool get followCoin => extra['follow_coin'] == true;
+  set followCoin(bool v) =>
+      v ? extra['follow_coin'] = true : extra.remove('follow_coin');
+
+  /// Kode di bursa: "BBCA", "BTC".
+  String get code => extra['code'] as String? ?? '';
+  set code(String v) =>
+      v.isEmpty ? extra.remove('code') : extra['code'] = v.toUpperCase();
+
+  /// Dompet tempat aset ini disimpan (akun sekuritas, aplikasi, bank).
+  String? get accountId => extra['account_id'] as String?;
+  set accountId(String? v) =>
+      v == null ? extra.remove('account_id') : extra['account_id'] = v;
+
+  /// Mata uang harganya; null = rupiah.
+  String? get currency => extra['currency'] as String?;
+  set currency(String? v) => v == null || v == 'IDR'
+      ? extra.remove('currency')
+      : extra['currency'] = v;
+
+  void _number(String k, num v) => v <= 0 ? extra.remove(k) : extra[k] = v;
+
+  /// Bunga atau kupon, persen per tahun sebelum pajak (0 = tidak diisi).
+  double get rate => (extra['rate'] as num?)?.toDouble() ?? 0;
+  set rate(double v) => _number('rate', v);
+
+  /// Potongan pajak bunga dalam persen; null = tarif umum jenisnya.
+  double? get taxPct => (extra['tax_pct'] as num?)?.toDouble();
+  set taxPct(double? v) =>
+      v == null ? extra.remove('tax_pct') : extra['tax_pct'] = v;
+
+  /// Bunga dibayar tiap berapa bulan (0 = sekaligus saat jatuh tempo).
+  int get payEvery => (extra['pay_every'] as num?)?.toInt() ?? 0;
+  set payEvery(int v) => _number('pay_every', v);
+
+  /// Diperpanjang otomatis tiap berapa bulan (ARO); 0 = tidak.
+  int get rollMonths => (extra['roll'] as num?)?.toInt() ?? 0;
+  set rollMonths(int v) => _number('roll', v);
+
+  /// Harga per unit (rupiah) untuk diingatkan: ambil untung dan batas rugi.
+  double get priceHigh => (extra['price_high'] as num?)?.toDouble() ?? 0;
+  set priceHigh(double v) => _number('price_high', v);
+  double get priceLow => (extra['price_low'] as num?)?.toDouble() ?? 0;
+  set priceLow(double v) => _number('price_low', v);
+
+  /// Nabung rutin: nominal tiap bulan pada tanggal [planDay].
+  int get planAmount => (extra['plan_amount'] as num?)?.toInt() ?? 0;
+  set planAmount(int v) => _number('plan_amount', v);
+  int get planDay => ((extra['plan_day'] as num?)?.toInt() ?? 1).clamp(1, 31);
+  set planDay(int v) => _number('plan_day', v);
+
+  /// Hari rencananya dibuat; jadwal sebelum itu tidak dianggap terlewat.
+  DateTime? get planSince => DateTime.tryParse('${extra['plan_since']}');
+  set planSince(DateTime? v) =>
+      v == null ? extra.remove('plan_since') : extra['plan_since'] = ymd(v);
+
   static const _k = ['name', 'kind', 'trades', 'prices', 'due', 'note', 'sort'];
   @override
   Json fields() => {
@@ -1795,7 +1907,7 @@ class Investment extends Entity {
     'kind': kind,
     'trades': [for (final t in trades) t.toJson()],
     'prices': [
-      for (final p in prices) {'at': ymd(p.at), 'price': p.price},
+      for (final p in prices) {'at': ymd(p.at), 'price': p.price, 'fx': ?p.fx},
     ],
     'due': due == null ? null : ymd(due!),
     'note': note,
@@ -1814,6 +1926,7 @@ class Investment extends Entity {
         PricePoint(
           parseYmd((x as Map)['at'] as String),
           (x['price'] as num).toDouble(),
+          fx: (x['fx'] as num?)?.toDouble(),
         ),
     ],
     due: j['due'] == null ? null : parseYmd(j['due']),
