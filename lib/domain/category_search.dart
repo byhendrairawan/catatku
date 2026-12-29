@@ -2,6 +2,7 @@
 /// (mis. "odol" menemukan Perawatan diri › Pasta gigi).
 library;
 
+import '../core/icons.dart' show categoryIconGroups, iconLabels;
 import '../data/models.dart';
 import 'extras.dart' show categoryKeywords;
 
@@ -61,4 +62,25 @@ List<Category> searchCategories(
     return s != 0 ? s : a.$1.sort.compareTo(b.$1.sort);
   });
   return [for (final x in scored) x.$1];
+}
+
+/// Ikon kategori yang cocok dengan [query]: menurut nama ikonnya, lalu menurut
+/// kategori di [cats] yang memakainya ("tilang" menemukan timbangan).
+List<String> searchIcons(String query, Iterable<Category> cats) {
+  final q = _norm(query);
+  if (q.isEmpty) return const [];
+  bool starts(String s) => _norm(s).split(' ').any((w) => w.startsWith(q));
+  bool hit(String s) => starts(s) || _norm(s).contains(q);
+  final used = {
+    for (final c in cats)
+      if (!c.deleted &&
+          (hit(c.name) || categoryKeywords(c.name).any((k) => starts(k))))
+        c.icon,
+  };
+  final all = [for (final g in categoryIconGroups.values) ...g];
+  final named = [
+    for (final k in all)
+      if (hit(iconLabels[k] ?? k)) k,
+  ];
+  return {...named, ...all.where(used.contains)}.toList();
 }
