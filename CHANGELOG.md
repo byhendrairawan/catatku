@@ -9,6 +9,12 @@ rilis, judulnya diganti menjadi nomor versi dan tanggalnya
 
 ## Belum dirilis
 
+- Hitungan diperiksa ulang: uang pinjaman di buku usaha bukan omzet, zakat harta
+  hanya dikurangi utang setahun ke depan dan menghitung piutang, peringatan
+  anggaran tidak muncul terlalu cepat, dan PDF serta Excel sama dengan Statistik.
+- Versi web: nilai barang tidak lagi 0, dan sisa utang benar setelah catatan
+  pembayarannya diubah atau dihapus.
+
 ## 1.85.0 (2026-12-29)
 
 - Gulir lebih ringan, dan tiga perbaikan bug investasi.
