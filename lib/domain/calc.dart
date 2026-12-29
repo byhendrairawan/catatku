@@ -9,6 +9,10 @@ import '../data/models.dart';
 import 'loan.dart' show effectiveRateOf;
 import 'vehicle.dart' show installmentDate;
 
+/// Jumlah terbesar yang dihitung (2 pangkat 52, aman di semua perangkat).
+/// Ditulis sebagai angka: geseran bit di atas 32 menjadi 0 di versi web.
+const maxAmount = 4503599627370496;
+
 enum PeriodType { day, week, month, year }
 
 int daysBetween(DateTime a, DateTime b) => DateTime.utc(

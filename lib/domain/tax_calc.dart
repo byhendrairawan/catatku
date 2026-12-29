@@ -5,6 +5,7 @@ library;
 import 'dart:math';
 
 import 'business.dart' show UmkmMonth, umkmTax;
+import 'calc.dart' show maxAmount;
 
 /// Aturan satu masa. Tambah baris baru bila PTKP atau tarifnya berubah.
 class TaxRules {
@@ -36,7 +37,7 @@ const taxRules = <TaxRules>[
       (250000000, 15),
       (500000000, 25),
       (5000000000, 30),
-      (1 << 52, 35),
+      (maxAmount, 35),
     ],
   ),
 ];

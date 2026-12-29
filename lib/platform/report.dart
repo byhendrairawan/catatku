@@ -8,6 +8,7 @@ import '../core/format.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import '../domain/calc.dart';
+import '../domain/month.dart';
 
 /// Laporan PDF untuk satu periode (bulan atau tahun).
 Future<Uint8List> buildReport(
@@ -30,7 +31,9 @@ Future<Uint8List> buildReport(
   const red = PdfColor.fromInt(0xFFD92D20);
   const green = PdfColor.fromInt(0xFF067647);
 
-  final txns = r.txns.where((t) => range.contains(t.occurredAt)).toList()
+  // Daftar yang sama dengan Statistik: tanpa buku usaha bila semua buku
+  // ditampilkan.
+  final txns = [...shownBetween(r, range.start, range.end)]
     ..sort((a, b) => a.occurredAt.compareTo(b.occurredAt));
   final inc = sumKind(txns, TxKind.income);
   final exp = sumKind(txns, TxKind.expense);

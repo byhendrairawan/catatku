@@ -265,7 +265,7 @@ int _valueAt(OwnedAsset a, DateTime at, {int ahead = 0}) {
     AssetTrend.straight => base - (base - floor) * n / left,
     AssetTrend.declining => max(floor, base * pow(max(0, 1 - 2 / left), n)),
   };
-  return v.clamp(0, 1 << 52).round();
+  return v.clamp(0, maxAmount).round();
 }
 
 /// Perubahan nilai sebulan ke depan: negatif = menyusut.

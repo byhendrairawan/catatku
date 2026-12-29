@@ -8,6 +8,7 @@ import 'package:catatku/domain/asset.dart';
 import 'package:catatku/domain/assistant.dart';
 import 'package:catatku/domain/bank_notice.dart';
 import 'package:catatku/domain/bot_summary.dart';
+import 'package:catatku/domain/business.dart';
 import 'package:catatku/domain/calc.dart';
 import 'package:catatku/domain/compare.dart';
 import 'package:catatku/domain/extras.dart';
@@ -465,6 +466,22 @@ void main() {
         expect(r.balanceToday(r.account(a.id)!), bal(a.id, soFar));
         wealth += bal(a.id, soFar);
       }
+      // Laba rugi toko: tanpa modal, prive, dan pelunasan pinjaman.
+      var omzet = 0, cost = 0;
+      for (final t in live.where((t) => t.bookId == 'toko')) {
+        if (t.equity != null || t.reimburse != 0) continue;
+        if (t.extra['debt_id'] != null) continue;
+        if (t.kind == TxKind.income) omzet += t.amount;
+        if (t.kind == TxKind.expense) cost += t.amount;
+      }
+      final pl = profitLoss(
+        const [],
+        live.where((t) => t.bookId == 'toko').toList(),
+        DateRange(DateTime(2000), DateTime(2100)),
+      );
+      expect(pl.otherIncome, omzet);
+      expect(pl.expenses, cost);
+      expect(pl.expenseByCategory.values.fold(0, (a, v) => a + v), cost);
       for (final a in r.accounts.where((a) => !a.id.startsWith('a'))) {
         wealth += a.initialBalance;
       }

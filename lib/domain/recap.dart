@@ -69,10 +69,9 @@ YearRecap yearRecap(Repository r, int year, DateTime now) {
   // Tahun yang masih berjalan dibandingkan sampai tanggal yang sama saja.
   final prevUntil = year == now.year
       // 29 Februari dibandingkan sampai 28 Februari, bukan 1 Maret.
-      ? addMonths(
-          dayOf(now),
-          -12,
-        ).add(const Duration(hours: 23, minutes: 59, seconds: 59))
+      ? switch (addMonths(dayOf(now), -12)) {
+          final d => DateTime(d.year, d.month, d.day + 1),
+        }
       : from;
   for (final t in r.allTxns) {
     if (biz.contains(t.bookId)) continue;

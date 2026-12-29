@@ -234,7 +234,7 @@ int incomeLastYear(Iterable<Investment> list, DateTime now) {
     for (final i in list)
       for (final t in i.trades)
         if (t.kind == TradeKind.income &&
-            t.at.isAfter(from) &&
+            dayOf(t.at).isAfter(from) &&
             !dayOf(t.at).isAfter(dayOf(now)))
           t.cash,
   ].fold(0, (a, b) => a + b);
