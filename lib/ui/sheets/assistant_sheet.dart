@@ -86,12 +86,12 @@ class _AssistantSheetState extends State<AssistantSheet> {
   }
 
   void _toEnd() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (scroll.hasClients) {
-      scroll.animateTo(
-        scroll.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOut,
-      );
+    if (!mounted || !scroll.hasClients) return;
+    final end = scroll.position.maxScrollExtent;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      scroll.jumpTo(end);
+    } else {
+      scroll.animateTo(end, duration: Motion.base, curve: Motion.curve);
     }
   });
 

@@ -208,8 +208,9 @@ Txn? askWorth(Repository r, DateTime now) {
 /// Jumlah belanja yang dijawab puas dan yang disesali di [range].
 ({int yes, int no}) worthSum(Repository r, DateRange range) {
   var yes = 0, no = 0;
+  final biz = businessOnly(r);
   for (final t in r.allBetween(range.start, range.end)) {
-    if (t.deleted || t.kind != TxKind.expense) continue;
+    if (t.kind != TxKind.expense || biz.contains(t.bookId)) continue;
     switch (Worth.of(t)) {
       case Worth.yes:
         yes += t.amount;
@@ -235,12 +236,14 @@ class Memory {
 /// didahulukan, lalu yang jumlahnya terbesar. Hanya yang punya cerita (foto
 /// atau catatan) yang ditampilkan.
 Memory? memoryOf(Repository r, DateTime now) {
+  final biz = businessOnly(r);
   Txn? pick(DateTime day) {
     Txn? best;
     for (final t in r.allBetween(day, day)) {
       if (t.deleted ||
           !t.personal ||
           t.foreign ||
+          biz.contains(t.bookId) ||
           t.kind != TxKind.expense ||
           t.recurringId != null ||
           t.extra['sample'] == true ||
@@ -259,7 +262,6 @@ Memory? memoryOf(Repository r, DateTime now) {
     return best;
   }
 
-  final biz = businessOnly(r);
   for (final (months, ago) in [
     for (var y = 1; y <= 10; y++) (y * 12, y == 1 ? 'Setahun' : '$y tahun'),
     (6, '6 bulan'),
@@ -269,7 +271,7 @@ Memory? memoryOf(Repository r, DateTime now) {
     // 31 atau 29 Februari yang tidak ada di bulan itu dilewati.
     if (day.day != now.day) continue;
     final t = pick(day);
-    if (t != null && !biz.contains(t.bookId)) return Memory(t, '$ago lalu');
+    if (t != null) return Memory(t, '$ago lalu');
   }
   return null;
 }
@@ -353,6 +355,9 @@ WeekStory weekStory(Repository r, int offset, DateTime now) {
     if (w.contains(d) && !d.isAfter(today)) noted.add(d);
   }
   final past = running ? index(today) + 1 : 7;
+  // Hari sebelum catatan pertama bukan hari tanpa belanja.
+  final first = _own(r).lastOrNull?.occurredAt;
+  final skip = first == null ? 0 : index(first);
   final p = range(offset - 1);
   final prev = of(
     p.start,
@@ -377,7 +382,7 @@ WeekStory weekStory(Repository r, int offset, DateTime now) {
     days: noted.length,
     // Hari ini belum tentu bebas belanja sampai malam.
     free: [
-      for (var i = 0; i < min(past - (running ? 1 : 0), 7); i++)
+      for (var i = max(0, skip); i < min(past - (running ? 1 : 0), 7); i++)
         if (daily[i] == 0) i,
     ].length,
     top: top == null ? null : r.category(top.key)?.name ?? 'Tanpa kategori',

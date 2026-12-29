@@ -259,6 +259,8 @@ async function setup() {
 Deno.test("nominal: rb, jt, M = miliar, titik ribuan, koma desimal", () => {
   assertEquals(toAmount("25", "rb"), 25000);
   assertEquals(toAmount("1,5", "jt"), 1500000);
+  assertEquals(toAmount("1,250", "jt"), 1_250_000);
+  assertEquals(toAmount("1.250", "jt"), 1_250_000_000);
   assertEquals(toAmount("5", "m"), 5_000_000_000);
   assertEquals(toAmount("5", "M"), 5_000_000_000);
   assertEquals(toAmount("150.000"), 150000);

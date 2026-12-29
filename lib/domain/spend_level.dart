@@ -129,8 +129,7 @@ SpendReport spendReport(Repository r, int offset, DateTime now) {
       for (var i = 1; i <= 3; i++)
         // Bulan pertama yang baru dicatat dari tengah membuat rata-ratanya
         // terlalu kecil, jadi dilewati.
-        if (first != null &&
-            dayOf(first).difference(month(offset - i).start).inDays < 7)
+        if (first != null && daysBetween(month(offset - i).start, first) < 7)
           if (list(month(offset - i)) case final l
               when notes(l) >= minSpendNotes)
             sumKind(l, TxKind.expense),

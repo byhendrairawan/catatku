@@ -414,6 +414,9 @@ class Notifier {
     var id = 1;
     for (final r in list) {
       final at = tz.TZDateTime.from(r.at, tz.local);
+      // Waktunya bisa lewat selagi daftar ini ditulis. Jadwal di masa lalu
+      // ditolak sistem dan menggagalkan semua pengingat sesudahnya.
+      if (!at.isAfter(tz.TZDateTime.now(tz.local))) continue;
       await _p.zonedSchedule(
         id: id++,
         title: r.title,

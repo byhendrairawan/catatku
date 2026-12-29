@@ -202,64 +202,74 @@ class _WeekStorySheetState extends State<WeekStorySheet> {
             ],
           ),
           const SizedBox(height: 12),
-          if (!x.ready)
-            const EmptyState(
-              icon: 'cal',
-              mood: Mood.sleep,
-              title: 'Belum ada ceritanya',
-              subtitle: 'Cipi butuh minimal 3 catatan dalam seminggu',
-            )
-          else ...[
-            Center(
-              child: Mascot(
-                mood: x.spent <= (x.before ?? x.spent)
-                    ? Mood.celebrate
-                    : Mood.think,
-                size: 110,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              weekHeadline(x),
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 18),
-            Histogram(
-              values: x.daily,
-              labels: [
-                for (var i = 0; i < 7; i++)
-                  hariPendek[(x.range.start.weekday - 1 + i) % 7],
+          // Ganti minggu: ceritanya berganti pelan di tempat yang sama.
+          SwapView(
+            id: offset,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!x.ready)
+                  const EmptyState(
+                    icon: 'cal',
+                    mood: Mood.sleep,
+                    title: 'Belum ada ceritanya',
+                    subtitle: 'Cipi butuh minimal 3 catatan dalam seminggu',
+                  )
+                else ...[
+                  Center(
+                    child: Mascot(
+                      mood: x.spent <= (x.before ?? x.spent)
+                          ? Mood.celebrate
+                          : Mood.think,
+                      size: 110,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    weekHeadline(x),
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 18),
+                  Histogram(
+                    values: x.daily,
+                    labels: [
+                      for (var i = 0; i < 7; i++)
+                        hariPendek[(x.range.start.weekday - 1 + i) % 7],
+                    ],
+                    color: c.brand,
+                    height: 84,
+                  ),
+                  const SizedBox(height: 18),
+                  SumRow('Belanja', m(x.spent)),
+                  if (x.before != null)
+                    SumRow('Minggu sebelumnya', m(x.before!)),
+                  if (x.income > 0) SumRow('Pemasukan', m(x.income)),
+                  if (x.top != null) SumRow('Paling banyak', x.top!),
+                  if (x.biggest case final t?)
+                    SumRow(
+                      'Terbesar',
+                      '${t.memo.isEmpty ? r.category(t.categoryId)?.name ?? 'Belanja' : t.memo}, '
+                          '${m.tight(t.amount)}',
+                    ),
+                  SumRow('Hari mencatat', '${x.days} dari 7'),
+                  if (x.free > 0) SumRow('Hari tanpa belanja', '${x.free}'),
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: c.brandSoft,
+                      borderRadius: context.look.small,
+                    ),
+                    child: Text(
+                      _advice(x, m.tight),
+                      style: const TextStyle(fontWeight: FontWeight.w500),
+                    ),
+                  ),
+                ],
               ],
-              color: c.brand,
-              height: 84,
             ),
-            const SizedBox(height: 18),
-            SumRow('Belanja', m(x.spent)),
-            if (x.before != null) SumRow('Minggu sebelumnya', m(x.before!)),
-            if (x.income > 0) SumRow('Pemasukan', m(x.income)),
-            if (x.top != null) SumRow('Paling banyak', x.top!),
-            if (x.biggest case final t?)
-              SumRow(
-                'Terbesar',
-                '${t.memo.isEmpty ? r.category(t.categoryId)?.name ?? 'Belanja' : t.memo}, '
-                    '${m.tight(t.amount)}',
-              ),
-            SumRow('Hari mencatat', '${x.days} dari 7'),
-            if (x.free > 0) SumRow('Hari tanpa belanja', '${x.free}'),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: c.brandSoft,
-                borderRadius: context.look.small,
-              ),
-              child: Text(
-                _advice(x, m.tight),
-                style: const TextStyle(fontWeight: FontWeight.w500),
-              ),
-            ),
-          ],
+          ),
         ]),
       ],
     );

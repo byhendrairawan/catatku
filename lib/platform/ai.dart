@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
+import '../domain/calc.dart' show daysBetween;
 import '../core/format.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
@@ -424,7 +425,7 @@ AiAnswer parseAiJson(String raw, Repository repo, {DateTime? now}) {
         categoryId: cat?.id,
         memo: note,
         // Tanggal masa depan atau terlalu jauh diabaikan (pakai hari ini).
-        date: d == null || d.isAfter(today) || today.difference(d).inDays > 366
+        date: d == null || d.isAfter(today) || daysBetween(d, today) > 366
             ? null
             : DateTime(d.year, d.month, d.day, today.hour, today.minute),
       ),

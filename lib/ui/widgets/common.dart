@@ -1189,7 +1189,7 @@ class Sparkline extends StatelessWidget {
         height: height,
         child: TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: 1),
-          duration: const Duration(milliseconds: 1000),
+          duration: Motion.of(context, const Duration(milliseconds: 1000)),
           curve: Curves.easeOutCubic,
           builder: (_, t, _) => MorphSeries(
             values: values,
@@ -1822,11 +1822,11 @@ class _DonutState extends State<Donut> {
       height: widget.size,
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 800),
+        duration: Motion.of(context, const Duration(milliseconds: 800)),
         curve: Curves.easeOutCubic,
         builder: (_, t, _) => TweenAnimationBuilder<double>(
           tween: Tween(end: sel == null ? 0 : 1),
-          duration: const Duration(milliseconds: 220),
+          duration: Motion.of(context, const Duration(milliseconds: 220)),
           curve: Curves.easeOut,
           builder: (_, pop, _) => Morph<_Shares>(
             value: _Shares.of(slices, dark: context.c.dark),
@@ -1992,7 +1992,7 @@ class Ring extends StatelessWidget {
     height: size,
     child: TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: value.clamp(0, 1).toDouble()),
-      duration: const Duration(milliseconds: 800),
+      duration: Motion.of(context, const Duration(milliseconds: 800)),
       curve: Curves.easeOutCubic,
       builder: (_, v, _) => CustomPaint(
         painter: _RingPainter(v, color, context.c.soft, stroke),
@@ -2152,7 +2152,7 @@ class LineChart extends StatelessWidget {
       height: height,
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 900),
+        duration: Motion.of(context, const Duration(milliseconds: 900)),
         curve: Curves.easeOutCubic,
         builder: (_, t, _) => MorphSeries(
           values: values,
@@ -2346,6 +2346,72 @@ class _LinePainter extends CustomPainter {
       o.zero != zero;
 }
 
+/// Batang [Histogram], bergradasi lembut: pekat di puncak, ringan di kaki.
+class _BarsPainter extends CustomPainter {
+  _BarsPainter(
+    this.v, {
+    required this.t,
+    required this.color,
+    required this.surface,
+    required this.empty,
+    this.highlight,
+  });
+  final List<int> v;
+  final double t;
+  final Color color, surface, empty;
+  final int? highlight;
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (v.isEmpty) return;
+    final top = math.max(1, v.reduce(math.max));
+    final step = size.width / v.length;
+    final dense = v.length > 20;
+    final gap = dense ? 1.2 : 3.0;
+    for (final (i, x) in v.indexed) {
+      final h = math.max(4.0, size.height * x / top * t);
+      final rect = Rect.fromLTWH(
+        step * i + gap,
+        size.height - h,
+        math.max(0, step - gap * 2),
+        h,
+      );
+      final on = highlight == null || highlight == i;
+      final paint = Paint();
+      if (x == 0) {
+        paint.color = empty;
+      } else {
+        paint.shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color.lerp(surface, color, on ? 1 : .45)!,
+            Color.lerp(surface, color, on ? .62 : .25)!,
+          ],
+        ).createShader(rect);
+      }
+      canvas.drawRRect(
+        RRect.fromRectAndCorners(
+          rect,
+          topLeft: Radius.circular(dense ? 3 : 6),
+          topRight: Radius.circular(dense ? 3 : 6),
+          bottomLeft: const Radius.circular(2),
+          bottomRight: const Radius.circular(2),
+        ),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BarsPainter o) =>
+      o.t != t ||
+      !listEquals(o.v, v) ||
+      o.color != color ||
+      o.surface != surface ||
+      o.empty != empty ||
+      o.highlight != highlight;
+}
+
 class Histogram extends StatelessWidget {
   const Histogram({
     super.key,
@@ -2361,29 +2427,6 @@ class Histogram extends StatelessWidget {
   final int? highlight;
   final double height;
 
-  /// Batang bergradasi lembut: pekat di puncak, ringan di kaki.
-  BoxDecoration _bar(BuildContext context, int i, int v) {
-    final on = highlight == null || highlight == i;
-    final surface = context.c.surface;
-    return BoxDecoration(
-      color: v == 0 ? context.c.soft : null,
-      gradient: v == 0
-          ? null
-          : LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Color.lerp(surface, color, on ? 1 : .45)!,
-                Color.lerp(surface, color, on ? .62 : .25)!,
-              ],
-            ),
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(values.length > 20 ? 3 : 6),
-        bottom: const Radius.circular(2),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final step = (labels.length / 6).ceil().clamp(1, 999);
@@ -2397,34 +2440,45 @@ class Histogram extends StatelessWidget {
       children: [
         SizedBox(
           height: height,
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: 1),
-            duration: const Duration(milliseconds: 700),
-            curve: Curves.easeOutCubic,
-            builder: (_, t, _) => MorphSeries(
-              values: values,
-              builder: (context, v) {
-                final top = v.isEmpty ? 1 : math.max(1, v.reduce(math.max));
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    for (var i = 0; i < v.length; i++)
-                      Expanded(
-                        child: Tooltip(
-                          message: '${labels[i]}: ${m.tight(values[i])}',
-                          child: Container(
-                            margin: EdgeInsets.symmetric(
-                              horizontal: values.length > 20 ? 1.2 : 3,
-                            ),
-                            height: math.max(4, height * v[i] / top * t),
-                            decoration: _bar(context, i, v[i]),
-                          ),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: RepaintBoundary(
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: 1),
+                    duration: Motion.of(
+                      context,
+                      const Duration(milliseconds: 700),
+                    ),
+                    curve: Curves.easeOutCubic,
+                    builder: (_, t, _) => MorphSeries(
+                      values: values,
+                      builder: (context, v) => CustomPaint(
+                        painter: _BarsPainter(
+                          v,
+                          t: t,
+                          color: color,
+                          surface: context.c.surface,
+                          empty: context.c.soft,
+                          highlight: highlight,
                         ),
                       ),
-                  ],
-                );
-              },
-            ),
+                    ),
+                  ),
+                ),
+              ),
+              Row(
+                children: [
+                  for (var i = 0; i < values.length; i++)
+                    Expanded(
+                      child: Tooltip(
+                        message: '${labels[i]}: ${m.tight(values[i])}',
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+                ],
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 8),
@@ -2467,29 +2521,42 @@ class ProgressBar extends StatelessWidget {
   final Color color;
   final double height;
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) => Container(
-      height: height,
-      decoration: BoxDecoration(
-        color: context.c.soft,
-        borderRadius: BorderRadius.circular(height),
+  Widget build(BuildContext context) => SizedBox(
+    height: height,
+    width: double.infinity,
+    child: TweenAnimationBuilder<double>(
+      tween: Tween(
+        begin: 0,
+        end: value.isFinite ? value.clamp(0, 1).toDouble() : 0,
       ),
-      alignment: Alignment.centerLeft,
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: value.clamp(0, 1).toDouble()),
-        duration: const Duration(milliseconds: 700),
-        curve: Curves.easeOutCubic,
-        builder: (_, v, _) => Container(
-          width: box.maxWidth * v,
-          height: height,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(height),
-          ),
-        ),
-      ),
+      duration: Motion.of(context, const Duration(milliseconds: 700)),
+      curve: Curves.easeOutCubic,
+      builder: (context, v, _) =>
+          CustomPaint(painter: _TrackPainter(v, color, context.c.soft)),
     ),
   );
+}
+
+/// Batang kemajuan. Digambar, bukan diatur lebarnya: selama bergerak susunan
+/// layar di sekitarnya tidak perlu dihitung ulang.
+class _TrackPainter extends CustomPainter {
+  _TrackPainter(this.v, this.color, this.track);
+  final double v;
+  final Color color, track;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final round = Radius.circular(size.height / 2);
+    void bar(double w, Color c) => canvas.drawRRect(
+      RRect.fromRectAndRadius(Rect.fromLTWH(0, 0, w, size.height), round),
+      Paint()..color = c,
+    );
+    bar(size.width, track);
+    if (v > 0) bar(size.width * v, color);
+  }
+
+  @override
+  bool shouldRepaint(_TrackPainter o) =>
+      o.v != v || o.color != color || o.track != track;
 }
 
 /// Batang bertumpuk: komposisi beberapa bagian dalam satu garis.

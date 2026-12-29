@@ -511,7 +511,7 @@ class _StatsScreenState extends State<StatsScreen> {
                     ? const Color(0xFF0B1220)
                     : Colors.white;
                 return AnimatedContainer(
-                  duration: const Duration(milliseconds: 300),
+                  duration: Motion.of(context, Motion.base),
                   decoration: BoxDecoration(
                     color: h == 0
                         ? context.c.soft
@@ -592,72 +592,77 @@ class _StatsScreenState extends State<StatsScreen> {
           height: 170,
           child: TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: 1),
-            duration: const Duration(milliseconds: 750),
+            duration: Motion.of(context, const Duration(milliseconds: 750)),
             curve: Motion.curve,
-            builder: (_, t, _) => Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                for (var i = 0; i < n; i++)
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          Text(
-                            v[i] == 0 ? '' : m.short(v[i]),
-                            maxLines: 1,
-                            // Grafik bertinggi tetap: angka tidak ikut membesar
-                            // lebih dari 120% supaya batang tetap terlihat.
-                            textScaler: MediaQuery.textScalerOf(context)
-                                .clamp(maxScaleFactor: 1.2),
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: i == cur ? col : context.c.mute,
+            builder: (_, t, _) => MorphSeries(
+              values: v,
+              builder: (context, now) => Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (var i = 0; i < n; i++)
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            Text(
+                              v[i] == 0 ? '' : m.short(v[i]),
+                              maxLines: 1,
+                              // Grafik bertinggi tetap: angka tidak ikut membesar
+                              // lebih dari 120% supaya batang tetap terlihat.
+                              textScaler: MediaQuery.textScalerOf(context)
+                                  .clamp(maxScaleFactor: 1.2),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: i == cur ? col : context.c.mute,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 4),
-                          Container(
-                            height: (110 * v[i] / mx * t)
-                                .clamp(6, 120)
-                                .toDouble(),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(10),
-                              gradient: v[i] == 0
-                                  ? null
-                                  : LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: i == cur || cur < 0
-                                          ? [col, col.withValues(alpha: .7)]
-                                          : [
-                                              col.withValues(alpha: .45),
-                                              col.withValues(alpha: .3),
-                                            ],
-                                    ),
-                              color: v[i] == 0 ? context.c.soft : null,
+                            const SizedBox(height: 4),
+                            Container(
+                              height: (110 * now[i] / mx * t)
+                                  .clamp(6, 120)
+                                  .toDouble(),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(10),
+                                gradient: v[i] == 0
+                                    ? null
+                                    : LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        colors: i == cur || cur < 0
+                                            ? [col, col.withValues(alpha: .7)]
+                                            : [
+                                                col.withValues(alpha: .45),
+                                                col.withValues(alpha: .3),
+                                              ],
+                                      ),
+                                color: v[i] == 0 ? context.c.soft : null,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Mg ${i + 1}',
-                            maxLines: 1,
-                            textScaler: MediaQuery.textScalerOf(context)
-                                .clamp(maxScaleFactor: 1.2),
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: i == cur
-                                  ? FontWeight.w700
-                                  : FontWeight.w600,
-                              color: i == cur ? context.c.ink : context.c.mute,
+                            const SizedBox(height: 6),
+                            Text(
+                              'Mg ${i + 1}',
+                              maxLines: 1,
+                              textScaler: MediaQuery.textScalerOf(context)
+                                  .clamp(maxScaleFactor: 1.2),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: i == cur
+                                    ? FontWeight.w700
+                                    : FontWeight.w600,
+                                color: i == cur
+                                    ? context.c.ink
+                                    : context.c.mute,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

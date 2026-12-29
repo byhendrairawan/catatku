@@ -3,6 +3,7 @@ library;
 
 import '../data/models.dart';
 import 'calc.dart';
+export 'calc.dart' show daysBetween;
 
 /// Pengeluaran yang berulang teratur tapi belum jadi transaksi berulang.
 class FoundSubscription {
@@ -75,12 +76,6 @@ List<FoundSubscription> findSubscriptions(
   }
   return out..sort((a, b) => b.monthly.compareTo(a.monthly));
 }
-
-int daysBetween(DateTime a, DateTime b) => DateTime.utc(
-  b.year,
-  b.month,
-  b.day,
-).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
 
 /// Aturan berulang dari langganan yang ditemukan. Jadwalnya selalu di depan,
 /// supaya bulan yang sudah dicatat sendiri tidak tercatat dua kali.

@@ -11,6 +11,12 @@ import 'vehicle.dart' show installmentDate;
 
 enum PeriodType { day, week, month, year }
 
+int daysBetween(DateTime a, DateTime b) => DateTime.utc(
+  b.year,
+  b.month,
+  b.day,
+).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
+
 class DateRange {
   const DateRange(this.start, this.end);
   final DateTime start; // tanggal, inklusif
@@ -487,7 +493,8 @@ class MonthInsight {
 
 /// Ringkasan cerdas untuk periode berjalan:
 /// proyeksi akhir periode, rata-rata harian, batas aman per hari, dan kategori terbesar.
-/// [reserved] = kewajiban yang belum dibayar sampai akhir periode.
+/// [reserved] = kewajiban yang belum dibayar sampai akhir periode; [loanDue] =
+/// bagiannya yang berupa pokok pinjaman, yang bukan belanja.
 /// [setAside] = uang yang disisihkan untuk target tabungan dan pinjaman. [paidAhead] = id
 /// catatan yang uangnya sudah disisihkan lebih dulu (iuran arisan).
 /// [budget] bila diisi dipakai sebagai acuan batas aman; tanpa itu dipakai pemasukan periode ini.
@@ -498,12 +505,13 @@ MonthInsight monthInsight(
   DateTime now, {
   int? budget,
   int reserved = 0,
+  int loanDue = 0,
   int setAside = 0,
   Set<String> paidAhead = const {},
 }) {
   final today = DateTime(now.year, now.month, now.day);
-  final elapsed = today.difference(cur.start).inDays + 1;
-  final total = cur.end.difference(cur.start).inDays + 1;
+  final elapsed = daysBetween(cur.start, today) + 1;
+  final total = daysBetween(cur.start, cur.end) + 1;
   final daysLeft = (total - elapsed + 1).clamp(1, total);
   final inCur = [
     for (final t in txns)
@@ -569,7 +577,8 @@ MonthInsight monthInsight(
         (habit / elapsed.clamp(1, total) * total).round() +
         spent -
         habit +
-        reserved,
+        reserved -
+        loanDue,
     spentToDate: sofar,
     dailyAvg: dailyAvg,
     safePerDay: safe,
@@ -588,7 +597,7 @@ MonthInsight monthInsight(
 int monthlyCost(RecurringRule r) => !r.active ? 0 : ratePerMonth(r);
 
 int ratePerMonth(RecurringRule r) => switch (r.frequency) {
-  Frequency.day => (r.amount * 30 / r.every).round(),
+  Frequency.day => (r.amount * 365 / 12 / r.every).round(),
   Frequency.week => (r.amount * 52 / 12 / r.every).round(),
   Frequency.month => (r.amount / r.every).round(),
   Frequency.year => (r.amount / 12 / r.every).round(),
@@ -609,12 +618,14 @@ List<Upcoming> upcomingBills(
   int days = 30,
 }) {
   final today = DateTime(now.year, now.month, now.day);
-  final until = today.add(Duration(days: days));
+  final until = DateTime(now.year, now.month, now.day + days);
   final out = <Upcoming>[];
   for (final r in rules.where(
     (r) => !r.deleted && r.kind == TxKind.expense && r.active,
   )) {
-    var d = r.nextDate;
+    // Hanya tanggalnya: jam di nextDate membuat tagihan di hari terakhir
+    // terlewat.
+    var d = dayOf(r.nextDate);
     final last = r.until;
     var guard = 0;
     while (!d.isAfter(until) &&

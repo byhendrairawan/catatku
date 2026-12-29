@@ -952,8 +952,16 @@ bool _hasName(String text, String name) =>
 
 final _thousands = RegExp(r'[.,](?=\d{3}\b)');
 
+/// "1,250 juta" berarti 1,25 juta: koma satu-satunya di depan juta atau
+/// miliar adalah desimal, sebanyak apa pun angka di belakangnya.
+bool commaIsDecimal(String num, String unit) =>
+    RegExp(r'^\d{1,3},\d+$').hasMatch(num) &&
+    RegExp(r'^(?:jt|juta|m|mlr|miliar|milyar)$').hasMatch(unit.toLowerCase());
+
 int _toAmount(String num, String? unit) {
-  final n = num.replaceAll(_thousands, '').replaceAll(',', '.');
+  final n =
+      (commaIsDecimal(num, unit ?? '') ? num : num.replaceAll(_thousands, ''))
+          .replaceAll(',', '.');
   final v = double.tryParse(n) ?? 0;
   final mult = switch (unit?.toLowerCase()) {
     'rb' || 'ribu' || 'k' => 1000,

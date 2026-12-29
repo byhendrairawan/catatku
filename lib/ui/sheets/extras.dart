@@ -14,6 +14,7 @@ import '../../domain/month.dart';
 import '../../domain/extras.dart';
 import '../../domain/habits.dart';
 import '../../domain/invest.dart';
+import '../../domain/spoken.dart';
 import '../../domain/secrets.dart';
 import '../../platform/attach.dart';
 import '../../platform/files.dart';
@@ -181,10 +182,22 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
       );
   final saved = <Txn>[];
 
+  /// Berapa hari lalu yang disebut di ketikannya ("kemarin", "3 hari lalu").
+  int ago = 0;
+
   QuickParse? get parsed {
+    ago = 0;
     final r = context.repo;
-    final p = parseQuick(text.text, r.categories);
-    if (p == null) return null;
+    final raw = parseQuick(markDays(text.text, DateTime.now()), r.categories);
+    if (raw == null) return null;
+    final day = takeDay(raw.memo);
+    ago = day.ago ?? 0;
+    final p = QuickParse(
+      kind: raw.kind,
+      amount: raw.amount,
+      categoryId: raw.categoryId,
+      memo: day.rest,
+    );
     // Kategori yang pernah dipilih untuk catatan ini menang atas kata kunci.
     final id = guessCategory(r, p.kind, p.memo) ?? p.categoryId;
     return QuickParse(
@@ -210,7 +223,7 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
       amount: p.amount,
       categoryId: p.categoryId ?? r.fallbackCategory(p.kind)?.id,
       accountId: accountOf(p),
-      occurredAt: DateTime.now(),
+      occurredAt: dayAgo(DateTime.now(), ago),
       memo: ruleMemo(r, p.kind, p.memo),
     );
     // Dikosongkan sebelum menunggu, supaya ketikan berikutnya tidak terhapus.
@@ -279,7 +292,7 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
             children: [
               for (final ex in [
                 'kopi 18rb #kantor',
-                'bensin 50rb',
+                'bensin 50rb kemarin',
                 'gaji 8jt',
                 'bonus penjualan 1,5jt',
                 'token listrik 200rb',
@@ -292,7 +305,7 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
           ),
           const SizedBox(height: 14),
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 180),
+            duration: Motion.of(context, Motion.base),
             child: p == null
                 ? Container(
                     key: const ValueKey('empty'),
@@ -336,7 +349,8 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
                                 overflow: TextOverflow.ellipsis,
                               ),
                               Text(
-                                '${p.kind == TxKind.income ? 'Pemasukan' : 'Pengeluaran'} · ${cat?.name ?? 'kategori Lainnya'}',
+                                '${p.kind == TxKind.income ? 'Pemasukan' : 'Pengeluaran'} · ${cat?.name ?? 'kategori Lainnya'}'
+                                '${ago == 0 ? '' : ' · ${fdate(dayAgo(DateTime.now(), ago))}'}',
                                 style: TextStyle(
                                   color: context.c.mute,
                                   fontSize: 13,

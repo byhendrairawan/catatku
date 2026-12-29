@@ -39,10 +39,13 @@ Future<void> openRecap(BuildContext context, {int? year}) async {
   }
   await Navigator.of(context, rootNavigator: true).push(
     PageRouteBuilder<void>(
-      transitionDuration: const Duration(milliseconds: 320),
+      transitionDuration: Motion.of(context, Motion.page),
+      reverseTransitionDuration: Motion.of(context, Motion.base),
       pageBuilder: (_, _, _) => RecapScreen(year: y),
-      transitionsBuilder: (_, a, _, child) =>
-          FadeTransition(opacity: a, child: child),
+      transitionsBuilder: (_, a, _, child) => FadeTransition(
+        opacity: CurvedAnimation(parent: a, curve: Motion.curve),
+        child: child,
+      ),
     ),
   );
 }
@@ -160,11 +163,7 @@ class _RecapScreenState extends State<RecapScreen> {
     if (MediaQuery.disableAnimationsOf(context)) {
       pages.jumpToPage(i);
     } else {
-      pages.animateToPage(
-        i,
-        duration: const Duration(milliseconds: 360),
-        curve: Curves.easeOutCubic,
-      );
+      pages.animateToPage(i, duration: Motion.page, curve: Motion.curve);
     }
   }
 
@@ -214,7 +213,7 @@ class _RecapScreenState extends State<RecapScreen> {
         child: Scaffold(
           backgroundColor: _tones[at][0],
           body: AnimatedContainer(
-            duration: const Duration(milliseconds: 360),
+            duration: Motion.of(context, Motion.page),
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: _tones[at],
@@ -264,7 +263,7 @@ class _RecapScreenState extends State<RecapScreen> {
                 for (var i = 0; i < _tones.length; i++)
                   Expanded(
                     child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 300),
+                      duration: Motion.of(context, Motion.base),
                       height: 4,
                       margin: const EdgeInsets.only(right: 6),
                       decoration: BoxDecoration(
@@ -460,7 +459,7 @@ class _RecapScreenState extends State<RecapScreen> {
               ),
               child: TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0, end: max == 0 ? 0 : v / max),
-                duration: const Duration(milliseconds: 900),
+                duration: Motion.of(context, const Duration(milliseconds: 900)),
                 curve: Curves.easeOutCubic,
                 builder: (_, t, _) => Container(
                   width: box.maxWidth * t,
