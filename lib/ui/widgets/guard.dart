@@ -9,9 +9,9 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/repository.dart';
 import '../../platform/biometric.dart';
-import '../screens/settings_screen.dart' show PinPad;
 import 'common.dart';
 import '../sheets/managers.dart' show panelBody;
+import 'pin_pad.dart';
 
 /// Pembatas tebakan PIN: setelah 5 kali salah, tunggu 30 detik, lalu dua kali
 /// lipat tiap salah lagi (maksimal 15 menit). Tersimpan supaya tidak bisa

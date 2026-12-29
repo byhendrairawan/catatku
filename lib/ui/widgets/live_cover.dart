@@ -16,6 +16,12 @@ Season? seasonFor(Repository? r, [DateTime? now]) =>
     ? null
     : seasonOf(now ?? DateTime.now(), birth: r.profile?.birth);
 
+/// Seperti [seasonFor], tetapi tanpa membocorkan hari lahir pengguna.
+Season? publicSeason(Repository? r, [DateTime? now]) =>
+    r == null || r.settings.extra['season_off'] == true
+    ? null
+    : seasonOf(now ?? DateTime.now());
+
 /// Hari yang pernah dicatat, untuk tumbuhnya lukisan.
 int recordedDaysOf(Repository r) =>
     r.memo('recorded-days', () => recordedDays(r.allTxns, free: r.freeDays));
@@ -23,7 +29,11 @@ int recordedDaysOf(Repository r) =>
 /// Lukisan sampul Beranda yang hidup: langitnya mengikuti jam, tanamannya
 /// bertambah seiring hari mencatat, dan ada hiasan di hari raya.
 class LiveCover extends StatefulWidget {
-  const LiveCover({super.key});
+  const LiveCover({super.key, this.birthday = true});
+
+  /// Boleh menampilkan hiasan ulang tahun pengguna. Tidak di layar kunci, yang
+  /// bisa dilihat siapa saja.
+  final bool birthday;
 
   /// Untuk uji dan gambar contoh.
   static DateTime Function() clock = DateTime.now;
@@ -63,7 +73,7 @@ class _LiveCoverState extends State<LiveCover> with WidgetsBindingObserver {
         CustomPaint(
           painter: GardenPainter(
             stage: r == null ? 0 : gardenStage(recordedDaysOf(r)),
-            season: seasonFor(r, now),
+            season: widget.birthday ? seasonFor(r, now) : publicSeason(r, now),
             dark: c.dark,
             style: c.look.style,
             night: c.dark || part == DayPart.night,
