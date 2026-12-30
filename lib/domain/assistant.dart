@@ -13,6 +13,7 @@ import 'commands.dart';
 import 'month.dart';
 import 'quick_entry.dart';
 import 'note_query.dart';
+import 'spend_watch.dart';
 import 'secrets.dart';
 import 'spoken.dart' show dayAgo, markDays, spanCount, spanPattern, takeDay;
 
@@ -319,6 +320,18 @@ class Assistant {
         suggestions: const ['Tips hemat', 'Kategori terbesar bulan ini'],
       );
     }
+    if (_has(l, ['peringatan', 'terlalu', 'kemahalan', 'berlebihan'])) {
+      final high = watchWarnings(r, now);
+      return AssistantReply(
+        high.isEmpty
+            ? 'Belum ada belanja yang terlalu tinggi bulan ini.'
+            : [
+                for (final x in high)
+                  '• ${x.title}. ${x.why(m.call)} ${x.tip(m.call)}',
+              ].join('\n'),
+        suggestions: const ['Tips hemat', 'Sisa anggaran'],
+      );
+    }
     if (_has(l, ['tips', 'saran', 'hemat'])) {
       return AssistantReply(
         tips().map((e) => '• $e').join('\n'),
@@ -580,6 +593,9 @@ class Assistant {
       out.add(
         'Dengan laju sekarang, belanja bulan ini (${m(ins.projected)}) bisa melebihi pemasukan. Coba tahan belanja hingga ${m(ins.safePerDay)}/hari.',
       );
+    }
+    for (final x in watchWarnings(r, now).take(3)) {
+      out.add('${x.title}. ${x.why(m.call)} ${x.tip(m.call)}');
     }
     final small = txns.where(
       (t) => t.kind == TxKind.expense && t.personal && t.amount <= 30000,

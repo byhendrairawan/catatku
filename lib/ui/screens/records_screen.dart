@@ -46,6 +46,7 @@ import '../widgets/grid.dart';
 import '../sheets/game.dart';
 import '../sheets/home_layout.dart';
 import '../sheets/level_sheet.dart';
+import '../sheets/watch_sheet.dart';
 import '../shell.dart';
 import '../widgets/txn_list.dart';
 
@@ -400,6 +401,10 @@ class RecordsScreen extends StatelessWidget {
                   ? RecapBanner(year: recap)
                   : null);
 
+    // Hanya muncul bila ada belanja yang terlalu tinggi.
+    final high = show('watch') ? freshWarnings(context, now) : const [];
+    final watch = high.isEmpty ? null : WatchCard(items: [...high]);
+
     final arrange = Center(
       child: LinkButton(
         'Atur Beranda',
@@ -428,6 +433,7 @@ class RecordsScreen extends StatelessWidget {
                 CardGrid(
                   cols: cols,
                   children: [
+                    if (watch != null) FadeIn(delay: 1, child: watch),
                     if (cols == 2 && show('quick'))
                       FadeIn(delay: 1, child: quick),
                     for (final (i, k) in order.indexed)
@@ -459,6 +465,10 @@ class RecordsScreen extends StatelessWidget {
         header,
         box(mosaic),
         const SizedBox(height: mosaicGap),
+        if (watch != null) ...[
+          box(FadeIn(delay: 1, child: watch)),
+          const SizedBox(height: mosaicGap),
+        ],
         // Ajakan kilas balik menunggu di bawah catatan terbaru; ajakan memulai
         // dari data contoh tetap di atas.
         if (banner != null && (r.hasSamples || !order.contains('recent'))) ...[

@@ -49,6 +49,7 @@ import '../sheets/health_sheet.dart';
 import '../sheets/home_layout.dart';
 import '../sheets/kas_sheet.dart';
 import '../sheets/level_sheet.dart';
+import '../sheets/watch_sheet.dart';
 import '../sheets/loan_sheet.dart';
 import '../sheets/patungan_sheet.dart';
 import '../sheets/pin_setup.dart';
@@ -640,6 +641,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
           sw(
+            'warn',
+            0xFFE8590C,
+            'Belanja terlalu tinggi',
+            'Jajan, ngopi, kos, dan lainnya dibanding pemasukanmu',
+            s.remindWatch,
+            (v) async {
+              if (v &&
+                  Notifier.supported &&
+                  !await Notifier.requestPermission()) {
+                if (context.mounted) {
+                  toast(context, 'Izinkan notifikasi Catatku di pengaturan HP');
+                }
+                return;
+              }
+              // Dinyalakan lagi: yang sudah lewat batas dianggap diketahui.
+              s.extra.remove('watch_shown');
+              set(() => s.remindWatch = v);
+            },
+          ),
+          sw(
             'medal',
             0xFFF59F00,
             'Laporan akhir bulan',
@@ -895,6 +916,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   'Cek kesehatan keuangan',
                   'Skor dari tabungan, dana darurat, cicilan, dan utang',
                   onTap: () => openHealth(context),
+                ),
+                item(
+                  'warn',
+                  0xFFE8590C,
+                  'Peringatan belanja',
+                  'Jajan, ngopi, atau kos yang terlalu tinggi, dan batasnya',
+                  onTap: () => openWatch(context),
                 ),
                 item(
                   'medal',
