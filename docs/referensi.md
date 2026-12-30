@@ -15,7 +15,7 @@ Aplikasi open source yang dipelajari **sebatas ide fitur dan alur**. Tidak ada k
 
 ## Repo dan skill untuk tampilan (dicek 27 Desember 2026)
 
-Skill dipakai sebagai daftar periksa saat menilai layar. Isinya tidak disalin ke repo ini, dan aturan yang bertabrakan dengan gaya Catatku (ikon berwarna, sampul buku, batik) tidak diikuti.
+Skill dipakai sebagai daftar periksa saat menilai layar. Isinya tidak disalin ke repo ini, dan aturan yang bertabrakan dengan gaya Celengin (ikon berwarna, sampul buku, batik) tidak diikuti.
 
 | Repo | Lisensi | Dipakai untuk |
 |---|---|---|
@@ -34,7 +34,7 @@ Skill dipakai sebagai daftar periksa saat menilai layar. Isinya tidak disalin ke
 | [motor](https://pub.dev/packages/motor) | MIT | Gerak pegas yang bisa disela |
 | [figma_squircle](https://pub.dev/packages/figma_squircle) | MIT | Sudut kartu yang lebih halus |
 
-Tidak dipakai: forui (mengganti seluruh gaya), expressive_kit (GPL-3.0, tidak cocok dengan lisensi Catatku), shimmer dan skeletonizer (data Catatku lokal, tidak ada waktu tunggu yang perlu ditutupi).
+Tidak dipakai: forui (mengganti seluruh gaya), expressive_kit (GPL-3.0, tidak cocok dengan lisensi Celengin), shimmer dan skeletonizer (data Celengin lokal, tidak ada waktu tunggu yang perlu ditutupi).
 
 ### Aplikasi keuangan lain untuk ide fitur
 

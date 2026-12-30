@@ -1,4 +1,4 @@
--- Catatku: buku bersama (jalankan sekali di Supabase › SQL Editor, setelah
+-- Celengin: buku bersama (jalankan sekali di Supabase › SQL Editor, setelah
 -- sync.sql). Aman dijalankan berulang.
 --
 -- Isi buku dienkripsi di perangkat dengan kunci milik buku itu. Kuncinya hanya

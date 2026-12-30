@@ -105,7 +105,7 @@ Future<Uint8List> buildReport(
     ],
   );
 
-  final doc = pw.Document(title: title, author: 'Catatku');
+  final doc = pw.Document(title: title, author: 'Celengin');
   doc.addPage(
     pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
@@ -121,7 +121,7 @@ Future<Uint8List> buildReport(
         child: pw.Row(
           children: [
             pw.Text(
-              'Catatku',
+              'Celengin',
               style: pw.TextStyle(font: bold, fontSize: 16, color: brand),
             ),
             pw.Spacer(),

@@ -65,7 +65,7 @@ class AiAnswer {
 }
 
 const _system = '''
-Kamu adalah asisten keuangan di aplikasi Catatku. Jawab dalam bahasa Indonesia
+Kamu adalah asisten keuangan di aplikasi Celengin. Jawab dalam bahasa Indonesia
 yang santai, singkat, dan jelas (paling banyak sekitar 120 kata). Pakai data
 ringkasan yang diberikan; jangan mengarang angka. Tulis nominal sebagai "Rp"
 dengan titik ribuan.

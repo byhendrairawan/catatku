@@ -1,4 +1,4 @@
-/// Titipan dari luar Catatku di Android: yang dibagikan aplikasi lain lewat
+/// Titipan dari luar Celengin di Android: yang dibagikan aplikasi lain lewat
 /// menu Bagikan, dan notifikasi transaksi dari aplikasi bank.
 library;
 
@@ -10,7 +10,7 @@ bool get _android => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 const _share = MethodChannel('catatku/share');
 const _bank = MethodChannel('catatku/bank');
 
-/// Satu foto atau teks yang dibagikan ke Catatku.
+/// Satu foto atau teks yang dibagikan ke Celengin.
 typedef SharedItem = ({Uint8List? image, String? text});
 
 /// [onItem] dipanggil untuk setiap yang dibagikan, termasuk yang membuka
@@ -49,7 +49,7 @@ class BankNotices {
     }
   }
 
-  /// Menyalakan atau mematikan layanannya. Selama mati, Catatku tidak bisa
+  /// Menyalakan atau mematikan layanannya. Selama mati, Celengin tidak bisa
   /// diberi akses notifikasi sama sekali.
   static Future<void> setOn(bool on) => _call<void>('setOn', on);
 

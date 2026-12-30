@@ -555,7 +555,7 @@ void _batikIcon(Canvas canvas, List<IconLayer> layers, Color tile) {
   }
 }
 
-/// Ikon Catatku dalam satu warna, dengan gambar dari paket ikon tema.
+/// Ikon Celengin dalam satu warna, dengan gambar dari paket ikon tema.
 class ArtIcon extends StatelessWidget {
   const ArtIcon(
     this.icon, {

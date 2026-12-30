@@ -36,7 +36,7 @@ Future<Uint8List?> pickScan({bool camera = false}) async {
   }
 }
 
-/// Foto struk yang sudah diambil, tetapi Catatku keburu ditutup Android selagi
+/// Foto struk yang sudah diambil, tetapi Celengin keburu ditutup Android selagi
 /// kamera terbuka karena memori HP penuh. Null bila tidak ada.
 Future<Uint8List?> lostScan() async {
   if (!await impl.markedScan()) return null;
@@ -71,7 +71,7 @@ Future<String> storeReceiptBytes(List<int> bytes, String mime, String id) =>
 bool get canUseCamera => impl.canUseCamera;
 
 /// Rujukan foto dari luar (cadangan yang dipulihkan) hanya boleh menunjuk ke
-/// folder foto struk Catatku.
+/// folder foto struk Celengin.
 Widget receiptImage(String ref, {BoxFit fit = BoxFit.cover}) =>
     impl.receiptImage(ref, fit: fit);
 

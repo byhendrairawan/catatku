@@ -1,4 +1,4 @@
-// Edge Function "telegram-bot" untuk Catatku.
+// Edge Function "telegram-bot" untuk Celengin.
 //
 //   POST /telegram-bot          webhook dari Telegram (dicek dengan secret token)
 //   POST /telegram-bot/cron     dipanggil pg_cron tiap jam (header x-cron-secret)
@@ -76,7 +76,7 @@ Deno.serve(async (req) => {
     await api.call("setMyCommands", { commands: COMMANDS });
     await api.call("setMyDescription", {
       description:
-        'Catat keuangan ke aplikasi Catatku langsung dari chat: ketik "makan 25rb" atau kirim foto struk.',
+        'Catat keuangan ke aplikasi Celengin langsung dari chat: ketik "makan 25rb" atau kirim foto struk.',
     });
     const me = await api.call("getMe", {});
     await d.store.setBotUsername(me.username);
@@ -84,7 +84,7 @@ Deno.serve(async (req) => {
   }
 
   if (req.method !== "POST") {
-    return new Response("Catatku bot", { status: 200 });
+    return new Response("Celengin bot", { status: 200 });
   }
 
   if (path.endsWith("/cron")) {

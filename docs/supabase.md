@@ -1,6 +1,6 @@
 # Sinkronisasi dengan Supabase
 
-Sinkronisasi bersifat **opsional**. Tanpa akun, Catatku sepenuhnya offline.
+Sinkronisasi bersifat **opsional**. Tanpa akun, Celengin sepenuhnya offline.
 Dokumen ini menjelaskan cara kerja, cara menyiapkan server sendiri, dan cara
 menangani kata sandi yang hilang.
 

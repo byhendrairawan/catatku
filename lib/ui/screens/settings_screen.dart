@@ -560,7 +560,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       subtitle: !Notifier.supported
           ? 'Notifikasi pengingat tersedia di aplikasi HP dan desktop'
           : Notifier.whileOpenOnly
-          ? 'Di Linux, pengingat muncul selama Catatku terbuka (yang terlewat '
+          ? 'Di Linux, pengingat muncul selama Celengin terbuka (yang terlewat '
                 'hari ini muncul saat dibuka)'
           : null,
       child: Column(
@@ -576,7 +576,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Notifier.supported &&
                   !await Notifier.requestPermission()) {
                 if (context.mounted) {
-                  toast(context, 'Izinkan notifikasi Catatku di pengaturan HP');
+                  toast(
+                    context,
+                    'Izinkan notifikasi Celengin di pengaturan HP',
+                  );
                 }
                 return;
               }
@@ -612,7 +615,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Notifier.supported &&
                   !await Notifier.requestPermission()) {
                 if (context.mounted) {
-                  toast(context, 'Izinkan notifikasi Catatku di pengaturan HP');
+                  toast(
+                    context,
+                    'Izinkan notifikasi Celengin di pengaturan HP',
+                  );
                 }
                 return;
               }
@@ -631,7 +637,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Notifier.supported &&
                   !await Notifier.requestPermission()) {
                 if (context.mounted) {
-                  toast(context, 'Izinkan notifikasi Catatku di pengaturan HP');
+                  toast(
+                    context,
+                    'Izinkan notifikasi Celengin di pengaturan HP',
+                  );
                 }
                 return;
               }
@@ -651,7 +660,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Notifier.supported &&
                   !await Notifier.requestPermission()) {
                 if (context.mounted) {
-                  toast(context, 'Izinkan notifikasi Catatku di pengaturan HP');
+                  toast(
+                    context,
+                    'Izinkan notifikasi Celengin di pengaturan HP',
+                  );
                 }
                 return;
               }
@@ -671,7 +683,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Notifier.supported &&
                   !await Notifier.requestPermission()) {
                 if (context.mounted) {
-                  toast(context, 'Izinkan notifikasi Catatku di pengaturan HP');
+                  toast(
+                    context,
+                    'Izinkan notifikasi Celengin di pengaturan HP',
+                  );
                 }
                 return;
               }
@@ -690,7 +705,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Notifier.supported &&
                   !await Notifier.requestPermission()) {
                 if (context.mounted) {
-                  toast(context, 'Izinkan notifikasi Catatku di pengaturan HP');
+                  toast(
+                    context,
+                    'Izinkan notifikasi Celengin di pengaturan HP',
+                  );
                 }
                 return;
               }
@@ -1100,7 +1118,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 if (!context.mounted) return;
                 final ok = await saveAndTell(
                   context,
-                  'catatku-cadangan-${fileStamp()}.${b.ext}',
+                  'celengin-cadangan-${fileStamp()}.${b.ext}',
                   () => b.bytes,
                   mime: b.ext == 'zip' ? 'application/zip' : 'application/json',
                 );
@@ -1214,7 +1232,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   if (!context.mounted) return;
                   final ok = await saveAndTell(
                     context,
-                    'catatku-${fileStamp()}.xlsx',
+                    'celengin-${fileStamp()}.xlsx',
                     () => buildXlsx(r),
                     mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                   );
@@ -1233,7 +1251,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   if (!context.mounted) return;
                   final ok = await saveAndTell(
                     context,
-                    'catatku-${fileStamp()}.csv',
+                    'celengin-${fileStamp()}.csv',
                     () => Uint8List.fromList(utf8.encode(exportCsv(r))),
                     mime: 'text/csv',
                   );
@@ -1413,7 +1431,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       padding: const EdgeInsets.only(top: 20),
       child: Center(
         child: Text(
-          'Catatku $appVersion',
+          'Celengin $appVersion',
           style: TextStyle(color: context.c.faint, fontSize: 13),
         ),
       ),

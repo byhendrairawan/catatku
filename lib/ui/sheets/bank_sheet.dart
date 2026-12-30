@@ -322,7 +322,7 @@ class _BankInboxSheetState extends State<BankInboxSheet> {
             const SectionTitle(
               'Langsung catat',
               subtitle:
-                  'Tanpa bertanya, begitu Catatku dibuka. Yang meragukan '
+                  'Tanpa bertanya, begitu Celengin dibuka. Yang meragukan '
                   '(kategori belum dikenal, mungkin ganda, atau pindah uang '
                   'sendiri) tetap menunggu di atas.',
             ),
@@ -371,7 +371,7 @@ class _Access extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Tinggal satu langkah: beri Catatku akses notifikasi di pengaturan HP.',
+          'Tinggal satu langkah: beri Celengin akses notifikasi di pengaturan HP.',
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
@@ -386,7 +386,7 @@ class _Access extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         Text(
-          'Kalau pilihannya abu-abu, buka info aplikasi Catatku, ketuk titik '
+          'Kalau pilihannya abu-abu, buka info aplikasi Celengin, ketuk titik '
           'tiga di kanan atas, lalu pilih "Izinkan setelan yang dibatasi".',
           style: TextStyle(fontSize: 13, color: context.c.mute),
         ),

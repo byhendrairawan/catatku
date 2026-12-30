@@ -29,7 +29,7 @@ bool isReceiptPath(String ref, {p.Context? context}) {
 /// Nama berkas foto dari rujukan [ref]: cukup namanya yang disimpan, karena
 /// alamat lengkap folder aplikasi bisa berganti (iPhone setelah pembaruan, atau
 /// cadangan yang dipulihkan di perangkat lain). Rujukan lama berupa alamat
-/// lengkap tetap dikenali. Null bila bukan foto struk Catatku.
+/// lengkap tetap dikenali. Null bila bukan foto struk Celengin.
 String? receiptName(String ref) {
   var name = ref;
   if (ref.contains('/') || ref.contains(r'\')) {

@@ -81,7 +81,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     children: [
                       const BrandMark(size: 32),
                       const SizedBox(width: 10),
-                      Text('Catatku', style: context.heading),
+                      Text('Celengin', style: context.heading),
                       const Spacer(),
                       if (!last)
                         TextButton(

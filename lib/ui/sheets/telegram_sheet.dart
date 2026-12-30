@@ -134,7 +134,7 @@ class _TelegramSheetState extends State<TelegramSheet> {
       children.addAll([
         note(
           'Bot Telegram memakai akun Sinkronisasi supaya catatan dari chat '
-          'bisa masuk ke Catatku dengan aman. Masuk dan buka sinkronisasi '
+          'bisa masuk ke Celengin dengan aman. Masuk dan buka sinkronisasi '
           'dulu.',
         ),
         const SizedBox(height: 14),
@@ -186,7 +186,7 @@ class _TelegramSheetState extends State<TelegramSheet> {
     return [
       note(
         'Kirim "makan siang 25rb" atau foto struk ke bot, lalu catatannya '
-        'masuk ke Catatku saat aplikasi dibuka. Pesanmu disimpan terenkripsi '
+        'masuk ke Celengin saat aplikasi dibuka. Pesanmu disimpan terenkripsi '
         'untuk aplikasi ini; server tidak bisa membacanya.',
       ),
       const SizedBox(height: 14),
@@ -207,7 +207,7 @@ class _TelegramSheetState extends State<TelegramSheet> {
             children: [
               Text(
                 bot == null
-                    ? '1. Buka bot Catatku di Telegram'
+                    ? '1. Buka bot Celengin di Telegram'
                     : '1. Buka @$bot di Telegram',
               ),
               const SizedBox(height: 6),

@@ -48,7 +48,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="Buka Catatku"
+            android:text="Buka Celengin"
             android:textColor="#FFFFFF"
             android:textSize="22sp"
             android:textStyle="bold" />

@@ -341,7 +341,7 @@ class _StatementScreenState extends State<StatementScreen> {
                 subtitle: Text(
                   adjust
                       ? 'Saldo awal digeser ${m.tight(gap, sign: gap > 0 ? '+' : '')} supaya hasilnya ${m.tight(s.closing!)}'
-                      : 'Saldo bank ${m.tight(s.closing!)}, di Catatku ${m.tight(s.closing! - gap)}',
+                      : 'Saldo bank ${m.tight(s.closing!)}, di Celengin ${m.tight(s.closing! - gap)}',
                 ),
                 value: adjust,
                 onChanged: (v) => setState(() => adjust = v),

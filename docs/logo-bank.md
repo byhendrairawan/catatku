@@ -14,9 +14,9 @@ Berkas di `assets/banks/` dipakai untuk lencana akun (lihat `bankMarks` di
   BTN, Jenius, Allo Bank, Bank Neo Commerce, OCBC, Danamon, Maybank, GoPay,
   OVO, DANA, ShopeePay, LinkAja, Flip, GoPayLater, Kredivo, Akulaku,
   Mandiri e-money, Flazz, Brizzi, TapCash, JakCard, KAI Commuter).
-  Catatku tidak berafiliasi dengan mereka; logo hanya untuk menandai akun.
+  Celengin tidak berafiliasi dengan mereka; logo hanya untuk menandai akun.
 
-**Penting:** Catatku saat ini dipakai pribadi. Bila aplikasi dirilis ke
+**Penting:** Celengin saat ini dipakai pribadi. Bila aplikasi dirilis ke
 Play Store atau dimonetisasi, logo ini harus diganti atau dihapus (lisensi
 NC dan aturan merek dagang). Menghapus berkas di `assets/banks/` dan
 mengosongkan `logo:` di `bankMarks` mengembalikan lencana singkatan.

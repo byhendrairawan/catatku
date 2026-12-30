@@ -1,8 +1,9 @@
-# Kebijakan Privasi Catatku
+# Kebijakan Privasi Celengin
 
-Berlaku sejak 28 Desember 2026.
+Berlaku sejak 30 Desember 2026.
 
-Catatku adalah aplikasi catatan keuangan pribadi. Prinsip kami sederhana:
+Celengin (sampai versi 1.87 bernama Catatku) adalah aplikasi catatan keuangan
+pribadi. Prinsip kami sederhana:
 **data keuangan Anda milik Anda.** Secara bawaan semua data hanya tersimpan di
 perangkat. Sinkronisasi antar perangkat bersifat **opsional** dan isinya
 dienkripsi di perangkat sebelum dikirim.
@@ -12,7 +13,7 @@ tentang Pelindungan Data Pribadi (UU PDP).
 
 ## 1. Siapa pengelola data
 
-Pengembang Catatku (Hendra Irawan) adalah pengendali data untuk akun
+Pengembang Celengin (Hendra Irawan) adalah pengendali data untuk akun
 sinkronisasi. Untuk data yang hanya ada di perangkat Anda, Anda sendiri yang
 memegang kendali penuh; pengembang tidak bisa melihat atau mengaksesnya.
 
@@ -20,7 +21,7 @@ Kontak: lihat bagian 9.
 
 ## 2. Data yang disimpan di perangkat Anda
 
-Tanpa akun dan tanpa internet, Catatku menyimpan di perangkat:
+Tanpa akun dan tanpa internet, Celengin menyimpan di perangkat:
 
 - transaksi, akun/dompet, kategori, anggaran, target, utang, tagihan,
   kendaraan, gaji yang dicicil, data usaha (produk, kontak, nota), dan
@@ -48,7 +49,7 @@ Tanpa akun dan tanpa internet, Catatku menyimpan di perangkat:
 
 Lokasinya: folder data aplikasi (Android, iOS, Windows, macOS, Linux) atau
 penyimpanan browser/IndexedDB (versi web). Cadangan otomatis di desktop
-disimpan di folder `Dokumen/Catatku/cadangan`, di Android di folder data
+disimpan di folder `Dokumen/Celengin/cadangan`, di Android di folder data
 aplikasi pada penyimpanan internal.
 
 Fitur-fitur berikut **berjalan sepenuhnya di perangkat** dan tidak mengirim
@@ -56,17 +57,17 @@ data ke mana pun:
 
 - **Scan struk**: teks dibaca di perangkat, oleh Google ML Kit di HP dan oleh
   model PaddleOCR di Windows dan Linux. Gambar tidak diunggah.
-- **Sidik jari/wajah**: diperiksa oleh sistem operasi. Catatku hanya menerima
+- **Sidik jari/wajah**: diperiksa oleh sistem operasi. Celengin hanya menerima
   hasil "berhasil/gagal", tidak pernah menerima data biometrik.
 - **Notifikasi pengingat**: dijadwalkan lokal oleh sistem operasi.
 - **Notifikasi bank** (Android, mati sampai Anda menyalakannya dan memberi izin
-  di pengaturan HP): Catatku hanya membaca notifikasi dari aplikasi bank dan
+  di pengaturan HP): Celengin hanya membaca notifikasi dari aplikasi bank dan
   dompet digital yang ada di daftarnya. Yang diambil hanya jumlah, arah uang,
   waktu, dan keterangan singkat, lalu menunggu persetujuan Anda sebelum dicatat.
   Untuk bank yang Anda izinkan sendiri, transaksi yang jelas langsung dicatat dan
   bisa dibatalkan.
   Notifikasi lain diabaikan dan tidak ada yang dikirim ke mana pun.
-- **Bagikan ke Catatku**: teks atau gambar yang Anda bagikan dari aplikasi lain
+- **Bagikan ke Celengin**: teks atau gambar yang Anda bagikan dari aplikasi lain
   hanya dipakai untuk mengisi layar Catat.
 - **Aturan otomatis dan barang di struk**: dicocokkan di perangkat, disimpan
   bersama catatan Anda.
@@ -76,10 +77,10 @@ data ke mana pun:
 **Catat suara** adalah pengecualian: ucapan diubah menjadi teks oleh pengenal
 suara milik perangkat atau peramban Anda, yang dapat mengirim suaranya ke
 pembuatnya (misalnya Google, Apple, atau Microsoft) menurut kebijakan mereka.
-Mikrofon hanya aktif setelah Anda menekan tombolnya. Catatku tidak menyimpan
+Mikrofon hanya aktif setelah Anda menekan tombolnya. Celengin tidak menyimpan
 rekaman dan tidak mengirim apa pun sendiri.
 
-Catatku **tidak** memakai iklan, pelacak, analitik, atau pelaporan crash
+Celengin **tidak** memakai iklan, pelacak, analitik, atau pelaporan crash
 pihak ketiga.
 
 ## 3. Data bila Anda mengaktifkan sinkronisasi
@@ -124,12 +125,12 @@ keluar, berhenti berbagi, atau menghapus akun.
 ### Cadangan Google Drive (opsional)
 
 Bila Anda menghubungkan Google Drive, salinan data (berkas `.json.gz`, tidak
-terenkripsi oleh Catatku) disimpan di folder **Catatku Cadangan** pada Drive
+terenkripsi oleh Celengin) disimpan di folder **Celengin Cadangan** pada Drive
 Anda sendiri: 14 salinan terakhir, ditambah satu per hari (14 hari) dan satu
 per bulan (6 bulan) untuk yang lebih lama. Cadangan juga memuat profil dan pengaturan
 tampilan, tetapi tidak pernah PIN, kunci, atau token. Izin yang diminta hanya `drive.file`:
-Catatku hanya bisa melihat berkas yang dibuatnya, bukan isi Drive lainnya.
-Foto struk ikut disimpan di folder **Catatku Foto Struk** selama pilihan
+Celengin hanya bisa melihat berkas yang dibuatnya, bukan isi Drive lainnya.
+Foto struk ikut disimpan di folder **Celengin Foto Struk** selama pilihan
 "Foto struk ikut cadangan" menyala. Foto di Drive tidak terhapus sendiri saat
 foto atau catatannya dihapus; pakai "Hapus foto struk di Drive" di layar yang
 sama. Pengembang tidak menerima salinan ini. Putuskan kapan saja di Pengaturan ›
@@ -173,7 +174,7 @@ cadangan.
 
 ### Cek pembaruan
 
-Di HP dan desktop, Catatku membaca daftar rilis terbaru dari GitHub
+Di HP dan desktop, Celengin membaca daftar rilis terbaru dari GitHub
 (api.github.com) paling sering sehari sekali saat aplikasi dibuka. Tidak ada
 data keuangan atau akun yang dikirim; GitHub hanya melihat alamat IP dan
 waktu permintaan, seperti saat membuka situs web biasa. Berkas pembaruannya
@@ -184,7 +185,7 @@ Pengaturan › Pembaruan aplikasi › Periksa otomatis.
 ### Kurs, harga emas, dan harga kripto
 
 Bila Anda menekan "Ambil kurs hari ini" atau "Ambil harga emas dunia", atau
-menyalakan pengambilan otomatisnya, Catatku membaca angkanya dari Frankfurter
+menyalakan pengambilan otomatisnya, Celengin membaca angkanya dari Frankfurter
 (api.frankfurter.dev). Yang dikirim hanya kode mata uangnya, misalnya USD;
 nominal dan catatan Anda tidak ikut. Frankfurter melihat alamat IP dan waktu
 permintaan. Pengambilan otomatis mati sampai Anda menyalakannya.
@@ -240,7 +241,7 @@ email akun; permintaan diproses paling lambat 3 × 24 jam sesuai UU PDP.
   Bila sinkronisasi aktif, keluarlah dulu dari akun supaya data di server
   tidak ikut terhapus.
 - Mencopot aplikasi juga menghapus data aplikasi. Di desktop, folder cadangan
-  otomatis `Dokumen/Catatku/cadangan` perlu dihapus manual.
+  otomatis `Dokumen/Celengin/cadangan` perlu dihapus manual.
 - Versi web: hapus data situs di pengaturan browser.
 
 ## 7. Hak Anda
@@ -262,7 +263,7 @@ Sesuai UU PDP, Anda berhak untuk:
 - Koneksi selalu lewat HTTPS.
 - Kunci aplikasi dengan PIN dan biometrik. Di Android, isi aplikasi
   disembunyikan dari daftar aplikasi terakhir selama PIN aktif, dan data
-  Catatku tidak ikut cadangan otomatis Google.
+  Celengin tidak ikut cadangan otomatis Google.
 
 Tidak ada sistem yang kebal. Bila terjadi kebocoran yang menyangkut data
 akun, pengembang akan memberi tahu pengguna terdampak lewat email paling
@@ -276,7 +277,7 @@ GitHub [@byhendrairawan](https://github.com/byhendrairawan).
 
 ## 10. Anak-anak
 
-Catatku tidak ditujukan untuk anak di bawah 13 tahun dan tidak dengan sengaja
+Celengin tidak ditujukan untuk anak di bawah 13 tahun dan tidak dengan sengaja
 mengumpulkan data mereka.
 
 ## 11. Perubahan kebijakan

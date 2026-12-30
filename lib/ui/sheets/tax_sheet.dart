@@ -439,7 +439,7 @@ class _TaxSheetState extends State<TaxSheet> {
                   if (context.mounted) {
                     toast(
                       context,
-                      'Izinkan notifikasi Catatku di pengaturan HP',
+                      'Izinkan notifikasi Celengin di pengaturan HP',
                     );
                   }
                   return;

@@ -7,7 +7,7 @@ import 'package:sembast/sembast.dart';
 
 import 'fast_gcm.dart';
 
-/// Tanda format berkas database terenkripsi Catatku.
+/// Tanda format berkas database terenkripsi Celengin.
 const dbCodecSignature = 'catatku-aes256gcm-v1';
 
 /// Kunci acak 256-bit (base64) untuk database di perangkat.

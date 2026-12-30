@@ -315,7 +315,10 @@ class _ReconcileSheetState extends State<ReconcileSheet> {
       children: [
         PanelHeader('Cocokkan saldo', subtitle: a.name),
         panelBody([
-          SumRow(debt ? 'Tagihan di Catatku' : 'Saldo di Catatku', shown(mine)),
+          SumRow(
+            debt ? 'Tagihan di Celengin' : 'Saldo di Celengin',
+            shown(mine),
+          ),
           const SizedBox(height: 12),
           moneyField(
             context,

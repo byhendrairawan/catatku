@@ -154,7 +154,7 @@ class IoUpdateInstaller extends UpdateInstaller {
       case InstallKind.tarball:
         await _installTarball(path);
       case InstallKind.windows:
-        // Pemasangnya baru bisa mengganti berkas setelah Catatku ditutup, jadi
+        // Pemasangnya baru bisa mengganti berkas setelah Celengin ditutup, jadi
         // dijalankan di [restart].
         _setup = path;
       default:
@@ -195,7 +195,7 @@ class IoUpdateInstaller extends UpdateInstaller {
   Future<void> _installDeb(String path) async {
     final ProcessResult res;
     try {
-      // pkexec menampilkan jendela kata sandi milik sistem; Catatku tidak
+      // pkexec menampilkan jendela kata sandi milik sistem; Celengin tidak
       // pernah melihat kata sandinya.
       res = await run('pkexec', [
         '/usr/bin/apt-get',
@@ -230,7 +230,7 @@ class IoUpdateInstaller extends UpdateInstaller {
         p.basename(_exe) == 'catatku' &&
         File(p.join(home.path, 'lib', 'libapp.so')).existsSync();
     if (!looksRight) {
-      throw const UpdateFailure('Folder Catatku tidak dikenali.');
+      throw const UpdateFailure('Folder Celengin tidak dikenali.');
     }
     Directory? stage;
     try {
@@ -254,7 +254,7 @@ class IoUpdateInstaller extends UpdateInstaller {
     } on FileSystemException catch (e) {
       debugPrint('Pasang pembaruan: $e');
       throw const UpdateFailure(
-        'Folder Catatku tidak bisa ditulis. Pindahkan ke folder milik Anda '
+        'Folder Celengin tidak bisa ditulis. Pindahkan ke folder milik Anda '
         'atau pasang lewat berkas .deb.',
       );
     } finally {
@@ -292,7 +292,7 @@ class IoUpdateInstaller extends UpdateInstaller {
     } on ProcessException catch (e) {
       debugPrint('Buka ulang: $e');
       throw const UpdateFailure(
-        'Catatku tidak bisa dibuka ulang sendiri. Tutup lalu buka lagi.',
+        'Celengin tidak bisa dibuka ulang sendiri. Tutup lalu buka lagi.',
       );
     }
     // Tutup baik-baik, dan paksa bila ada yang menahan.

@@ -9,6 +9,12 @@ rilis, judulnya diganti menjadi nomor versi dan tanggalnya
 
 ## Belum dirilis
 
+## 1.88.0 (2026-12-30)
+
+- **Nama baru: Celengin.** Catatku berganti nama menjadi Celengin. Semua catatan, PIN, sinkronisasi, dan pengaturanmu tetap sama.
+- **Logo baru** bergambar celengan yang sedang diisi koin, di semua perangkat.
+- Folder cadangan di komputer dan Google Drive ikut berganti nama. Cadangan lama tetap terbaca dan bisa dipulihkan.
+
 ## 1.87.0 (2026-12-30)
 
 - **Peringatan belanja**: Catatku memberi tahu saat jajan, ngopi, kos, cicilan, atau belanja lain terlalu tinggi untuk pemasukanmu, atau melonjak dari biasanya, lengkap dengan saran menguranginya. Muncul di Beranda, setelah mencatat, dan lewat notifikasi. Batasnya bisa diubah per jenis.

@@ -178,7 +178,7 @@ class _RecapScreenState extends State<RecapScreen> {
       final ok = await sharePng(
         data!.buffer.asUint8List(),
         'kilas-balik-${widget.year}.png',
-        'Kilas balik keuanganku ${widget.year} dari Catatku',
+        'Kilas balik keuanganku ${widget.year} dari Celengin',
       );
       if (ok && !canShareFiles && mounted) toast(context, 'Gambar disimpan');
     } catch (_) {

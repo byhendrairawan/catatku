@@ -1,6 +1,6 @@
 # Panduan Kontribusi
 
-Terima kasih sudah mau membantu Catatku. Repositori ini berlisensi hak cipta
+Terima kasih sudah mau membantu Celengin. Repositori ini berlisensi hak cipta
 penuh (lihat [LICENSE](LICENSE)): kontribusi diterima atas undangan pemilik,
 dan dengan mengirim perubahan Anda setuju hak cipta atas perubahan itu
 dialihkan ke pemilik proyek.

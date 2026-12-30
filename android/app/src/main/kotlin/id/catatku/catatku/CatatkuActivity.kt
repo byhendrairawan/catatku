@@ -33,7 +33,7 @@ class CatatkuActivity : FlutterFragmentActivity() {
     share.setMethodCallHandler { call, result ->
       if (call.method == "take") result.success(ShareInbox.take()) else result.notImplemented()
     }
-    // Layar Catatku mengambil sendiri isinya setelah diberi tahu.
+    // Layar Celengin mengambil sendiri isinya setelah diberi tahu.
     ShareInbox.onNew = { share.invokeMethod("new", null) }
     MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "catatku/bank")
         .setMethodCallHandler { call, result ->

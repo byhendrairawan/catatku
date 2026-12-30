@@ -82,7 +82,7 @@ class CatatkuApp extends StatelessWidget {
     child: ListenableBuilder(
       listenable: repo,
       builder: (context, _) => MaterialApp(
-        title: 'Catatku',
+        title: 'Celengin',
         debugShowCheckedModeBanner: false,
         navigatorKey: appNavigator,
         scaffoldMessengerKey: appMessenger,

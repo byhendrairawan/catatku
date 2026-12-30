@@ -93,7 +93,7 @@ export function freshness(s: Summary, now: Date, offsetMin: number): string {
   const today = localNow(now, offsetMin).ymd;
   if (l.ymd === today) return `Data per hari ini ${hm}`;
   if (l.ymd === addDays(today, -1)) return `Data per kemarin ${hm}`;
-  return `Data per ${tanggal(l.ymd, false)} ${hm}. Buka Catatku supaya terbaru`;
+  return `Data per ${tanggal(l.ymd, false)} ${hm}. Buka Celengin supaya terbaru`;
 }
 
 function topLines(top: Top, cur: string, n = 3): string {
@@ -206,7 +206,7 @@ export function dailyReport(
   }
   if (pending > 0) {
     parts.push(
-      `${pending} catatan dari Telegram belum masuk. Buka Catatku untuk menyimpannya.`,
+      `${pending} catatan dari Telegram belum masuk. Buka Celengin untuk menyimpannya.`,
     );
   }
   parts.push('Ada yang belum dicatat? Balas saja, mis. "bakso 15rb".');

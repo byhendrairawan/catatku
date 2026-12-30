@@ -17,19 +17,19 @@
     <rect width="1024" height="1024" rx="232" fill="url(#bg)"/>
     <circle cx="900" cy="110" r="260" fill="#fff" opacity=".06"/>
   </g>
-  <g id="foreground" transform="rotate(-7 512 540)">
-    <!-- halaman catatan -->
-    <rect x="262" y="236" width="500" height="584" rx="84" fill="#FFFFFF" filter="url(#sh)"/>
-    <!-- cincin jilid -->
-    <g fill="#0F6B57">
-      <rect x="356" y="196" width="40" height="96" rx="20"/>
-      <rect x="492" y="196" width="40" height="96" rx="20"/>
-      <rect x="628" y="196" width="40" height="96" rx="20"/>
-    </g>
+  <g id="foreground" transform="translate(512 512) scale(1.1) rotate(-5) translate(-512 -530)">
+    <!-- koin emas yang sedang dimasukkan -->
+    <circle cx="474" cy="300" r="104" fill="url(#coin)"/>
+    <circle cx="474" cy="300" r="68" fill="none" stroke="#FFF3C4" stroke-width="16" opacity=".9"/>
+    <!-- celengan: ekor, badan, telinga, moncong, dan kaki -->
+    <path d="M 238 560 C 176 566 150 500 196 474" fill="none" stroke="#FFFFFF" stroke-width="34" stroke-linecap="round"/>
+    <path d="M 474 368 C 540 368 590 380 632 402 C 660 366 700 348 734 350 C 748 351 754 364 750 378 L 733 446 C 758 470 776 496 788 526 L 818 526 C 846 526 864 544 864 572 L 864 640 C 864 668 846 686 818 686 L 776 686 C 756 716 730 740 700 758 L 700 806 C 700 832 684 848 658 848 L 612 848 C 586 848 570 832 570 806 L 570 796 L 410 796 L 410 806 C 410 832 394 848 368 848 L 322 848 C 296 848 280 832 280 806 L 280 744 C 236 706 210 652 210 590 C 210 464 324 368 474 368 Z" fill="#FFFFFF" filter="url(#sh)"/>
+    <!-- celah koin -->
+    <rect x="360" y="392" width="228" height="34" rx="17" fill="#0F6B57"/>
     <!-- huruf C -->
-    <path d="M 640 448 A 150 150 0 1 0 640 652" fill="none" stroke="#0F6B57" stroke-width="84" stroke-linecap="round"/>
-    <!-- koin emas -->
-    <circle cx="628" cy="550" r="52" fill="url(#coin)"/>
-    <circle cx="628" cy="550" r="30" fill="none" stroke="#FFF3C4" stroke-width="9" opacity=".9"/>
+    <path d="M 512 545 A 82 82 0 1 0 512 661" fill="none" stroke="#0F6B57" stroke-width="46" stroke-linecap="round"/>
+    <!-- mata dan hidung -->
+    <circle cx="680" cy="526" r="26" fill="#0F6B57"/>
+    <rect x="800" y="580" width="22" height="52" rx="11" fill="#0F6B57"/>
   </g>
 </svg>

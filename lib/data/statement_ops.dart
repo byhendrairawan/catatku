@@ -382,7 +382,7 @@ Account? accountFor(Repository r, Statement s) {
   return hit.length == 1 ? hit.first : null;
 }
 
-/// Selisih saldo bank dengan saldo di Catatku setelah [items] disimpan, pada
+/// Selisih saldo bank dengan saldo di Celengin setelah [items] disimpan, pada
 /// tanggal transaksi terakhir di mutasi. Null bila mutasinya tanpa saldo.
 int? balanceGap(
   Repository r,

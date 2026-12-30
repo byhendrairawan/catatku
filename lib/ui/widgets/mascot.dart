@@ -10,7 +10,7 @@ import 'live_cover.dart' show seasonFor;
 /// Suasana hati maskot.
 enum Mood { happy, wave, sleep, celebrate, coin, think }
 
-/// "Cipi", burung pipit zamrud maskot Catatku. Digambar dengan kode (tanpa
+/// "Cipi", burung pipit zamrud maskot Celengin. Digambar dengan kode (tanpa
 /// gambar), jadi tajam di semua ukuran dan ringan. Bergoyang pelan beberapa
 /// kali lalu diam, supaya layar yang dibiarkan terbuka tidak terus digambar
 /// ulang. Tidak bergerak bila pengguna mematikan animasi di sistem.
@@ -62,7 +62,7 @@ class _MascotState extends State<Mascot> with SingleTickerProviderStateMixin {
     final wear = _wear();
     return Semantics(
       image: true,
-      label: 'Cipi, maskot Catatku',
+      label: 'Cipi, maskot Celengin',
       child: SizedBox(
         width: widget.size,
         height: widget.size,

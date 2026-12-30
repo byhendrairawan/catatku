@@ -16,14 +16,14 @@ Map<String, Object> rel(String tag, {bool pre = false}) => {
   'prerelease': pre,
   'assets': [
     for (final n in [
-      'Catatku-$tag.apk',
-      'Catatku-$tag-arm64-v8a.apk',
-      'Catatku-$tag-armeabi-v7a.apk',
-      'Catatku-$tag-x86_64.apk',
-      'catatku_1.99.0_amd64.deb',
-      'Catatku-$tag-linux-x64.tar.gz',
-      'Catatku-$tag-windows-setup.exe',
-      'Catatku-$tag-windows-x64.zip',
+      'Celengin-$tag.apk',
+      'Celengin-$tag-arm64-v8a.apk',
+      'Celengin-$tag-armeabi-v7a.apk',
+      'Celengin-$tag-x86_64.apk',
+      'celengin_1.99.0_amd64.deb',
+      'Celengin-$tag-linux-x64.tar.gz',
+      'Celengin-$tag-windows-setup.exe',
+      'Celengin-$tag-windows-x64.zip',
     ])
       {
         'name': n,
@@ -46,13 +46,13 @@ void main() {
     final r = parseRelease(rel('v1.99.0'))!;
     expect(r.version, '1.99.0');
     String? n(InstallKind k) => assetFor(r, k)?.name;
-    expect(n(InstallKind.androidArm64), 'Catatku-v1.99.0-arm64-v8a.apk');
-    expect(n(InstallKind.androidArm), 'Catatku-v1.99.0-armeabi-v7a.apk');
-    expect(n(InstallKind.androidX64), 'Catatku-v1.99.0-x86_64.apk');
-    expect(n(InstallKind.android), 'Catatku-v1.99.0.apk');
-    expect(n(InstallKind.deb), 'catatku_1.99.0_amd64.deb');
-    expect(n(InstallKind.tarball), 'Catatku-v1.99.0-linux-x64.tar.gz');
-    expect(n(InstallKind.windows), 'Catatku-v1.99.0-windows-setup.exe');
+    expect(n(InstallKind.androidArm64), 'Celengin-v1.99.0-arm64-v8a.apk');
+    expect(n(InstallKind.androidArm), 'Celengin-v1.99.0-armeabi-v7a.apk');
+    expect(n(InstallKind.androidX64), 'Celengin-v1.99.0-x86_64.apk');
+    expect(n(InstallKind.android), 'Celengin-v1.99.0.apk');
+    expect(n(InstallKind.deb), 'celengin_1.99.0_amd64.deb');
+    expect(n(InstallKind.tarball), 'Celengin-v1.99.0-linux-x64.tar.gz');
+    expect(n(InstallKind.windows), 'Celengin-v1.99.0-windows-setup.exe');
     expect(n(InstallKind.other), isNull);
     // Rilis lama tanpa APK per arsitektur: jatuh ke APK universal.
     const old = ReleaseInfo(
@@ -80,7 +80,7 @@ void main() {
     final found = await u.check(r);
     expect(found?.version, '99.0.0');
     expect(u.available, isTrue);
-    expect(u.downloadUrl, 'https://dl/Catatku-v99.0.0-arm64-v8a.apk');
+    expect(u.downloadUrl, 'https://dl/Celengin-v99.0.0-arm64-v8a.apk');
     // Hari yang sama: tidak memanggil lagi kecuali dipaksa.
     await u.check(r);
     expect(calls, 1);

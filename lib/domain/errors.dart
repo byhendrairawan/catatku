@@ -89,7 +89,7 @@ String friendlyError(Object e) {
   // ---- berkas
   if (e is FormatException || has('FormatException')) {
     return 'Isi berkas tidak dikenali. Pastikan memilih berkas cadangan '
-        'Catatku yang benar.';
+        'Celengin yang benar.';
   }
   if (has('No space left') || has('ENOSPC')) {
     return 'Penyimpanan perangkat penuh. Kosongkan sedikit ruang lalu coba '

@@ -2,7 +2,7 @@
 """Membuat lib/core/icon_art.dart dari berkas SVG di assets/ikon, ikon-kertas,
 ikon-jepang, dan ikon-jawa.
 
-Ikon Catatku digambar sendiri pada bidang 48 x 48. SVG adalah sumbernya; bisa
+Ikon Celengin digambar sendiri pada bidang 48 x 48. SVG adalah sumbernya; bisa
 dibuka dan diubah di Figma, Inkscape, atau editor teks. Setelah mengubah atau
 menambah ikon, jalankan:
 

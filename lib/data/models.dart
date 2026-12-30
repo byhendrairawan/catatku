@@ -1,4 +1,4 @@
-/// Model data Catatku. Disimpan sebagai JSON snake_case di database lokal
+/// Model data Celengin. Disimpan sebagai JSON snake_case di database lokal
 /// dan di berkas cadangan.
 library;
 

@@ -1,6 +1,6 @@
 # Bot Telegram
 
-Bot Telegram membuat Catatku bisa dipakai dari chat:
+Bot Telegram membuat Celengin bisa dipakai dari chat:
 
 1. **Catat lewat chat**: `makan siang 25rb`, `gaji 8jt`, `kopi 18rb, parkir 2rb`.
    Satuan sama dengan catat cepat: `rb` = ribu, `jt` = juta, `M` = miliar.
@@ -20,7 +20,7 @@ Lainnya: `/batal` (batalkan kiriman terakhir yang belum masuk aplikasi),
 ```
 Telegram ──► Edge Function telegram-bot ──► telegram_inbox (terenkripsi X25519 + AES-GCM)
                                                      │
-Catatku (setelah sinkron) ◄── buka dengan kunci dari brankas sinkron ──┘
+Celengin (setelah sinkron) ◄── buka dengan kunci dari brankas sinkron ──┘
      │
      └─(opsional) ringkasan angka ──► telegram_summary ──► /saldo, pengingat (pg_cron tiap jam)
 ```
@@ -56,7 +56,7 @@ Semua gratis: Telegram Bot API, Supabase Edge Functions (paket gratis
 ### 1. Buat bot di Telegram
 
 1. Buka [@BotFather](https://t.me/BotFather), kirim `/newbot`.
-2. Isi nama (mis. `Catatku Hendra`) dan username yang berakhiran `bot`
+2. Isi nama (mis. `Celengin Hendra`) dan username yang berakhiran `bot`
    (mis. `catatku_hendra_bot`).
 3. Simpan **token** yang diberikan (`123456:ABC...`). Jangan dibagikan.
 
@@ -106,7 +106,7 @@ SQL Editor › tempel `supabase/telegram_cron.sql`, ganti `PROJECT_REF` dan
 
 ### 7. Hubungkan di aplikasi
 
-Catatku › Pengaturan › **Bot Telegram** › Buat kode penghubung › Buka
+Celengin › Pengaturan › **Bot Telegram** › Buat kode penghubung › Buka
 Telegram (atau kirim `/start KODE` ke bot). Nyalakan **Ringkasan untuk bot**
 bila ingin `/saldo` dan pengingat.
 

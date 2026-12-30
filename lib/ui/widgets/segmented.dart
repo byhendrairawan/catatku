@@ -4,7 +4,7 @@ import '../../core/look.dart';
 import '../../core/theme.dart';
 
 /// Pilihan bersegmen dengan penanda yang bergeser. Pemakaiannya sama dengan
-/// SegmentedButton bawaan (satu pilihan), hanya bentuknya milik Catatku.
+/// SegmentedButton bawaan (satu pilihan), hanya bentuknya milik Celengin.
 class Segmented<T> extends StatelessWidget {
   const Segmented({
     super.key,

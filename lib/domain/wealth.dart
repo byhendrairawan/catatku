@@ -45,7 +45,7 @@ double wealthPercentile(int v) {
 /// Desil 1 (terbawah) sampai 10 (teratas).
 int decileOf(double percentile) => (percentile ~/ 10 + 1).clamp(1, 10);
 
-/// Level kekayaan. Julukannya pilihan Catatku; batasnya dari [wealthMarks].
+/// Level kekayaan. Julukannya pilihan Celengin; batasnya dari [wealthMarks].
 class WealthLevel {
   const WealthLevel(this.name, this.icon, this.color, this.from, this.about);
   final String name, icon;

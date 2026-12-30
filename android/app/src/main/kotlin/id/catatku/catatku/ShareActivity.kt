@@ -10,8 +10,8 @@ import java.io.ByteArrayOutputStream
 import kotlin.concurrent.thread
 
 /**
- * Tujuan "Bagikan ke Catatku" untuk satu gambar atau teks. Tidak berlayar:
- * isinya disalin selagi izin bacanya masih berlaku, lalu layar Catatku dibuka.
+ * Tujuan "Bagikan ke Celengin" untuk satu gambar atau teks. Tidak berlayar:
+ * isinya disalin selagi izin bacanya masih berlaku, lalu layar Celengin dibuka.
  */
 class ShareActivity : Activity() {
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -39,8 +39,8 @@ class ShareActivity : Activity() {
       runCatching { intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM) }.getOrNull()
 
   /**
-   * Hanya isi milik aplikasi lain. Alamat file:// atau penyedia berkas Catatku
-   * sendiri ditolak: aplikasi lain bisa memakainya untuk membuat Catatku membaca
+   * Hanya isi milik aplikasi lain. Alamat file:// atau penyedia berkas Celengin
+   * sendiri ditolak: aplikasi lain bisa memakainya untuk membuat Celengin membaca
    * data pribadinya sendiri.
    */
   private fun foreign(uri: Uri): Boolean {

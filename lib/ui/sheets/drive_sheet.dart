@@ -246,7 +246,7 @@ class _DriveSheetState extends State<DriveSheet> {
     } else if (!s.driveConnected) {
       children.addAll([
         Text(
-          'Catatku menyimpan satu salinan per hari di folder '
+          'Celengin menyimpan satu salinan per hari di folder '
           '"$driveFolderName" pada Google Drive Anda. $driveKeep salinan terakhir '
           'disimpan, dan dari yang lebih lama satu per hari dan per bulan. '
           'Aplikasi hanya bisa melihat berkas yang ia buat sendiri, '

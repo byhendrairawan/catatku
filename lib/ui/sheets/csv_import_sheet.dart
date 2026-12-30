@@ -35,7 +35,7 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
   /// Kolom tambahan: jenis, kategori, dompet, dan dompet tujuan transfer.
   int? colKind, colCat, colAcc, colTo;
 
-  /// Kolom "Jam" dan "Buku" dari Ekspor CSV Catatku (dicocokkan persis).
+  /// Kolom "Jam" dan "Buku" dari Ekspor CSV Celengin (dicocokkan persis).
   int? colTime, colBook;
   late String? accountId = context.repo.mainAccount?.id;
 

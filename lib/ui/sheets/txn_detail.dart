@@ -201,7 +201,7 @@ class TxnDetail extends StatelessWidget {
         context,
         SyncService.instance?.user == null
             ? 'Masuk ke Sinkronisasi dulu untuk mengambil fotonya'
-            : 'Fotonya belum sampai di server. Buka Catatku di perangkat '
+            : 'Fotonya belum sampai di server. Buka Celengin di perangkat '
                   'yang membuatnya, lalu coba lagi.',
       );
     });

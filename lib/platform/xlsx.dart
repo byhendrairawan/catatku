@@ -101,7 +101,7 @@ Uint8List encodeXlsx(List<XSheet> sheets) {
     '$head<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" '
         'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" '
         'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
-        '<dc:title>Catatku</dc:title><dc:creator>Catatku</dc:creator>'
+        '<dc:title>Celengin</dc:title><dc:creator>Celengin</dc:creator>'
         '<dcterms:created xsi:type="dcterms:W3CDTF">${now}Z</dcterms:created>'
         '</cp:coreProperties>',
   );
@@ -236,7 +236,7 @@ const _styles =
     '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
     '</styleSheet>';
 
-// ---------------------------------------------------------------- isi Catatku
+// ---------------------------------------------------------------- isi Celengin
 
 const _kindLabel = {
   TxKind.expense: 'Pengeluaran',

@@ -71,7 +71,7 @@ Future<Uint8List> buildTaxPdf(TaxRecap x, TaxYear t, Money m) async {
       ),
   ];
 
-  final doc = pw.Document(title: 'Rekap SPT ${x.year}', author: 'Catatku');
+  final doc = pw.Document(title: 'Rekap SPT ${x.year}', author: 'Celengin');
   doc.addPage(
     pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
@@ -79,7 +79,7 @@ Future<Uint8List> buildTaxPdf(TaxRecap x, TaxYear t, Money m) async {
       margin: const pw.EdgeInsets.all(36),
       theme: pw.ThemeData.withFont(base: regular, bold: bold),
       footer: (c) => pw.Text(
-        'Catatku, halaman ${c.pageNumber} dari ${c.pagesCount}',
+        'Celengin, halaman ${c.pageNumber} dari ${c.pagesCount}',
         style: small,
       ),
       build: (_) => [

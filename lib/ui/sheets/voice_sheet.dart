@@ -83,7 +83,7 @@ class _VoiceSheetState extends State<VoiceSheet> {
         setState(
           () => problem = switch (e) {
             VoiceError.denied =>
-              'Mikrofon belum diizinkan. Beri izin mikrofon untuk Catatku di '
+              'Mikrofon belum diizinkan. Beri izin mikrofon untuk Celengin di '
                   'pengaturan perangkat, lalu coba lagi.',
             VoiceError.missing =>
               'Perangkat ini belum punya pengenal suara bahasa Indonesia. '
@@ -214,7 +214,7 @@ class _VoiceSheetState extends State<VoiceSheet> {
           Text(
             'Ucapan diubah menjadi teks oleh pengenal suara perangkatmu, yang '
             'bisa mengirim suaranya ke pembuatnya (mis. Google atau Apple). '
-            'Catatku tidak menyimpan rekaman.',
+            'Celengin tidak menyimpan rekaman.',
             style: TextStyle(fontSize: 12, color: context.c.mute),
           ),
         ]),

@@ -20,7 +20,7 @@ class _LockedDbAppState extends State<LockedDbApp> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Catatku',
+    title: 'Celengin',
     debugShowCheckedModeBanner: false,
     theme: buildTheme(Brightness.light),
     darkTheme: buildTheme(Brightness.dark),
@@ -86,7 +86,7 @@ class _LockedDbAppState extends State<LockedDbApp> {
       builder: (c) => AlertDialog(
         title: const Text('Mulai baru?'),
         content: const Text(
-          'Catatku akan dibuka kosong. Berkas data lama disisihkan, bukan dihapus. Pulihkan dari cadangan di Pengaturan › Pulihkan, atau masuk ke sinkronisasi.',
+          'Celengin akan dibuka kosong. Berkas data lama disisihkan, bukan dihapus. Pulihkan dari cadangan di Pengaturan › Pulihkan, atau masuk ke sinkronisasi.',
         ),
         actions: [
           TextButton(
@@ -112,14 +112,14 @@ class _LockedDbAppState extends State<LockedDbApp> {
   }
 }
 
-/// Ditampilkan bila Catatku sudah terbuka di jendela lain (desktop).
+/// Ditampilkan bila Celengin sudah terbuka di jendela lain (desktop).
 class AlreadyOpenApp extends StatelessWidget {
   const AlreadyOpenApp({super.key, required this.onRetry});
   final Future<void> Function() onRetry;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Catatku',
+    title: 'Celengin',
     debugShowCheckedModeBanner: false,
     theme: buildTheme(Brightness.light),
     darkTheme: buildTheme(Brightness.dark),
@@ -137,7 +137,7 @@ class AlreadyOpenApp extends StatelessWidget {
                   const Center(child: BrandMark(size: 64)),
                   const SizedBox(height: 18),
                   Text(
-                    'Catatku sudah terbuka',
+                    'Celengin sudah terbuka',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.titleLarge,
                   ),

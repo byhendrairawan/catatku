@@ -24,7 +24,7 @@ const _base = '$releasesPage/download/v99.0.0';
 final _body = List.generate(200000, (i) => i % 251);
 final _sha = sha256.convert(_body).toString();
 
-ReleaseAsset _asset({String name = 'catatku_99.0.0_amd64.deb', String? sha}) =>
+ReleaseAsset _asset({String name = 'celengin_99.0.0_amd64.deb', String? sha}) =>
     ReleaseAsset(name, '$_base/$name', _body.length, sha256: sha ?? _sha);
 
 http.Client _api({String? digest, String host = _base}) => MockClient(
@@ -35,7 +35,7 @@ http.Client _api({String? digest, String host = _base}) => MockClient(
       'body': 'Catatan rilis',
       'assets': [
         {
-          'name': 'catatku_99.0.0_amd64.deb',
+          'name': 'celengin_99.0.0_amd64.deb',
           'browser_download_url': '$host/catatku_99.0.0_amd64.deb',
           'size': 13 * 1048576,
           'digest': digest ?? 'sha256:$_sha',
@@ -179,15 +179,15 @@ void main() {
       () async {
         final d = Directory(p.join(tmp.path, 'pembaruan'))..createSync();
         for (final n in [
-          'Catatku-v1.0.0.apk',
-          'Catatku-v$appVersion.apk',
-          'Catatku-v99.0.0.apk',
-          'Catatku-v99.0.0.apk.part',
+          'Celengin-v1.0.0.apk',
+          'Celengin-v$appVersion.apk',
+          'Celengin-v99.0.0.apk',
+          'Celengin-v99.0.0.apk.part',
         ]) {
           File(p.join(d.path, n)).writeAsStringSync('x');
         }
         await io().cleanUp(appVersion);
-        expect(left(), ['Catatku-v99.0.0.apk']);
+        expect(left(), ['Celengin-v99.0.0.apk']);
       },
     );
   });
@@ -374,7 +374,7 @@ void main() {
     fake.pending!.complete('/tmp/x.deb');
     await t.pump();
     await t.pump(const Duration(milliseconds: 100));
-    expect(find.text('Membuka ulang Catatku…'), findsOneWidget);
+    expect(find.text('Membuka ulang Celengin…'), findsOneWidget);
     expect(fake.calls, ['unduh', 'pasang', 'buka ulang']);
   });
 }

@@ -1,4 +1,4 @@
--- Catatku: jadwal pengingat bot Telegram (tiap jam, menit ke-5).
+-- Celengin: jadwal pengingat bot Telegram (tiap jam, menit ke-5).
 -- Jalankan di Supabase › SQL Editor SETELAH Edge Function telegram-bot
 -- di-deploy. Ganti dua nilai di bawah:
 --   PROJECT_REF  = id proyek, mis. tsbxbqbahgalenvhmhkk
