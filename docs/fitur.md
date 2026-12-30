@@ -45,6 +45,7 @@ Ringkasannya ada di [README](../README.md).
   - **Kasir**: ketuk barang atau pindai barcode dengan kamera HP atau alat pindai USB/Bluetooth, diskon, tahan pesanan, hitung kembalian, bayar nanti. Stok yang kira-kira habis minggu ini diberi tahu lebih awal.
   - **Struk** PDF 58/80 mm atau lewat WhatsApp, dan **rekap harian** untuk mencocokkan uang di laci.
 - **Rencana keuangan**: **bagi gaji** (50/30/20 dan pola lain, langsung jadi anggaran), **cek kesehatan keuangan** (tabungan, dana darurat, cicilan, utang), **simulasi cicilan** beserta bunga aslinya, dan **rencana lunas utang**.
+- **Peringatan belanja**: memberi tahu saat jajan, ngopi, makan di luar, kos, cicilan, dan jenis lain terlalu tinggi untuk pemasukan atau melonjak dari kebiasaan, lengkap dengan saran menguranginya. Batas tiap jenis bisa diubah.
 - **Level belanja**: laporan setiap akhir bulan yang menggolongkan bulanmu dari sangat hemat sampai sangat boros, lengkap dengan julukannya (Raja Hemat, Juru Irit, Si Imbang, Tukang Jajan, Dompet Bocor), alasannya, dan cara naik level.
 - **Daftar belanja**: tulis barangnya, centang di toko, lalu catat sekali jadi. Harga terakhir diingat untuk belanja berikutnya.
 - **Rencana acara**: nikah, mudik, syukuran, dan lainnya, dengan perkiraan dan pembayaran per pos serta yang perlu disisihkan per bulan.

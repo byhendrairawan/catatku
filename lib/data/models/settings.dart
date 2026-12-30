@@ -6,6 +6,7 @@ import 'entity.dart';
 const homeCards = {
   'quick': 'Pintasan',
   'due': 'Perlu diurus',
+  'watch': 'Peringatan belanja',
   'recent': 'Transaksi terbaru',
   'insight': 'Insight bulan ini',
   'forecast': 'Perkiraan saldo',
@@ -92,6 +93,32 @@ class Settings {
   /// Notifikasi saat anggaran terpakai 80% dan saat habis.
   bool get remindBudget => extra['remind_budget'] as bool? ?? true;
   set remindBudget(bool v) => extra['remind_budget'] = v;
+
+  /// Notifikasi saat satu jenis belanja terlalu tinggi (lihat spend_watch.dart).
+  bool get remindWatch => extra['remind_watch'] as bool? ?? true;
+  set remindWatch(bool v) => extra['remind_watch'] = v;
+
+  /// Batas yang diubah pengguna: nama kelompok ke persen pemasukan, 0 = tidak
+  /// diawasi. Yang tidak ada di sini memakai batas bawaan.
+  Map<String, int> get watchLimits => {
+    for (final e in (extra['watch_limits'] as Map? ?? const {}).entries)
+      if (e.value case final num v when v >= 0 && v <= 100)
+        '${e.key}': v.toInt(),
+  };
+  set watchLimits(Map<String, int> v) =>
+      v.isEmpty ? extra.remove('watch_limits') : extra['watch_limits'] = {...v};
+
+  /// Sewa sekali bayar untuk berapa bulan, 0 = ditebak dari catatan.
+  int get rentMonths =>
+      ((extra['rent_months'] as num?)?.toInt() ?? 0).clamp(0, 12);
+  set rentMonths(int v) =>
+      v <= 0 ? extra.remove('rent_months') : extra['rent_months'] = v;
+
+  /// Peringatan belanja yang sudah ditutup di Beranda.
+  List<String> get watchClosed => [
+    ...?(extra['watch_closed'] as List?)?.whereType<String>(),
+  ];
+  set watchClosed(List<String> v) => extra['watch_closed'] = v;
 
   /// Pengingat yang ditunda: kunci pengingat -> tanggal tampil lagi.
   Map<String, DateTime> get snoozed => {

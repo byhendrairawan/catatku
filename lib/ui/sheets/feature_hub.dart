@@ -30,6 +30,7 @@ import 'guard_sheet.dart';
 import 'health_sheet.dart';
 import 'kas_sheet.dart';
 import 'level_sheet.dart';
+import 'watch_sheet.dart';
 import 'loan_sheet.dart';
 import 'form_parts.dart';
 import 'budget_sheets.dart';
@@ -85,6 +86,8 @@ const _alias = {
   'Simulasi cicilan': 'kpr kredit pinjaman bunga paylater',
   'Masa depan': 'pensiun dana sekolah',
   'Cek kesehatan': 'skor keuangan dana darurat',
+  'Peringatan belanja':
+      'boros jajan kopi ngopi kos mahal warning kurangi batas wajar',
   'Level belanja': 'boros hemat julukan laporan akhir bulan',
   'Kilas balik': 'rekap tahunan',
   'Perkiraan': 'saldo prediksi bagaimana kalau simulasi beli',
@@ -171,6 +174,7 @@ class _FeatureHubState extends State<FeatureHub> {
       'Lihat hasilnya',
       [
         ('Cek kesehatan', 'health', 0xFFE64980, openHealth),
+        ('Peringatan belanja', 'warn', 0xFFE8590C, openWatch),
         ('Level belanja', 'medal', 0xFFF59F00, openSpendLevel),
         ('Struk bulanan', 'receipt', 0xFF0F5C4D, openStruk),
         ('Cerita mingguan', 'book', 0xFF0CA678, openWeekStory),

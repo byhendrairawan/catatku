@@ -17,6 +17,7 @@ class HomeLayoutSheet extends StatelessWidget {
   static const _icons = {
     'quick': 'quick',
     'due': 'bell',
+    'watch': 'warn',
     'recent': 'list',
     'insight': 'sparkle',
     'forecast': 'trend',
@@ -29,8 +30,10 @@ class HomeLayoutSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = context.repo;
     final s = r.settings;
-    // "Perlu diurus" menempel di bawah sampul, jadi hanya bisa dimatikan.
-    final order = [...s.homeOrder]..remove('due');
+    // Keduanya selalu di atas kartu lain, jadi hanya bisa dimatikan.
+    final order = [...s.homeOrder]
+      ..remove('due')
+      ..remove('watch');
     final hidden = s.homeHidden;
     Future<void> save(List<String> o, Set<String> h) async {
       s
@@ -65,6 +68,7 @@ class HomeLayoutSheet extends StatelessWidget {
         ),
         panelBody([
           tile('due'),
+          tile('watch'),
           ReorderableListView(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),

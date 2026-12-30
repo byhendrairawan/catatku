@@ -13,6 +13,7 @@ import '../domain/calc.dart';
 import '../domain/credit_card.dart' show cardBills;
 import '../domain/game.dart' show recordStreak, streakAlive;
 import '../domain/month.dart';
+import '../domain/spend_watch.dart' show watchAlerts;
 import '../domain/spend_level.dart';
 import '../domain/tax_recap.dart' show taxFiled;
 import 'attach.dart';
@@ -86,28 +87,59 @@ Future<void> catchUpRecurring(Repository r) async {
 Future<void> _remind(Repository r) async {
   await rescheduleReminders(r);
   await notifyBudgets(r);
+  await notifyWatch(r);
 }
+
+typedef ShowNotice = Future<void> Function(
+  String key,
+  String title,
+  String body,
+);
 
 /// Memberi tahu anggaran yang baru lewat 80% atau habis, sekali per periode.
 Future<void> notifyBudgets(
   Repository r, {
-  Future<void> Function(String key, String title, String body) show =
-      Notifier.showNow,
+  ShowNotice show = Notifier.showNow,
 }) async {
   if (!r.settings.remindBudget) return;
-  final (fresh, seen) = newBudgetAlerts(
+  await _notifyNew(
+    r,
     budgetAlerts(r, DateTime.now(), Money(r.settings).plain),
-    r.settings.extra['budget_shown'],
+    'budget_shown',
+    show,
   );
+}
+
+/// Memberi tahu jenis belanja yang baru terlalu tinggi, sekali per bulan.
+Future<void> notifyWatch(
+  Repository r, {
+  ShowNotice show = Notifier.showNow,
+}) async {
+  if (!r.settings.remindWatch) return;
+  await _notifyNew(
+    r,
+    watchAlerts(r, DateTime.now(), Money(r.settings).plain),
+    'watch_shown',
+    show,
+  );
+}
+
+Future<void> _notifyNew(
+  Repository r,
+  List<BudgetAlert> alerts,
+  String store,
+  ShowNotice show,
+) async {
+  final (fresh, seen) = newBudgetAlerts(alerts, r.settings.extra[store]);
   if (seen == null) return;
   // Diingat lebih dulu: menyimpan memicu pemeriksaan berikutnya.
-  r.settings.extra['budget_shown'] = seen;
+  r.settings.extra[store] = seen;
   await r.saveSettings();
   for (final a in fresh) {
     try {
       await show(a.key, a.title, a.body);
     } catch (e) {
-      debugPrint('Notifikasi anggaran gagal: $e');
+      debugPrint('Notifikasi belanja gagal: $e');
     }
   }
 }

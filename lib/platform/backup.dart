@@ -86,6 +86,8 @@ final _portable = <String, bool Function(Object?)>{
   'iconStyle': (v) => const {'illus', 'emoji', 'line'}.contains(v),
   'simple': (v) => v is bool,
   'home_order': _isStrings,
+  'watch_limits': (v) => v is Map && v.values.every((e) => _isInt(e, 0, 100)),
+  'rent_months': (v) => _isInt(v, 0, 12),
   'home_hidden': _isStrings,
   'profile': (v) => v is String,
   'badges': (v) => v is Map && v.values.every((e) => e is String),

@@ -9,6 +9,8 @@ rilis, judulnya diganti menjadi nomor versi dan tanggalnya
 
 ## Belum dirilis
 
+- **Peringatan belanja**: Catatku memberi tahu saat jajan, ngopi, kos, cicilan, atau belanja lain terlalu tinggi untuk pemasukanmu, atau melonjak dari biasanya, lengkap dengan saran menguranginya. Muncul di Beranda, setelah mencatat, dan lewat notifikasi. Batasnya bisa diubah per jenis.
+
 ## 1.86.0 (2026-12-29)
 
 - **Scan struk** kini ada di Windows dan Linux juga, dibaca di komputer sendiri

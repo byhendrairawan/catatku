@@ -27,6 +27,7 @@ import 'salary_pay_sheet.dart';
 import 'tax_sheet.dart';
 import 'txn_editor.dart';
 import 'vehicles.dart';
+import 'watch_sheet.dart';
 
 /// [key] adalah kunci pengingat, misalnya `inst:<id utang>:2026-12-28` (lihat
 /// planReminders). Yang datanya sudah tidak ada cukup membuka aplikasi.
@@ -145,6 +146,8 @@ void openNotice(BuildContext context, String key, {bool paid = false}) {
       openSpendLevel(context, offset: off);
     case 'spt':
       openTaxRecap(context);
+    case 'watch':
+      openWatch(context);
     case 'budget':
       openBudgets(context);
   }

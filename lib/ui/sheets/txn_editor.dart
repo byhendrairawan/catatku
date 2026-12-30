@@ -41,6 +41,8 @@ import 'pocket_sheet.dart' show pickPocket;
 import 'reimburse_sheet.dart';
 import 'txn_detail.dart';
 import '../../domain/budget_alert.dart' show budgetWarning;
+import '../../domain/spend_watch.dart' show watchWarning;
+import 'watch_sheet.dart' show openWatch;
 import '../../domain/errors.dart';
 
 Future<void> openTxnEditor(
@@ -669,7 +671,12 @@ class _TxnEditorState extends State<TxnEditor> {
     }
     if (!mounted) return;
     final odd = oddWarning(context, r, d);
-    final warn = odd ?? budgetWarning(r, d, DateTime.now());
+    final now = DateTime.now();
+    final budget = budgetWarning(r, d, now);
+    final high = odd != null || budget != null
+        ? null
+        : watchWarning(r, d, now, moneyOf(context).tight);
+    final warn = odd ?? budget ?? high;
     if (again && isNew) {
       // Simpan & catat lagi: kosongkan jumlah dan catatan, pertahankan jenis,
       // kategori, akun, buku, dan tanggal supaya transaksi berikutnya cepat.
@@ -705,7 +712,14 @@ class _TxnEditorState extends State<TxnEditor> {
     messenger.showSnackBar(
       SnackBar(
         content: Text(warn ?? (isNew ? 'Tersimpan' : 'Diperbarui')),
-        action: odd == null
+        action: high != null
+            ? SnackBarAction(
+                label: 'Saran',
+                onPressed: () {
+                  if (nav.mounted) openWatch(nav.context);
+                },
+              )
+            : odd == null
             ? null
             : SnackBarAction(
                 label: 'Periksa',

@@ -46,6 +46,8 @@ import 'package:catatku/ui/sheets/shop_sheet.dart';
 import 'package:catatku/ui/sheets/goal_extras.dart';
 import 'package:catatku/ui/sheets/health_sheet.dart';
 import 'package:catatku/ui/sheets/level_sheet.dart';
+import 'package:catatku/ui/sheets/watch_sheet.dart';
+import 'package:catatku/domain/spend_watch.dart';
 import 'package:catatku/ui/sheets/loan_sheet.dart';
 import 'package:catatku/ui/sheets/salary_sheet.dart';
 import 'package:catatku/ui/sheets/zakat_sheet.dart';
@@ -201,6 +203,8 @@ final surfaces = <String, Future<void> Function(BuildContext, Repository)>{
   'utangubah': (c, r) =>
       showPanel(c, (_) => DebtEditor(existing: r.debts.first)),
   'sehat': (c, _) => openHealth(c),
+  'peringatan': (c, _) => openWatch(c),
+  'peringatankos': (c, _) => openWatchLimit(c, WatchGroup.rent),
   'levelbelanja': (c, _) => openSpendLevel(c),
   'levellalu': (c, _) => openSpendLevel(c, offset: -1),
   'gaji': (c, _) => openSalarySplit(c),
