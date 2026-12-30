@@ -303,7 +303,7 @@ class _WipeLocalSheetState extends State<WipeLocalSheet> {
 /// Halaman lisensi bawaan Flutter (semua paket) ditambah aset di NOTICE.md.
 void openLicenses(BuildContext c) => showLicensePage(
   context: c,
-  applicationName: 'Catatku',
+  applicationName: 'Celengin',
   applicationVersion: appVersion,
   applicationLegalese:
       '© 2026 Hendra Irawan. Semua hak dilindungi.\n'

@@ -315,7 +315,7 @@ class _SyncSheetState extends State<SyncSheet> {
         svc.repo.settings.syncPhotos
             ? 'Salinan kecilnya dikirim terenkripsi. Nyalakan juga di '
                   'perangkat lain.'
-            : 'Perbarui Catatku di semua perangkat dulu sebelum dinyalakan.',
+            : 'Perbarui Celengin di semua perangkat dulu sebelum dinyalakan.',
       ),
     ),
     if (svc.photosFull)

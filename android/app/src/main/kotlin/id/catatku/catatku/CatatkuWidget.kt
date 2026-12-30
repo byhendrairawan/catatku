@@ -29,8 +29,8 @@ class CatatkuWidget : HomeWidgetProvider() {
         if (day.isNotEmpty() && day != now) "Belum ada belanja hari ini"
         else widgetData.getString("today", "Belum ada catatan hari ini")
     val amount =
-        if (until.isNotEmpty() && now > until) "Buka Catatku"
-        else widgetData.getString("amount", "Buka Catatku")
+        if (until.isNotEmpty() && now > until) "Buka Celengin"
+        else widgetData.getString("amount", "Buka Celengin")
     // Rangkaian hari mencatat, selama masih menyala.
     val streak = widgetData.getString("streak", "") ?: ""
     val alive = streak.isNotEmpty() && now <= (widgetData.getString("streak_until", "") ?: "")

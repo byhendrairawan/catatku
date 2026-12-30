@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Catatku bot Telegram (gabungan semua berkas supabase/functions/telegram-bot, v1.46.0).
+// Celengin bot Telegram (gabungan semua berkas supabase/functions/telegram-bot, v1.46.0).
 // Untuk deploy lewat editor Dashboard Supabase (satu berkas). Buat ulang:
 //   cd supabase/functions/telegram-bot && deno bundle -o bundle/index.ts index.ts (lalu tambah @ts-nocheck)
 // lib/keywords.ts
@@ -547,7 +547,7 @@ function freshness(s, now, offsetMin) {
   const today = localNow(now, offsetMin).ymd;
   if (l.ymd === today) return `Data per hari ini ${hm}`;
   if (l.ymd === addDays(today, -1)) return `Data per kemarin ${hm}`;
-  return `Data per ${tanggal(l.ymd, false)} ${hm}. Buka Catatku supaya terbaru`;
+  return `Data per ${tanggal(l.ymd, false)} ${hm}. Buka Celengin supaya terbaru`;
 }
 function topLines(top, cur, n = 3) {
   return top.slice(0, n).map(([name, v]) =>
@@ -661,7 +661,7 @@ function dailyReport(s, today, pending) {
   }
   if (pending > 0) {
     parts.push(
-      `${pending} catatan dari Telegram belum masuk. Buka Catatku untuk menyimpannya.`,
+      `${pending} catatan dari Telegram belum masuk. Buka Celengin untuk menyimpannya.`,
     );
   }
   parts.push('Ada yang belum dicatat? Balas saja, mis. "bakso 15rb".');
@@ -709,7 +709,7 @@ var HELP = [
   "  \u2022 <code>kopi 18rb, parkir 2rb</code> (beberapa sekaligus)",
   "  \u2022 kirim <b>foto struk</b> (boleh dengan keterangan)",
   "Satuan: rb = ribu, jt = juta, M = miliar.",
-  "Catatan masuk ke Catatku saat aplikasi dibuka dan sinkron.",
+  "Catatan masuk ke Celengin saat aplikasi dibuka dan sinkron.",
   "",
   '\u{1F4CA} <b>Cek cepat</b> (aktifkan "Ringkasan untuk bot" di aplikasi):',
   "/saldo \xB7 /hariini \xB7 /bulanini \xB7 /budget \xB7 /tagihan",
@@ -717,15 +717,15 @@ var HELP = [
   "/batal membatalkan kiriman terakhir \xB7 /putus memutuskan akun",
 ].join("\n");
 var NOT_YOU =
-  "\u26A0\uFE0F Catatan yang kamu kirim ke sini masuk ke akun Catatku pembuat kode ini. Bukan kamu yang membuat kodenya? Kirim /putus sekarang.";
+  "\u26A0\uFE0F Catatan yang kamu kirim ke sini masuk ke akun Celengin pembuat kode ini. Bukan kamu yang membuat kodenya? Kirim /putus sekarang.";
 var NOT_LINKED = [
-  "Halo! Aku bot Catatku. Hubungkan dulu dengan akunmu:",
-  "1. Buka Catatku \u203A Pengaturan \u203A Bot Telegram (perlu masuk Sinkronisasi).",
+  "Halo! Aku bot Celengin. Hubungkan dulu dengan akunmu:",
+  "1. Buka Celengin \u203A Pengaturan \u203A Bot Telegram (perlu masuk Sinkronisasi).",
   "2. Ketuk <b>Buat kode</b>, lalu kirim ke sini: <code>/start KODE</code>",
 ].join("\n");
 var NEED_SUMMARY = [
   "Perintah ini butuh ringkasan dari aplikasi.",
-  "Aktifkan di Catatku \u203A Pengaturan \u203A Bot Telegram \u203A <b>Ringkasan untuk bot</b>, lalu buka aplikasi sekali supaya ringkasannya terkirim.",
+  "Aktifkan di Celengin \u203A Pengaturan \u203A Bot Telegram \u203A <b>Ringkasan untuk bot</b>, lalu buka aplikasi sekali supaya ringkasannya terkirim.",
 ].join("\n");
 function kindLabel(q) {
   return q.kind === "income" ? "\u2795 Masuk" : "\u2796 Keluar";
@@ -757,16 +757,16 @@ async function handleUpdate(u, d) {
       : msg.from?.first_name ?? "";
     if (await d.store.linkByChat(chat)) {
       return say(
-        "Chat ini sudah terhubung dengan akun Catatku. Kirim /putus dulu bila ingin menghubungkan akun lain.",
+        "Chat ini sudah terhubung dengan akun Celengin. Kirim /putus dulu bila ingin menghubungkan akun lain.",
       );
     }
     const uid = await d.store.redeem(cmd[1], chat, name);
     if (!uid) {
       return say(
-        "Kode salah atau sudah kedaluwarsa (berlaku 15 menit). Buat kode baru di Catatku \u203A Pengaturan \u203A Bot Telegram.",
+        "Kode salah atau sudah kedaluwarsa (berlaku 15 menit). Buat kode baru di Celengin \u203A Pengaturan \u203A Bot Telegram.",
       );
     }
-    return say(`\u2705 Terhubung dengan Catatku!
+    return say(`\u2705 Terhubung dengan Celengin!
 
 ${NOT_YOU}
 
@@ -784,7 +784,7 @@ function isImageDoc(m) {
 async function inboxFull(link, d, say) {
   if (await d.store.inboxCount(link.user_id) < MAX_INBOX) return false;
   await say(
-    `Kotak masuk penuh (${MAX_INBOX} kiriman belum diambil). Buka Catatku supaya catatannya tersimpan, lalu coba lagi.`,
+    `Kotak masuk penuh (${MAX_INBOX} kiriman belum diambil). Buka Celengin supaya catatannya tersimpan, lalu coba lagi.`,
   );
   return true;
 }
@@ -818,7 +818,7 @@ Ketik /bantuan untuk semua perintah.`,
   return say(`\u2705 Dicatat:
 ${lines.join("\n")}
 
-<i>Masuk ke Catatku saat aplikasi dibuka. Kategori disesuaikan dengan kategorimu. Salah? /batal</i>`);
+<i>Masuk ke Celengin saat aplikasi dibuka. Kategori disesuaikan dengan kategorimu. Salah? /batal</i>`);
 }
 async function receipt(msg, link, d, say) {
   if (await inboxFull(link, d, say)) return;
@@ -870,7 +870,7 @@ async function receipt(msg, link, d, say) {
   const tail = keepPhoto
     ? "Foto struk ikut dilampirkan ke catatannya."
     : small
-    ? "Terlalu banyak kiriman menunggu, jadi fotonya tidak disimpan. Buka Catatku supaya kiriman lama masuk."
+    ? "Terlalu banyak kiriman menunggu, jadi fotonya tidak disimpan. Buka Celengin supaya kiriman lama masuk."
     : "Foto terlalu besar, jadi hanya hasil bacaannya yang disimpan.";
   if (fromCaption) {
     return say(`\u{1F9FE} Struk dicatat:
@@ -903,7 +903,7 @@ async function runCommand(name, link, d, say) {
     case "start":
     case "bantuan":
     case "help":
-      return say(`Akun Catatku sudah terhubung.
+      return say(`Akun Celengin sudah terhubung.
 
 ${HELP}`);
     case "batal": {
@@ -914,13 +914,13 @@ ${HELP}`);
       return say(
         ok
           ? "\u21A9\uFE0F Kiriman terakhir dibatalkan."
-          : "Tidak ada kiriman yang bisa dibatalkan (sudah masuk ke aplikasi atau lebih dari 24 jam). Hapus langsung di Catatku.",
+          : "Tidak ada kiriman yang bisa dibatalkan (sudah masuk ke aplikasi atau lebih dari 24 jam). Hapus langsung di Celengin.",
       );
     }
     case "putus":
       await d.store.unlink(link.user_id);
       return say(
-        "Akun Catatku sudah diputuskan. Kiriman yang belum diambil tetap menunggu di aplikasi. Hubungkan lagi kapan saja dengan kode baru.",
+        "Akun Celengin sudah diputuskan. Kiriman yang belum diambil tetap menunggu di aplikasi. Hubungkan lagi kapan saja dengan kode baru.",
       );
     case "saldo":
     case "hariini":
@@ -1320,7 +1320,7 @@ var COMMANDS = [
   },
   {
     command: "putus",
-    description: "Putuskan dari akun Catatku",
+    description: "Putuskan dari akun Celengin",
   },
 ];
 
@@ -1384,7 +1384,7 @@ Deno.serve(async (req) => {
     });
     await api.call("setMyDescription", {
       description:
-        'Catat keuangan ke aplikasi Catatku langsung dari chat: ketik "makan 25rb" atau kirim foto struk.',
+        'Catat keuangan ke aplikasi Celengin langsung dari chat: ketik "makan 25rb" atau kirim foto struk.',
     });
     const me = await api.call("getMe", {});
     await d.store.setBotUsername(me.username);
@@ -1395,7 +1395,7 @@ Deno.serve(async (req) => {
     });
   }
   if (req.method !== "POST") {
-    return new Response("Catatku bot", {
+    return new Response("Celengin bot", {
       status: 200,
     });
   }

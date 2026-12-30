@@ -7,9 +7,12 @@ import 'package:path_provider/path_provider.dart';
 
 import 'files.dart' show LocalBackup;
 
+/// Folder cadangan di Dokumen selama aplikasi ini masih bernama Catatku.
+const _oldSub = 'Catatku/cadangan';
+
 Future<String?> backupDir() async {
   Directory base;
-  var sub = 'Catatku/cadangan';
+  var sub = 'Celengin/cadangan';
   try {
     if (Platform.isAndroid) {
       base = (await getExternalStorageDirectory())!;
@@ -23,9 +26,48 @@ Future<String?> backupDir() async {
     sub = 'cadangan';
   }
   final d = Directory(p.join(base.path, sub));
+  if (sub != 'cadangan') {
+    adoptOldFolder(Directory(p.join(base.path, _oldSub)), d);
+  }
   await d.create(recursive: true);
+  adoptOldNames(d.path);
   await ownerOnly(d.path);
   return d.path;
+}
+
+/// Memindahkan folder cadangan [old] ke [now] sekali saja, bersama semua isinya.
+/// Folder "Catatku" di atasnya dihapus hanya bila sudah kosong.
+void adoptOldFolder(Directory old, Directory now) {
+  if (!old.existsSync() || now.existsSync()) return;
+  try {
+    now.parent.createSync(recursive: true);
+    old.renameSync(now.path);
+    if (old.parent.listSync().isEmpty) old.parent.deleteSync();
+  } catch (e) {
+    debugPrint('Memindahkan folder cadangan: $e');
+  }
+}
+
+final _oldName = RegExp(r'^catatku-(\d{8}|sebelum-pulihkan)\.json$');
+
+/// Cadangan otomatis bernama "catatku-…" diberi nama baru supaya tetap bisa
+/// dipulihkan, dirapikan, dan ikut terhapus saat data dihapus.
+void adoptOldNames(String dir) {
+  for (final f in Directory(dir).listSync().whereType<File>()) {
+    final m = _oldName.firstMatch(p.basename(f.path));
+    if (m == null) continue;
+    try {
+      final to = File(p.join(dir, 'celengin-${m[1]}.json'));
+      if (to.existsSync() &&
+          to.lastModifiedSync().isAfter(f.lastModifiedSync())) {
+        f.deleteSync();
+      } else {
+        f.renameSync(to.path);
+      }
+    } catch (e) {
+      debugPrint('Mengganti nama cadangan: $e');
+    }
+  }
 }
 
 final _private = <String>{};
@@ -43,7 +85,7 @@ Future<void> ownerOnly(String dir) async {
 
 /// Nama berkas cadangan otomatis. Berkas lain di folder yang sama (mis.
 /// cadangan yang disimpan sendiri oleh pengguna) tidak pernah disentuh.
-final _autoName = RegExp(r'^catatku-\d{8}\.json$');
+final _autoName = RegExp(r'^celengin-\d{8}\.json$');
 
 /// Cadangan otomatis di [dir], terbaru di atas.
 List<File> autoBackupsIn(String dir) =>
@@ -55,7 +97,7 @@ List<File> autoBackupsIn(String dir) =>
       ..sort((a, b) => p.basename(b.path).compareTo(p.basename(a.path)));
 
 /// Keadaan sebelum pemulihan terakhir (lihat restoreData).
-const undoBackupName = 'catatku-sebelum-pulihkan.json';
+const undoBackupName = 'celengin-sebelum-pulihkan.json';
 
 /// Salinan yang bisa dipulihkan di [dir]: cadangan otomatis, terbaru di atas,
 /// lalu keadaan sebelum pemulihan terakhir.
@@ -108,7 +150,7 @@ Future<String> writeAutoBackup(String dir, Uint8List json) async {
   String two(int n) => n.toString().padLeft(2, '0');
   final path = await _write(
     dir,
-    'catatku-${now.year}${two(now.month)}${two(now.day)}.json',
+    'celengin-${now.year}${two(now.month)}${two(now.day)}.json',
     json,
   );
   for (final old in autoBackupsIn(dir).skip(5)) {

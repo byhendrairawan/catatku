@@ -196,12 +196,12 @@ void main() {
     test('merapikan hanya menyentuh cadangan otomatis', () async {
       final dir = Directory.systemTemp.createTempSync('catatku');
       addTearDown(() => dir.deleteSync(recursive: true));
-      const manual = ['catatku-penting.json', 'catatku-20200101-0800.json'];
+      const manual = ['celengin-penting.json', 'celengin-20200101-0800.json'];
       for (final n in manual) {
         File('${dir.path}/$n').writeAsStringSync('punyaku');
       }
       for (var d = 1; d <= 7; d++) {
-        File('${dir.path}/catatku-2020010$d.json').writeAsStringSync('$d');
+        File('${dir.path}/celengin-2020010$d.json').writeAsStringSync('$d');
       }
       final path = await writeAutoBackup(dir.path, utf8.encode('baru'));
       expect(File(path).readAsStringSync(), 'baru');

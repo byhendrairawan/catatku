@@ -1,6 +1,6 @@
 project_id = "catatku"
 
-# Konfigurasi Supabase CLI untuk Edge Function Catatku.
+# Konfigurasi Supabase CLI untuk Edge Function Celengin.
 # Telegram dan pg_cron tidak mengirim JWT Supabase; keamanannya memakai
 # TELEGRAM_WEBHOOK_SECRET dan CRON_SECRET (lihat docs/telegram.md).
 [functions.telegram-bot]

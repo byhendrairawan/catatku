@@ -86,7 +86,7 @@ String snoozedText(String text, int later) {
   final s = text
       .replaceAll(
         'akan tercatat otomatis besok',
-        'tercatat otomatis saat Catatku dibuka',
+        'tercatat otomatis saat Celengin dibuka',
       )
       .replaceAll(' tinggal seminggu', ' sudah dekat')
       .replaceAll(' habis dua minggu lagi', ' segera habis')

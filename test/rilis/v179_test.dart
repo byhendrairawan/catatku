@@ -332,7 +332,7 @@ void main() {
       forcedKind: InstallKind.deb,
       installer: _Installer(),
       client: MockClient((_) async {
-        final name = 'catatku_${version}_amd64.deb';
+        final name = 'celengin_${version}_amd64.deb';
         return http.Response(
           jsonEncode({
             'tag_name': 'v$version',

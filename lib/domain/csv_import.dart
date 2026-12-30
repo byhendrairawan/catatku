@@ -1,4 +1,4 @@
-/// Mengubah isi CSV (mutasi bank, ekspor aplikasi lain, atau ekspor Catatku
+/// Mengubah isi CSV (mutasi bank, ekspor aplikasi lain, atau ekspor Celengin
 /// sendiri) menjadi catatan, lengkap dengan dompet, kategori, dan transfernya.
 library;
 
@@ -37,7 +37,7 @@ class CsvResult {
   });
   final List<Txn> txns;
 
-  /// Dompet dan kategori yang ada di berkas tetapi belum ada di Catatku.
+  /// Dompet dan kategori yang ada di berkas tetapi belum ada di Celengin.
   final List<Account> accounts;
   final List<Category> categories;
 
@@ -84,7 +84,7 @@ String _dayFirst(String s) => s.replaceFirstMapped(
   (m) => '${m[3]}${m[2]}${m[1]}',
 );
 
-/// "Makan > Kopi" dan "Makan: Kopi" menjadi "Makan/Kopi", seperti di Catatku.
+/// "Makan > Kopi" dan "Makan: Kopi" menjadi "Makan/Kopi", seperti di Celengin.
 String _path(String s) =>
     s.trim().replaceAll(RegExp(r'\s*(?: > |: | / )\s*'), '/');
 

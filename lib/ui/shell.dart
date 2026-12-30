@@ -87,7 +87,7 @@ class ShellState extends State<Shell> {
     Notifier.onOpen(_fromNotice);
     listenShare(_fromShare);
     unawaited(_takeLostScan());
-    // Notifikasi bank dititipkan ke layanan Android selagi Catatku tertutup.
+    // Notifikasi bank dititipkan ke layanan Android selagi Celengin tertutup.
     _life = AppLifecycleListener(onResume: _takeBank);
     _takeBank();
     final r = AppScope.read(context);

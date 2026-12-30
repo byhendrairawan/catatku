@@ -22,7 +22,7 @@ class Biometric {
     }
   }
 
-  static Future<bool> authenticate([String reason = 'Buka Catatku']) async {
+  static Future<bool> authenticate([String reason = 'Buka Celengin']) async {
     if (!platformOk) return false;
     try {
       return await _a.authenticate(

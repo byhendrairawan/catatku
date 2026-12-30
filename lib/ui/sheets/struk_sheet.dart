@@ -43,7 +43,7 @@ class _StrukSheetState extends State<StrukSheet> {
       final ok = await sharePng(
         data!.buffer.asUint8List(),
         'struk-${month.toLowerCase().replaceAll(' ', '-')}.png',
-        'Struk belanjaku $month dari Catatku',
+        'Struk belanjaku $month dari Celengin',
       );
       if (ok && !canShareFiles && mounted) toast(context, 'Gambar disimpan');
     } catch (_) {
@@ -229,7 +229,7 @@ class StrukPoster extends StatelessWidget {
                           const Center(child: BrandMark(size: 44)),
                           const SizedBox(height: 8),
                           Text(
-                            'Catatku',
+                            'Celengin',
                             textAlign: TextAlign.center,
                             style: strong.copyWith(fontSize: 18),
                           ),

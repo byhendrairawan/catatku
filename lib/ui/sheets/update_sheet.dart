@@ -23,12 +23,12 @@ final appMessenger = GlobalKey<ScaffoldMessengerState>();
 Future<void> autoCheckUpdate(Repository r) async {
   final u = Updater.instance;
   if (await u.justUpdated(r)) {
-    _tell('Catatku sudah diperbarui ke versi $appVersion');
+    _tell('Celengin sudah diperbarui ke versi $appVersion');
   }
   final rel = await u.check(r);
   if (rel == null || Updater.skipped(r, rel.version)) return;
   _tell(
-    'Catatku ${rel.version} sudah tersedia',
+    'Celengin ${rel.version} sudah tersedia',
     label: u.inApp ? 'Perbarui' : 'Lihat',
     onPressed: () => _openAnywhere(start: u.inApp),
   );
@@ -139,7 +139,7 @@ class _UpdateSheetState extends State<UpdateSheet> with WidgetsBindingObserver {
       await u.install(r);
     } else {
       _tell(
-        'Pembaruan Catatku siap dipasang',
+        'Pembaruan Celengin siap dipasang',
         label: 'Pasang',
         onPressed: _openAnywhere,
       );
@@ -193,7 +193,7 @@ class _UpdateSheetState extends State<UpdateSheet> with WidgetsBindingObserver {
           const SizedBox(height: 8),
           Text(
             u.phase == UpdatePhase.restarting
-                ? 'Membuka ulang Catatku…'
+                ? 'Membuka ulang Celengin…'
                 : u.kind == InstallKind.deb
                 ? 'Memasang… Masukkan kata sandi komputer bila diminta.'
                 : 'Memasang…',
@@ -202,7 +202,7 @@ class _UpdateSheetState extends State<UpdateSheet> with WidgetsBindingObserver {
         ],
         UpdatePhase.permission => [
           Text(
-            'Android perlu izin Anda sekali saja supaya Catatku bisa memasang '
+            'Android perlu izin Anda sekali saja supaya Celengin bisa memasang '
             'pembaruannya sendiri. Nyalakan "Izinkan dari sumber ini", lalu '
             'kembali ke sini.',
             style: TextStyle(color: context.c.ink),
@@ -229,9 +229,9 @@ class _UpdateSheetState extends State<UpdateSheet> with WidgetsBindingObserver {
       const SizedBox(height: 6),
       Text(
         android
-            ? 'Catatku menutup sebentar saat dipasang. Ketuk pemberitahuannya '
+            ? 'Celengin menutup sebentar saat dipasang. Ketuk pemberitahuannya '
                   'untuk membuka lagi. Data Anda tetap aman.'
-            : 'Catatku menutup sebentar lalu terbuka lagi sendiri. Data Anda '
+            : 'Celengin menutup sebentar lalu terbuka lagi sendiri. Data Anda '
                   'tetap aman.',
         style: mute,
       ),
@@ -250,7 +250,7 @@ class _UpdateSheetState extends State<UpdateSheet> with WidgetsBindingObserver {
         children: [
           const PanelHeader(
             'Pembaruan aplikasi',
-            subtitle: 'Terpasang: Catatku $appVersion',
+            subtitle: 'Terpasang: Celengin $appVersion',
           ),
           panelBody([
             if (u.checking)
@@ -262,7 +262,7 @@ class _UpdateSheetState extends State<UpdateSheet> with WidgetsBindingObserver {
               Text(u.error!, style: TextStyle(color: context.c.expense))
             else if (u.available) ...[
               Text(
-                'Catatku ${rel!.version} sudah tersedia.',
+                'Celengin ${rel!.version} sudah tersedia.',
                 style: context.heading,
               ),
               // Isinya petunjuk mengunduh, tidak perlu bila dipasang dari sini.

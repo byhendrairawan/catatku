@@ -1,7 +1,7 @@
 # Cadangan ke Google Drive
 
-Catatku bisa menyimpan satu salinan data per hari ke Google Drive pengguna
-(folder **Catatku Cadangan**, 14 salinan terakhir ditambah satu
+Celengin bisa menyimpan satu salinan data per hari ke Google Drive pengguna
+(folder **Celengin Cadangan**, 14 salinan terakhir ditambah satu
 per hari dan satu per bulan untuk yang lebih lama, format `.json.gz`).
 Fitur ini opsional dan terpisah dari sinkronisasi Supabase.
 
@@ -31,7 +31,7 @@ Fitur ini opsional dan terpisah dari sinkronisasi Supabase.
    proyek baru, mis. `catatku`.
 2. **APIs & Services › Library**: aktifkan **Google Drive API**.
 3. **Google Auth Platform › Branding** (dulu *OAuth consent screen*): isi nama
-   aplikasi `Catatku`, email dukungan, dan email developer. Jenis pengguna
+   aplikasi `Celengin`, email dukungan, dan email developer. Jenis pengguna
    **External**.
 4. **Data access**: tambahkan cakupan `.../auth/drive.file`. Cakupan ini
    *non-sensitive*, jadi tidak perlu verifikasi Google.

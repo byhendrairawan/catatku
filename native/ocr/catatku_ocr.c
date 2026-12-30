@@ -42,7 +42,7 @@ static int ok(const OrtApi* ort, OrtStatus* s) {
 
 #ifdef _WIN32
 // Windows membawa onnxruntime.dll sendiri di System32, versi lama, dan bisa
-// termuat lebih dulu. Karena itu milik Catatku dimuat dengan alamat lengkap,
+// termuat lebih dulu. Karena itu milik Celengin dimuat dengan alamat lengkap,
 // dari folder yang sama dengan pustaka ini.
 static const OrtApiBase* api_base(void) {
   static const wchar_t name[] = L"onnxruntime.dll";

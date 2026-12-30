@@ -18,12 +18,12 @@ abstract class KeyVault {
   Future<void> write(String value);
 }
 
-/// Catatku sudah terbuka di jendela lain. Dua aplikasi yang menulis ke berkas
+/// Celengin sudah terbuka di jendela lain. Dua aplikasi yang menulis ke berkas
 /// yang sama saling menimpa, jadi yang kedua tidak boleh membukanya.
 class DbInUse implements Exception {
   const DbInUse();
   @override
-  String toString() => 'Catatku sudah terbuka di jendela lain';
+  String toString() => 'Celengin sudah terbuka di jendela lain';
 }
 
 /// Database terenkripsi ada, tetapi kuncinya tidak bisa dibaca.

@@ -16,7 +16,7 @@ class UpdateFailure implements Exception {
   String toString() => message;
 }
 
-/// Mengunduh dan memasang rilis Catatku di perangkat ini.
+/// Mengunduh dan memasang rilis Celengin di perangkat ini.
 abstract class UpdateInstaller {
   const UpdateInstaller();
 
@@ -42,7 +42,7 @@ abstract class UpdateInstaller {
   Future<void> install(InstallKind kind, String path) =>
       throw UnsupportedError('install');
 
-  /// Menutup Catatku lalu membukanya lagi (komputer).
+  /// Menutup Celengin lalu membukanya lagi (komputer).
   Future<void> restart(InstallKind kind) async {}
 
   /// Menghapus unduhan yang versinya sudah terpasang.

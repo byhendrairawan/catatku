@@ -204,7 +204,7 @@ class ScanTrouble extends StatelessWidget {
               ? 'Kamera belum diizinkan'
               : 'Kamera belum bisa dipakai',
           subtitle: denied
-              ? 'Izinkan kamera untuk Catatku di pengaturan perangkat, lalu buka lagi halaman ini.'
+              ? 'Izinkan kamera untuk Celengin di pengaturan perangkat, lalu buka lagi halaman ini.'
               : 'Kode barang tetap bisa diketik atau dipindai dengan alat pindai.',
         ),
       ),

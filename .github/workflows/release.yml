@@ -57,7 +57,7 @@ jobs:
 
       - name: Build APK universal
         run: flutter build apk --release --split-debug-info=build/symbols --dart-define=GDRIVE_CLIENT_ID=${{ secrets.GDRIVE_CLIENT_ID }} --dart-define=GDRIVE_CLIENT_SECRET=${{ secrets.GDRIVE_CLIENT_SECRET }} --build-number=$BUILD_NO
-      - run: cp build/app/outputs/flutter-apk/app-release.apk Catatku-${TAG}.apk
+      - run: cp build/app/outputs/flutter-apk/app-release.apk Celengin-${TAG}.apk
       - name: Build APK per arsitektur (lebih kecil)
         # versionCode sama dengan APK universal, jadi keduanya bisa saling
         # menimpa saat pembaruan.
@@ -65,7 +65,7 @@ jobs:
           echo "force-version-code-ignoring-abi=true" >> android/gradle.properties
           flutter build apk --release --split-debug-info=build/symbols --split-per-abi --dart-define=GDRIVE_CLIENT_ID=${{ secrets.GDRIVE_CLIENT_ID }} --dart-define=GDRIVE_CLIENT_SECRET=${{ secrets.GDRIVE_CLIENT_SECRET }} --build-number=$BUILD_NO
           for a in arm64-v8a armeabi-v7a x86_64; do
-            cp build/app/outputs/flutter-apk/app-$a-release.apk Catatku-${TAG}-$a.apk
+            cp build/app/outputs/flutter-apk/app-$a-release.apk Celengin-${TAG}-$a.apk
           done
       - name: Simbol untuk membaca catatan galat
         run: (cd build/symbols && zip -qr "../../simbol-android-${TAG}.zip" .)
@@ -75,9 +75,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tool/release_notes.sh "$TAG" > notes.md
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" Catatku-${TAG}.apk Catatku-${TAG}-arm64-v8a.apk \
-            Catatku-${TAG}-armeabi-v7a.apk Catatku-${TAG}-x86_64.apk "simbol-android-${TAG}.zip" \
-            --target "${{ github.sha }}" --title "Catatku $TAG" --notes-file notes.md
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" Celengin-${TAG}.apk Celengin-${TAG}-arm64-v8a.apk \
+            Celengin-${TAG}-armeabi-v7a.apk Celengin-${TAG}-x86_64.apk "simbol-android-${TAG}.zip" \
+            --target "${{ github.sha }}" --title "Celengin $TAG" --notes-file notes.md
 
   linux:
     needs: apk
@@ -124,8 +124,8 @@ jobs:
         shell: pwsh
         run: |
           $ver = "${env:TAG}".TrimStart('v')
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$ver" "/DTag=${env:TAG}" tool\catatku.iss
-          Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath "dist\Catatku-${env:TAG}-windows-x64.zip"
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$ver" "/DTag=${env:TAG}" tool\celengin.iss
+          Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath "dist\Celengin-${env:TAG}-windows-x64.zip"
           Compress-Archive -Path build\symbols\* -DestinationPath "dist\simbol-windows-${env:TAG}.zip"
           Get-ChildItem dist
       - name: Tambahkan ke rilis

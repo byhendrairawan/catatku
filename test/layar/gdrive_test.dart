@@ -22,6 +22,7 @@ class FakeGoogle {
   var revoked = false;
   var seq = 0;
   String? folderId;
+  var folderName = driveFolderName;
   var trashed = false; // foldernya dibuang pengguna dari Drive
   var pruneFails = false;
   final photos = <String, (String, List<int>)>{}; // id -> nama, isi
@@ -91,7 +92,8 @@ class FakeGoogle {
       if (qq.contains('mimeType')) {
         return _j({
           'files': [
-            if (folderId != null && !trashed) {'id': folderId},
+            if (folderId != null && !trashed)
+              {'id': folderId, 'name': folderName},
           ],
         });
       }
@@ -113,10 +115,10 @@ class FakeGoogle {
             );
       return _j({'files': list});
     }
-    if (q.method == 'GET' && u.queryParameters['fields'] == 'id,trashed') {
+    if (q.method == 'GET' && u.queryParameters['fields'] == 'id,name,trashed') {
       final id = u.pathSegments.last;
       return id == folderId
-          ? _j({'id': id, 'trashed': trashed})
+          ? _j({'id': id, 'name': folderName, 'trashed': trashed})
           : _j({
               'error': {'message': 'File not found'},
             }, 404);
@@ -165,6 +167,10 @@ class FakeGoogle {
         'data': bytes.sublist(start, end),
       };
       return _j({'id': id});
+    }
+    if (q.method == 'PATCH' && u.pathSegments.last == folderId) {
+      folderName = (jsonDecode(q.body) as Map)['name'] as String;
+      return _j({'id': folderId});
     }
     if (q.method == 'DELETE') {
       if (pruneFails) return _j({'error': 'sibuk'}, 503);
@@ -220,6 +226,35 @@ void main() {
     await c.disconnect();
     expect(s.driveConnected, isFalse);
     expect(g.revoked, isTrue);
+  });
+
+  test('folder dari masa Catatku tetap dipakai dan diganti namanya', () async {
+    // [cached]: perangkat lama yang ingat id foldernya, dan perangkat baru yang
+    // mencarinya menurut nama.
+    for (final cached in [true, false]) {
+      final g = FakeGoogle()
+        ..folderId = 'lama'
+        ..folderName = 'Catatku Cadangan';
+      final s = Settings()
+        ..extra['gd_client_id'] = 'klien'
+        ..extra['gd_refresh'] = 'segar';
+      if (cached) s.extra['gd_folder'] = 'lama';
+      final asked = <String>[];
+      final c = DriveClient(
+        s,
+        client: MockClient((q) {
+          asked.add(q.url.queryParameters['q'] ?? '');
+          return g.handle(q);
+        }),
+      );
+      await c.upload('{"n":1}');
+      expect(s.extra['gd_folder'], 'lama');
+      expect(g.folderName, 'Celengin Cadangan');
+      expect(g.files, hasLength(1));
+      if (!cached) {
+        expect(asked.join(), contains("name = 'Catatku Cadangan'"));
+      }
+    }
   });
 
   test('folder di tempat sampah tidak dipakai lagi', () async {

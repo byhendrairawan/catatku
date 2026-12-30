@@ -23,8 +23,7 @@ enum Motif {
   megamendung,
 }
 
-/// Sampul buku catatan berjilid spiral, bentuk khas Catatku (sama dengan
-/// bukunya di logo): sampul batik, tumpukan kertas di bawahnya, dan kawat
+/// Sampul buku catatan berjilid spiral, bentuk khas aplikasi ini: sampul batik, tumpukan kertas di bawahnya, dan kawat
 /// jilid di tepi atas. Sudut, jilid, dan gambar sampulnya mengikuti tema.
 class NotebookCover extends StatelessWidget {
   const NotebookCover({
@@ -306,7 +305,7 @@ class TumpalPainter extends CustomPainter {
   bool shouldRepaint(covariant TumpalPainter o) => false;
 }
 
-/// Koin emas dari logo Catatku.
+/// Koin emas dari logo Celengin.
 class CoinPainter extends CustomPainter {
   const CoinPainter({this.rim});
 

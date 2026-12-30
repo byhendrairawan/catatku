@@ -1,4 +1,4 @@
-# Catatku
+# Celengin
 
 [![CI](https://github.com/byhendrairawan/catatku/actions/workflows/ci.yml/badge.svg)](https://github.com/byhendrairawan/catatku/actions/workflows/ci.yml)
 [![Rilis terbaru](https://img.shields.io/github/v/release/byhendrairawan/catatku?label=rilis)](https://github.com/byhendrairawan/catatku/releases/latest)
@@ -7,7 +7,7 @@ Aplikasi catatan keuangan pribadi untuk Android, Windows, Linux, web, iOS, dan m
 
 **Offline lebih dulu, sinkron bila Anda mau.** Secara bawaan semua data tersimpan hanya di perangkat, tanpa akun dan tanpa server. Tidak ada iklan, pelacak, atau analitik.
 
-![Beranda, Statistik, dan Dompet Catatku dalam tiga tema: Lukisan kertas, Lukisan Jepang, dan Batik Jawa](docs/gambar/layar.webp)
+![Beranda, Statistik, dan Dompet Celengin dalam tiga tema: Lukisan kertas, Lukisan Jepang, dan Batik Jawa](docs/gambar/layar.webp)
 
 ## Unduh
 
@@ -15,11 +15,11 @@ Semua berkas ada di [halaman rilis terbaru](https://github.com/byhendrairawan/ca
 
 | Perangkat | Berkas |
 |---|---|
-| Android (2017 ke atas) | `Catatku-…-arm64-v8a.apk` |
-| Android lain | `Catatku-….apk`, cocok untuk semua HP |
-| Windows 10/11 | `Catatku-…-windows-setup.exe` |
-| Linux Mint, Ubuntu, Debian | `catatku_…_amd64.deb` |
-| Linux lain | `Catatku-…-linux-x64.tar.gz` |
+| Android (2017 ke atas) | `Celengin-…-arm64-v8a.apk` |
+| Android lain | `Celengin-….apk`, cocok untuk semua HP |
+| Windows 10/11 | `Celengin-…-windows-setup.exe` |
+| Linux Mint, Ubuntu, Debian | `celengin_…_amd64.deb` |
+| Linux lain | `Celengin-…-linux-x64.tar.gz` |
 
 Versi iOS dan macOS belum dirilis; keduanya bisa dibangun sendiri di Mac.
 

@@ -75,7 +75,7 @@ String _sha256(Object? digest) => digest is! String
               ?.group(1) ??
           '';
 
-/// Versi di dalam nama berkas unduhan, mis. "Catatku-v1.77.0.apk" → "1.77.0".
+/// Versi di dalam nama berkas unduhan, mis. "Celengin-v1.77.0.apk" → "1.77.0".
 String? versionInName(String name) =>
     RegExp(r'\d+\.\d+\.\d+').firstMatch(name)?.group(0);
 

@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'look.dart';
 import 'ph.dart';
 
-/// Sistem desain Catatku. Semua teks utama lolos kontras WCAG AA.
+/// Sistem desain Celengin. Semua teks utama lolos kontras WCAG AA.
 const kFont = 'Figtree';
 
 /// Huruf berlebar tetap untuk kode dan catatan teknis. Dibawa sendiri karena nama
@@ -143,7 +143,7 @@ extension ColorsX on BuildContext {
 bool isBigText(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(10) > 13;
 
-/// Roda warna permata Catatku. Warna kategori bisa apa saja (pilihan pengguna,
+/// Roda warna permata Celengin. Warna kategori bisa apa saja (pilihan pengguna,
 /// pastel lama, atau hasil hitungan yang terlalu menyala), jadi untuk ditampilkan
 /// ronanya dipetakan ke sini: tetap mudah dibedakan, tetapi serasi bersama.
 const _jewels = <(double, Color)>[

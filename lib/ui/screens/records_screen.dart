@@ -522,7 +522,7 @@ Widget? _reminderBanner(BuildContext context, DateTime now) {
           context,
           ok
               ? 'Sampai nanti malam. Jamnya bisa diubah di Pengaturan'
-              : 'Izinkan notifikasi Catatku di pengaturan HP',
+              : 'Izinkan notifikasi Celengin di pengaturan HP',
         );
       }
     },

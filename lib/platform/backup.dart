@@ -119,13 +119,13 @@ void applyPortableSettings(Settings s, Map<Object?, Object?> from) {
 
 /// Membaca teks cadangan JSON menjadi daftar entitas. Baris yang rusak
 /// dilewati supaya data lain tetap bisa diselamatkan; banyaknya dilaporkan ke
-/// [onSkipped]. Melempar [FormatException] bila bukan cadangan Catatku.
+/// [onSkipped]. Melempar [FormatException] bila bukan cadangan Celengin.
 List<Entity> parseBackup(String text, {void Function(int n)? onSkipped}) =>
     _parse(jsonDecode(text), onSkipped);
 
 List<Entity> _parse(Object? j, [void Function(int n)? onSkipped]) {
   if (j is! Map || j['app'] != 'catatku') {
-    throw const FormatException('Bukan cadangan Catatku');
+    throw const FormatException('Bukan cadangan Celengin');
   }
   final out = <Entity>[];
   var bad = 0;
@@ -227,7 +227,7 @@ BackupData readBackup(List<int> bytes) {
   if (!zipped) return BackupData(decodeBackup(bytes));
   final zip = ZipDecoder().decodeBytes(bytes);
   final json = zip.findFile(_jsonName);
-  if (json == null) throw const FormatException('Bukan cadangan Catatku');
+  if (json == null) throw const FormatException('Bukan cadangan Celengin');
   return BackupData(utf8.decode(json.content), {
     for (final f in zip.files)
       if (f.isFile && f.name.startsWith(_photoDir))

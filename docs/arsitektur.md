@@ -1,6 +1,6 @@
 # Arsitektur
 
-Catatku adalah satu aplikasi Flutter yang bekerja penuh tanpa internet. Server
+Celengin adalah satu aplikasi Flutter yang bekerja penuh tanpa internet. Server
 (Supabase) hanya dipakai bila sinkronisasi, buku bersama, atau bot Telegram
 dinyalakan.
 

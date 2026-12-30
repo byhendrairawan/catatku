@@ -14,7 +14,7 @@ import java.io.File
 import kotlin.concurrent.thread
 
 /**
- * Memasang pembaruan Catatku lewat PackageInstaller, tanpa membuka peramban atau
+ * Memasang pembaruan Celengin lewat PackageInstaller, tanpa membuka peramban atau
  * pengelola berkas. Android sendiri yang memastikan tanda tangan APK sama dengan
  * aplikasi yang terpasang.
  */
@@ -31,7 +31,7 @@ object AppUpdate {
   /** Pemasangan yang sedang ditunggu; kabar dari percobaan lama diabaikan. */
   @Volatile private var current = -1
 
-  /** true bila Android mengizinkan Catatku memasang pembaruan. */
+  /** true bila Android mengizinkan Celengin memasang pembaruan. */
   fun allowed(c: Context): Boolean =
       Build.VERSION.SDK_INT < Build.VERSION_CODES.O || c.packageManager.canRequestPackageInstalls()
 
@@ -51,7 +51,7 @@ object AppUpdate {
   }
 
   private fun commit(c: Context, apk: File) {
-    // Hanya berkas yang diunduh Catatku sendiri.
+    // Hanya berkas yang diunduh Celengin sendiri.
     require(apk.canonicalPath.startsWith(c.cacheDir.canonicalPath + File.separator))
     val installer = c.packageManager.packageInstaller
     // Sisa percobaan yang batal masih memakan tempat sebesar APK-nya.
@@ -130,13 +130,13 @@ object AppUpdate {
     val manager = c.getSystemService(NotificationManager::class.java)
     manager.createNotificationChannel(
         NotificationChannel(CHANNEL, "Pembaruan", NotificationManager.IMPORTANCE_HIGH).apply {
-          description = "Kabar setelah Catatku selesai diperbarui"
+          description = "Kabar setelah Celengin selesai diperbarui"
         })
     manager.notify(
         NOTICE_ID,
         android.app.Notification.Builder(c, CHANNEL)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("Catatku sudah diperbarui")
+            .setContentTitle("Celengin sudah diperbarui")
             .setContentText("Ketuk untuk membukanya lagi.")
             .setAutoCancel(true)
             .setContentIntent(

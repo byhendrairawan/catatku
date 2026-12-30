@@ -55,7 +55,7 @@ class EncryptionInfo extends StatelessWidget {
             ),
             point(
               PhB.lightning,
-              'Tidak perlu diatur apa pun. Catatku membuka dan mengunci datanya sendiri.',
+              'Tidak perlu diatur apa pun. Celengin membuka dan mengunci datanya sendiri.',
             ),
             if (s.autoBackup)
               point(

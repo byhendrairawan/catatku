@@ -182,7 +182,7 @@ class _UserProfileSheetState extends State<UserProfileSheet> {
           ),
           if (photoError)
             Text(
-              'Foto tidak bisa dibuka. Coba foto lain, atau izinkan Catatku memakai kamera dan galeri.',
+              'Foto tidak bisa dibuka. Coba foto lain, atau izinkan Celengin memakai kamera dan galeri.',
               textAlign: TextAlign.center,
               style: TextStyle(color: c.expense, fontSize: 13),
             ),

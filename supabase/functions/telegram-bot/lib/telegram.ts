@@ -97,5 +97,5 @@ export const COMMANDS = [
   { command: "tagihan", description: "Tagihan 14 hari ke depan" },
   { command: "batal", description: "Batalkan kiriman terakhir" },
   { command: "bantuan", description: "Cara memakai bot" },
-  { command: "putus", description: "Putuskan dari akun Catatku" },
+  { command: "putus", description: "Putuskan dari akun Celengin" },
 ];

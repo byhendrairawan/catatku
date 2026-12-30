@@ -183,10 +183,10 @@ class Notifier {
           notificationCategories: _categories,
         ),
         linux: const LinuxInitializationSettings(
-          defaultActionName: 'Buka Catatku',
+          defaultActionName: 'Buka Celengin',
         ),
         windows: const WindowsInitializationSettings(
-          appName: 'Catatku',
+          appName: 'Celengin',
           appUserModelId: 'HendraIrawan.Catatku',
           // Tetap: identitas pemanggil notifikasi aplikasi ini di Windows.
           guid: '6f1d3c3e-8a43-4b0e-9f0b-2c7d5a1e4b21',

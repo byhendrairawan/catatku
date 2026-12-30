@@ -49,7 +49,7 @@ const HELP = [
   "  • <code>kopi 18rb, parkir 2rb</code> (beberapa sekaligus)",
   "  • kirim <b>foto struk</b> (boleh dengan keterangan)",
   "Satuan: rb = ribu, jt = juta, M = miliar.",
-  "Catatan masuk ke Catatku saat aplikasi dibuka dan sinkron.",
+  "Catatan masuk ke Celengin saat aplikasi dibuka dan sinkron.",
   "",
   '📊 <b>Cek cepat</b> (aktifkan "Ringkasan untuk bot" di aplikasi):',
   "/saldo · /hariini · /bulanini · /budget · /tagihan",
@@ -58,17 +58,17 @@ const HELP = [
 ].join("\n");
 
 const NOT_YOU =
-  "⚠️ Catatan yang kamu kirim ke sini masuk ke akun Catatku pembuat kode ini. Bukan kamu yang membuat kodenya? Kirim /putus sekarang.";
+  "⚠️ Catatan yang kamu kirim ke sini masuk ke akun Celengin pembuat kode ini. Bukan kamu yang membuat kodenya? Kirim /putus sekarang.";
 
 const NOT_LINKED = [
-  "Halo! Aku bot Catatku. Hubungkan dulu dengan akunmu:",
-  "1. Buka Catatku › Pengaturan › Bot Telegram (perlu masuk Sinkronisasi).",
+  "Halo! Aku bot Celengin. Hubungkan dulu dengan akunmu:",
+  "1. Buka Celengin › Pengaturan › Bot Telegram (perlu masuk Sinkronisasi).",
   "2. Ketuk <b>Buat kode</b>, lalu kirim ke sini: <code>/start KODE</code>",
 ].join("\n");
 
 const NEED_SUMMARY = [
   "Perintah ini butuh ringkasan dari aplikasi.",
-  "Aktifkan di Catatku › Pengaturan › Bot Telegram › <b>Ringkasan untuk bot</b>, lalu buka aplikasi sekali supaya ringkasannya terkirim.",
+  "Aktifkan di Celengin › Pengaturan › Bot Telegram › <b>Ringkasan untuk bot</b>, lalu buka aplikasi sekali supaya ringkasannya terkirim.",
 ].join("\n");
 
 function kindLabel(q: Quick): string {
@@ -102,16 +102,16 @@ export async function handleUpdate(u: TgUpdate, d: Deps): Promise<void> {
       : msg.from?.first_name ?? "";
     if (await d.store.linkByChat(chat)) {
       return say(
-        "Chat ini sudah terhubung dengan akun Catatku. Kirim /putus dulu bila ingin menghubungkan akun lain.",
+        "Chat ini sudah terhubung dengan akun Celengin. Kirim /putus dulu bila ingin menghubungkan akun lain.",
       );
     }
     const uid = await d.store.redeem(cmd[1], chat, name);
     if (!uid) {
       return say(
-        "Kode salah atau sudah kedaluwarsa (berlaku 15 menit). Buat kode baru di Catatku › Pengaturan › Bot Telegram.",
+        "Kode salah atau sudah kedaluwarsa (berlaku 15 menit). Buat kode baru di Celengin › Pengaturan › Bot Telegram.",
       );
     }
-    return say(`✅ Terhubung dengan Catatku!\n\n${NOT_YOU}\n\n${HELP}`);
+    return say(`✅ Terhubung dengan Celengin!\n\n${NOT_YOU}\n\n${HELP}`);
   }
 
   const link = await d.store.linkByChat(chat);
@@ -133,7 +133,7 @@ async function inboxFull(
 ) {
   if (await d.store.inboxCount(link.user_id) < MAX_INBOX) return false;
   await say(
-    `Kotak masuk penuh (${MAX_INBOX} kiriman belum diambil). Buka Catatku supaya catatannya tersimpan, lalu coba lagi.`,
+    `Kotak masuk penuh (${MAX_INBOX} kiriman belum diambil). Buka Celengin supaya catatannya tersimpan, lalu coba lagi.`,
   );
   return true;
 }
@@ -167,7 +167,7 @@ async function record(
   return say(
     `✅ Dicatat:\n${
       lines.join("\n")
-    }\n\n<i>Masuk ke Catatku saat aplikasi dibuka. Kategori disesuaikan dengan kategorimu. Salah? /batal</i>`,
+    }\n\n<i>Masuk ke Celengin saat aplikasi dibuka. Kategori disesuaikan dengan kategorimu. Salah? /batal</i>`,
   );
 }
 
@@ -228,7 +228,7 @@ async function receipt(
   const tail = keepPhoto
     ? "Foto struk ikut dilampirkan ke catatannya."
     : small
-    ? "Terlalu banyak kiriman menunggu, jadi fotonya tidak disimpan. Buka Catatku supaya kiriman lama masuk."
+    ? "Terlalu banyak kiriman menunggu, jadi fotonya tidak disimpan. Buka Celengin supaya kiriman lama masuk."
     : "Foto terlalu besar, jadi hanya hasil bacaannya yang disimpan.";
   if (fromCaption) {
     return say(
@@ -266,7 +266,7 @@ async function runCommand(
     case "start":
     case "bantuan":
     case "help":
-      return say(`Akun Catatku sudah terhubung.\n\n${HELP}`);
+      return say(`Akun Celengin sudah terhubung.\n\n${HELP}`);
     case "batal": {
       const ok = await d.store.dropLastInbox(
         link.user_id,
@@ -275,13 +275,13 @@ async function runCommand(
       return say(
         ok
           ? "↩️ Kiriman terakhir dibatalkan."
-          : "Tidak ada kiriman yang bisa dibatalkan (sudah masuk ke aplikasi atau lebih dari 24 jam). Hapus langsung di Catatku.",
+          : "Tidak ada kiriman yang bisa dibatalkan (sudah masuk ke aplikasi atau lebih dari 24 jam). Hapus langsung di Celengin.",
       );
     }
     case "putus":
       await d.store.unlink(link.user_id);
       return say(
-        "Akun Catatku sudah diputuskan. Kiriman yang belum diambil tetap menunggu di aplikasi. Hubungkan lagi kapan saja dengan kode baru.",
+        "Akun Celengin sudah diputuskan. Kiriman yang belum diambil tetap menunggu di aplikasi. Hubungkan lagi kapan saja dengan kode baru.",
       );
     case "saldo":
     case "hariini":

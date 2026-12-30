@@ -101,7 +101,7 @@ class _StatementSheetState extends State<StatementSheet> {
     unawaited(openStatementReview(nav.context, s));
   }
 
-  /// Berkas hasil Ekspor CSV Catatku punya jenis, kategori, dan akun sendiri.
+  /// Berkas hasil Ekspor CSV Celengin punya jenis, kategori, dan akun sendiri.
   bool _ownExport(List<List<String>> t) {
     final h = [for (final x in t.first) x.toLowerCase()];
     return h.contains('jenis') && h.contains('kategori') && h.contains('akun');

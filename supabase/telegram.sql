@@ -1,4 +1,4 @@
--- Catatku: bot Telegram (jalankan sekali di Supabase › SQL Editor, SETELAH
+-- Celengin: bot Telegram (jalankan sekali di Supabase › SQL Editor, SETELAH
 -- supabase/sync.sql). Aman dijalankan berulang.
 --
 -- Prinsip privasi:

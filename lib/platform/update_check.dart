@@ -11,12 +11,12 @@ import 'notify.dart';
 import 'update_install.dart';
 import 'install_kind_web.dart' if (dart.library.io) 'install_kind_io.dart';
 
-/// Alamat rilis Catatku di GitHub (repo publik, tanpa token).
+/// Alamat rilis Celengin di GitHub (repo publik, tanpa token).
 const releasesApi =
     'https://api.github.com/repos/byhendrairawan/catatku/releases/latest';
 const releasesPage = 'https://github.com/byhendrairawan/catatku/releases';
 
-/// Alamat unduhan yang boleh dibuka: hanya halaman rilis Catatku.
+/// Alamat unduhan yang boleh dibuka: hanya halaman rilis Celengin.
 String safeDownloadUrl(String url) =>
     url == releasesPage || url.startsWith('$releasesPage/')
     ? url
@@ -93,7 +93,7 @@ class Updater extends ChangeNotifier {
             Uri.parse(releasesApi),
             headers: {
               'Accept': 'application/vnd.github+json',
-              'User-Agent': 'Catatku-app',
+              'User-Agent': 'Celengin-app',
             },
           )
           .timeout(const Duration(seconds: 15));
@@ -195,7 +195,7 @@ class Updater extends ChangeNotifier {
         return;
       }
       if (defaultTargetPlatform == TargetPlatform.android && !kIsWeb) {
-        // Dipakai untuk mengabari bahwa Catatku sudah selesai diperbarui.
+        // Dipakai untuk mengabari bahwa Celengin sudah selesai diperbarui.
         try {
           await Notifier.requestPermission();
         } catch (e) {

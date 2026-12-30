@@ -562,7 +562,7 @@ class _Code extends StatelessWidget {
   final String code, book;
 
   String get _message =>
-      'Ikut mencatat di buku "${clipText(book, 40)}" lewat Catatku: buka '
+      'Ikut mencatat di buku "${clipText(book, 40)}" lewat Celengin: buka '
       'Semua fitur, Buku bersama, Gabung, lalu tempel kode ini.\n\n$code';
 
   @override

@@ -1,4 +1,4 @@
-"""Membuat animasi Lottie milik Catatku sendiri (tanpa aset pihak ketiga).
+"""Membuat animasi Lottie milik Celengin sendiri (tanpa aset pihak ketiga).
 
   python3 tool/gen_lottie.py   ->  assets/lottie/{coins,sparkle,twinkle}.json
 

@@ -1,4 +1,4 @@
--- Catatku: sinkronisasi terenkripsi (jalankan sekali di Supabase › SQL Editor).
+-- Celengin: sinkronisasi terenkripsi (jalankan sekali di Supabase › SQL Editor).
 -- Server hanya menyimpan data yang sudah dienkripsi di perangkat (AES-256-GCM).
 
 create table if not exists public.vault_meta (
@@ -74,7 +74,7 @@ grant execute on function public.delete_my_account() to authenticated;
 --   3) batas pendaftaran akun baru (hook "Before User Created").
 -- Aman dijalankan berulang.
 
--- 1) Ukuran dan format. Data asli Catatku per baris < 2 KB (foto struk tidak
+-- 1) Ukuran dan format. Data asli Celengin per baris < 2 KB (foto struk tidak
 -- disinkronkan), jadi 64 KB sudah sangat longgar.
 alter table public.vault_items drop constraint if exists vault_items_batas;
 alter table public.vault_items add constraint vault_items_batas check (

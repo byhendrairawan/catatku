@@ -1,9 +1,9 @@
 name: catatku
-description: "Catatku: catatan keuangan pribadi yang rapi, offline, dan privat."
+description: "Celengin: catatan keuangan pribadi yang rapi, offline, dan privat."
 publish_to: 'none'
 
 # Ubah bersama appVersion di lib/core/version.dart (lihat docs/rilis.md).
-version: 1.87.0+95
+version: 1.88.0+96
 
 environment:
   sdk: ^3.14.2

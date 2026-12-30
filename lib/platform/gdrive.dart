@@ -19,11 +19,18 @@ const builtInDriveClientSecret = String.fromEnvironment('GDRIVE_CLIENT_SECRET');
 
 /// Cakupan paling sempit: aplikasi hanya melihat berkas yang dibuatnya sendiri.
 const driveScope = 'https://www.googleapis.com/auth/drive.file';
-const driveFolderName = 'Catatku Cadangan';
+
+/// Nama folder selama aplikasi ini masih bernama Catatku. Folder lama tetap
+/// dipakai (hanya namanya yang diganti) supaya cadangannya tidak terpisah.
+const _oldFolderNames = {
+  driveFolderName: 'Catatku Cadangan',
+  drivePhotoFolderName: 'Catatku Foto Struk',
+};
+const driveFolderName = 'Celengin Cadangan';
 
 /// Foto struk ditaruh di folder terpisah: versi lama merapikan isi folder
 /// cadangan dan akan ikut menghapus apa pun yang ada di dalamnya.
-const drivePhotoFolderName = 'Catatku Foto Struk';
+const drivePhotoFolderName = 'Celengin Foto Struk';
 
 /// Jumlah cadangan terbaru yang selalu disimpan di Drive. Dari yang lebih lama
 /// disisakan satu per hari dan satu per bulan (lihat [expiredBackups]).
@@ -352,19 +359,22 @@ class DriveClient {
       // sampah tetap "berhasil", padahal isinya ikut terhapus 30 hari lagi.
       final r = await _call(
         (auth) => _http.get(
-          Uri.parse('$_api/files/$cached?fields=id,trashed'),
+          Uri.parse('$_api/files/$cached?fields=id,name,trashed'),
           headers: auth,
         ),
       );
       if (r.statusCode != 404) _check(r, 'Memeriksa folder');
       if (r.statusCode != 404 && _json(r)['trashed'] != true) {
         _folderOk.add(key);
+        if (_json(r)['name'] == _oldFolderNames[title]) {
+          await _renameFolder(cached, title);
+        }
         return cached;
       }
       settings.extra.remove(key);
     }
     final q =
-        "name = '$title' and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
+        "(name = '$title' or name = '${_oldFolderNames[title]}') and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
     // Yang tertua lebih dulu: bila ada dua folder bernama sama, semua perangkat
     // memilih folder yang sama.
     final r = await _call(
@@ -373,7 +383,7 @@ class DriveClient {
           queryParameters: {
             'q': q,
             'orderBy': 'createdTime',
-            'fields': 'files(id)',
+            'fields': 'files(id,name)',
           },
         ),
         headers: auth,
@@ -384,6 +394,9 @@ class DriveClient {
     String id;
     if (files.isNotEmpty) {
       id = files.first['id'] as String;
+      if (files.first['name'] == _oldFolderNames[title]) {
+        await _renameFolder(id, title);
+      }
     } else {
       final c = await _call(
         (auth) => _http.post(
@@ -401,6 +414,22 @@ class DriveClient {
     settings.extra[key] = id;
     _folderOk.add(key);
     return id;
+  }
+
+  /// Gagal pun tidak apa-apa: foldernya dikenali dari id, bukan namanya.
+  Future<void> _renameFolder(String id, String title) async {
+    try {
+      final r = await _call(
+        (auth) => _http.patch(
+          Uri.parse('$_api/files/$id?fields=id'),
+          headers: {...auth, 'Content-Type': 'application/json'},
+          body: jsonEncode({'name': title}),
+        ),
+      );
+      _check(r, 'Mengganti nama folder');
+    } catch (e) {
+      debugPrint('Nama folder Drive: $e');
+    }
   }
 
   Future<List<DriveFile>> list() async {
@@ -440,7 +469,7 @@ class DriveClient {
     final t = now ?? DateTime.now();
     String two(int n) => n.toString().padLeft(2, '0');
     final name =
-        'catatku-${t.year}${two(t.month)}${two(t.day)}-${two(t.hour)}${two(t.minute)}.json.gz';
+        'celengin-${t.year}${two(t.month)}${two(t.day)}-${two(t.hour)}${two(t.minute)}.json.gz';
     // Cadangan besar dikompres di isolate lain supaya layar tidak tersendat.
     final data = json.length > 1 << 20
         ? await compute(_gzip, json)

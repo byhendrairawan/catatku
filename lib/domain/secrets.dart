@@ -79,4 +79,4 @@ bool luhn(String digits) {
 }
 
 String secretWarning(String kind) =>
-    'Catatan ini sepertinya berisi $kind. Sebaiknya jangan simpan data rahasia di Catatku.';
+    'Catatan ini sepertinya berisi $kind. Sebaiknya jangan simpan data rahasia di Celengin.';
