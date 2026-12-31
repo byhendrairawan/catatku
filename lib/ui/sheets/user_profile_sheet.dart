@@ -398,7 +398,6 @@ class _UserProfileSheetState extends State<UserProfileSheet> {
       style: TextButton.styleFrom(
         foregroundColor: white,
         backgroundColor: white.withValues(alpha: .14),
-        visualDensity: VisualDensity.compact,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         shape: const StadiumBorder(),
       ),
