@@ -8,6 +8,7 @@ import '../data/repository.dart';
 import 'assistant.dart';
 import 'calc.dart';
 import 'category_find.dart';
+import 'month.dart' show shownTxns;
 import 'quick_entry.dart';
 import 'secrets.dart';
 import 'spoken.dart';
@@ -55,7 +56,8 @@ String runQuery(
       ? t.amount
       : t.parts.fold(0, (a, p) => cats.contains(p.$1) ? a + p.$2 : a);
   final hits = [
-    for (final t in f.apply(r, r.txns))
+    // Sama dengan Beranda: buku usaha tidak ikut saat semua buku dilihat.
+    for (final t in f.apply(r, shownTxns(r)))
       if (t.kind != TxKind.transfer && t.personal) t,
   ];
   final what = [

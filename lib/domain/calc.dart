@@ -707,12 +707,21 @@ int principalLeftAt(Debt d, DateTime at, {DateTime? now}) {
   return (p * g - d.installment * (g - 1) / i).round().clamp(0, left);
 }
 
+/// Utang yang harus dibayar bila dilunasi pada [now]: untuk cicilan berbunga
+/// yang pokoknya diisi, sisa pokoknya; selain itu sisa utangnya.
+int owedNow(Debt d, DateTime now) =>
+    d.isInstallment && d.principal > 0 && d.principal < d.amount
+    ? principalLeftAt(d, dayOf(now), now: now)
+    : d.remaining;
+
 /// Sisa utang dan sisa piutang yang belum lunas.
-({int owe, int lent}) openDebtTotals(Iterable<Debt> debts) {
+/// Utang cicilan dihitung sisa pokoknya, tanpa bunga yang belum jatuh tempo.
+({int owe, int lent}) openDebtTotals(Iterable<Debt> debts, {DateTime? now}) {
   var owe = 0, lent = 0;
+  final at = now ?? DateTime.now();
   for (final d in debts) {
     if (d.settled) continue;
-    d.kind == DebtKind.lend ? lent += d.remaining : owe += d.remaining;
+    d.kind == DebtKind.lend ? lent += d.remaining : owe += owedNow(d, at);
   }
   return (owe: owe, lent: lent);
 }

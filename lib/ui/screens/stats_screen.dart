@@ -219,7 +219,7 @@ class _StatsScreenState extends State<StatsScreen> {
               onTap: () => openTxnSheet(
                 context,
                 '${s.label} · ${label(range)}',
-                (r) => shownTxns(r)
+                (r) => shownBetween(r, range.start, range.end)
                     .where(
                       (t) =>
                           t.kind == kind &&
@@ -308,7 +308,7 @@ class _StatsScreenState extends State<StatsScreen> {
                       onTap: () => openTxnSheet(
                         context,
                         '${e.key == s.id ? '${s.label} (umum)' : r.category(e.key)?.name} · ${label(range)}',
-                        (r) => shownTxns(r)
+                        (r) => shownBetween(r, range.start, range.end)
                             .where(
                               (t) =>
                                   t.parts.any((p) => p.$1 == e.key) &&
@@ -789,7 +789,7 @@ class _StatsScreenState extends State<StatsScreen> {
                   onTap: () => openTxnSheet(
                     context,
                     '$name · ${label(range)}',
-                    (r) => shownTxns(r)
+                    (r) => shownBetween(r, range.start, range.end)
                         .where(
                           (t) =>
                               t.kind == TxKind.expense &&

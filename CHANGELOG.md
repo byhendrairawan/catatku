@@ -9,6 +9,15 @@ rilis, judulnya diganti menjadi nomor versi dan tanggalnya
 
 ## Belum dirilis
 
+## 1.91.0 (2026-12-31)
+
+- **Nilai bersih dan skor kesehatan keuangan** kini menghitung sisa pokok cicilan, bukan ditambah bunga yang belum jatuh tempo, jadi utangmu tidak lagi tampak lebih besar.
+- **Aman per hari** saat melihat satu buku kini ikut memperhitungkan belanja buku lain yang memakai anggaran semua buku yang sama.
+- **Nominal ringkas** lebih tepat: Rp1.500 tampil "1,5rb" (dulu "2rb"), dan Rp1.250.000 tampil "1,3jt".
+- **Bagi gaji**: pratinjau tidak lagi membesarkan angka saat persennya belum genap 100.
+- **Asisten**: pertanyaan seperti "berapa kali kopi" tidak lagi ikut menghitung catatan buku usaha.
+- **Lebih cepat**: cek lencana tidak lagi menyisir semua catatan saat hanya setelan yang berubah, kartu tagihan di Beranda dan rincian di Statistik lebih ringan.
+
 ## 1.90.0 (2026-12-31)
 
 - **Nominal campuran** seperti "kopi 3rb5", "gaji 1jt2", dan "2jt500rb" kini tercatat Rp3.500, Rp1.200.000, dan Rp2.500.000, di catat cepat dan bot Telegram. "50ribuan" dan "50.000an" juga terbaca.

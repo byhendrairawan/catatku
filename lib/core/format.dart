@@ -83,18 +83,20 @@ class Money {
     if (s.hideAmounts) return '•';
     final sg = v < 0 ? '−' : '';
     final a = v.abs();
-    String f(double x) {
-      final t = x.toStringAsFixed(1);
-      return (t.endsWith('.0') ? t.substring(0, t.length - 2) : t).replaceAll(
-        '.',
-        ',',
-      );
+    // Satu angka desimal, dibulatkan dengan bilangan bulat: 1.250.000 jadi
+    // "1,3jt" dan 1.150.000 jadi "1,2jt" (pecahan biner tidak menggesernya).
+    String f(int unit) {
+      final t = (a * 10 + unit ~/ 2) ~/ unit;
+      return t % 10 == 0 ? '${t ~/ 10}' : '${t ~/ 10},${t % 10}';
     }
 
     // Ambang memperhitungkan pembulatan: 999.600 jadi "1jt", bukan "1000rb".
-    if (a >= 999950000) return '$sg${f(a / 1e9)}M';
-    if (a >= 999500) return '$sg${f(a / 1e6)}jt';
-    if (a >= 1000) return '$sg${(a / 1000).round()}rb';
+    if (a >= 999950000000) return '$sg${f(1000000000000)}T';
+    if (a >= 999950000) return '$sg${f(1000000000)}M';
+    if (a >= 999500) return '$sg${f(1000000)}jt';
+    // Di bawah 10rb desimalnya dipertahankan: 1.500 jadi "1,5rb", bukan "2rb".
+    if (a >= 1000 && a < 9950) return '$sg${f(1000)}rb';
+    if (a >= 1000) return '$sg${(a + 500) ~/ 1000}rb';
     return '$sg$a';
   }
 }

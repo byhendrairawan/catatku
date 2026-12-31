@@ -125,7 +125,7 @@ bool recordedFrom(Repository r, DateRange d) {
 
 FinanceHealth financeHealth(Repository r, DateTime now) {
   final avg = monthlyAverage(r, now);
-  final (:owe, :lent) = openDebtTotals(r.debts);
+  final (:owe, :lent) = openDebtTotals(r.debts, now: now);
   var liquid = 0, assets = lent, debts = owe;
   for (final a in r.accounts) {
     final v = r.balanceToday(a);
