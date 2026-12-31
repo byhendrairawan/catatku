@@ -35,7 +35,17 @@ class Budget extends Entity {
 
   /// Sisa anggaran periode lalu ditambahkan ke periode ini.
   bool get rollover => extra['rollover'] == true;
-  set rollover(bool v) => extra['rollover'] = v;
+  set rollover(bool v) {
+    // Sisa baru dibawa dari periode setelah dinyalakan: anggaran yang baru
+    // dibuat tidak langsung membawa sisa bulan sebelum ada.
+    if (v && !rollover) extra['rollover_from'] = ymd(DateTime.now());
+    if (!v) extra.remove('rollover_from');
+    extra['rollover'] = v;
+  }
+
+  /// Hari sisa mulai dibawa. Null untuk anggaran lama: sisanya tetap dibawa.
+  DateTime? get rolloverFrom =>
+      DateTime.tryParse('${extra['rollover_from'] ?? ''}');
 
   /// Jatah yang digeser dari atau ke anggaran lain, per awal periode.
   Map<String, int> get _shifts => {

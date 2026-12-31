@@ -150,7 +150,25 @@ export function parseQuick(text: string): Quick | null {
     raw.substring((a.index ?? 0) + a[0].length, b.index).trim() === "";
   while (first > 0 && joined(ms[first - 1], ms[first])) first--;
   while (last < ms.length - 1 && joined(ms[last], ms[last + 1])) last++;
-  const amount = ms.slice(first, last + 1).reduce((n, x) => n + score(x), 0);
+  let amount = ms.slice(first, last + 1).reduce((n, x) => n + score(x), 0);
+  // "2jt 500" = 2,5 juta, sama dengan ucapan "2 juta 500": tiga angka tanpa
+  // satuan tepat di belakangnya, di akhir teks atau sebelum tanda baca.
+  const next = ms[last + 1];
+  if (next && ms[last][2] !== undefined && next[2] === undefined) {
+    const unit = toAmount("1", ms[last][2]);
+    const gap = raw.substring(
+      (ms[last].index ?? 0) + ms[last][0].length,
+      next.index,
+    );
+    const after = raw.substring((next.index ?? 0) + next[0].length).trimStart();
+    if (
+      unit >= 1e3 && /^\d{3}$/.test(next[1]) && gap.trim() === "" &&
+      !/^[a-z]/i.test(after)
+    ) {
+      amount += Math.round(Number(next[1]) * unit / 1e3);
+      last++;
+    }
+  }
   if (amount <= 0 || amount > MAX_AMOUNT) return null;
   const start = ms[first].index ?? 0;
   const end = (ms[last].index ?? 0) + ms[last][0].length;

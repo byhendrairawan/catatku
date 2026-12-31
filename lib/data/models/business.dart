@@ -216,6 +216,10 @@ class Invoice extends Entity {
   int get remaining => (total - paid).clamp(0, total);
   bool get settled => paid >= total;
 
+  /// Uang yang sudah diterima melebihi total, mis. nota lunas yang kemudian
+  /// diubah jadi lebih kecil. Perlu dikembalikan ke pembeli.
+  int get overpaid => paid > total ? paid - total : 0;
+
   static const _k = [
     'book_id',
     'kind',

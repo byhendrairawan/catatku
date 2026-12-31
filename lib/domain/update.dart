@@ -124,3 +124,18 @@ ReleaseAsset? assetFor(ReleaseInfo r, InstallKind kind) {
     InstallKind.other => null,
   };
 }
+
+/// Bagian "Yang baru" dari keterangan rilis, tanpa cara memasangnya, sebagai
+/// teks biasa: tanpa tanda tebal dan dengan titik di depan tiap butir.
+String whatsNew(String notes) {
+  const head = '**Yang baru**';
+  final start = notes.indexOf(head);
+  if (start < 0) return '';
+  var body = notes.substring(start + head.length);
+  final end = body.indexOf('\n**');
+  if (end >= 0) body = body.substring(0, end);
+  return body
+      .trim()
+      .replaceAll('**', '')
+      .replaceAll(RegExp(r'^- ', multiLine: true), '• ');
+}

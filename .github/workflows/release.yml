@@ -133,3 +133,39 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "${env:TAG}" (Get-ChildItem dist\*.exe).FullName (Get-ChildItem dist\*.zip).FullName --clobber --repo "${env:GITHUB_REPOSITORY}"
+
+  # Versi web di GitHub Pages (gratis untuk repo publik): dibuka di
+  # https://byhendrairawan.github.io/catatku/. Datanya tersimpan di browser dan
+  # ikut sinkron lewat akun, sama seperti aplikasi.
+  web:
+    needs: apk
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build web --release --no-web-resources-cdn --base-href /catatku/
+      - name: Terbitkan ke cabang gh-pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd build/web
+          # Tanpa Jekyll supaya berkas berawalan garis bawah ikut terbit, dan
+          # alamat yang dibuka langsung tetap memuat aplikasinya.
+          touch .nojekyll
+          cp index.html 404.html
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Celengin $TAG versi web"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages

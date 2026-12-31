@@ -107,4 +107,15 @@ void main() {
     expect(await down.check(r, force: true), isNull);
     expect(down.error, isNotNull);
   });
+
+  test('yang baru dari keterangan rilis, tanpa cara memasang', () {
+    const notes =
+        '**Yang baru**\n\n- **Bot Telegram**: lebih cepat.\n- Struk lebih tepat.'
+        '\n\n**Android:** unduh `Celengin.apk`.';
+    expect(
+      whatsNew(notes),
+      '• Bot Telegram: lebih cepat.\n• Struk lebih tepat.',
+    );
+    expect(whatsNew('**Android:** unduh saja.'), '');
+  });
 }

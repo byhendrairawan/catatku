@@ -216,7 +216,7 @@ class SyncCore {
             .limit(page),
       );
       guard();
-      final got = <(String, Json)>[];
+      final plain = <(String, String, String)>[];
       var n = 0;
       for (final r in rows) {
         // Membuka sandi berjalan di utas tampilan: beri jeda tiap 100 baris
@@ -228,22 +228,28 @@ class SyncCore {
           continue;
         }
         try {
-          final j = Map<String, dynamic>.from(
-            jsonDecode(await v.decrypt(r['blob'] as String)),
-          );
-          // Isi harus milik baris itu sendiri; server tidak boleh menukarnya.
-          if (j['id'] != r['id']) throw const FormatException('Id tidak cocok');
-          entityFromJson(
+          plain.add((
             t,
-            j,
-          ); // baris rusak dilewati, bukan menggagalkan semua
-          got.add((t, j));
+            r['id'] as String,
+            await v.decrypt(r['blob'] as String),
+          ));
         } catch (e) {
           skipped = true;
           if (bad++ == 0) {
             debugPrint('Baris $t/${r['id']} tidak bisa dibuka: $e');
           }
         }
+      }
+      // Mengurai dan memeriksa isinya di latar belakang bila banyak, seperti
+      // saat sinkron pertama atau pulihkan.
+      final dec = plain.length >= 50
+          ? await compute(decodeRows, plain)
+          : decodeRows(plain);
+      final got = dec.ok;
+      if (dec.bad > 0) {
+        skipped = true;
+        if (bad == 0) debugPrint('Baris tidak bisa dibuka: ${dec.why}');
+        bad += dec.bad;
       }
       guard();
       if (replace) {
@@ -510,4 +516,27 @@ String? pullStart(String? cursor) {
   final t = DateTime.tryParse(cursor);
   if (t == null) return null;
   return t.toUtc().subtract(const Duration(minutes: 2)).toIso8601String();
+}
+
+/// Isi baris yang sudah dibuka sandinya: (tabel, id, JSON). Baris rusak atau
+/// yang isinya milik baris lain dilewati, bukan menggagalkan semua.
+({List<(String, Json)> ok, int bad, String? why}) decodeRows(
+  List<(String, String, String)> rows,
+) {
+  final ok = <(String, Json)>[];
+  var bad = 0;
+  String? why;
+  for (final (t, id, text) in rows) {
+    try {
+      final j = Map<String, dynamic>.from(jsonDecode(text) as Map);
+      // Isi harus milik baris itu sendiri; server tidak boleh menukarnya.
+      if (j['id'] != id) throw const FormatException('Id tidak cocok');
+      entityFromJson(t, j);
+      ok.add((t, j));
+    } catch (e) {
+      bad++;
+      why ??= '$t/$id: $e';
+    }
+  }
+  return (ok: ok, bad: bad, why: why);
 }

@@ -55,8 +55,10 @@ void main() {
 
   test('aman per hari memakai sisa bulan lalu anggaran bergulir', () async {
     final r = await _repo();
+    // Anggaran lama, sebelum tanggal mulai bergulir dicatat.
     final b = Budget(id: 'semua', name: 'Bulanan', limit: 3000000)
       ..rollover = true;
+    b.extra.remove('rollover_from');
     await r.upsertAll([
       b,
       _spend(r, r.defaultBookId, 2500000, DateTime(2026, 11, 10), 'Makanan'),
@@ -73,6 +75,25 @@ void main() {
       (on.safePerDay - off.safePerDay - 500000 / on.daysLeft).abs(),
       lessThan(2),
     );
+  });
+
+  test('anggaran bergulir yang baru dibuat tidak membawa sisa', () async {
+    final r = await _repo();
+    final b = Budget(id: 'baru', name: 'Bulanan', limit: 3000000)
+      ..rollover = true;
+    expect(b.rolloverFrom, isNotNull);
+    b.extra['rollover_from'] = '2026-12-05';
+    await r.upsertAll([
+      b,
+      _spend(r, r.defaultBookId, 2500000, DateTime(2026, 11, 10), 'Makanan'),
+      _spend(r, r.defaultBookId, 100000, DateTime(2026, 12, 2), 'Makanan'),
+    ]);
+    // Dibuat 5 Desember: sisa November tidak dibawa.
+    expect(r.usageOf(b, DateTime(2026, 12, 20, 9)).cap(b.limit), 3000000);
+    // Januari membawa sisa Desember.
+    expect(r.usageOf(b, DateTime(2027, 1, 10, 9)).cap(b.limit), 5900000);
+    b.rollover = false;
+    expect(b.rolloverFrom, isNull);
   });
 
   test(

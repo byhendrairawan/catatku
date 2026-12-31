@@ -285,7 +285,10 @@ BudgetUsage budgetUsage(
         .where((t) => !t.deleted)
         .map((t) => t.occurredAt)
         .fold<DateTime?>(null, (a, d) => a == null || d.isBefore(a) ? d : a);
-    if (since != null && !dayOf(since).isAfter(prev.end)) {
+    final from = b.rolloverFrom;
+    if (since != null &&
+        !dayOf(since).isAfter(prev.end) &&
+        (from == null || !from.isAfter(prev.end))) {
       final (ps, _) = tally(prev);
       final limit = b.limit + b.shiftAt(prev.start);
       carry = (limit - ps).clamp(0, limit < 0 ? 0 : limit);

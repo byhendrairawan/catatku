@@ -201,10 +201,18 @@ int? parseLooseAmount(String s) {
       RegExp(r'(?<![A-Za-z])(DB|D|DR)\b', caseSensitive: false).hasMatch(t);
   t = t.replaceAll(RegExp(r'[^0-9.,]'), '');
   if (t.isEmpty) return null;
-  // Desimal 1-2 digit di akhir (",00", ".00", atau ".5") dibuang.
-  t = t.replaceFirst(RegExp(r'[.,]\d{1,2}$'), '');
-  t = t.replaceAll(RegExp(r'[.,]'), '');
-  final v = int.tryParse(t);
+  final v = wholeRupiah(t);
   if (v == null) return null;
   return neg ? -v : v;
+}
+
+/// Angka berpemisah ("1.250,50", "1,250.50", "25.000") jadi rupiah utuh.
+/// Desimal 1–2 angka di akhir adalah sen dan dibulatkan (",50" naik, ",49"
+/// turun), sama di catat cepat, impor CSV, struk, dan notifikasi bank.
+int? wholeRupiah(String raw) {
+  final m = RegExp(r'^(.*)[.,](\d{1,2})$').firstMatch(raw);
+  final whole = int.tryParse((m?[1] ?? raw).replaceAll(RegExp('[.,]'), ''));
+  if (whole == null) return null;
+  final cents = m == null ? 0 : int.parse(m[2]!.padRight(2, '0'));
+  return whole + (cents >= 50 ? 1 : 0);
 }

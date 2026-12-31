@@ -188,12 +188,33 @@ class Txn extends Entity {
   /// supaya perangkat lain ikut menghapusnya (lihat purgeTxns).
   bool get purged => deleted && extra['purged'] == true;
 
-  /// Pasangan (kategori, jumlah) yang membentuk transaksi ini.
+  /// Pasangan (kategori, jumlah) yang membentuk transaksi ini. Disimpan
+  /// sampai kategori, jumlah, atau rinciannya berganti, karena dibaca untuk
+  /// setiap catatan di setiap hitungan statistik dan anggaran.
   List<(String?, int)> get parts {
-    final sp = splits;
-    if (sp.isEmpty) return [(categoryId, amount)];
-    return [for (final x in sp) (x.categoryId, x.amount)];
+    final raw = extra['splits'];
+    if (raw is! List || raw.isEmpty) {
+      final k = (categoryId, amount);
+      if (_parts == null || _partsOf != null || _partsKey != k) {
+        _partsOf = null;
+        _partsKey = k;
+        _parts = List.unmodifiable([k]);
+      }
+      return _parts!;
+    }
+    if (_parts == null || !identical(raw, _partsOf)) {
+      _partsOf = raw;
+      _partsKey = null;
+      _parts = List.unmodifiable([
+        for (final x in splits) (x.categoryId, x.amount),
+      ]);
+    }
+    return _parts!;
   }
+
+  Object? _partsOf;
+  (String?, int)? _partsKey;
+  List<(String?, int)>? _parts;
 
   static const _k = [
     'book_id',

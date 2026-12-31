@@ -228,7 +228,7 @@ Future<void> _worst(Repository r) async {
       name: 'Belanja rumah tangga bulanan keluarga besar',
       limit: 5000000,
       items: [BudgetItem(cat.id, 1000000), BudgetItem(sub.id, 1)],
-    )..rollover = true,
+    )..extra['rollover'] = true,
     Budget(id: 'w-b2', name: 'B', limit: 0),
     Goal(
       id: 'w-g1',

@@ -9,6 +9,23 @@ rilis, judulnya diganti menjadi nomor versi dan tanggalnya
 
 ## Belum dirilis
 
+## 1.93.0 (2026-12-31)
+
+- **Versi web**: Celengin kini bisa dibuka dari browser di https://byhendrairawan.github.io/catatku/ dan sinkron lewat akun yang sama.
+- **Bot Telegram**: pesan suara dan stiker kini dijawab, bukan didiamkan. Ada perintah baru /ubah untuk mengganti kiriman terakhir (mis. "/ubah kopi 20rb") dan /mingguini untuk ringkasan minggu berjalan.
+- **Notifikasi bank** kini membaca nominal seperti "Rp50rb" dan "Rp1,5jt", jadi lebih banyak transaksi tercatat otomatis.
+- **Catat cepat**: "motor 2jt 500" kini Rp2.500.000, sama dengan ucapan "2 juta 500", di aplikasi dan bot.
+- **Sen** dibulatkan sama di semua jalur: catat cepat, impor CSV, struk, dan notifikasi bank. "Rp1.250,50" jadi Rp1.251.
+- **Struk**: angka ukuran seperti "AQUA 600" tidak lagi dibaca sebagai harga satuan atau jumlah barang.
+- **Rencana lunas utang** kini menghitung bunga kartu kredit 1,75% per bulan, jadi tanggal lunasnya realistis.
+- **Anggaran bergulir** yang baru dibuat atau baru dinyalakan tidak lagi langsung membawa sisa bulan sebelumnya.
+- **Nota usaha**: nota yang sudah dibayar lalu diubah jadi lebih kecil kini menunjukkan lebih bayar dan cara mencatat pengembaliannya.
+- **Impor CSV** mengenali ekspor Money Manager (kolom "Period", "Income/Expense", "Subcategory", jenis "Exp.") selain Money Lover, Spendee, dan Wallet.
+- **Cadangan Google Drive**: dua perangkat tidak lagi membuat dua folder cadangan, dan cadangan di folder kembar lama ikut terlihat dari semua perangkat.
+- **Layar pembaruan** kini menampilkan apa yang baru sebelum memasang.
+- **Lebih lancar**: laporan PDF disusun di latar belakang, sinkron pertama dan pulihkan mengurai data di latar belakang, pencarian Riwayat menunggu sejenak setelah berhenti mengetik, dan hitungan statistik memakai ulang rincian catatan.
+- **Pengingat** dihitung per hari kalender, jadi tidak maju sehari di zona waktu yang memakai jam musim panas.
+
 ## 1.92.0 (2026-12-31)
 
 - **Bot Telegram**: pesan yang dikirim ulang Telegram (saat bot lambat membalas) tidak lagi tercatat dua kali.

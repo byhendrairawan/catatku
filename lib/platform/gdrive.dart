@@ -410,10 +410,54 @@ class DriveClient {
       );
       _check(c, 'Membuat folder');
       id = _json(c)['id'] as String;
+      // Dua perangkat bisa membuat folder di saat yang sama. Semua memakai
+      // yang tertua, dan folder kosong yang baru dibuat ini dibuang.
+      final all = await _folderIds(title);
+      if (all.isNotEmpty && all.first != id) {
+        await _trash(id);
+        id = all.first;
+      }
     }
     settings.extra[key] = id;
     _folderOk.add(key);
     return id;
+  }
+
+  /// Semua folder bernama [title] (atau nama lamanya), yang tertua dulu.
+  Future<List<String>> _folderIds(String title) async {
+    final r = await _call(
+      (auth) => _http.get(
+        Uri.parse('$_api/files').replace(
+          queryParameters: {
+            'q':
+                "(name = '$title' or name = '${_oldFolderNames[title]}') and mimeType = 'application/vnd.google-apps.folder' and trashed = false",
+            'orderBy': 'createdTime',
+            'fields': 'files(id)',
+          },
+        ),
+        headers: auth,
+      ),
+    );
+    _check(r, 'Mencari folder');
+    return [
+      for (final f in (_json(r)['files'] as List? ?? []).cast<Map>())
+        f['id'] as String,
+    ];
+  }
+
+  Future<void> _trash(String id) async {
+    try {
+      final r = await _call(
+        (auth) => _http.patch(
+          Uri.parse('$_api/files/$id?fields=id'),
+          headers: {...auth, 'Content-Type': 'application/json'},
+          body: jsonEncode({'trashed': true}),
+        ),
+      );
+      _check(r, 'Membuang folder kosong');
+    } catch (e) {
+      debugPrint('Folder kosong tidak terbuang: $e');
+    }
   }
 
   /// Gagal pun tidak apa-apa: foldernya dikenali dari id, bukan namanya.
@@ -432,13 +476,20 @@ class DriveClient {
     }
   }
 
-  Future<List<DriveFile>> list() async {
+  /// Cadangan di Drive. Tanpa [mine]: juga yang ada di folder cadangan lain
+  /// bernama sama, yang dibuat perangkat lain sebelum v1.93, supaya semua
+  /// perangkat melihat cadangan yang sama.
+  Future<List<DriveFile>> list({bool mine = false}) async {
     final folder = await _folder();
+    final folders = mine
+        ? [folder]
+        : {folder, ...await _folderIds(driveFolderName)}.take(10).toList();
+    final parents = folders.map((f) => "'$f' in parents").join(' or ');
     final r = await _call(
       (auth) => _http.get(
         Uri.parse('$_api/files').replace(
           queryParameters: {
-            'q': "'$folder' in parents and trashed = false",
+            'q': '($parents) and trashed = false',
             'orderBy': 'createdTime desc',
             'pageSize': '100',
             'fields': 'files(id,name,createdTime,size)',
@@ -592,7 +643,8 @@ class DriveClient {
   }
 
   Future<void> _prune() async {
-    for (final f in expiredBackups(await list())) {
+    // Hanya folder sendiri: cadangan perangkat lain tidak ikut dirapikan.
+    for (final f in expiredBackups(await list(mine: true))) {
       await delete(f.id);
     }
   }

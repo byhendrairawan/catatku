@@ -56,13 +56,20 @@ double parseRate(String s) =>
 // ---------------------------------------------------------------- lunas utang
 
 class PayoffDebt {
-  const PayoffDebt(this.name, this.remaining, this.minimum);
+  const PayoffDebt(this.name, this.remaining, this.minimum, {this.rate = 0});
   final String name;
   final int remaining;
 
   /// Yang wajib dibayar tiap bulan (0 = bebas).
   final int minimum;
+
+  /// Bunga per bulan atas sisa yang belum dibayar, dalam persen.
+  final double rate;
 }
+
+/// Bunga kartu kredit per bulan bila sisa tagihan tidak dibayar penuh: batas
+/// tertinggi dari Bank Indonesia.
+const cardRatePerMonth = 1.75;
 
 /// Utang yang masih berjalan: catatan utang plus kartu kredit dan paylater.
 List<PayoffDebt> openDebtsOf(Repository r, DateTime now) => [
@@ -70,7 +77,13 @@ List<PayoffDebt> openDebtsOf(Repository r, DateTime now) => [
     if (d.kind == DebtKind.owe && d.remaining > 0)
       PayoffDebt(d.person, d.remaining, _minimum(d, now)),
   for (final a in r.accounts)
-    if (r.balanceToday(a) < 0) PayoffDebt(a.name, -r.balanceToday(a), 0),
+    if (r.balanceToday(a) < 0)
+      PayoffDebt(
+        a.name,
+        -r.balanceToday(a),
+        0,
+        rate: a.kind == 'credit' ? cardRatePerMonth : 0,
+      ),
 ];
 
 int _minimum(Debt d, DateTime now) {
@@ -101,6 +114,15 @@ Payoff snowball(List<PayoffDebt> debts, int extra) {
   final done = <(PayoffDebt, int)>[];
   if (budget <= 0) return Payoff(done, debts.isEmpty ? 0 : null);
   for (var m = 1; m <= 1200; m++) {
+    // Bunga bulan ini atas sisa yang belum dibayar. Cicilan tetap sudah
+    // termasuk bunganya, jadi hanya utang berbunga yang bertambah.
+    if (m > 1) {
+      for (var i = 0; i < debts.length; i++) {
+        if (left[i] > 0 && debts[i].rate > 0) {
+          left[i] += (left[i] * debts[i].rate / 100).round();
+        }
+      }
+    }
     var cash = budget;
     void pay(int i, int v) {
       final x = min(min(v, cash), left[i]);
@@ -122,12 +144,18 @@ Payoff snowball(List<PayoffDebt> debts, int extra) {
 }
 
 /// Bulan sampai lunas bila hanya membayar cicilan wajib. Null bila ada utang
-/// tanpa cicilan dan tanpa tenggat.
+/// tanpa cicilan dan tanpa tenggat, atau yang cicilannya tidak menutup bunga.
 int? plainMonths(List<PayoffDebt> debts) {
   var most = 0;
   for (final d in debts) {
     if (d.minimum <= 0) return null;
-    most = max(most, (d.remaining / d.minimum).ceil());
+    var left = d.remaining, n = 0;
+    while (left > 0) {
+      if (++n > 1200) return null;
+      if (n > 1) left += (left * d.rate / 100).round();
+      left -= d.minimum;
+    }
+    most = max(most, n);
   }
   return most;
 }

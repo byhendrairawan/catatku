@@ -14,6 +14,8 @@ create table if not exists public.shared_books (
   item_count integer not null default 0,
   created_at timestamptz not null default now()
 );
+-- Menghapus akun menghapus buku miliknya; tanpa indeks itu menyisir semua buku.
+create index if not exists shared_books_owner on public.shared_books (owner);
 
 create table if not exists public.shared_members (
   book_id uuid not null references public.shared_books on delete cascade,

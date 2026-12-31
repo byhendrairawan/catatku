@@ -534,6 +534,37 @@ Deno.test("mencatat lewat chat masuk ke kotak masuk terenkripsi", async () => {
   assertStringIncludes(tg.last, "Tidak ada kiriman");
 });
 
+Deno.test("/ubah mengganti kiriman terakhir", async () => {
+  const { store, tg, d } = await setup();
+  store.links_.push(link({}));
+  await handleUpdate(msg("/ubah kopi 20rb"), d);
+  assertStringIncludes(tg.last, "Tidak ada kiriman yang bisa diubah");
+  await handleUpdate(msg("kopi 2rb"), d);
+  await handleUpdate(msg("/ubah"), d);
+  assertStringIncludes(tg.last, "Tulis catatan penggantinya");
+  await handleUpdate(msg("/ubah kopi"), d);
+  assertStringIncludes(tg.last, "belum menemukan nominal");
+  assertEquals(store.inbox.length, 1);
+  await handleUpdate(msg("/ubah kopi 20rb"), d);
+  assertStringIncludes(tg.last, "Diganti dengan");
+  assertStringIncludes(tg.last, "Rp20.000");
+  assertEquals(store.inbox.length, 1);
+  const plain = JSON.parse(
+    await openForTest(store.inbox[0].blob, KEY.priv, KEY.pub),
+  );
+  assertEquals(plain.text, "kopi 20rb");
+});
+
+Deno.test("pesan suara dan stiker tetap dijawab", async () => {
+  const { store, tg, d } = await setup();
+  store.links_.push(link({}));
+  await handleUpdate(msg("", 100, { text: undefined, voice: {} }), d);
+  assertStringIncludes(tg.last, "pesan suara");
+  await handleUpdate(msg("", 100, { text: undefined, sticker: {} }), d);
+  assertStringIncludes(tg.last, "teks dan foto struk");
+  assertEquals(store.inbox.length, 0);
+});
+
 Deno.test("nama memo diloloskan untuk HTML", async () => {
   const { store, tg, d } = await setup();
   store.links_.push(link({}));
@@ -620,6 +651,24 @@ Deno.test("perintah cek cepat butuh ringkasan opt-in", async () => {
   assertStringIncludes(tg.last, "besok: Netflix Rp54.000");
   await handleUpdate(msg("/bulanini"), d);
   assertStringIncludes(tg.last, "±Rp120.000/hari");
+  // Minggu berjalan belum ada di ringkasan lama.
+  await handleUpdate(msg("/mingguini"), d);
+  assertStringIncludes(tg.last, "Belum ada data minggu ini");
+  store.summaries.set(
+    "u1",
+    summary({
+      weeks: [{
+        from: "2026-12-07",
+        to: "2026-12-13",
+        out: 45000,
+        in: 0,
+        top: [["Makanan", 30000]],
+      }],
+    }),
+  );
+  await handleUpdate(msg("/mingguini"), d);
+  assertStringIncludes(tg.last, "Minggu ini");
+  assertStringIncludes(tg.last, "Keluar: Rp45.000");
 
   await store.addInbox("u1", "text", "x");
   await handleUpdate(msg("/hariini"), d);
@@ -746,6 +795,12 @@ Deno.test("nominal campuran dan nomor HP sama dengan aplikasi", () => {
   assertEquals(parseQuick("kopi 3rb5")!.amount, 3500);
   assertEquals(parseQuick("gaji 1jt2")!.amount, 1_200_000);
   assertEquals(parseQuick("makan 2jt500rb")!.amount, 2_500_000);
+  // "2jt 500" = 2,5 juta, sama dengan aplikasi dan ucapan.
+  assertEquals(parseQuick("motor 2jt 500")!.amount, 2_500_000);
+  assertEquals(parseQuick("motor 2jt 500")!.memo, "motor");
+  assertEquals(parseQuick("parkir 1rb 500")!.amount, 1_500);
+  assertEquals(parseQuick("beras 50rb 500 gram")!.amount, 50_000);
+  assertEquals(parseQuick("makan 25rb 2 orang")!.amount, 25_000);
   assertEquals(parseQuick("makan 50.000an")!.amount, 50000);
   assertEquals(parseQuick("makan 50ribuan")!.amount, 50000);
   assertEquals(parseQuick("pulsa 08123456789 50000")!.amount, 50000);

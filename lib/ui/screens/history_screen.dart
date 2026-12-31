@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -63,11 +64,16 @@ class _Row {
 class _HistoryScreenState extends State<HistoryScreen> {
   late TxnFilter f = widget.filter;
   late final search = TextEditingController(text: f.query);
+
+  /// Daftar baru disaring setelah berhenti mengetik sejenak, supaya mengetik
+  /// tetap lancar dengan ribuan catatan.
+  Timer? _typing;
   final picked = <String>{};
   bool picking = false;
 
   @override
   void dispose() {
+    _typing?.cancel();
     search.dispose();
     super.dispose();
   }
@@ -510,12 +516,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 tooltip: 'Hapus pencarian',
                 icon: const Icon(PhB.x, size: 16),
                 onPressed: () {
+                  _typing?.cancel();
                   search.clear();
                   setState(() => f = f.copyWith(query: ''));
                 },
               ),
       ),
-      onChanged: (v) => setState(() => f = f.copyWith(query: v)),
+      onChanged: (v) {
+        _typing?.cancel();
+        _typing = Timer(const Duration(milliseconds: 150), () {
+          if (mounted) setState(() => f = f.copyWith(query: v));
+        });
+      },
     );
     final odd = !filtering && !picking && oddNotes(r).isNotEmpty
         ? LinkButton(
