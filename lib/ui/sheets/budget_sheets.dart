@@ -234,16 +234,18 @@ class _BudgetEditorState extends State<BudgetEditor> {
       ? Budget(id: newId(), name: '', limit: 0)
       : Budget.fromJson(widget.existing!.toJson());
   late final name = TextEditingController(text: b.name);
-
-  void _rollover(bool v) {
-    final saved = widget.existing;
-    setState(() => b.switchRollover(v, saved: saved));
-  }
   late final limit = TextEditingController(text: fmtInput(b.limit));
   late final Map<String, TextEditingController> itemLimits = {
     for (final it in b.items)
       it.categoryId: TextEditingController(text: fmtInput(it.limit)),
   };
+
+  /// Mematikan lalu menyalakan lagi sebelum disimpan tidak menggeser hari
+  /// mulai sisa dibawa.
+  void _rollover(bool v) {
+    final saved = widget.existing;
+    setState(() => b.switchRollover(v, saved: saved));
+  }
 
   @override
   Widget build(BuildContext context) {
