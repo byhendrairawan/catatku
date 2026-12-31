@@ -373,6 +373,7 @@ class _UserProfileSheetState extends State<UserProfileSheet> {
     final s = profileStats(r, now);
     const white = Colors.white;
     final dim = white.withValues(alpha: .8);
+    final title = Theme.of(context).textTheme.titleLarge;
     Widget stat(String value, String label) => Expanded(
       child: Column(
         children: [
@@ -392,65 +393,89 @@ class _UserProfileSheetState extends State<UserProfileSheet> {
       ),
     );
     final since = s.since;
+    final photoButton = TextButton(
+      onPressed: () => once(this, _pickPhoto),
+      style: TextButton.styleFrom(
+        foregroundColor: white,
+        backgroundColor: white.withValues(alpha: .14),
+        visualDensity: VisualDensity.compact,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        shape: const StadiumBorder(),
+      ),
+      child: Text(photo == null ? 'Tambah foto' : 'Ubah foto'),
+    );
     return ProfileBanner(
-      padding: const EdgeInsets.fromLTRB(16, 22, 16, 16),
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          GestureDetector(
-            onTap: () => once(this, _pickPhoto),
-            excludeFromSemantics: true,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                _Ring(ProfileAvatar(n, photo: photo, size: 84)),
-                Positioned(
-                  right: 0,
-                  bottom: 0,
-                  child: Container(
-                    width: 30,
-                    height: 30,
-                    decoration: BoxDecoration(
-                      color: white,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: context.c.hero.first, width: 2),
+          Row(
+            children: [
+              GestureDetector(
+                onTap: () => once(this, _pickPhoto),
+                excludeFromSemantics: true,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    _Ring(ProfileAvatar(n, photo: photo, size: 72)),
+                    Positioned(
+                      right: -2,
+                      bottom: -2,
+                      child: Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: white,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: context.c.hero.first,
+                            width: 2,
+                          ),
+                        ),
+                        child: Icon(
+                          PhB.camera,
+                          size: 14,
+                          color: context.c.brand,
+                        ),
+                      ),
                     ),
-                    child: Icon(PhB.camera, size: 15, color: context.c.brand),
-                  ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      n.isEmpty ? 'Nama belum diisi' : n,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: title?.merge(_strong),
+                    ),
+                    if (line.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          line,
+                          style: TextStyle(color: dim, fontSize: 14),
+                        ),
+                      ),
+                    const SizedBox(height: 6),
+                    photoButton,
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 10),
-          Text(
-            n.isEmpty ? 'Nama belum diisi' : n,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleLarge?.merge(_strong),
-          ),
-          if (line.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(line, style: TextStyle(color: dim, fontSize: 14)),
-            ),
           if (soon != null)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(top: 12),
               child: _Pill(const Glyph('cake', size: 14, color: white), soon),
             ),
-          const SizedBox(height: 6),
-          TextButton(
-            onPressed: () => once(this, _pickPhoto),
-            style: TextButton.styleFrom(
-              foregroundColor: white,
-              backgroundColor: white.withValues(alpha: .14),
-              shape: const StadiumBorder(),
-            ),
-            child: Text(photo == null ? 'Tambah foto' : 'Ubah foto'),
-          ),
           const SizedBox(height: 14),
           Container(
-            padding: const EdgeInsets.symmetric(vertical: 12),
+            padding: const EdgeInsets.symmetric(vertical: 10),
             decoration: BoxDecoration(
               color: Colors.black.withValues(alpha: .14),
               borderRadius: context.look.small,
