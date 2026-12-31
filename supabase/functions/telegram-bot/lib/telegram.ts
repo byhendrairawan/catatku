@@ -22,6 +22,14 @@ export interface TgMessage {
   caption?: string;
   photo?: TgPhotoSize[];
   document?: { file_id: string; mime_type?: string; file_size?: number };
+  voice?: unknown;
+  audio?: unknown;
+  video?: unknown;
+  video_note?: unknown;
+  sticker?: unknown;
+  animation?: unknown;
+  location?: unknown;
+  contact?: unknown;
 }
 
 export interface TgUpdate {
@@ -97,7 +105,12 @@ export const COMMANDS = [
   { command: "bulanini", description: "Ringkasan bulan ini" },
   { command: "budget", description: "Sisa anggaran" },
   { command: "tagihan", description: "Tagihan 14 hari ke depan" },
+  { command: "mingguini", description: "Ringkasan minggu ini" },
   { command: "batal", description: "Batalkan kiriman terakhir" },
+  {
+    command: "ubah",
+    description: "Ganti kiriman terakhir, mis. /ubah kopi 20rb",
+  },
   { command: "bantuan", description: "Cara memakai bot" },
   { command: "putus", description: "Putuskan dari akun Celengin" },
 ];

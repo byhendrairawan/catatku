@@ -1347,8 +1347,22 @@ bool _onlyCount(String part) {
   var end = ms[i].end;
   for (var k = i; k + 1 < ms.length; k++) {
     final a = ms[k], b = ms[k + 1];
-    if (a.group(2) == null || b.group(2) == null) break;
+    if (a.group(2) == null) break;
     if (raw.substring(a.end, b.start).trim().isNotEmpty) break;
+    // "2jt 500" = 2,5 juta dan "1rb 500" = 1.500, sama dengan ucapan
+    // "2 juta 500": tiga angka tanpa satuan tepat di belakangnya.
+    if (b.group(2) == null) {
+      // "50rb 500 gram" bukan nominal: harus di akhir teks atau sebelum tanda
+      // baca.
+      final after = raw.substring(b.end).trimLeft();
+      if (_unitOf(a) >= 1000 &&
+          RegExp(r'^\d{3}$').hasMatch(b.group(1)!) &&
+          !after.startsWith(RegExp('[a-z]', caseSensitive: false))) {
+        sum += (int.parse(b.group(1)!) * _unitOf(a) / 1000).round();
+        end = b.end;
+      }
+      break;
+    }
     final v = _valueOf(b);
     // "500rb 200rb" adalah dua angka, bukan satu nominal bertingkat.
     if (_unitOf(b) >= _unitOf(a) || v >= _unitOf(a)) break;

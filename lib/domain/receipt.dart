@@ -5,6 +5,7 @@ import '../core/format.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import 'auto_rule.dart';
+import 'csv_text.dart' show wholeRupiah;
 import 'quick_entry.dart';
 
 class ReceiptGuess {
@@ -539,9 +540,9 @@ final _clock = RegExp(
   r'\b\d{1,4}[/-]\d{1,2}[/-]\d{1,4}\b',
 );
 
-int _int(String raw) => int.parse(
-  raw.replaceFirst(RegExp(r'[.,]\d{2}$'), '').replaceAll(RegExp('[.,]'), ''),
-);
+int _int(String raw) => raw.contains(RegExp(r'[.,]\d{2}$'))
+    ? wholeRupiah(raw)!
+    : int.parse(raw.replaceAll(RegExp('[.,]'), ''));
 
 double _dbl(String raw) => double.parse(raw.replaceAll(',', '.'));
 
@@ -632,7 +633,13 @@ List<BoughtItem> parseReceiptItems(String text, {int? total}) {
       name = q[1]!;
       qty = _dbl(q[2]!);
       price = (price * qty).round();
-    } else if (_unitOnly.firstMatch(head) case final q?) {
+    } else if (_unitOnly.firstMatch(head) case final q?
+        // Harga satuan bertanda "@", "Rp" atau pemisah ribuan. Angka polos
+        // seperti "AQUA 600" adalah ukuran, bukan harga satuan.
+        when RegExp(
+          r'@|rp|[.,]',
+          caseSensitive: false,
+        ).hasMatch(head.substring(q[1]!.length))) {
       final unit = _int(q[2]!);
       name = q[1]!;
       if (unit > 0 && price % unit == 0) qty = price / unit;

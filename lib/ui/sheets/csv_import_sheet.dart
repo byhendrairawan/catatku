@@ -33,7 +33,7 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
   int? colDate, colAmount, colMemo, colCredit;
 
   /// Kolom tambahan: jenis, kategori, dompet, dan dompet tujuan transfer.
-  int? colKind, colCat, colAcc, colTo;
+  int? colKind, colCat, colSub, colAcc, colTo;
 
   /// Kolom "Jam" dan "Buku" dari Ekspor CSV Celengin (dicocokkan persis).
   int? colTime, colBook;
@@ -48,7 +48,7 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
   void _parse() {
     rows = parseCsv(text.text);
     colDate = colAmount = colMemo = colCredit = null;
-    colKind = colCat = colAcc = colTo = colTime = colBook = null;
+    colKind = colCat = colSub = colAcc = colTo = colTime = colBook = null;
     if (rows.isEmpty) return setState(() {});
     final h = rows.first.map((e) => e.toLowerCase()).toList();
     int? find(List<String> keys, {int? skip}) {
@@ -58,8 +58,20 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
       return null;
     }
 
-    colDate = find(['tanggal', 'date', 'tgl', 'waktu']);
-    colKind = find(['jenis', 'tipe', 'type', 'db/cr', 'd/k', 'dk', 'dbcr']);
+    // Juga ekspor Money Lover, Money Manager ("Period", "Income/Expense",
+    // "Subcategory"), Spendee, dan Wallet.
+    colDate = find(['tanggal', 'date', 'tgl', 'waktu', 'period']);
+    colKind = find([
+      'jenis',
+      'tipe',
+      'type',
+      'db/cr',
+      'd/k',
+      'dk',
+      'dbcr',
+      'income/expense',
+      'inc./exp.',
+    ]);
     const amounts = [
       'jumlah',
       'amount',
@@ -93,7 +105,10 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
     colTime = exact(['jam', 'time', 'pukul']);
     colBook = exact(['buku', 'book']);
     // Ekspor aplikasi lain sering punya "Category Group" di sebelahnya.
-    colCat = exact(['kategori', 'category']) ?? find(['kategori', 'category']);
+    colSub = exact(['subkategori', 'subcategory', 'sub category']);
+    colCat =
+        exact(['kategori', 'category']) ??
+        find(['kategori', 'category'], skip: colSub);
     colTo = exact([
       'ke akun',
       'ke dompet',
@@ -167,6 +182,7 @@ class _CsvImportSheetState extends State<CsvImportSheet> {
       toAccount: colTo,
       time: colTime,
       book: colBook,
+      subcategory: colSub,
     ),
     header: header,
     accountId: accountId,

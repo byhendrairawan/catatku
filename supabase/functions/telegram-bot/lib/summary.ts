@@ -96,7 +96,9 @@ export function freshness(s: Summary, now: Date, offsetMin: number): string {
   const today = localNow(now, offsetMin).ymd;
   if (l.ymd === today) return `Data per hari ini ${hm}`;
   if (l.ymd === addDays(today, -1)) return `Data per kemarin ${hm}`;
-  return `Data per ${tanggal(l.ymd, false)} ${hm}. Buka Celengin supaya terbaru`;
+  return `Data per ${
+    tanggal(l.ymd, false)
+  } ${hm}. Buka Celengin supaya terbaru`;
 }
 
 function topLines(top: Top, cur: string, n = 3): string {
@@ -222,6 +224,21 @@ export function dailyReport(
 }
 
 /** Ringkasan minggu lalu (dikirim hari Senin). */
+/** Ringkasan minggu yang sedang berjalan, untuk /mingguini. */
+export function thisWeekText(s: Summary, today: string): string {
+  const w = s.weeks.find((x) => x.from <= today && today <= x.to);
+  if (!w) {
+    return "📈 Belum ada data minggu ini dari aplikasi. Buka Celengin sekali supaya ringkasannya terkirim.";
+  }
+  const parts = [
+    `📈 <b>Minggu ini</b> (${tanggal(w.from, false)}–${tanggal(w.to, false)})`,
+    `Keluar: ${money(w.out, s.cur)}`,
+    `Masuk: ${money(w.in, s.cur)}`,
+  ];
+  if (w.top.length) parts.push(`Terbesar:\n${topLines(w.top, s.cur)}`);
+  return parts.join("\n");
+}
+
 export function weeklyReport(s: Summary, today: string): string | null {
   const lastEnd = addDays(today, -1);
   const w = s.weeks.find((x) => x.to === lastEnd) ??

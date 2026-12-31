@@ -23,9 +23,13 @@ class CsvColumns {
     this.toAccount,
     this.time,
     this.book,
+    this.subcategory,
   });
   final int? date, amount, credit, memo;
   final int? kind, category, account, toAccount, time, book;
+
+  /// Subkategori di kolom terpisah, seperti ekspor Money Manager.
+  final int? subcategory;
 }
 
 class CsvResult {
@@ -247,10 +251,10 @@ CsvResult readCsv(
         kind = TxKind.expense;
       }
     } else if (RegExp(r'pendapatan|pemasukan|income').hasMatch(jenis) ||
-        RegExp(r'^(cr|c|k|kredit|credit|masuk)\.?$').hasMatch(jenis)) {
+        RegExp(r'^(cr|c|k|kredit|credit|masuk|inc)\.?$').hasMatch(jenis)) {
       kind = TxKind.income;
-    } else if (RegExp(r'pengeluaran|expense').hasMatch(jenis) ||
-        RegExp(r'^(db|dr|d|debit|debet|keluar)\.?$').hasMatch(jenis)) {
+    } else if (RegExp(r'pengeluaran|expense|spending').hasMatch(jenis) ||
+        RegExp(r'^(db|dr|d|debit|debet|keluar|exp)\.?$').hasMatch(jenis)) {
       kind = TxKind.expense;
     }
     final memo = at(row, col.memo).trim();
@@ -294,7 +298,11 @@ CsvResult readCsv(
     }
     final guess = parseQuick('$memo 1', cats);
     t.categoryId =
-        category(kind, at(row, col.category)) ??
+        category(kind, () {
+          final c = at(row, col.category).trim();
+          final sub = at(row, col.subcategory).trim();
+          return c.isEmpty || sub.isEmpty ? c : '$c/$sub';
+        }()) ??
         ruleCategory(r, kind, memo) ??
         (guess?.kind == kind ? guess?.categoryId : null) ??
         r

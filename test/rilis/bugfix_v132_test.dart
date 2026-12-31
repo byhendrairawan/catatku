@@ -70,6 +70,8 @@ void main() {
 
     test('pengguna baru tidak mendapat sisa anggaran dari bulan kosong', () {
       final b = Budget(id: 'b', name: 'B', limit: 1000000)..rollover = true;
+      // Anggaran lama: belum ada tanggal mulai bergulir.
+      b.extra.remove('rollover_from');
       Txn t(DateTime at) => Txn(
         id: '$at',
         bookId: 'x',
@@ -173,8 +175,10 @@ void main() {
       expect(parseLooseDate('31/02/2026'), isNull);
       expect(parseLooseDate('12/25/2026'), DateTime(2026, 12, 25));
       expect(parseLooseDate('05/12/2026'), DateTime(2026, 12, 5));
-      expect(parseLooseAmount('10.000,5'), 10000);
-      expect(parseLooseAmount('10,000.50'), 10000);
+      // Sen dibulatkan sama seperti catat cepat (v1.93).
+      expect(parseLooseAmount('10.000,5'), 10001);
+      expect(parseLooseAmount('10,000.50'), 10001);
+      expect(parseLooseAmount('10,000.49'), 10000);
       expect(parseLooseAmount('1.250.000'), 1250000);
     });
 

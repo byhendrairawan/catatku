@@ -17,6 +17,7 @@ import {
   monthText,
   saldoText,
   type Summary,
+  thisWeekText,
   weeklyReport,
 } from "./summary.ts";
 import type { Telegram, TgMessage, TgUpdate } from "./telegram.ts";
@@ -52,9 +53,10 @@ const HELP = [
   "Catatan masuk ke Celengin saat aplikasi dibuka dan sinkron.",
   "",
   '📊 <b>Cek cepat</b> (aktifkan "Ringkasan untuk bot" di aplikasi):',
-  "/saldo · /hariini · /bulanini · /budget · /tagihan",
+  "/saldo · /hariini · /mingguini · /bulanini · /budget · /tagihan",
   "",
-  "/batal membatalkan kiriman terakhir · /putus memutuskan akun",
+  "/ubah <code>kopi 20rb</code> mengganti kiriman terakhir · /batal membatalkannya",
+  "/putus memutuskan akun",
 ].join("\n");
 
 const NOT_YOU =
@@ -117,11 +119,17 @@ export async function handleUpdate(u: TgUpdate, d: Deps): Promise<void> {
   const link = await d.store.linkByChat(chat);
   if (!link) return say(NOT_LINKED);
 
-  if (cmd) return runCommand(cmd[0], link, d, say);
+  if (cmd) return runCommand(cmd[0], link, d, say, cmd[1], msg, u.update_id);
   if (msg.photo || isImageDoc(msg)) {
     return receipt(msg, link, d, say, u.update_id);
   }
   if (msg.text) return record(msg, link, d, say, u.update_id);
+  // Pesan suara, stiker, video, dan lainnya tidak dibiarkan tanpa jawaban.
+  return say(
+    msg.voice || msg.audio || msg.video_note
+      ? "Aku belum bisa mendengar pesan suara. Ketik saja, mis. <code>makan siang 25rb</code>, atau kirim foto struk."
+      : "Aku hanya membaca teks dan foto struk. Contoh: <code>makan siang 25rb</code>\n\nKetik /bantuan untuk semua perintah.",
+  );
 }
 
 function isImageDoc(m: TgMessage): boolean {
@@ -146,6 +154,7 @@ async function record(
   d: Deps,
   say: (h: string) => Promise<void>,
   updateId?: number,
+  replaced = false,
 ) {
   const text = (msg.text ?? "").slice(0, MAX_TEXT);
   const items = parseQuickMany(text);
@@ -169,7 +178,7 @@ async function record(
   const lines = items.map(quickLine);
   if (items.length > 1) lines.push(`Selisih: ${money(total)}`);
   return say(
-    `✅ Dicatat:\n${
+    `${replaced ? "✏️ Diganti dengan" : "✅ Dicatat"}:\n${
       lines.join("\n")
     }\n\n<i>Masuk ke Celengin saat aplikasi dibuka. Kategori disesuaikan dengan kategorimu. Salah? /batal</i>`,
   );
@@ -267,6 +276,9 @@ async function runCommand(
   link: Link,
   d: Deps,
   say: (h: string) => Promise<void>,
+  arg = "",
+  msg?: TgMessage,
+  updateId?: number,
 ) {
   const now = d.now?.() ?? new Date();
   switch (name) {
@@ -285,6 +297,28 @@ async function runCommand(
           : "Tidak ada kiriman yang bisa dibatalkan (sudah masuk ke aplikasi atau lebih dari 24 jam). Hapus langsung di Celengin.",
       );
     }
+    case "ubah": {
+      if (!arg || !msg) {
+        return say(
+          "Tulis catatan penggantinya, mis. <code>/ubah kopi 20rb</code>. Kiriman terakhirmu akan diganti.",
+        );
+      }
+      if (!parseQuickMany(arg.slice(0, MAX_TEXT)).length) {
+        return say(
+          "Aku belum menemukan nominalnya. Contoh: <code>/ubah kopi 20rb</code>",
+        );
+      }
+      const ok = await d.store.dropLastInbox(
+        link.user_id,
+        new Date(now.getTime() - 864e5),
+      );
+      if (!ok) {
+        return say(
+          "Tidak ada kiriman yang bisa diubah (sudah masuk ke aplikasi atau lebih dari 24 jam). Ubah langsung di Celengin.",
+        );
+      }
+      return record({ ...msg, text: arg }, link, d, say, updateId, true);
+    }
     case "putus":
       await d.store.unlink(link.user_id);
       return say(
@@ -292,6 +326,7 @@ async function runCommand(
       );
     case "saldo":
     case "hariini":
+    case "mingguini":
     case "bulanini":
     case "budget":
     case "anggaran":
@@ -305,6 +340,8 @@ async function runCommand(
         ? saldoText(s)
         : name === "hariini"
         ? dayText(s, today, "Hari ini")
+        : name === "mingguini"
+        ? thisWeekText(s, today)
         : name === "bulanini"
         ? monthText(s)
         : name === "tagihan"

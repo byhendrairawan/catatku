@@ -72,6 +72,9 @@ create table if not exists public.telegram_link_codes (
   tz_offset_min smallint not null default 420,
   expires_at timestamptz not null
 );
+-- Membuat kode baru menghapus kode lama orang yang sama.
+create index if not exists telegram_link_codes_user
+  on public.telegram_link_codes (user_id);
 alter table public.telegram_link_codes enable row level security;
 revoke all on public.telegram_link_codes from anon, authenticated;
 

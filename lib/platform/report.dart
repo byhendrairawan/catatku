@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -10,6 +11,26 @@ import '../data/repository.dart';
 import '../domain/calc.dart';
 import '../domain/month.dart';
 
+/// Isi laporan yang sudah jadi teks, supaya halamannya bisa disusun di latar
+/// belakang tanpa membekukan layar.
+typedef _Report = ({
+  Uint8List regular,
+  Uint8List bold,
+  String title,
+  String period,
+  String made,
+  String inc,
+  String exp,
+  String diff,
+  bool up,
+  String? reimb,
+  bool yearly,
+  List<List<String>> months,
+  List<List<String>> expRows,
+  List<List<String>> incRows,
+  List<List<String>> txns,
+});
+
 /// Laporan PDF untuk satu periode (bulan atau tahun).
 Future<Uint8List> buildReport(
   Repository r,
@@ -17,19 +38,8 @@ Future<Uint8List> buildReport(
   required String title,
   bool yearly = false,
 }) async {
-  final regular = pw.Font.ttf(
-    await rootBundle.load('assets/fonts/Figtree-500.ttf'),
-  );
-  final bold = pw.Font.ttf(
-    await rootBundle.load('assets/fonts/Figtree-700.ttf'),
-  );
   final m = Money(r.settings);
   String money(int v) => m.plain(v);
-  const brand = PdfColor.fromInt(0xFF0F5C4D);
-  const mute = PdfColor.fromInt(0xFF5B6475);
-  const line = PdfColor.fromInt(0xFFE4E7EC);
-  const red = PdfColor.fromInt(0xFFD92D20);
-  const green = PdfColor.fromInt(0xFF067647);
 
   // Daftar yang sama dengan Statistik: tanpa buku usaha bila semua buku
   // ditampilkan.
@@ -45,7 +55,82 @@ Future<Uint8List> buildReport(
       .where((t) => t.reimburse == 1)
       .fold(0, (s, t) => s + r.reimburseLeft(t));
 
-  pw.Widget stat(String l, int v, PdfColor c) => pw.Expanded(
+  List<List<String>> catRows(List<MapEntry<String?, int>> rows, int total) => [
+    for (final e in rows)
+      [
+        r.category(e.key)?.name ?? 'Tanpa kategori',
+        money(e.value),
+        total == 0 ? '-' : fmtPercent(e.value / total),
+      ],
+  ];
+
+  final job = (
+    regular: (await rootBundle.load('assets/fonts/Figtree-500.ttf')).buffer
+        .asUint8List(),
+    bold: (await rootBundle.load('assets/fonts/Figtree-700.ttf')).buffer
+        .asUint8List(),
+    title: title,
+    period: '${fdate(range.start)} – ${fdate(range.end)}',
+    made: fdate(DateTime.now()),
+    inc: money(inc),
+    exp: money(exp),
+    diff: money(inc - exp),
+    up: inc - exp >= 0,
+    reimb: reimb > 0 ? money(reimb) : null,
+    yearly: yearly,
+    months: [
+      if (yearly)
+        for (var i = 1; i <= 12; i++)
+          () {
+            final l = txns.where((t) => t.occurredAt.month == i);
+            final a = sumKind(l, TxKind.income), b = sumKind(l, TxKind.expense);
+            return [bulanPanjang[i - 1], money(a), money(b), money(a - b)];
+          }(),
+    ],
+    expRows: catRows(byExp, exp),
+    incRows: catRows(byInc, inc),
+    txns: [
+      if (!yearly)
+        for (final t in txns)
+          [
+            fshort(t.occurredAt),
+            t.kind == TxKind.transfer
+                ? (t.investId == null ? 'Transfer' : 'Investasi')
+                : t.splits.isEmpty
+                ? (r.category(t.categoryId)?.name ?? '-')
+                : {
+                    for (final s in t.splits)
+                      r.category(s.categoryId)?.name ?? '-',
+                  }.join(', '),
+            t.memo,
+            t.kind == TxKind.transfer
+                ? [
+                    ?r.account(t.accountId)?.name,
+                    ?r.account(t.toAccountId)?.name,
+                  ].join(' ke ')
+                : r.account(t.accountId)?.name ?? '-',
+            '${t.kind == TxKind.expense
+                ? '-'
+                : t.kind == TxKind.income
+                ? '+'
+                : ''}${money(t.amount)}',
+          ],
+    ],
+  );
+  return compute(_render, job);
+}
+
+Future<Uint8List> _render(_Report d) async {
+  final regular = pw.Font.ttf(ByteData.sublistView(d.regular));
+  final bold = pw.Font.ttf(ByteData.sublistView(d.bold));
+  final title = d.title;
+  const brand = PdfColor.fromInt(0xFF0F5C4D);
+  const mute = PdfColor.fromInt(0xFF5B6475);
+  const line = PdfColor.fromInt(0xFFE4E7EC);
+  const red = PdfColor.fromInt(0xFFD92D20);
+  const green = PdfColor.fromInt(0xFF067647);
+
+  pw.Widget stat(String l, String v, PdfColor c) => pw.Expanded(
     child: pw.Container(
       padding: const pw.EdgeInsets.all(12),
       decoration: pw.BoxDecoration(
@@ -58,7 +143,7 @@ Future<Uint8List> buildReport(
           pw.Text(l, style: const pw.TextStyle(color: mute, fontSize: 9)),
           pw.SizedBox(height: 4),
           pw.Text(
-            money(v),
+            v,
             style: pw.TextStyle(font: bold, fontSize: 14, color: c),
           ),
         ],
@@ -66,25 +151,14 @@ Future<Uint8List> buildReport(
     ),
   );
 
-  pw.Widget catTable(
-    String head,
-    List<MapEntry<String?, int>> rows,
-    int total,
-  ) => pw.Column(
+  pw.Widget catTable(String head, List<List<String>> rows) => pw.Column(
     crossAxisAlignment: pw.CrossAxisAlignment.start,
     children: [
       pw.Text(head, style: pw.TextStyle(font: bold, fontSize: 12)),
       pw.SizedBox(height: 6),
       pw.TableHelper.fromTextArray(
         headers: ['Kategori', 'Jumlah', '%'],
-        data: [
-          for (final e in rows)
-            [
-              r.category(e.key)?.name ?? 'Tanpa kategori',
-              money(e.value),
-              total == 0 ? '-' : fmtPercent(e.value / total),
-            ],
-        ],
+        data: rows,
         headerStyle: pw.TextStyle(
           font: bold,
           fontSize: 9,
@@ -135,7 +209,7 @@ Future<Uint8List> buildReport(
       footer: (ctx) => pw.Row(
         children: [
           pw.Text(
-            'Dibuat ${fdate(DateTime.now())}',
+            'Dibuat ${d.made}',
             style: const pw.TextStyle(color: mute, fontSize: 8),
           ),
           pw.Spacer(),
@@ -147,48 +221,32 @@ Future<Uint8List> buildReport(
       ),
       build: (ctx) => [
         pw.Text(title, style: pw.TextStyle(font: bold, fontSize: 20)),
-        pw.Text(
-          '${fdate(range.start)} – ${fdate(range.end)}',
-          style: const pw.TextStyle(color: mute, fontSize: 10),
-        ),
+        pw.Text(d.period, style: const pw.TextStyle(color: mute, fontSize: 10)),
         pw.SizedBox(height: 14),
         pw.Row(
           children: [
-            stat('Pemasukan', inc, green),
+            stat('Pemasukan', d.inc, green),
             pw.SizedBox(width: 8),
-            stat('Pengeluaran', exp, red),
+            stat('Pengeluaran', d.exp, red),
             pw.SizedBox(width: 8),
-            stat('Selisih', inc - exp, inc - exp >= 0 ? green : red),
+            stat('Selisih', d.diff, d.up ? green : red),
           ],
         ),
-        if (reimb > 0)
+        if (d.reimb case final reimb?)
           pw.Padding(
             padding: const pw.EdgeInsets.only(top: 6),
             child: pw.Text(
-              'Reimburse menunggu diganti: ${money(reimb)} (tidak dihitung sebagai pengeluaran pribadi)',
+              'Reimburse menunggu diganti: $reimb (tidak dihitung sebagai pengeluaran pribadi)',
               style: const pw.TextStyle(color: mute, fontSize: 9),
             ),
           ),
         pw.SizedBox(height: 18),
-        if (yearly) ...[
+        if (d.yearly) ...[
           pw.Text('Per bulan', style: pw.TextStyle(font: bold, fontSize: 12)),
           pw.SizedBox(height: 6),
           pw.TableHelper.fromTextArray(
             headers: ['Bulan', 'Pemasukan', 'Pengeluaran', 'Selisih'],
-            data: [
-              for (var i = 1; i <= 12; i++)
-                () {
-                  final l = txns.where((t) => t.occurredAt.month == i);
-                  final a = sumKind(l, TxKind.income),
-                      b = sumKind(l, TxKind.expense);
-                  return [
-                    bulanPanjang[i - 1],
-                    money(a),
-                    money(b),
-                    money(a - b),
-                  ];
-                }(),
-            ],
+            data: d.months,
             headerStyle: pw.TextStyle(
               font: bold,
               fontSize: 9,
@@ -209,13 +267,13 @@ Future<Uint8List> buildReport(
           ),
           pw.SizedBox(height: 18),
         ],
-        catTable('Pengeluaran per kategori', byExp, exp),
+        catTable('Pengeluaran per kategori', d.expRows),
         pw.SizedBox(height: 18),
-        if (byInc.isNotEmpty) ...[
-          catTable('Pemasukan per sumber', byInc, inc),
+        if (d.incRows.isNotEmpty) ...[
+          catTable('Pemasukan per sumber', d.incRows),
           pw.SizedBox(height: 18),
         ],
-        if (!yearly) ...[
+        if (!d.yearly) ...[
           pw.Text(
             'Semua transaksi',
             style: pw.TextStyle(font: bold, fontSize: 12),
@@ -223,32 +281,7 @@ Future<Uint8List> buildReport(
           pw.SizedBox(height: 6),
           pw.TableHelper.fromTextArray(
             headers: ['Tanggal', 'Kategori', 'Catatan', 'Dompet', 'Jumlah'],
-            data: [
-              for (final t in txns)
-                [
-                  fshort(t.occurredAt),
-                  t.kind == TxKind.transfer
-                      ? (t.investId == null ? 'Transfer' : 'Investasi')
-                      : t.splits.isEmpty
-                      ? (r.category(t.categoryId)?.name ?? '-')
-                      : {
-                          for (final s in t.splits)
-                            r.category(s.categoryId)?.name ?? '-',
-                        }.join(', '),
-                  t.memo,
-                  t.kind == TxKind.transfer
-                      ? [
-                          ?r.account(t.accountId)?.name,
-                          ?r.account(t.toAccountId)?.name,
-                        ].join(' ke ')
-                      : r.account(t.accountId)?.name ?? '-',
-                  '${t.kind == TxKind.expense
-                      ? '-'
-                      : t.kind == TxKind.income
-                      ? '+'
-                      : ''}${money(t.amount)}',
-                ],
-            ],
+            data: d.txns,
             headerStyle: pw.TextStyle(
               font: bold,
               fontSize: 8.5,

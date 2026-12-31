@@ -265,7 +265,7 @@ List<PlannedReminder> planReminders({
   for (final u in upcomingBills(rules, now, days: 40)) {
     once(
       'bill:${u.rule.id}',
-      u.date.subtract(const Duration(days: 1)),
+      _daysBefore(u.date, 1),
       'Besok jatuh tempo: ${u.rule.memo.isEmpty ? 'tagihan' : u.rule.memo}',
       u.rule.ask
           ? 'Sekitar ${money(u.rule.amount)}. Ketuk untuk mengisi jumlahnya setelah dibayar.'
@@ -279,7 +279,7 @@ List<PlannedReminder> planReminders({
     for (final x in installmentsLeft(d)) {
       if (once(
         'inst:${d.id}',
-        x.date.subtract(const Duration(days: 1)),
+        _daysBefore(x.date, 1),
         d.kind == DebtKind.owe
             ? 'Besok bayar cicilan ${d.person}'
             : 'Besok ${d.person} bayar cicilan',
@@ -294,7 +294,7 @@ List<PlannedReminder> planReminders({
   for (final c in cards) {
     once(
       'card:${c.account.id}',
-      c.due.subtract(const Duration(days: 1)),
+      _daysBefore(c.due, 1),
       'Besok jatuh tempo ${c.account.name}',
       'Tagihan ${money(c.amount)}. Lewat tempo kena denda dan bunga.',
       payable: true,
@@ -303,7 +303,7 @@ List<PlannedReminder> planReminders({
   for (final a in arisans) {
     once(
       'arisan:${a.arisan.id}',
-      a.date.subtract(const Duration(days: 1)),
+      _daysBefore(a.date, 1),
       'Besok arisan ${a.arisan.name}',
       'Iuran putaran ke-${a.round + 1}: ${money(a.arisan.amount)}.',
     );
@@ -326,7 +326,7 @@ List<PlannedReminder> planReminders({
       if (due == null) continue;
       once(
         '$k:${v.id}',
-        due.subtract(const Duration(days: 7)),
+        _daysBefore(due, 7),
         '$what ${v.name} seminggu lagi',
         'Jatuh tempo ${due.day}/${due.month}/${due.year}.',
       );
@@ -382,7 +382,7 @@ List<PlannedReminder> planReminders({
   for (final a in warranties(assets, now)) {
     once(
       'warranty:${a.id}',
-      a.warranty!.subtract(const Duration(days: 14)),
+      _daysBefore(a.warranty!, 14),
       'Garansi ${a.name} habis dua minggu lagi',
       'Kalau ada yang rusak, klaim sebelum ${a.warranty!.day}/${a.warranty!.month}/${a.warranty!.year}.',
     );
@@ -393,7 +393,7 @@ List<PlannedReminder> planReminders({
   )) {
     once(
       'debt:${d.id}',
-      d.due!.subtract(const Duration(days: 1)),
+      _daysBefore(d.due!, 1),
       d.kind == DebtKind.owe
           ? 'Besok bayar utang ke ${d.person}'
           : 'Besok ${d.person} janji melunasi',
@@ -406,3 +406,9 @@ List<PlannedReminder> planReminders({
   out.sort((a, b) => a.at.compareTo(b.at));
   return [...daily, ...out.take(maxReminders - daily.length)];
 }
+
+/// [d] mundur [n] hari kalender, jamnya tetap. Mengurangi 24 jam bisa
+/// meleset sehari di zona waktu yang memakai jam musim panas.
+DateTime _daysBefore(DateTime d, int n) => d.isUtc
+    ? d.subtract(Duration(days: n))
+    : DateTime(d.year, d.month, d.day - n, d.hour, d.minute, d.second);

@@ -222,6 +222,30 @@ void main() {
       memo: 6,
     );
 
+    test('ekspor Money Manager: Exp., Income, dan kolom subkategori', () async {
+      final r = await _repo();
+      final x = read(
+        r,
+        'Period,Accounts,Category,Subcategory,Note,Income/Expense,Amount\n'
+        '2026-12-01,GoPay,Food,Coffee,kopi,Exp.,25000\n'
+        '2026-12-02,BCA,Salary,,gaji,Income,5000000',
+        const CsvColumns(
+          date: 0,
+          account: 1,
+          category: 2,
+          subcategory: 3,
+          memo: 4,
+          kind: 5,
+          amount: 6,
+        ),
+      );
+      expect([for (final t in x.txns) t.kind], [TxKind.expense, TxKind.income]);
+      expect(
+        [for (final c in x.categories) c.name],
+        ['Food', 'Coffee', 'Salary'],
+      );
+    });
+
     test('dompet, kategori, dan subkategori baru dibuat sekali', () async {
       final r = await _repo();
       final x = read(

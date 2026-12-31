@@ -14,6 +14,16 @@ void main() {
       expect(amt('makan 2jt500rb'), 2500000);
       expect(amt('beli 3k5'), 3500);
     });
+    test('tiga angka di belakang nominal bersatuan, sama dengan ucapan', () {
+      expect(amt('motor 2jt 500'), 2500000);
+      expect(amt('parkir 1rb 500'), 1500);
+      expect(amt('motor 2jt 500.'), 2500000);
+      expect(parseQuick('motor 2jt 500', const [])!.memo, 'motor');
+      // Bukan nominal: ada kata sesudahnya, atau bukan tiga angka.
+      expect(amt('beras 50rb 500 gram'), 50000);
+      expect(amt('makan 25rb 2 orang'), 25000);
+      expect(amt('kopi 18rb 50'), 18000);
+    });
     test('akhiran an', () {
       expect(amt('makan 50.000an'), 50000);
       expect(amt('makan 50ribuan'), 50000);

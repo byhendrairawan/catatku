@@ -257,6 +257,45 @@ void main() {
     }
   });
 
+  test(
+    'cadangan dari folder kembar terlihat, tetapi tidak dirapikan',
+    () async {
+      final g = FakeGoogle()..folderId = 'baru';
+      final s = Settings()
+        ..extra['gd_client_id'] = 'klien'
+        ..extra['gd_refresh'] = 'segar'
+        ..extra['gd_folder'] = 'baru';
+      final asked = <String>[];
+      final c = DriveClient(
+        s,
+        client: MockClient((q) async {
+          final qq = q.url.queryParameters['q'] ?? '';
+          asked.add(qq);
+          // Perangkat lain lebih dulu membuat folder bernama sama.
+          if (q.method == 'GET' && qq.contains('mimeType')) {
+            return http.Response(
+              jsonEncode({
+                'files': [
+                  {'id': 'lama'},
+                  {'id': 'baru'},
+                ],
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          return g.handle(q);
+        }),
+      );
+      await c.list();
+      expect(asked.last, contains("'baru' in parents"));
+      expect(asked.last, contains("'lama' in parents"));
+      asked.clear();
+      await c.list(mine: true);
+      expect(asked.last, isNot(contains("'lama' in parents")));
+    },
+  );
+
   test('folder di tempat sampah tidak dipakai lagi', () async {
     final g = FakeGoogle()..pending = 0;
     final s = Settings()

@@ -210,6 +210,15 @@ class InvoiceDetail extends StatelessWidget {
               '${m.tight(inv.total - inv.cogs)} (HPP ${m.tight(inv.cogs)})',
             ),
           _kv(context, 'Dibayar', m(inv.paid)),
+          if (inv.overpaid > 0) ...[
+            _kv(context, 'Lebih bayar', m(inv.overpaid), strong: true),
+            Text(
+              sale
+                  ? 'Total nota lebih kecil dari uang yang diterima. Kembalikan selisihnya ke pembeli dan catat sebagai pengeluaran.'
+                  : 'Total pembelian lebih kecil dari uang yang dibayar. Minta selisihnya ke pemasok dan catat sebagai pemasukan.',
+              style: TextStyle(color: context.c.expense, fontSize: 13),
+            ),
+          ],
           if (inv.change > 0)
             _kv(
               context,
@@ -493,6 +502,12 @@ class _InvoiceEditorState extends State<InvoiceEditor> {
       accountId: acc,
       paidAt: inv.date,
     );
+    if (inv.overpaid > 0 && mounted) {
+      toast(
+        context,
+        'Sudah dibayar ${moneyOf(context)(inv.overpaid)} lebih dari total baru',
+      );
+    }
     nav.pop();
   }
 

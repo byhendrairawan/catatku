@@ -325,4 +325,23 @@ void main() {
       isEmpty,
     );
   });
+
+  test('angka ukuran bukan harga satuan', () {
+    final x = parseReceiptItems(
+      'AQUA 600 3.000\nTEH BOTOL 350ML 2 x @4.000 8.000\nTotal 11.000',
+      total: 11000,
+    );
+    expect(
+      [for (final i in x) (i.name, i.qty, i.price)],
+      [('AQUA 600', 1.0, 3000), ('TEH BOTOL 350ML', 2.0, 8000)],
+    );
+    // Harga satuan bertanda tetap dibaca: 3 × Rp2.500.
+    expect(
+      parseReceiptItems(
+        'ROTI @2.500 7.500\nTotal 7.500',
+        total: 7500,
+      ).single.qty,
+      3.0,
+    );
+  });
 }

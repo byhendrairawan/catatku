@@ -256,6 +256,11 @@ class _PayoffSheetState extends State<PayoffSheet> {
           else ...[
             SumRow('Sisa utang', m(left)),
             SumRow('Cicilan wajib per bulan', m(must)),
+            if (debts.any((d) => d.rate > 0))
+              Text(
+                'Tagihan kartu kredit yang belum lunas dihitung berbunga 1,75% per bulan.',
+                style: TextStyle(color: c.mute, fontSize: 13),
+              ),
             const SizedBox(height: 12),
             moneyField(context, extra, 'Tambahan per bulan'),
             const SizedBox(height: 16),

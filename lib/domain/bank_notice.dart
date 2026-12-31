@@ -7,6 +7,7 @@ import '../core/format.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import 'auto_rule.dart';
+import 'csv_text.dart' show wholeRupiah;
 import 'habits.dart';
 
 /// Aplikasi yang notifikasinya dibaca. Harus sama dengan `APPS` di
@@ -103,8 +104,8 @@ class BankNotice {
 }
 
 final _money = RegExp(
-  // Nominal bersatuan ("Rp50rb") dilewati utuh, bukan dibaca "5".
-  r'\b(?:rp|idr)\.?\s*(\d[\d.,]*\d|\d)(?![\d.,])(?!\s*(?:rb|ribu|jt|juta|k\b))',
+  // Kelompok 1 angkanya, 2 satuannya: "Rp50rb" = 50.000, "Rp1,5jt" = 1,5 juta.
+  r'\b(?:rp|idr)\.?\s*(\d[\d.,]*\d|\d)(?![\d.,])(?:\s*(rb|ribu|jt|juta|k)\b)?',
   caseSensitive: false,
 );
 
@@ -117,10 +118,28 @@ final _notAmount = RegExp(
   caseSensitive: false,
 );
 
-int? _amount(String raw) {
-  // Dua angka di belakang tanda terakhir adalah sen: 50.000,00 atau 50,000.00.
-  final whole = raw.replaceFirst(RegExp(r'[.,]\d{2}$'), '');
-  final n = int.tryParse(whole.replaceAll(RegExp('[.,]'), ''));
+int? _amount(String raw, [String? unit]) {
+  final mult = switch (unit?.toLowerCase()) {
+    'rb' || 'ribu' || 'k' => 1000,
+    'jt' || 'juta' => 1000000,
+    _ => 1,
+  };
+  final int? n;
+  if (mult > 1) {
+    // "1,5jt" dan "2.5rb": koma atau titik dengan 1–2 angka di belakangnya
+    // adalah pecahan; selain itu pemisah ribuan ("1.500rb").
+    final frac = RegExp(r'^(\d+)[.,](\d{1,2})$').firstMatch(raw);
+    final v = frac != null
+        ? double.tryParse('${frac[1]}.${frac[2]}')
+        : double.tryParse(raw.replaceAll(RegExp('[.,]'), ''));
+    n = v == null ? null : (v * mult).round();
+  } else {
+    // Dua angka di belakang tanda terakhir adalah sen: 50.000,50 atau
+    // 50,000.50. Sen dibulatkan, sama dengan catat cepat.
+    n = raw.contains(RegExp(r'[.,]\d{2}$'))
+        ? wholeRupiah(raw)
+        : int.tryParse(raw.replaceAll(RegExp('[.,]'), ''));
+  }
   return n == null || n <= 0 || n > 1000000000000 ? null : n;
 }
 
@@ -191,7 +210,7 @@ String _memo(String text) {
   int? amount;
   for (final m in _money.allMatches(text)) {
     if (_notAmount.hasMatch(text.substring(0, m.start))) continue;
-    amount = _amount(m[1]!);
+    amount = _amount(m[1]!, m[2]);
     if (amount != null) break;
   }
   if (amount == null) return null;
@@ -321,7 +340,7 @@ Txn? alreadyNoted(Repository r, BankNotice n) => r
 /// Nominal berbeda yang disebut di [text], tanpa saldo dan biaya admin.
 int _amounts(String text) => {
   for (final m in _money.allMatches(text))
-    if (!_notAmount.hasMatch(text.substring(0, m.start))) ?_amount(m[1]!),
+    if (!_notAmount.hasMatch(text.substring(0, m.start))) ?_amount(m[1]!, m[2]),
 }.length;
 
 /// Catatan untuk [n] bila cukup jelas untuk langsung dicatat, null bila harus

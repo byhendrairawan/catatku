@@ -106,8 +106,10 @@ void main() {
   });
 
   test('anggaran bergulir membawa sisa bulan lalu', () {
+    // Anggaran lama: belum ada tanggal mulai bergulir.
     final b = Budget(id: 'x', name: 'Makan', cycle: Cycle.month, limit: 100000)
       ..rollover = true;
+    b.extra.remove('rollover_from');
     final list = [
       tx(TxKind.expense, 70000, at: DateTime(2026, 11, 10)),
       tx(TxKind.expense, 20000, at: DateTime(2026, 12, 2)),

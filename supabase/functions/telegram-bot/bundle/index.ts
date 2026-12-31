@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Celengin bot Telegram (gabungan semua berkas supabase/functions/telegram-bot, v1.92.0).
+// Celengin bot Telegram (gabungan semua berkas supabase/functions/telegram-bot, v1.93.0).
 // Untuk deploy lewat editor Dashboard Supabase (satu berkas). Buat ulang:
 //   cd supabase/functions/telegram-bot && deno bundle -o bundle/index.ts index.ts (lalu tambah @ts-nocheck)
 // lib/keywords.ts
@@ -392,7 +392,23 @@ function parseQuick(text) {
     raw.substring((a.index ?? 0) + a[0].length, b.index).trim() === "";
   while (first > 0 && joined(ms[first - 1], ms[first])) first--;
   while (last < ms.length - 1 && joined(ms[last], ms[last + 1])) last++;
-  const amount = ms.slice(first, last + 1).reduce((n, x) => n + score(x), 0);
+  let amount = ms.slice(first, last + 1).reduce((n, x) => n + score(x), 0);
+  const next = ms[last + 1];
+  if (next && ms[last][2] !== void 0 && next[2] === void 0) {
+    const unit = toAmount("1", ms[last][2]);
+    const gap = raw.substring(
+      (ms[last].index ?? 0) + ms[last][0].length,
+      next.index,
+    );
+    const after = raw.substring((next.index ?? 0) + next[0].length).trimStart();
+    if (
+      unit >= 1e3 && /^\d{3}$/.test(next[1]) && gap.trim() === "" &&
+      !/^[a-z]/i.test(after)
+    ) {
+      amount += Math.round(Number(next[1]) * unit / 1e3);
+      last++;
+    }
+  }
   if (amount <= 0 || amount > MAX_AMOUNT) return null;
   const start = ms[first].index ?? 0;
   const end = (ms[last].index ?? 0) + ms[last][0].length;
@@ -737,6 +753,24 @@ function dailyReport(s, today, pending) {
   parts.push('Ada yang belum dicatat? Balas saja, mis. "bakso 15rb".');
   return parts.join("\n\n");
 }
+function thisWeekText(s, today) {
+  const w = s.weeks.find((x) => x.from <= today && today <= x.to);
+  if (!w) {
+    return "\u{1F4C8} Belum ada data minggu ini dari aplikasi. Buka Celengin sekali supaya ringkasannya terkirim.";
+  }
+  const parts = [
+    `\u{1F4C8} <b>Minggu ini</b> (${tanggal(w.from, false)}\u2013${
+      tanggal(w.to, false)
+    })`,
+    `Keluar: ${money(w.out, s.cur)}`,
+    `Masuk: ${money(w.in, s.cur)}`,
+  ];
+  if (w.top.length) {
+    parts.push(`Terbesar:
+${topLines(w.top, s.cur)}`);
+  }
+  return parts.join("\n");
+}
 function weeklyReport(s, today) {
   const lastEnd = addDays(today, -1);
   const w = s.weeks.find((x) => x.to === lastEnd) ?? // Ringkasan lama: hanya minggu yang berakhir dalam 7 hari terakhir.
@@ -782,9 +816,10 @@ var HELP = [
   "Catatan masuk ke Celengin saat aplikasi dibuka dan sinkron.",
   "",
   '\u{1F4CA} <b>Cek cepat</b> (aktifkan "Ringkasan untuk bot" di aplikasi):',
-  "/saldo \xB7 /hariini \xB7 /bulanini \xB7 /budget \xB7 /tagihan",
+  "/saldo \xB7 /hariini \xB7 /mingguini \xB7 /bulanini \xB7 /budget \xB7 /tagihan",
   "",
-  "/batal membatalkan kiriman terakhir \xB7 /putus memutuskan akun",
+  "/ubah <code>kopi 20rb</code> mengganti kiriman terakhir \xB7 /batal membatalkannya",
+  "/putus memutuskan akun",
 ].join("\n");
 var NOT_YOU =
   "\u26A0\uFE0F Catatan yang kamu kirim ke sini masuk ke akun Celengin pembuat kode ini. Bukan kamu yang membuat kodenya? Kirim /putus sekarang.";
@@ -844,11 +879,16 @@ ${HELP}`);
   }
   const link = await d.store.linkByChat(chat);
   if (!link) return say(NOT_LINKED);
-  if (cmd) return runCommand(cmd[0], link, d, say);
+  if (cmd) return runCommand(cmd[0], link, d, say, cmd[1], msg, u.update_id);
   if (msg.photo || isImageDoc(msg)) {
     return receipt(msg, link, d, say, u.update_id);
   }
   if (msg.text) return record(msg, link, d, say, u.update_id);
+  return say(
+    msg.voice || msg.audio || msg.video_note
+      ? "Aku belum bisa mendengar pesan suara. Ketik saja, mis. <code>makan siang 25rb</code>, atau kirim foto struk."
+      : "Aku hanya membaca teks dan foto struk. Contoh: <code>makan siang 25rb</code>\n\nKetik /bantuan untuk semua perintah.",
+  );
 }
 function isImageDoc(m) {
   return !!m.document?.mime_type?.startsWith("image/");
@@ -860,7 +900,7 @@ async function inboxFull(link, d, say) {
   );
   return true;
 }
-async function record(msg, link, d, say, updateId) {
+async function record(msg, link, d, say, updateId, replaced = false) {
   const text = (msg.text ?? "").slice(0, MAX_TEXT);
   const items = parseQuickMany(text);
   if (!items.length) {
@@ -887,7 +927,7 @@ Ketik /bantuan untuk semua perintah.`,
   );
   const lines = items.map(quickLine);
   if (items.length > 1) lines.push(`Selisih: ${money(total)}`);
-  return say(`\u2705 Dicatat:
+  return say(`${replaced ? "\u270F\uFE0F Diganti dengan" : "\u2705 Dicatat"}:
 ${lines.join("\n")}
 
 <i>Masuk ke Celengin saat aplikasi dibuka. Kategori disesuaikan dengan kategorimu. Salah? /batal</i>`);
@@ -971,7 +1011,7 @@ ${quickLine(fromCaption)}
 <i>Tips: tambahkan keterangan seperti "belanja 125rb" supaya langsung tercatat.</i>`,
   );
 }
-async function runCommand(name, link, d, say) {
+async function runCommand(name, link, d, say, arg = "", msg, updateId) {
   const now = d.now?.() ?? /* @__PURE__ */ new Date();
   switch (name) {
     case "start":
@@ -991,6 +1031,38 @@ ${HELP}`);
           : "Tidak ada kiriman yang bisa dibatalkan (sudah masuk ke aplikasi atau lebih dari 24 jam). Hapus langsung di Celengin.",
       );
     }
+    case "ubah": {
+      if (!arg || !msg) {
+        return say(
+          "Tulis catatan penggantinya, mis. <code>/ubah kopi 20rb</code>. Kiriman terakhirmu akan diganti.",
+        );
+      }
+      if (!parseQuickMany(arg.slice(0, MAX_TEXT)).length) {
+        return say(
+          "Aku belum menemukan nominalnya. Contoh: <code>/ubah kopi 20rb</code>",
+        );
+      }
+      const ok = await d.store.dropLastInbox(
+        link.user_id,
+        new Date(now.getTime() - 864e5),
+      );
+      if (!ok) {
+        return say(
+          "Tidak ada kiriman yang bisa diubah (sudah masuk ke aplikasi atau lebih dari 24 jam). Ubah langsung di Celengin.",
+        );
+      }
+      return record(
+        {
+          ...msg,
+          text: arg,
+        },
+        link,
+        d,
+        say,
+        updateId,
+        true,
+      );
+    }
     case "putus":
       await d.store.unlink(link.user_id);
       return say(
@@ -998,6 +1070,7 @@ ${HELP}`);
       );
     case "saldo":
     case "hariini":
+    case "mingguini":
     case "bulanini":
     case "budget":
     case "anggaran":
@@ -1011,6 +1084,8 @@ ${HELP}`);
         ? saldoText(s)
         : name === "hariini"
         ? dayText(s, today, "Hari ini")
+        : name === "mingguini"
+        ? thisWeekText(s, today)
         : name === "bulanini"
         ? monthText(s)
         : name === "tagihan"
@@ -1422,8 +1497,16 @@ var COMMANDS = [
     description: "Tagihan 14 hari ke depan",
   },
   {
+    command: "mingguini",
+    description: "Ringkasan minggu ini",
+  },
+  {
     command: "batal",
     description: "Batalkan kiriman terakhir",
+  },
+  {
+    command: "ubah",
+    description: "Ganti kiriman terakhir, mis. /ubah kopi 20rb",
   },
   {
     command: "bantuan",

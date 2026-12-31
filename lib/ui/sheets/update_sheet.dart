@@ -265,8 +265,9 @@ class _UpdateSheetState extends State<UpdateSheet> with WidgetsBindingObserver {
                 'Celengin ${rel!.version} sudah tersedia.',
                 style: context.heading,
               ),
-              // Isinya petunjuk mengunduh, tidak perlu bila dipasang dari sini.
-              if (!u.inApp && rel.notes.isNotEmpty) ...[
+              // Bila dipasang dari sini, cukup yang baru tanpa cara mengunduh.
+              if ((u.inApp ? whatsNew(rel.notes) : rel.notes) case final notes
+                  when notes.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Container(
                   constraints: const BoxConstraints(maxHeight: 220),
@@ -277,7 +278,7 @@ class _UpdateSheetState extends State<UpdateSheet> with WidgetsBindingObserver {
                   ),
                   child: SingleChildScrollView(
                     child: Text(
-                      rel.notes,
+                      notes,
                       style: TextStyle(color: context.c.ink, height: 1.4),
                     ),
                   ),
