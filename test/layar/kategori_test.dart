@@ -180,7 +180,8 @@ void main() {
       ..remove('catV6')
       ..remove('catV7')
       ..remove('catV8')
-      ..remove('catV9');
+      ..remove('catV9')
+      ..remove('catV10');
     await r.saveSettings();
     await db.close();
     r = await open();
@@ -207,7 +208,8 @@ void main() {
     r.settings.extra
       ..remove('catV7')
       ..remove('catV8')
-      ..remove('catV9');
+      ..remove('catV9')
+      ..remove('catV10');
     // Kategori lama yang sudah diganti namanya tidak boleh muncul lagi.
     await r.upsert(byName(r, 'Sumbangan')!..name = 'Donasi');
     await r.saveSettings();

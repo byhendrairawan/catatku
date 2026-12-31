@@ -205,6 +205,11 @@ const subcategories = <String, List<List<String>>>{
     ['Buah potong & rujak', 'watermelon', '9'],
     ['Sambal & kerupuk', 'chili', '9'],
     ['Cokelat & permen', 'chocolate', '9'],
+    ['Warteg & warung makan', 'bowl', '10'],
+    ['Angkringan & wedangan', 'rice', '10'],
+    ['Martabak & terang bulan', 'pancake', '10'],
+    ['Susu & sereal', 'drink', '10'],
+    ['Lauk matang & rantangan', 'bento', '10'],
   ],
   'Kopi': [
     ['Kopi kafe', 'coffee'],
@@ -229,6 +234,9 @@ const subcategories = <String, List<List<String>>>{
     ['Perkakas', 'toolbox', '9'],
     ['Baterai & senter', 'battery', '9'],
     ['Bunga & tanaman hias', 'bouquet', '9'],
+    ['Supermarket & hypermarket', 'cart', '10'],
+    ['Tukang sayur keliling', 'veggie', '10'],
+    ['Plastik & kemasan', 'package', '10'],
   ],
   'Transportasi': [
     ['Bensin', 'fuel'],
@@ -247,6 +255,8 @@ const subcategories = <String, List<List<String>>>{
     ['MRT & LRT', 'metro', '9'],
     ['Bajaj', 'bajaj', '9'],
     ['Sewa sepeda & skuter', 'kickscooter', '9'],
+    ['Parkir langganan', 'parking', '10'],
+    ['Isi angin ban', 'tire', '10'],
   ],
   'Perawatan diri': [
     ['Potong rambut', 'cut'],
@@ -288,6 +298,8 @@ const subcategories = <String, List<List<String>>>{
     ['Voucher WiFi', 'wifi', '8'],
     ['Domain & hosting', 'cloud', '8'],
     ['Modem & router', 'signal', '9'],
+    ['Paket telepon & SMS', 'phone', '10'],
+    ['Pulsa untuk keluarga', 'people', '10'],
   ],
   'Langganan': [
     ['Langganan aplikasi', 'app'],
@@ -314,6 +326,8 @@ const subcategories = <String, List<List<String>>>{
     ['TV kabel & parabola', 'tv', '5'],
     ['Telepon rumah', 'phone', '8'],
     ['Air tangki & jeriken', 'truck', '9'],
+    ['Iuran PKK & dasawisma', 'people', '10'],
+    ['Iuran kampung & karang taruna', 'people', '10'],
   ],
   'Listrik': [
     ['Token listrik', 'token'],
@@ -387,6 +401,9 @@ const subcategories = <String, List<List<String>>>{
     ['Masker & hand sanitizer', 'mask', '9'],
     ['Alat bantu jalan', 'wheelchair', '9'],
     ['Diet & gizi', 'salad', '9'],
+    ['Klinik & puskesmas', 'hospital', '10'],
+    ['Bidan & posyandu', 'baby', '10'],
+    ['Obat warung & minyak angin', 'pill', '10'],
   ],
   'Hiburan': [
     ['Tiket masuk & wisata', 'ticket'],
@@ -439,6 +456,7 @@ const subcategories = <String, List<List<String>>>{
     ['Aki kendaraan', 'battery', '9'],
     ['Uji KIR & emisi', 'gauge', '9'],
     ['Cat & ketok magic', 'paint', '9'],
+    ['Perpanjang STNK & ganti plat', 'idcard', '10'],
   ],
   'Sepeda': [
     ['Beli sepeda', 'bicycle'],
@@ -483,6 +501,8 @@ const subcategories = <String, List<List<String>>>{
     ['Praktikum & lab', 'microscope', '9'],
     ['Les musik & seni', 'piano', '9'],
     ['Iuran komite sekolah', 'people', '9'],
+    ['LKS & buku paket', 'bookopen', '10'],
+    ['Kas kelas & infak sekolah', 'coins', '10'],
   ],
   'Anak': [
     ['Popok', 'baby'],
@@ -557,6 +577,7 @@ const subcategories = <String, List<List<String>>>{
     ['Kegiatan 17 Agustus', 'flag', '8'],
     ['Gotong royong & ronda', 'broom', '9'],
     ['Donasi bencana', 'dove', '9'],
+    ['Uang duka', 'amplop', '10'],
   ],
   'Zakat & sedekah': [
     ['Zakat', 'mosque'],
@@ -570,6 +591,10 @@ const subcategories = <String, List<List<String>>>{
     ['Zakat emas & tabungan', 'coin', '9'],
     ['Zakat pertanian', 'wheat', '9'],
     ['Donasi kemanusiaan', 'dove', '9'],
+    ['Sedekah Jumat', 'charity', '10'],
+    ['Kotak amal masjid', 'mosque', '10'],
+    ['Infak pembangunan masjid', 'brick', '10'],
+    ['Sedekah di jalan', 'handcoins', '10'],
   ],
   'Cicilan': [
     ['Paylater', 'paylater'],
@@ -616,6 +641,9 @@ const subcategories = <String, List<List<String>>>{
     ['Biaya sekolah adik & keponakan', 'student', '8'],
     ['Hadiah orang tua', 'gift', '9'],
     ['Kebutuhan kakek & nenek', 'wheelchair', '9'],
+    ['Kirim mertua', 'handcoins', '10'],
+    ['Uang jajan pasangan', 'wallet', '10'],
+    ['Belanja untuk orang tua', 'cart', '10'],
   ],
   'Hari raya': [
     ['Mudik', 'bus', '5'],
@@ -751,6 +779,7 @@ const incomeSubcategories = <String, List<List<String>>>{
     ['Pesangon', 'brief', '8'],
     ['Uang cuti', 'beach', '9'],
     ['Uang perjalanan dinas', 'suitcase', '9'],
+    ['Tunjangan keluarga', 'people', '10'],
   ],
   'Bonus': [
     ['Bonus tahunan', 'trophy', '5'],
@@ -770,6 +799,8 @@ const incomeSubcategories = <String, List<List<String>>>{
     ['Jual kerajinan', 'yarn', '9'],
     ['Jual sayur & buah', 'watermelon', '9'],
     ['Jual hewan & telur', 'chicken', '9'],
+    ['Jual produk digital', 'laptop', '10'],
+    ['Jual gorengan & jajanan', 'snack', '10'],
   ],
   'Investasi': [
     ['Dividen', 'trend', '5'],
@@ -779,6 +810,7 @@ const incomeSubcategories = <String, List<List<String>>>{
     ['Untung kripto', 'coin', '8'],
     ['Untung emas', 'coin', '9'],
     ['Bagi hasil usaha', 'handshake', '9'],
+    ['Untung reksa dana', 'trend', '10'],
   ],
   'Sampingan': [
     ['Freelance', 'laptop', '5'],
@@ -794,6 +826,9 @@ const incomeSubcategories = <String, List<List<String>>>{
     ['Jasa rias & kecantikan', 'cosmetic', '9'],
     ['Mengasuh & bersih-bersih', 'broom', '9'],
     ['Main musik & tampil', 'piano', '9'],
+    ['Ngajar ngaji & TPA', 'mosque', '10'],
+    ['Jasa ketik & admin', 'laptop', '10'],
+    ['Antar jemput & sopir', 'car', '10'],
   ],
   'Hadiah': [
     ['Terima angpao & amplop', 'amplop', '5'],
@@ -801,6 +836,7 @@ const incomeSubcategories = <String, List<List<String>>>{
     ['Hadiah lomba', 'trophy', '8'],
     ['Warisan & hibah', 'home', '8'],
     ['Uang ulang tahun', 'cake', '9'],
+    ['Giveaway & kuis medsos', 'gift', '10'],
   ],
   'Kiriman/uang saku': [
     ['Dari orang tua', 'handcoins', '5'],
@@ -808,6 +844,7 @@ const incomeSubcategories = <String, List<List<String>>>{
     ['Dari anak', 'people', '5'],
     ['Dari saudara', 'people', '8'],
     ['Dari teman', 'handshake', '8'],
+    ['Dari mertua', 'heart', '10'],
   ],
   'Bunga & cashback': [
     ['Bunga tabungan', 'percent', '5'],
@@ -826,6 +863,7 @@ const incomeSubcategories = <String, List<List<String>>>{
     ['Subsidi upah', 'brief', '5'],
     ['Bantuan sekolah (PIP)', 'student', '8'],
     ['Kartu Prakerja', 'teach', '8'],
+    ['Bantuan pangan & PKH', 'rice', '10'],
   ],
   'Klaim & pengembalian': [
     ['Klaim asuransi', 'umbrella', '5'],
@@ -834,10 +872,12 @@ const incomeSubcategories = <String, List<List<String>>>{
     ['Restitusi pajak', 'scales', '5'],
     ['Uang jaminan kembali', 'key', '8'],
     ['Tunjangan kehilangan kerja', 'umbrella', '8'],
+    ['Refund tiket & pembatalan', 'ticket', '10'],
   ],
   'Beasiswa': [
     ['KIP Kuliah', 'student', '8'],
     ['Uang saku beasiswa', 'coins', '8'],
+    ['Beasiswa prestasi', 'trophy', '10'],
   ],
   'Royalti & lisensi': [
     ['Royalti buku & tulisan', 'bookopen', '9'],
@@ -1363,7 +1403,8 @@ Future<void> seedDefaults(Repository repo, {bool withSamples = false}) async {
 
 /// Menggabungkan kategori kembar (jenis, induk, dan nama sama), mis. "Sosial"
 /// yang muncul dua kali setelah migrasi atau sinkronisasi dari perangkat lain.
-/// Catatan, anggaran, dan tagihan berulang dipindahkan ke kategori yang dipertahankan.
+/// Catatan (termasuk barang dari struknya), anggaran, dan tagihan berulang
+/// dipindahkan ke kategori yang dipertahankan.
 Future<int> mergeDuplicateCategories(Repository repo) async {
   // Urutan pasti (sort, lalu id) supaya semua perangkat memilih kategori yang sama.
   final cats = [...repo.categories]
@@ -1409,6 +1450,15 @@ Future<int> mergeDuplicateCategories(Repository repo) async {
         x.categoryId = to(x.categoryId)!;
       }
       t.splits = sp;
+      hit = true;
+    }
+    // Barang dari struk menyimpan kategorinya sendiri.
+    final items = t.items;
+    if (items.any((x) => remap.containsKey(x.categoryId))) {
+      for (final x in items) {
+        x.categoryId = to(x.categoryId);
+      }
+      t.items = items;
       hit = true;
     }
     if (hit) changed[t.id] = t;

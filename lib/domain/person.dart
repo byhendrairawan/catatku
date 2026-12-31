@@ -23,3 +23,25 @@ String initialsOf(String name) {
       ? first(words.first)
       : first(words.first) + first(words.last);
 }
+
+/// Hari sampai ulang tahun berikutnya: 0 bila hari ini. Yang lahir 29
+/// Februari berulang tahun 1 Maret di tahun biasa, sama dengan [ageOn].
+int daysToBirthday(DateTime birth, DateTime now) {
+  final leap = birth.month == 2 && birth.day == 29;
+  // UTC supaya selisih harinya tidak meleset di zona jam musim panas.
+  DateTime on(int y) => leap && DateTime.utc(y, 2, 29).month != 2
+      ? DateTime.utc(y, 3)
+      : DateTime.utc(y, birth.month, birth.day);
+  final today = DateTime.utc(now.year, now.month, now.day);
+  var next = on(now.year);
+  if (next.isBefore(today)) next = on(now.year + 1);
+  return next.difference(today).inDays;
+}
+
+/// "Ulang tahun hari ini", "Ulang tahun besok", atau "Ulang tahun 12 hari
+/// lagi".
+String birthdayLabel(int days) => switch (days) {
+  0 => 'Ulang tahun hari ini',
+  1 => 'Ulang tahun besok',
+  _ => 'Ulang tahun $days hari lagi',
+};

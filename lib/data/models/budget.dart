@@ -47,6 +47,20 @@ class Budget extends Entity {
   DateTime? get rolloverFrom =>
       DateTime.tryParse('${extra['rollover_from'] ?? ''}');
 
+  /// Seperti [rollover] di lembar ubah anggaran. Mematikan lalu menyalakan lagi
+  /// anggaran yang sudah bergulir di [saved] tidak menggeser hari mulainya,
+  /// supaya sisa yang sudah dibawa tidak hilang.
+  void switchRollover(bool v, {Budget? saved}) {
+    rollover = v;
+    if (!v || saved == null || !saved.rollover) return;
+    final from = saved.extra['rollover_from'];
+    if (from == null) {
+      extra.remove('rollover_from');
+    } else {
+      extra['rollover_from'] = from;
+    }
+  }
+
   /// Jatah yang digeser dari atau ke anggaran lain, per awal periode.
   Map<String, int> get _shifts => {
     if (extra['shift'] case final Map m)

@@ -385,7 +385,9 @@ class _BudgetEditorState extends State<BudgetEditor> {
                 'Sisa periode lalu ditambahkan ke periode ini',
               ),
               value: b.rollover,
-              onChanged: (v) => setState(() => b.rollover = v),
+              onChanged: (v) => setState(
+                () => b.switchRollover(v, saved: widget.existing),
+              ),
             ),
           saveRow(
             context,

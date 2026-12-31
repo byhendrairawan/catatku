@@ -177,11 +177,13 @@ class Repository extends ChangeNotifier {
     }
     if (_data[tBooks]!.isEmpty) {
       await seedDefaults(this, withSamples: true);
-    } else if (settings.extra['catV9'] != true) {
+    } else if (settings.extra['catV10'] != true) {
       await upgradeIcons(this);
       await migrateCategories(
         this,
-        since: settings.extra['catV8'] == true
+        since: settings.extra['catV9'] == true
+            ? 9
+            : settings.extra['catV8'] == true
             ? 8
             : settings.extra['catV7'] == true
             ? 7
@@ -194,13 +196,14 @@ class Repository extends ChangeNotifier {
             : 0,
       );
     }
-    if (settings.extra['catV9'] != true) {
+    if (settings.extra['catV10'] != true) {
       settings.extra['catV4'] = true;
       settings.extra['catV5'] = true;
       settings.extra['catV6'] = true;
       settings.extra['catV7'] = true;
       settings.extra['catV8'] = true;
       settings.extra['catV9'] = true;
+      settings.extra['catV10'] = true;
       await saveSettings();
     }
     await mergeDuplicateCategories(this);

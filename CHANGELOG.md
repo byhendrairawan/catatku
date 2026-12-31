@@ -9,6 +9,14 @@ rilis, judulnya diganti menjadi nomor versi dan tanggalnya
 
 ## Belum dirilis
 
+## 1.94.0 (2026-12-31)
+
+- **Profil baru**: kartu profil di Pengaturan dan lembar Profil saya kini berlatar warna tema dengan motif kawung, foto berbingkai, jumlah catatan, hari mencatat, rangkaian hari beruntun, dan pengingat ulang tahun sebulan sebelumnya. Nama dan umur ikut berubah selagi diisi. Jumlah catatannya tidak lagi ikut menghitung data contoh.
+- **40 subkategori baru untuk sehari-hari**, ditambahkan tanpa mengubah kategori atau catatan lama: warteg, angkringan, martabak, susu & sereal, supermarket, tukang sayur keliling, plastik & kemasan, parkir langganan, isi angin ban, paket telepon, pulsa untuk keluarga, iuran PKK dan kampung, klinik & puskesmas, bidan & posyandu, obat warung, LKS & buku paket, kas kelas, kirim mertua, uang jajan pasangan, sedekah Jumat, kotak amal masjid, infak pembangunan masjid, uang duka, perpanjang STNK, dan pemasukan seperti jual produk digital, ngajar ngaji, jasa ketik, dari mertua, refund tiket, dan beasiswa prestasi. Catat cepat langsung mengenalinya ("warteg 15rb", "sedekah jumat 10rb", "pulsa ibu 50rb").
+- **Sedekah**: santunan yatim & dhuafa, donasi kemanusiaan, donasi bencana, dan kotak amal kini dihitung sebagai sedekah.
+- **Anggaran bergulir** yang dimatikan lalu dinyalakan lagi sebelum disimpan tidak lagi kehilangan sisa yang sudah dibawa.
+- **Kategori kembar** yang digabung kini ikut memindahkan kategori barang dari struk.
+
 ## 1.93.0 (2026-12-31)
 
 - **Versi web**: Celengin kini bisa dibuka dari browser di https://byhendrairawan.github.io/catatku/ dan sinkron lewat akun yang sama.
