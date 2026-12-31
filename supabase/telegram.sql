@@ -162,6 +162,11 @@ create table if not exists public.telegram_inbox (
   created_at timestamptz not null default now()
 );
 create index if not exists telegram_inbox_user on public.telegram_inbox (user_id, created_at);
+-- Nomor update Telegram: bila balasan bot terlalu lama, Telegram mengirim
+-- ulang pesan yang sama, dan nomor ini mencegahnya tercatat dua kali.
+alter table public.telegram_inbox add column if not exists update_id bigint;
+create unique index if not exists telegram_inbox_update
+  on public.telegram_inbox (user_id, update_id);
 alter table public.telegram_inbox enable row level security;
 drop policy if exists "pemilik baca" on public.telegram_inbox;
 create policy "pemilik baca" on public.telegram_inbox for select to authenticated

@@ -261,7 +261,14 @@ class SharedBooks {
       final part = todo.sublist(i, min(i + _batch, todo.length));
       final rows = [
         for (final (t, _, j) in part)
-          {'book_id': s.id, 'id': t.id, 'blob': await v.encrypt(jsonEncode(j))},
+          {
+            'book_id': s.id,
+            'id': t.id,
+            'blob': await v.encrypt(jsonEncode(j)),
+            // Tanda hapus terlihat server: batas 20.000 catatan hanya
+            // menghitung yang masih ada.
+            'gone': j['deleted'] == true,
+          },
       ];
       core.guard();
       await _call(
@@ -283,7 +290,7 @@ class SharedBooks {
     core.guard();
     await _call(
       _db.from('shared_items').upsert([
-        {'book_id': s.id, 'id': Duel.id, 'blob': blob},
+        {'book_id': s.id, 'id': Duel.id, 'blob': blob, 'gone': false},
       ], onConflict: 'book_id,author,id'),
     );
     core.guard();

@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Celengin bot Telegram (gabungan semua berkas supabase/functions/telegram-bot, v1.90.0).
+// Celengin bot Telegram (gabungan semua berkas supabase/functions/telegram-bot, v1.92.0).
 // Untuk deploy lewat editor Dashboard Supabase (satu berkas). Buat ulang:
 //   cd supabase/functions/telegram-bot && deno bundle -o bundle/index.ts index.ts (lalu tambah @ts-nocheck)
 // lib/keywords.ts
@@ -845,8 +845,10 @@ ${HELP}`);
   const link = await d.store.linkByChat(chat);
   if (!link) return say(NOT_LINKED);
   if (cmd) return runCommand(cmd[0], link, d, say);
-  if (msg.photo || isImageDoc(msg)) return receipt(msg, link, d, say);
-  if (msg.text) return record(msg, link, d, say);
+  if (msg.photo || isImageDoc(msg)) {
+    return receipt(msg, link, d, say, u.update_id);
+  }
+  if (msg.text) return record(msg, link, d, say, u.update_id);
 }
 function isImageDoc(m) {
   return !!m.document?.mime_type?.startsWith("image/");
@@ -858,7 +860,7 @@ async function inboxFull(link, d, say) {
   );
   return true;
 }
-async function record(msg, link, d, say) {
+async function record(msg, link, d, say, updateId) {
   const text = (msg.text ?? "").slice(0, MAX_TEXT);
   const items = parseQuickMany(text);
   if (!items.length) {
@@ -878,7 +880,7 @@ Ketik /bantuan untuk semua perintah.`,
     }),
     link.inbox_pubkey,
   );
-  await d.store.addInbox(link.user_id, "text", blob);
+  if (!await d.store.addInbox(link.user_id, "text", blob, updateId)) return;
   const total = items.reduce(
     (s, q) => s + (q.kind === "income" ? q.amount : -q.amount),
     0,
@@ -890,7 +892,7 @@ ${lines.join("\n")}
 
 <i>Masuk ke Celengin saat aplikasi dibuka. Kategori disesuaikan dengan kategorimu. Salah? /batal</i>`);
 }
-async function receipt(msg, link, d, say) {
+async function receipt(msg, link, d, say, updateId) {
   if (await inboxFull(link, d, say)) return;
   const sizes = (msg.photo ?? []).slice().sort((a, b) =>
     (b.file_size ?? b.width * b.height) - (a.file_size ?? a.width * a.height)
@@ -936,7 +938,9 @@ async function receipt(msg, link, d, say) {
     photo: keepPhoto ? b64encode(photo) : null,
   };
   const blob = await seal(JSON.stringify(payload), link.inbox_pubkey);
-  await d.store.addInbox(link.user_id, "receipt", blob);
+  if (!await d.store.addInbox(link.user_id, "receipt", blob, updateId)) {
+    return;
+  }
   const tail = keepPhoto
     ? "Foto struk ikut dilampirkan ke catatannya."
     : small
@@ -1235,18 +1239,32 @@ var RestStore = class {
       method: "DELETE",
     });
   }
-  async addInbox(userId, kind, blob) {
-    const res = await this.req("telegram_inbox?select=id", {
-      method: "POST",
-      body: JSON.stringify({
-        user_id: userId,
-        kind,
-        blob,
-      }),
-      prefer: "return=representation",
-    });
+  async addInbox(userId, kind, blob, updateId) {
+    const dedupe = updateId !== void 0;
+    const res = await this.req(
+      `telegram_inbox?select=id${
+        dedupe ? "&on_conflict=user_id,update_id" : ""
+      }`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          user_id: userId,
+          kind,
+          blob,
+          ...dedupe
+            ? {
+              update_id: updateId,
+            }
+            : {},
+        }),
+        prefer: dedupe
+          ? "resolution=ignore-duplicates,return=representation"
+          : "return=representation",
+      },
+    );
     const [row] = await res.json();
     if (row) await this.markSent(userId, `inbox:${row.id}`);
+    return row !== void 0;
   }
   async inboxCount(userId) {
     const res = await this.req(

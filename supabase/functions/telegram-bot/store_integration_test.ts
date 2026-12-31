@@ -93,6 +93,12 @@ Deno.test({
     await s.addInbox(A, "text", "AQID");
     await s.addInbox(A, "receipt", "BAUG");
     assertEquals(await s.inboxCount(A), n0 + 2);
+    // Kiriman ulang Telegram dengan nomor update yang sama diabaikan.
+    const upd = Date.now();
+    assertEquals(await s.addInbox(A, "text", "AQID", upd), true);
+    assertEquals(await s.addInbox(A, "text", "AQID", upd), false);
+    assertEquals(await s.inboxCount(A), n0 + 3);
+    assertEquals(await s.dropLastInbox(A, new Date(Date.now() - 60000)), true);
     assertEquals(await s.dropLastInbox(A, new Date(Date.now() - 60000)), true);
     assertEquals(await s.inboxCount(A), n0 + 1);
     assertEquals(await s.dropLastInbox(A, new Date(Date.now() + 60000)), false);

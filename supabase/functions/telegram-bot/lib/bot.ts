@@ -118,8 +118,10 @@ export async function handleUpdate(u: TgUpdate, d: Deps): Promise<void> {
   if (!link) return say(NOT_LINKED);
 
   if (cmd) return runCommand(cmd[0], link, d, say);
-  if (msg.photo || isImageDoc(msg)) return receipt(msg, link, d, say);
-  if (msg.text) return record(msg, link, d, say);
+  if (msg.photo || isImageDoc(msg)) {
+    return receipt(msg, link, d, say, u.update_id);
+  }
+  if (msg.text) return record(msg, link, d, say, u.update_id);
 }
 
 function isImageDoc(m: TgMessage): boolean {
@@ -143,6 +145,7 @@ async function record(
   link: Link,
   d: Deps,
   say: (h: string) => Promise<void>,
+  updateId?: number,
 ) {
   const text = (msg.text ?? "").slice(0, MAX_TEXT);
   const items = parseQuickMany(text);
@@ -157,7 +160,8 @@ async function record(
     JSON.stringify({ t: "text", text, at }),
     link.inbox_pubkey,
   );
-  await d.store.addInbox(link.user_id, "text", blob);
+  // Kiriman ulang dari Telegram: sudah tercatat dan sudah dibalas.
+  if (!await d.store.addInbox(link.user_id, "text", blob, updateId)) return;
   const total = items.reduce(
     (s, q) => s + (q.kind === "income" ? q.amount : -q.amount),
     0,
@@ -176,6 +180,7 @@ async function receipt(
   link: Link,
   d: Deps,
   say: (h: string) => Promise<void>,
+  updateId?: number,
 ) {
   if (await inboxFull(link, d, say)) return;
   // Pilih ukuran foto terbesar yang masih di bawah batas.
@@ -223,7 +228,9 @@ async function receipt(
     photo: keepPhoto ? b64encode(photo) : null,
   };
   const blob = await seal(JSON.stringify(payload), link.inbox_pubkey);
-  await d.store.addInbox(link.user_id, "receipt", blob);
+  if (!await d.store.addInbox(link.user_id, "receipt", blob, updateId)) {
+    return;
+  }
 
   const tail = keepPhoto
     ? "Foto struk ikut dilampirkan ke catatannya."
