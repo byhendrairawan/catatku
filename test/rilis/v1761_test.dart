@@ -543,7 +543,8 @@ void main() {
       expect(shown, per);
       expect(shown.values.fold(0, (a, b) => a + b), ins.spent);
 
-      // Anggaran satu kategori utama, semua buku.
+      // Anggaran satu kategori utama, semua buku. Buku usaha tidak ikut,
+      // sama seperti Beranda (v1.89).
       final root = cats.firstWhere((c) => c.parentId == null).id;
       final b = Budget(
         id: 'g',
@@ -555,6 +556,7 @@ void main() {
       var used = 0;
       for (final t in live) {
         if (t.kind != TxKind.expense || !counted(t)) continue;
+        if (t.bookId == 'toko') continue;
         if (t.occurredAt.isBefore(start) || !t.occurredAt.isBefore(end)) {
           continue;
         }

@@ -1,6 +1,7 @@
 import '../core/format.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
+import 'month.dart';
 
 /// Anggaran yang pemakaiannya baru melewati 80% atau 100%.
 typedef BudgetAlert = ({String key, String title, String body});
@@ -40,9 +41,12 @@ List<BudgetAlert> budgetAlerts(
 String? budgetWarning(Repository r, Txn t, DateTime now) {
   if (t.kind != TxKind.expense || !t.personal) return null;
   final cats = {for (final (c, _) in t.parts) ?c};
+  // Belanja buku usaha tidak ikut anggaran semua buku (lihat usageOf).
+  final biz = businessOnly(r).contains(t.bookId);
   for (final b in r.budgets) {
     // Anggaran buku lain tidak terpengaruh catatan ini.
     if (b.bookId != null && b.bookId != t.bookId) continue;
+    if (b.bookId == null && biz) continue;
     final ids = b.items.map((e) => e.categoryId).toSet();
     if (ids.isNotEmpty &&
         !cats.any((c) => ids.contains(c) || ids.contains(r.parentMap[c]))) {

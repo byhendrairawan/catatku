@@ -35,14 +35,35 @@ Future<String?> backupDir() async {
   return d.path;
 }
 
-/// Memindahkan folder cadangan [old] ke [now] sekali saja, bersama semua isinya.
+/// Memindahkan isi folder cadangan [old] ke [now]. Dicoba lagi setiap kali
+/// selama folder lama masih ada: bila sekali gagal (folder di disk lain,
+/// OneDrive, berkas sedang dibuka), cadangan lama tidak tertinggal selamanya.
 /// Folder "Catatku" di atasnya dihapus hanya bila sudah kosong.
 void adoptOldFolder(Directory old, Directory now) {
-  if (!old.existsSync() || now.existsSync()) return;
+  if (!old.existsSync()) return;
   try {
-    now.parent.createSync(recursive: true);
-    old.renameSync(now.path);
-    if (old.parent.listSync().isEmpty) old.parent.deleteSync();
+    if (!now.existsSync()) {
+      now.parent.createSync(recursive: true);
+      try {
+        old.renameSync(now.path);
+      } on FileSystemException {
+        // Beda disk: dipindah per berkas di bawah.
+      }
+    }
+    if (old.existsSync()) {
+      now.createSync(recursive: true);
+      for (final f in old.listSync().whereType<File>()) {
+        final to = File(p.join(now.path, p.basename(f.path)));
+        // Nama yang sudah ada di folder baru dibiarkan di tempat lama.
+        if (to.existsSync()) continue;
+        f.copySync(to.path);
+        f.deleteSync();
+      }
+      if (old.listSync().isEmpty) old.deleteSync();
+    }
+    if (old.parent.existsSync() && old.parent.listSync().isEmpty) {
+      old.parent.deleteSync();
+    }
   } catch (e) {
     debugPrint('Memindahkan folder cadangan: $e');
   }

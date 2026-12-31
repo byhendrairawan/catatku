@@ -104,7 +104,7 @@ class SyncCore {
     x.remove('sync_cursor');
     x.remove('sync_cursor_at');
     x.remove('sync_clean');
-    if (!firstDevice && repo.isPristine) {
+    if (!firstDevice && !repo.worthBackup) {
       x['sync_fresh'] = true;
     } else {
       x.remove('sync_fresh');
@@ -137,7 +137,7 @@ class SyncCore {
     if (x['sync_fresh'] == true) {
       // Sempat dipakai mencatat sebelum tarikan pertama berhasil: gabungkan,
       // jangan diganti.
-      final replace = repo.isPristine;
+      final replace = !repo.worthBackup;
       if (!replace) await repo.markAllDirty();
       await pull(v, replace: replace);
       x.remove('sync_fresh');
@@ -259,7 +259,7 @@ class SyncCore {
     }
     if (replace) {
       // Diperiksa lagi: pengguna bisa mulai mencatat selagi menunggu tarikan.
-      if (repo.isPristine &&
+      if (!repo.worthBackup &&
           all.any((e) => e.$1 == tBooks && e.$2['deleted'] != true)) {
         await repo.replaceAll(all);
       } else {

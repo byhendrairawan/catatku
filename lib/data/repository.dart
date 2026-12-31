@@ -878,6 +878,24 @@ class Repository extends ChangeNotifier {
         0;
   }
 
+  /// Seperti [allBetween], tanpa buku usaha: omzet dan modal dagang bukan
+  /// belanja pribadi, sama seperti di Beranda. Bila semua bukunya buku usaha,
+  /// semuanya dihitung supaya anggarannya tidak kosong.
+  List<Txn> _personalBetween(DateTime from, DateTime to) {
+    final list = allBetween(from, to);
+    final live = books.where((b) => !b.deleted).toList();
+    if (live.every((b) => b.business)) return list;
+    final biz = {
+      for (final b in live)
+        if (b.business) b.id,
+    };
+    if (biz.isEmpty) return list;
+    return [
+      for (final t in list)
+        if (!biz.contains(t.bookId)) t,
+    ];
+  }
+
   /// Pemakaian anggaran [b] pada periode yang memuat [now].
   BudgetUsage usageOf(Budget b, DateTime now) => memo(
     'use:${b.id}:${dayOf(now)}',
@@ -894,7 +912,7 @@ class Repository extends ChangeNotifier {
         b,
         // Anggaran buku bersama menghitung belanja semua anggotanya.
         b.bookId == null
-            ? allBetween(prev.start, cur.end)
+            ? _personalBetween(prev.start, cur.end)
             : _between(
                 txnsOfBook(b.bookId!),
                 'book:${b.bookId}',
@@ -1217,12 +1235,20 @@ class Repository extends ChangeNotifier {
       _data[tSalaries]!.isEmpty;
 
   /// Ada isian pengguna yang layak dicadangkan. Lebih ketat dari [isPristine]:
-  /// saldo dompet, anggaran, dan tagihan yang diisi sendiri ikut dihitung.
-  bool get worthBackup =>
-      !isPristine ||
+  /// dompet, saldo, anggaran, dan tagihan yang diisi sendiri ikut dihitung.
+  /// Perangkat seperti ini tidak boleh ditimpa saat sinkron pertama atau saat
+  /// memulihkan cadangan, walaupun belum ada catatan transaksi.
+  bool get worthBackup => !isPristine || hasOwnSetup;
+
+  /// Dompet, anggaran, atau tagihan buatan pengguna sendiri.
+  bool get hasOwnSetup =>
       budgets.any((b) => b.extra['sample'] != true) ||
       recurring.any((x) => x.extra['sample'] != true) ||
-      accounts.any((a) => a.extra['own_balance'] == true);
+      accounts.any(
+        (a) =>
+            a.extra['own_balance'] == true ||
+            (a.extra['sample'] != true && !seedAccountNames.contains(a.name)),
+      );
 
   /// Menghapus semua data lokal.
   Future<void> clearAll({bool notify = true}) async {
@@ -1392,7 +1418,7 @@ class Repository extends ChangeNotifier {
     // sudah hilang, cadangan belum masuk) bila aplikasi tertutup di tengah.
     final ids = {for (final e in list) '${tableOf(e)}/${e.id}'};
     final old = <Entity>[
-      if (list.whereType<Book>().any((b) => !b.deleted) && isPristine)
+      if (list.whereType<Book>().any((b) => !b.deleted) && !worthBackup)
         for (final t in dataTables)
           // Profil bukan data bawaan: tetap ada bila cadangannya tidak memuatnya.
           if (t != tProfile)

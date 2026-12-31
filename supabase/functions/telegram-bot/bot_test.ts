@@ -288,6 +288,25 @@ Deno.test("catat cepat sama dengan aplikasi", () => {
   assertEquals(parseQuickMany("makan siang\n25rb").length, 1);
 });
 
+Deno.test("meter, hitungan sebelum koma, dan coffee (v1.89)", () => {
+  assertEquals(parseQuick("kain 2m 15rb")!.amount, 15000);
+  assertEquals(parseQuick("beli kabel 10m 50rb")!.amount, 50000);
+  assertEquals(parseQuick("modal 5m")!.amount, 5_000_000_000);
+  assertEquals(parseQuick("1m 500jt rumah")!.amount, 1_500_000_000);
+  const one = parseQuickMany("makan 2 orang, 50rb");
+  assertEquals(one.map((q) => [q.amount, q.memo]), [[50000, "makan 2 orang"]]);
+  assertEquals(
+    parseQuickMany("makan 500, parkir 200").map((q) => q.amount),
+    [500, 200],
+  );
+  assertEquals(
+    parseQuickMany("kopi 18rb, sama teman")[0].memo,
+    "kopi, sama teman",
+  );
+  assertEquals(parseQuick("coffee 25rb")!.kind, "expense");
+  assertEquals(parseQuick("dapat thr 2jt")!.kind, "income");
+});
+
 Deno.test("jenis dan catatan sama dengan aplikasi (v1.20)", () => {
   // Kata pengeluaran mengalahkan kata pemasukan, seperti di aplikasi.
   assertEquals(parseQuick("bayar biaya terima paket 15rb")!.kind, "expense");

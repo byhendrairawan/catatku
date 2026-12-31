@@ -1236,11 +1236,16 @@ int _toAmount(String num, String? unit) {
 List<QuickParse> parseQuickMany(String text, List<Category> categories) {
   final out = <QuickParse>[];
   var carry = ''; // potongan tanpa angka digabung ke potongan berikutnya
-  for (final part in text.split(
+  final parts = text.split(
     RegExp(r'\n|;|,(?!\d)|\s+(?:dan|lalu|terus)\s+', caseSensitive: false),
-  )) {
+  );
+  for (final (i, part) in parts.indexed) {
     final whole = carry.isEmpty ? part : '$carry ${part.trim()}';
-    if (!RegExp(r'\d').hasMatch(part)) {
+    if (!RegExp(r'\d').hasMatch(part) ||
+        (_onlyCount(part) &&
+            (i + 1 < parts.length
+                ? _startsWithAmount.hasMatch(parts[i + 1])
+                : out.isNotEmpty && _startsWithAmount.hasMatch(part)))) {
       carry = whole.trim();
       continue;
     }
@@ -1264,6 +1269,48 @@ List<QuickParse> parseQuickMany(String text, List<Category> categories) {
 }
 
 int _unitOf(RegExpMatch m) => _toAmount('1', m.group(2));
+
+/// Angka di [raw] yang bisa jadi nominal. "m" kecil berarti miliar ("modal
+/// 5m"), kecuali ada nominal lain di teksnya: "kain 2m 15rb" = 2 meter kain
+/// seharga 15.000. "1m 500jt" tetap 1,5 miliar.
+List<RegExpMatch> _moneyMatches(String raw) {
+  final ms = _amountRe.allMatches(raw).toList();
+  bool meter(int i) {
+    if (ms[i].group(2) != 'm') return false;
+    if (i + 1 < ms.length &&
+        raw.substring(ms[i].end, ms[i + 1].start).trim().isEmpty &&
+        RegExp(
+          r'^(?:jt|juta)$',
+          caseSensitive: false,
+        ).hasMatch(ms[i + 1].group(2) ?? '')) {
+      return false;
+    }
+    return true;
+  }
+
+  final rest = [
+    for (final (i, x) in ms.indexed)
+      if (!meter(i)) x,
+  ];
+  final money = rest.any(
+    (x) => x.group(2) != null || _toAmount(x.group(1)!, null) >= 1000,
+  );
+  return money ? rest : ms;
+}
+
+final _startsWithAmount = RegExp(r'^\s*(?:rp\.?\s*)?\d', caseSensitive: false);
+
+/// Potongan yang angkanya hanya hitungan kecil tanpa satuan ("makan 2 orang"),
+/// bukan nominal. Digabung ke potongan berikutnya bila potongan itu diawali
+/// nominal ("makan 2 orang, 50rb"), atau melengkapi catatan sebelumnya bila
+/// paling akhir ("kopi 18rb, 2 gelas"). "makan 500, parkir 200" tetap dua.
+bool _onlyCount(String part) {
+  final ms = _amountRe.allMatches(part).toList();
+  return ms.isNotEmpty &&
+      ms.every(
+        (x) => x.group(2) == null && _toAmount(x.group(1)!, null) < 1000,
+      );
+}
 
 /// Nominal yang disebut bertingkat: "1jt 500rb" atau "1 juta 500 ribu".
 /// [i] = letak angka utama di [ms]; hasilnya jumlah dan akhir teksnya.
@@ -1289,7 +1336,7 @@ QuickParse? parseQuick(String text, List<Category> categories) {
   if (raw.isEmpty) return null;
   // Pilih angka yang paling mungkin nominal: yang bersatuan (rb/jt) dulu,
   // lalu yang terbesar. "makan 25rb 2 orang" = 25.000, bukan 2.
-  final ms = _amountRe.allMatches(raw).toList();
+  final ms = _moneyMatches(raw);
   if (ms.isEmpty) return null;
   int score(RegExpMatch x) => _toAmount(x.group(1)!, x.group(2));
   final m = ms.reduce((a, b) {
