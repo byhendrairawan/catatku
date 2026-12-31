@@ -387,8 +387,11 @@ class _TxnListState extends State<TxnList> {
     final m = moneyOf(context);
     final r = context.repo;
     final c = context.c;
-    final sorted = [...list]
-      ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
+    // Daftar dari Repository sudah urut terbaru dulu; mengurutkan ulang
+    // puluhan ribu catatan di setiap gambar ulang membuat layar tersendat.
+    final sorted = _newestFirst(list)
+        ? list
+        : ([...list]..sort((a, b) => b.occurredAt.compareTo(a.occurredAt)));
     final total = math.min(widget.limit + gone.length, sorted.length);
     final visible = sorted.take(math.min(shown + gone.length, total)).toList();
     final more = total - visible.length;
@@ -768,4 +771,11 @@ class BookChip extends StatelessWidget {
       ],
     );
   }
+}
+
+bool _newestFirst(List<Txn> list) {
+  for (var i = 1; i < list.length; i++) {
+    if (list[i].occurredAt.isAfter(list[i - 1].occurredAt)) return false;
+  }
+  return true;
 }

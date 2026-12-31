@@ -145,7 +145,11 @@ class _Overview extends StatelessWidget {
     final now = DateTime.now();
     final month = periodRange(PeriodType.month, 0, now);
     final inv = r.invoicesOf(book.id);
-    final txns = r.allTxns.where((t) => t.bookId == book.id).toList();
+    // Disimpan sampai data berubah, bukan disaring ulang tiap gambar ulang.
+    final txns = r.memo(
+      'bizTxns:${book.id}',
+      () => r.allTxns.where((t) => t.bookId == book.id).toList(),
+    );
     final pl = profitLoss(inv, txns, month);
     final bs = balanceSheet(inv, r.productsOf(book.id), txns);
     final unpaidSales = inv
@@ -633,7 +637,11 @@ class _ReportsTabState extends State<ReportsTab> {
     final now = DateTime.now();
     final range = periodRange(PeriodType.month, off, now);
     final inv = r.invoicesOf(widget.book.id);
-    final txns = r.allTxns.where((t) => t.bookId == widget.book.id).toList();
+    // Disimpan sampai data berubah, bukan disaring ulang tiap gambar ulang.
+    final txns = r.memo(
+      'bizTxns:${widget.book.id}',
+      () => r.allTxns.where((t) => t.bookId == widget.book.id).toList(),
+    );
     final pl = profitLoss(inv, txns, range);
     final cf = cashFlow(txns, range);
     final bs = balanceSheet(inv, r.productsOf(widget.book.id), txns);

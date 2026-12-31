@@ -103,13 +103,17 @@ class BankNotice {
 }
 
 final _money = RegExp(
-  r'\b(?:rp|idr)\.?\s*(\d[\d.,]*\d|\d)(?!\s*(?:rb|ribu|jt|juta|k\b))',
+  // Nominal bersatuan ("Rp50rb") dilewati utuh, bukan dibaca "5".
+  r'\b(?:rp|idr)\.?\s*(\d[\d.,]*\d|\d)(?![\d.,])(?!\s*(?:rb|ribu|jt|juta|k\b))',
   caseSensitive: false,
 );
 
 /// Nominal yang bukan nilai transaksinya.
 final _notAmount = RegExp(
-  r'(saldo|biaya|admin|fee|limit|sisa|poin|cashback)[^.\n]{0,20}$',
+  // Kata utuh: "COFFEE" bukan "fee". "Top up saldo" dan "isi saldo" justru
+  // nilai transaksinya.
+  r'(?:(?<!top ?up |topup |isi )\bsaldo|\b(?:biaya|admin|fee|limit|sisa|poin|'
+  r'cashback))\b[^.\n]{0,20}$',
   caseSensitive: false,
 );
 

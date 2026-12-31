@@ -230,8 +230,9 @@ class Assistant {
     weekStart: s.weekStart,
   );
 
-  Iterable<Txn> inRange(DateRange d) =>
-      shownTxns(r).where((t) => d.contains(t.occurredAt));
+  /// Pencarian biner di catatan yang sudah urut, bukan menyisir semuanya:
+  /// ringkasan bot memanggil ini belasan kali tiap sinkron.
+  Iterable<Txn> inRange(DateRange d) => shownBetween(r, d.start, d.end);
 
   /// Catatan periode [d] sampai hari ini, tanpa yang bertanggal nanti.
   List<Txn> _soFar(DateRange d) => [

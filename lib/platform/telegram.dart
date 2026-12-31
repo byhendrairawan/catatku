@@ -120,10 +120,11 @@ class TelegramService extends ChangeNotifier {
   }
 
   Future<void> _publish(TelegramCore c) async {
-    final data = buildBotSummary(repo, DateTime.now())..remove('at');
-    final h = jsonEncode(data);
+    // Dibuat sekali: ringkasan menyisir banyak catatan.
+    final data = buildBotSummary(repo, DateTime.now());
+    final h = jsonEncode({...data}..remove('at'));
     if (h == _lastHash) return;
-    await c.publishSummary();
+    await c.publishSummary(null, data);
     _lastHash = h;
   }
 
@@ -179,6 +180,20 @@ class TelegramService extends ChangeNotifier {
         : await storeReceiptBytes(base64Decode(p.photo!), p.mime, p.inboxId);
     await c.savePending(p, amount: amount, attachment: ref);
     pending = pending.where((x) => x.inboxId != p.inboxId).toList();
+    notifyListeners();
+  }
+
+  /// Menghapus kiriman yang tidak bisa dibuka (dienkripsi dengan kata sandi
+  /// sinkron lama), supaya tidak memenuhi jatah kotak masuk.
+  Future<void> dropUnreadable() async {
+    final r = lastResult;
+    if (r == null || r.failedIds.isEmpty) return;
+    final c = (await core())!;
+    for (final id in [...r.failedIds]) {
+      await c.deleteInbox(id);
+      r.failedIds.remove(id);
+      r.failed--;
+    }
     notifyListeners();
   }
 

@@ -1,7 +1,8 @@
 // @ts-nocheck
-// Celengin bot Telegram (gabungan semua berkas supabase/functions/telegram-bot, v1.89.0).
+// Celengin bot Telegram (gabungan semua berkas supabase/functions/telegram-bot, v1.90.0).
 // Untuk deploy lewat editor Dashboard Supabase (satu berkas). Buat ulang:
 //   cd supabase/functions/telegram-bot && deno bundle -o bundle/index.ts index.ts (lalu tambah @ts-nocheck)
+// lib/keywords.ts
 var KEYWORDS = {
   "Orang tua & keluarga": [
     "orang tua",
@@ -274,7 +275,17 @@ var EXPENSE_HINTS = [
 
 // lib/parse.ts
 var AMOUNT_RE =
-  /(\d+(?:[.,]\d+)*)\s*(rb|ribu|k|jt|juta|miliar|milyar|mlr|m)?\b/gi;
+  /(\d+(?:[.,]\d+)*)\s*(?:(rb|ribu|k|jt|juta|miliar|milyar|mlr|m)(?:(?<=rb|k|jt)(\d{1,3})(?![a-z0-9]))?(?:an)?(?![a-z])|(?:an)?\b)/gi;
+function valueOf(x) {
+  const base = toAmount(x[1], x[2]);
+  if (x[3] === void 0) return base;
+  return base +
+    Math.round(Number(x[3]) * toAmount("1", x[2]) / 10 ** x[3].length);
+}
+function phoneLike(x) {
+  return x[2] === void 0 && /^0\d{6,}$|^\d{14,}$/.test(x[1]);
+}
+var MAX_AMOUNT = 4503599627370496;
 var INCOME_CATS = /* @__PURE__ */ new Set([
   "Gaji",
   "Bonus",
@@ -289,11 +300,11 @@ var INCOME_CATS = /* @__PURE__ */ new Set([
 function toAmount(num, unit) {
   const decimal = /^\d{1,3},\d+$/.test(num) &&
     /^(?:jt|juta|m|mlr|miliar|milyar)$/i.test(unit ?? "");
-  const n = (decimal ? num : num.replace(/[.,](?=\d{3}\b)/g, "")).replace(
+  const n = (decimal ? num : num.replace(/[.,](?=\d{3}\b)/g, "")).replaceAll(
     ",",
     ".",
   );
-  const v = Number.parseFloat(n);
+  const v = Number(n);
   if (!Number.isFinite(v)) return 0;
   const mult = (() => {
     switch (unit?.toLowerCase()) {
@@ -342,9 +353,9 @@ function moneyMatches(raw) {
     ) return false;
     return true;
   };
-  const rest = ms.filter((_, i) => !meter(i));
+  const rest = ms.filter((x, i) => !meter(i) && !phoneLike(x));
   const money2 = rest.some((x) => x[2] !== void 0 || toAmount(x[1]) >= 1e3);
-  return money2 ? rest : ms;
+  return money2 ? rest : ms.filter((x) => !phoneLike(x));
 }
 function onlyCount(part) {
   const ms = [
@@ -368,7 +379,7 @@ function parseQuick(text) {
   if (!raw) return null;
   const ms = moneyMatches(raw);
   if (ms.length === 0) return null;
-  const score = (x) => toAmount(x[1], x[2]);
+  const score = valueOf;
   const m = ms.reduce((a, b) => {
     const au = a[2] !== void 0, bu = b[2] !== void 0;
     if (au !== bu) return bu ? b : a;
@@ -382,7 +393,7 @@ function parseQuick(text) {
   while (first > 0 && joined(ms[first - 1], ms[first])) first--;
   while (last < ms.length - 1 && joined(ms[last], ms[last + 1])) last++;
   const amount = ms.slice(first, last + 1).reduce((n, x) => n + score(x), 0);
-  if (amount <= 0) return null;
+  if (amount <= 0 || amount > MAX_AMOUNT) return null;
   const start = ms[first].index ?? 0;
   const end = (ms[last].index ?? 0) + ms[last][0].length;
   const words = (raw.substring(0, start) + raw.substring(end)).replace(
@@ -403,6 +414,12 @@ function parseQuick(text) {
     const alt = guessCategory(lower, "income");
     if (alt !== null) {
       kind = "income";
+      category = alt;
+    }
+  } else if (category === null && !raw.startsWith("+")) {
+    const alt = guessCategory(lower, "expense");
+    if (alt !== null) {
+      kind = "expense";
       category = alt;
     }
   }
@@ -693,7 +710,10 @@ function dailyReport(s, today, pending) {
   const parts = [
     dayText(s, today, "Ringkasan hari ini"),
   ];
-  if (s.today.slice(0, 7) === today.slice(0, 7)) {
+  const sameMonth = s.month.from && s.month.to
+    ? s.month.from <= today && today <= s.month.to
+    : s.today.slice(0, 7) === today.slice(0, 7);
+  if (sameMonth) {
     parts.push(
       `Bulan ini keluar ${money(s.month.out, s.cur)}${
         s.month.safe > 0 ? `, aman \xB1${money(s.month.safe, s.cur)}/hari` : ""
@@ -719,8 +739,8 @@ function dailyReport(s, today, pending) {
 }
 function weeklyReport(s, today) {
   const lastEnd = addDays(today, -1);
-  const w = s.weeks.find((x) => x.to === lastEnd) ??
-    s.weeks.find((x) => x.to < today);
+  const w = s.weeks.find((x) => x.to === lastEnd) ?? // Ringkasan lama: hanya minggu yang berakhir dalam 7 hari terakhir.
+    s.weeks.find((x) => x.to < today && x.to >= addDays(today, -7));
   if (!w) return null;
   const parts = [
     `\u{1F4C8} <b>Ringkasan minggu lalu</b> (${tanggal(w.from, false)}\u2013${
@@ -1101,6 +1121,8 @@ function geminiReader(apiKey, model = "gemini-flash-latest") {
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
       {
+        // Telegram mengirim ulang pesan bila balasan terlalu lama.
+        signal: AbortSignal.timeout(2e4),
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -1308,7 +1330,10 @@ var RestStore = class {
 // lib/telegram.ts
 async function safeFetch(token, url, init) {
   try {
-    return await fetch(url, init);
+    return await fetch(url, {
+      signal: AbortSignal.timeout(2e4),
+      ...init,
+    });
   } catch (e) {
     const m = e instanceof Error ? e.message : String(e);
     throw new Error(`Jaringan Telegram: ${m.replaceAll(token, "***")}`);

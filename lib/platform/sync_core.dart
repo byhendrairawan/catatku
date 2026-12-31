@@ -217,7 +217,11 @@ class SyncCore {
       );
       guard();
       final got = <(String, Json)>[];
+      var n = 0;
       for (final r in rows) {
+        // Membuka sandi berjalan di utas tampilan: beri jeda tiap 100 baris
+        // supaya layar tetap bisa digambar saat sinkron pertama atau pulihkan.
+        if (++n % 100 == 0) await Future<void>.delayed(Duration.zero);
         final t = r['tbl'] as String;
         if (!dataTables.contains(t)) {
           skipped = true;

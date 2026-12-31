@@ -7,6 +7,7 @@ import '../data/models.dart';
 import '../data/repository.dart';
 import 'calc.dart';
 import 'health.dart' show recordedFrom;
+import 'month.dart' show businessOnly;
 
 class BudgetIdea {
   const BudgetIdea(this.category, this.amount, this.months);
@@ -42,10 +43,16 @@ List<BudgetIdea> budgetIdeas(Repository r, DateTime now) {
         d,
   ];
   if (months.length < 2) return const [];
+  // Belanja buku usaha tidak dihitung anggaran pribadi, jadi tidak ikut
+  // menaikkan saran batasnya.
+  final biz = businessOnly(r);
   final sums = [
     for (final d in months)
       rollUp(
-        byCategory(r.allBetween(d.start, d.end), TxKind.expense),
+        byCategory(
+          r.allBetween(d.start, d.end).where((t) => !biz.contains(t.bookId)),
+          TxKind.expense,
+        ),
         r.parentMap,
       ),
   ];

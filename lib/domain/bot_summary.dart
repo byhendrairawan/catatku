@@ -129,6 +129,8 @@ Map<String, dynamic> buildBotSummary(Repository r, DateTime now) {
     ],
     'month': {
       'label': '${bulanPanjang[month.start.month - 1]} ${month.start.year}',
+      'from': ymd(month.start),
+      'to': ymd(month.end),
       'out': sumKind(a.inRange(month), TxKind.expense),
       'in': sumKind(a.inRange(month), TxKind.income),
       'safe': ins.safePerDay,

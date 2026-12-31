@@ -75,16 +75,33 @@ List<Txn> txnsFromText(Repository r, String inboxId, Map<String, dynamic> j) {
   ];
 }
 
-PendingReceipt pendingFrom(String inboxId, Map<String, dynamic> j) =>
-    PendingReceipt(
-      inboxId: inboxId,
-      at: _localAt(j),
-      caption: j['caption'] as String? ?? '',
-      merchant: j['merchant'] as String? ?? '',
-      date: DateTime.tryParse(j['date'] as String? ?? ''),
-      photo: j['photo'] as String?,
-      mime: j['mime'] as String? ?? 'image/jpeg',
-    );
+PendingReceipt pendingFrom(String inboxId, Map<String, dynamic> j) {
+  final at = _localAt(j);
+  return PendingReceipt(
+    inboxId: inboxId,
+    at: at,
+    caption: j['caption'] as String? ?? '',
+    merchant: j['merchant'] as String? ?? '',
+    date: plausibleReceiptDate(
+      DateTime.tryParse(j['date'] as String? ?? ''),
+      at,
+    ),
+    photo: j['photo'] as String?,
+    mime: j['mime'] as String? ?? 'image/jpeg',
+  );
+}
+
+/// Tanggal yang terbaca dari struk, bila masuk akal: tidak lebih dari sehari
+/// sesudah kiriman dan tidak lebih dari setahun sebelumnya. Tahun yang salah
+/// baca ("2062") membuat catatan jatuh bertahun-tahun dari sekarang.
+DateTime? plausibleReceiptDate(DateTime? d, DateTime at) {
+  if (d == null) return null;
+  final day = DateTime(d.year, d.month, d.day);
+  final sent = DateTime(at.year, at.month, at.day);
+  if (day.isAfter(DateTime(sent.year, sent.month, sent.day + 1))) return null;
+  if (day.isBefore(DateTime(sent.year - 1, sent.month, sent.day))) return null;
+  return day;
+}
 
 /// Transaksi dari foto struk bila nominalnya diketahui: dari keterangan
 /// ("belanja 125rb"), dari pembacaan bot, atau dari [ocrText] di perangkat.
@@ -103,7 +120,7 @@ Txn? txnFromReceipt(
   final amount = total ?? fromCaption?.amount ?? ocr?.total;
   if (amount == null || amount <= 0) return null;
   final merchant = p.merchant.isNotEmpty ? p.merchant : (ocr?.merchant ?? '');
-  final date = p.date ?? ocr?.date;
+  final date = p.date ?? plausibleReceiptDate(ocr?.date, p.at);
   final at = date == null
       ? p.at
       : DateTime(date.year, date.month, date.day, p.at.hour, p.at.minute);

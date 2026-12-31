@@ -135,6 +135,9 @@ Forecast forecastBalance({
   };
   final events = <ForecastEvent>[...salaries];
 
+  // Bayar kartu yang dijadwalkan: mengurangi tagihan kartunya di bawah supaya
+  // tidak dikurangkan dua kali.
+  final toCard = <String, List<Txn>>{};
   var start = liquid.fold(0, (s, a) => s + a.initialBalance);
   for (final t in txns) {
     if (t.deleted) continue;
@@ -147,6 +150,9 @@ Forecast forecastBalance({
     if (t.occurredAt.isBefore(tomorrow)) {
       start += d;
     } else {
+      if (t.kind == TxKind.transfer && cards.contains(t.toAccountId)) {
+        (toCard[t.toAccountId!] ??= []).add(t);
+      }
       // Catatan bertanggal nanti: baru memengaruhi saldo pada harinya.
       events.add(
         ForecastEvent(
@@ -220,13 +226,25 @@ Forecast forecastBalance({
   }
 
   // Hanya yang sudah dicetak: belanja setelahnya masuk tagihan berikutnya.
+  final used = <String, int>{};
   for (final c in cardBills(accounts, txns, now)) {
     if (c.due.isAfter(until)) continue;
+    var amount = c.amount;
+    for (final t in toCard[c.account.id] ?? const <Txn>[]) {
+      if (amount <= 0) break;
+      if (dayOf(t.occurredAt).isAfter(c.due)) continue;
+      final left = t.amount - (used[t.id] ?? 0);
+      final take = left < amount ? left : amount;
+      if (take <= 0) continue;
+      used[t.id] = (used[t.id] ?? 0) + take;
+      amount -= take;
+    }
+    if (amount <= 0) continue;
     events.add(
       ForecastEvent(
         c.due.isAfter(today) ? c.due : tomorrow,
         'Tagihan ${c.account.name}',
-        -c.amount,
+        -amount,
       ),
     );
   }

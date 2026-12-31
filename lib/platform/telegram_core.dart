@@ -26,6 +26,10 @@ class TelegramLink {
 /// Hasil memproses kotak masuk.
 class InboxResult {
   int saved = 0, failed = 0;
+
+  /// Kiriman yang tidak bisa dibuka. Tetap memakai jatah kotak masuk sampai
+  /// dihapus.
+  final failedIds = <String>[];
   final pending = <PendingReceipt>[];
 }
 
@@ -92,9 +96,12 @@ class TelegramCore {
     if (p.isNotEmpty) await update(p);
   }
 
-  Future<void> publishSummary([DateTime? now]) async {
+  Future<void> publishSummary([
+    DateTime? now,
+    Map<String, dynamic>? data,
+  ]) async {
     await db.from('telegram_summary').upsert({
-      'data': buildBotSummary(repo, now ?? DateTime.now()),
+      'data': data ?? buildBotSummary(repo, now ?? DateTime.now()),
       'updated_at': DateTime.now().toUtc().toIso8601String(),
     }, onConflict: 'user_id');
   }
@@ -146,6 +153,7 @@ class TelegramCore {
         // Dienkripsi dengan kunci lama (kata sandi sinkron sudah diganti).
         debugPrint('Kiriman Telegram $id tidak bisa dibuka: $e');
         res.failed++;
+        res.failedIds.add(id);
         kept++;
         continue;
       }

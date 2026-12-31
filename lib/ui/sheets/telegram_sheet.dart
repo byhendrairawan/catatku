@@ -287,6 +287,14 @@ class _TelegramSheetState extends State<TelegramSheet> {
           '${res.failed} kiriman lama tidak bisa dibuka (dikirim sebelum kata '
           'sandi sinkron diganti). Kiriman itu terhapus sendiri setelah 60 hari.',
         ),
+        if (res.failedIds.isNotEmpty)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: busy ? null : () => _run(s.dropUnreadable),
+              child: const Text('Hapus sekarang'),
+            ),
+          ),
       ],
       for (final p in s.pending)
         // Kunci per struk: total yang diketik tidak pindah ke struk berikutnya.

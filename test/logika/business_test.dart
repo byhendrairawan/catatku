@@ -158,4 +158,82 @@ void main() {
     final badan = umkmTax(omzet, individual: false);
     expect(badan.first.tax, 300000);
   });
+
+  test('ongkir dan diskon nota pembelian masuk ke HPP', () async {
+    final gula = Product(id: 'gula', bookId: biz.id, name: 'Gula', stock: 0);
+    await r.upsert(gula);
+    final beli = Invoice(
+      id: 'b1',
+      bookId: biz.id,
+      kind: InvoiceKind.purchase,
+      number: 'BELI-1',
+      date: DateTime(2026, 12, 2),
+      lines: [
+        InvoiceLine(productId: 'gula', name: 'Gula', qty: 10, price: 10000),
+      ],
+      shipping: 20000,
+    );
+    await saveInvoice(r, beli, payNow: 120000, accountId: r.accounts.first.id);
+    expect(r.product('gula')!.cost, 12000);
+    final jual = Invoice(
+      id: 'j1',
+      bookId: biz.id,
+      number: 'INV-9',
+      date: DateTime(2026, 12, 4),
+      lines: [
+        InvoiceLine(productId: 'gula', name: 'Gula', qty: 10, price: 15000),
+      ],
+    );
+    await saveInvoice(r, jual, payNow: 150000, accountId: r.accounts.first.id);
+    final pl = profitLoss(
+      r.invoicesOf(biz.id),
+      r.allTxns.where((t) => t.bookId == biz.id).toList(),
+      dec,
+    );
+    expect(pl.netProfit, 30000);
+
+    // Diskon nota menurunkan HPP; menyimpan ulang tidak menggeser HPP.
+    final teh = Product(id: 'teh', bookId: biz.id, name: 'Teh', stock: 0);
+    await r.upsert(teh);
+    final b2 = Invoice(
+      id: 'b2',
+      bookId: biz.id,
+      kind: InvoiceKind.purchase,
+      number: 'BELI-2',
+      date: DateTime(2026, 12, 5),
+      lines: [InvoiceLine(productId: 'teh', name: 'Teh', qty: 4, price: 5000)],
+      discount: 2000,
+    );
+    await saveInvoice(r, b2);
+    expect(r.product('teh')!.cost, 4500);
+    await saveInvoice(r, b2, previous: Invoice.fromJson(b2.toJson()));
+    expect(r.product('teh')!.cost, 4500);
+    expect(r.product('teh')!.stock, 4);
+  });
+
+  test('nomor nota yang dihapus tidak dipakai ulang', () async {
+    final a = Invoice(
+      id: 'n1',
+      bookId: biz.id,
+      number: nextInvoiceNumber(
+        r.invoicesEverOf(biz.id),
+        InvoiceKind.sale,
+        DateTime(2026, 12, 6),
+      ),
+      date: DateTime(2026, 12, 6),
+      lines: [
+        InvoiceLine(productId: 'kopi', name: 'Kopi', qty: 1, price: 18000),
+      ],
+    );
+    await saveInvoice(r, a);
+    await deleteInvoice(r, a);
+    expect(
+      nextInvoiceNumber(
+        r.invoicesEverOf(biz.id),
+        InvoiceKind.sale,
+        DateTime(2026, 12, 6),
+      ),
+      isNot(a.number),
+    );
+  });
 }

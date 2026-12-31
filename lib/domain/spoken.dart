@@ -145,6 +145,30 @@ final _numeral = RegExp(r'^(?:rp\.?)?(\d+(?:[.,]\d+)*)$', caseSensitive: false);
       total += last;
       mark = i + 1;
       any = scaled = spoken = true;
+    } else if (w == 'koma' && pending + group > 0 && last == 0) {
+      // "satu koma lima juta" = 1,5 juta. Tanpa ribu atau juta sesudahnya,
+      // "koma" bukan bagian nominal.
+      var j = i + 1;
+      var frac = '';
+      while (j < words.length) {
+        final x = words[j].toLowerCase();
+        if (_digits[x] case final d?) {
+          frac += '$d';
+        } else if (RegExp(r'^\d+$').hasMatch(x)) {
+          frac += x;
+        } else {
+          break;
+        }
+        j++;
+      }
+      final unit = j < words.length
+          ? words[j].toLowerCase().replaceAll(RegExp(r'[.,;!?]+$'), '')
+          : '';
+      if (frac.isEmpty || !_scales.containsKey(unit)) break;
+      group += pending + double.parse('0.$frac');
+      pending = 0;
+      any = spoken = true;
+      i = j - 1;
     } else if (_numeral.firstMatch(w) case final n?
         when group == 0 && pending == 0) {
       // "1 juta 200 ribu" dari pengenal suara yang sudah menulis angkanya.
@@ -161,7 +185,9 @@ final _numeral = RegExp(r'^(?:rp\.?)?(\d+(?:[.,]\d+)*)$', caseSensitive: false);
           last == 1000000 &&
           _halfMillion(v) &&
           (next.isEmpty || m[2]!.isNotEmpty);
-      if (v == null || any && !followed && !short) break;
+      // Angka lepas sebelum nominal yang diucapkan ("tanggal 5 dua ratus
+      // ribu") bukan bagian nominalnya.
+      if (v == null || !followed && !short) break;
       group = v;
       any = true;
     } else {

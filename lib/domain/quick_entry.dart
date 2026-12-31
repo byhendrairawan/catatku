@@ -3,6 +3,7 @@
 library;
 
 import '../data/models.dart';
+import 'calc.dart' show maxAmount;
 
 class QuickParse {
   QuickParse({
@@ -17,10 +18,25 @@ class QuickParse {
   final String memo;
 }
 
+/// Kelompok 1 angkanya, 2 satuannya, 3 sisa angka yang menempel di belakang
+/// satuan pendek ("3rb5" = 3.500, "1jt2" = 1,2 juta). Akhiran "an" ("50ribuan",
+/// "50.000an") tetap dibaca sebagai nominalnya.
 final _amountRe = RegExp(
-  r'(\d+(?:[.,]\d+)*)\s*(rb|ribu|k|jt|juta|miliar|milyar|mlr|m)?\b',
+  r'(\d+(?:[.,]\d+)*)\s*(?:(rb|ribu|k|jt|juta|miliar|milyar|mlr|m)'
+  r'(?:(?<=rb|k|jt)(\d{1,3})(?![a-z0-9]))?(?:an)?(?![a-z])|(?:an)?\b)',
   caseSensitive: false,
 );
+
+/// Nilai satu angka yang cocok dengan [_amountRe], termasuk sisanya.
+int _valueOf(RegExpMatch x) {
+  final base = _toAmount(x.group(1)!, x.group(2));
+  final tail = x.group(3);
+  if (tail == null) return base;
+  final unit = _toAmount('1', x.group(2));
+  return base + (int.parse(tail) * unit / _pow10(tail.length)).round();
+}
+
+int _pow10(int n) => n == 1 ? 10 : (n == 2 ? 100 : 1000);
 
 /// Kata kunci → nama kategori bawaan. Dicocokkan juga ke nama kategori pengguna.
 const _keywords = <String, List<String>>{
@@ -1220,6 +1236,8 @@ int _toAmount(String num, String? unit) {
       (commaIsDecimal(num, unit ?? '') ? num : num.replaceAll(_thousands, ''))
           .replaceAll(',', '.');
   final v = double.tryParse(n) ?? 0;
+  // Deretan angka yang sangat panjang menjadi tak hingga.
+  if (!v.isFinite) return 0;
   final mult = switch (unit?.toLowerCase()) {
     'rb' || 'ribu' || 'k' => 1000,
     'jt' || 'juta' => 1000000,
@@ -1290,13 +1308,23 @@ List<RegExpMatch> _moneyMatches(String raw) {
 
   final rest = [
     for (final (i, x) in ms.indexed)
-      if (!meter(i)) x,
+      if (!meter(i) && !_phoneLike(x)) x,
   ];
   final money = rest.any(
     (x) => x.group(2) != null || _toAmount(x.group(1)!, null) >= 1000,
   );
-  return money ? rest : ms;
+  return money
+      ? rest
+      : [
+          for (final x in ms)
+            if (!_phoneLike(x)) x,
+        ];
 }
+
+/// Nomor HP, rekening, atau token tanpa satuan, bukan nominal:
+/// "pulsa 08123456789 50000" = 50.000.
+bool _phoneLike(RegExpMatch x) =>
+    x.group(2) == null && RegExp(r'^0\d{6,}$|^\d{14,}$').hasMatch(x.group(1)!);
 
 final _startsWithAmount = RegExp(r'^\s*(?:rp\.?\s*)?\d', caseSensitive: false);
 
@@ -1315,13 +1343,13 @@ bool _onlyCount(String part) {
 /// Nominal yang disebut bertingkat: "1jt 500rb" atau "1 juta 500 ribu".
 /// [i] = letak angka utama di [ms]; hasilnya jumlah dan akhir teksnya.
 (int, int) _stacked(String raw, List<RegExpMatch> ms, int i) {
-  var sum = _toAmount(ms[i].group(1)!, ms[i].group(2));
+  var sum = _valueOf(ms[i]);
   var end = ms[i].end;
   for (var k = i; k + 1 < ms.length; k++) {
     final a = ms[k], b = ms[k + 1];
     if (a.group(2) == null || b.group(2) == null) break;
     if (raw.substring(a.end, b.start).trim().isNotEmpty) break;
-    final v = _toAmount(b.group(1)!, b.group(2));
+    final v = _valueOf(b);
     // "500rb 200rb" adalah dua angka, bukan satu nominal bertingkat.
     if (_unitOf(b) >= _unitOf(a) || v >= _unitOf(a)) break;
     sum += v;
@@ -1338,14 +1366,14 @@ QuickParse? parseQuick(String text, List<Category> categories) {
   // lalu yang terbesar. "makan 25rb 2 orang" = 25.000, bukan 2.
   final ms = _moneyMatches(raw);
   if (ms.isEmpty) return null;
-  int score(RegExpMatch x) => _toAmount(x.group(1)!, x.group(2));
+  int score(RegExpMatch x) => _valueOf(x);
   final m = ms.reduce((a, b) {
     final au = a.group(2) != null, bu = b.group(2) != null;
     if (au != bu) return bu ? b : a;
     return score(b) >= score(a) ? b : a;
   });
   final (amount, end) = _stacked(raw, ms, ms.indexOf(m));
-  if (amount <= 0) return null;
+  if (amount <= 0 || amount > maxAmount) return null;
   final words = (raw.substring(0, m.start) + raw.substring(end))
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();

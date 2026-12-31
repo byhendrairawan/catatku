@@ -9,6 +9,7 @@ import 'asset.dart';
 import 'business.dart' show monthlyOmzet, umkmTurnoverLimit;
 import 'calc.dart';
 import 'invest.dart';
+import 'sedekah.dart' show otherZakat;
 import 'tax_calc.dart';
 import 'tax_codes.dart';
 
@@ -265,7 +266,13 @@ TaxRecap taxRecap(Repository r, int year, DateTime now) {
   for (final e in byCategory(own, TxKind.expense).entries) {
     spent += e.value;
     final n = r.category(e.key)?.name.trim().toLowerCase() ?? '';
-    if (n.startsWith('zakat') && !n.contains('sedekah')) zakat += e.value;
+    // Hanya zakat penghasilan yang mengurangi pajak, bukan zakat fitrah,
+    // emas, atau pertanian.
+    if (n.startsWith('zakat') &&
+        !n.contains('sedekah') &&
+        !otherZakat.hasMatch(n)) {
+      zakat += e.value;
+    }
   }
 
   // Harta dan utang, dikelompokkan menurut kodenya.

@@ -9,6 +9,20 @@ rilis, judulnya diganti menjadi nomor versi dan tanggalnya
 
 ## Belum dirilis
 
+## 1.90.0 (2026-12-31)
+
+- **Nominal campuran** seperti "kopi 3rb5", "gaji 1jt2", dan "2jt500rb" kini tercatat Rp3.500, Rp1.200.000, dan Rp2.500.000, di catat cepat dan bot Telegram. "50ribuan" dan "50.000an" juga terbaca.
+- **Catat suara**: "bayar listrik tanggal 5 dua ratus ribu" kini Rp200.000, bukan Rp205.000, dan "satu koma lima juta" kini Rp1.500.000.
+- Nomor HP atau token tanpa satuan ("pulsa 08123456789 50000") tidak lagi dibaca sebagai nominal.
+- **Notifikasi bank**: pembayaran di toko bernama "... COFFEE" dan "Top up saldo" kini ikut tercatat, dan "Rp50rb" tidak lagi terbaca Rp5.
+- **Nota pembelian**: ongkir dan diskon nota kini masuk ke harga pokok barang, jadi laba rugi tidak lagi terlalu besar atau terlalu kecil. Nomor nota yang dihapus tidak dipakai ulang.
+- **Zakat**: zakat fitrah, emas, dan pertanian tidak lagi mengurangi pajak penghasilan, dan uang arisan atau hasil jual barang tidak lagi dihitung penghasilan untuk zakat penghasilan.
+- **Anggaran**: saran anggaran otomatis tidak lagi ikut belanja buku usaha, dan "aman per hari" kini memakai sisa bulan lalu bila anggaran bulanannya bergulir.
+- Perkiraan saldo tidak lagi mengurangi pembayaran kartu kredit yang sudah dijadwalkan dua kali. Tagihan yang nominalnya ditanya dulu tetap disisihkan di hari terakhir bulan.
+- Ringkasan bulanan dan kategori di ekspor Excel kini tanpa buku usaha, sama seperti Statistik dan laporan PDF.
+- **Bot Telegram**: laporan harian tidak lagi menyebut angka bulan lalu sebagai "bulan ini" bila bulanmu mulai di tanggal lain, tanggal struk yang salah baca diabaikan, dan kiriman yang tidak bisa dibuka kini bisa dihapus dari Pengaturan Telegram.
+- **Lebih cepat**: Riwayat tidak lagi menyaring ulang semua catatan saat memilih atau menggulir, daftar catatan dan Beranda lebih ringan, ringkasan bot dihitung sekali per sinkron, dan layar tetap lancar saat sinkron pertama.
+
 ## 1.89.0 (2026-12-31)
 
 - **Sinkron di HP baru** tidak lagi menghapus dompet, saldo, anggaran, dan tagihan yang sudah kamu isi sebelum masuk akun sinkron. Semuanya kini digabung dengan data di server.

@@ -16,6 +16,9 @@ export interface Summary {
   weeks: { from: string; to: string; out: number; in: number; top: Top }[];
   month: {
     label: string;
+    /** Awal dan akhir periode bulan (YYYY-MM-DD); tidak ada di ringkasan lama. */
+    from?: string;
+    to?: string;
     out: number;
     in: number;
     safe: number;
@@ -188,7 +191,12 @@ export function dailyReport(
   const parts = [dayText(s, today, "Ringkasan hari ini")];
   // Angka bulan hanya bila ringkasannya dari bulan yang sama (ringkasan lama
   // dari bulan lalu jangan disebut "bulan ini").
-  if (s.today.slice(0, 7) === today.slice(0, 7)) {
+  // Bulan bisa mulai tanggal berapa saja (mis. tanggal 25), jadi yang
+  // dibandingkan periodenya, bukan bulan kalender.
+  const sameMonth = s.month.from && s.month.to
+    ? s.month.from <= today && today <= s.month.to
+    : s.today.slice(0, 7) === today.slice(0, 7);
+  if (sameMonth) {
     parts.push(
       `Bulan ini keluar ${money(s.month.out, s.cur)}${
         s.month.safe > 0 ? `, aman ±${money(s.month.safe, s.cur)}/hari` : ""
@@ -217,7 +225,8 @@ export function dailyReport(
 export function weeklyReport(s: Summary, today: string): string | null {
   const lastEnd = addDays(today, -1);
   const w = s.weeks.find((x) => x.to === lastEnd) ??
-    s.weeks.find((x) => x.to < today);
+    // Ringkasan lama: hanya minggu yang berakhir dalam 7 hari terakhir.
+    s.weeks.find((x) => x.to < today && x.to >= addDays(today, -7));
   if (!w) return null;
   const parts = [
     `📈 <b>Ringkasan minggu lalu</b> (${tanggal(w.from, false)}–${

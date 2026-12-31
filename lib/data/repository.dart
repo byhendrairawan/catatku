@@ -674,6 +674,16 @@ class Repository extends ChangeNotifier {
         _live<Invoice>(tInvoices).where((i) => i.bookId == bookId).toList()
           ..sort((a, b) => b.date.compareTo(a.date)),
   );
+
+  /// Semua nota buku ini, termasuk yang dihapus: nomor nota baru tidak boleh
+  /// memakai ulang nomor nota yang sudah pernah dibuat.
+  List<Invoice> invoicesEverOf(String bookId) => _m(
+    'invEver:$bookId',
+    () => _data[tInvoices]!.values
+        .whereType<Invoice>()
+        .where((i) => i.bookId == bookId)
+        .toList(),
+  );
   List<Book> get businessBooks =>
       _m('bizBooks', () => activeBooks.where((b) => b.business).toList());
   Product? product(String? id) => _data[tProducts]![id] as Product?;

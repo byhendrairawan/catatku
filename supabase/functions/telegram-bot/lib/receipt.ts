@@ -30,6 +30,8 @@ export function geminiReader(
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
       {
+        // Telegram mengirim ulang pesan bila balasan terlalu lama.
+        signal: AbortSignal.timeout(20_000),
         method: "POST",
         headers: {
           "Content-Type": "application/json",
