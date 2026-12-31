@@ -107,7 +107,7 @@ Future<Invoice> checkoutCart(
   final inv = Invoice(
     id: newId(),
     bookId: book.id,
-    number: nextInvoiceNumber(r.invoicesOf(book.id), InvoiceKind.sale, now),
+    number: nextInvoiceNumber(r.invoicesEverOf(book.id), InvoiceKind.sale, now),
     contactId: cart.contactId,
     date: now,
     lines: [for (final l in cart.lines) InvoiceLine.fromJson(l.toJson())],

@@ -275,7 +275,7 @@ BudgetUsage budgetUsage(
   if (b.rollover && b.cycle != Cycle.custom) {
     final prev = cycleRange(
       b,
-      r.start.subtract(const Duration(days: 1)),
+      DateTime(r.start.year, r.start.month, r.start.day - 1),
       monthStart: monthStart,
       weekStart: weekStart,
     );
@@ -306,13 +306,16 @@ int? overallMonthlyBudget(
   Iterable<Budget> budgets,
   String? bookId, {
   Iterable<String>? books,
+  int Function(Budget b)? capOf,
 }) {
   final perBook = <String?, int>{};
   for (final b in budgets) {
     if (b.deleted || b.cycle != Cycle.month || b.items.isNotEmpty) continue;
     if (bookId != null && b.bookId != null && b.bookId != bookId) continue;
     final k = b.bookId;
-    if (b.limit > (perBook[k] ?? 0)) perBook[k] = b.limit;
+    // [capOf]: batas periode ini, termasuk sisa bulan lalu yang dibawa.
+    final cap = capOf?.call(b) ?? b.limit;
+    if (cap > (perBook[k] ?? 0)) perBook[k] = cap;
   }
   if (perBook.isEmpty) return null;
   // Buku yang punya anggaran sendiri memakai itu, bukan ditambah anggaran

@@ -6,6 +6,7 @@ import 'package:archive/archive.dart';
 import '../core/presets.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
+import '../domain/month.dart' show businessOnly;
 
 /// Gaya sel yang tersedia di berkas (urutan = indeks cellXfs di styles.xml).
 enum XStyle { normal, header, date, time, money, moneyBold, bold, month }
@@ -337,9 +338,12 @@ List<XSheet> xlsxSheets(Repository r) {
   // 2. Ringkasan bulanan (tanpa transfer dan reimburse, seperti statistik).
   // Bulannya mengikuti tanggal awal bulan keuangan.
   final start = r.settings.monthStart;
+  // Buku usaha punya laporannya sendiri, sama seperti statistik dan PDF.
+  final biz = businessOnly(r);
   final months = <DateTime, (int, int)>{};
   for (final t in list) {
     if (t.kind == TxKind.transfer || !t.personal) continue;
+    if (biz.contains(t.bookId)) continue;
     final d = t.occurredAt;
     final k = DateTime(d.year, d.month - (d.day < start ? 1 : 0));
     final v = months[k] ?? (0, 0);
@@ -378,6 +382,7 @@ List<XSheet> xlsxSheets(Repository r) {
   final cats = <(TxKind, String), (int, int)>{};
   for (final t in list) {
     if (t.kind == TxKind.transfer || !t.personal) continue;
+    if (biz.contains(t.bookId)) continue;
     for (final (id, a) in t.parts) {
       final k = (t.kind, parentName(id));
       final v = cats[k] ?? (0, 0);

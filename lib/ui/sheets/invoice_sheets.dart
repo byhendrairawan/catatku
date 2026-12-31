@@ -413,7 +413,7 @@ class _InvoiceEditorState extends State<InvoiceEditor> {
           bookId: widget.book.id,
           kind: widget.kind,
           number: nextInvoiceNumber(
-            context.repo.invoicesOf(widget.book.id),
+            context.repo.invoicesEverOf(widget.book.id),
             widget.kind,
             DateTime.now(),
           ),

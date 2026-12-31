@@ -14,8 +14,25 @@ export interface Quick {
   category: string | null;
 }
 
+// Kelompok 1 angka, 2 satuan, 3 sisa angka di belakang satuan pendek
+// ("3rb5" = 3.500, "1jt2" = 1,2 juta). Sama dengan aplikasi.
 const AMOUNT_RE =
-  /(\d+(?:[.,]\d+)*)\s*(rb|ribu|k|jt|juta|miliar|milyar|mlr|m)?\b/gi;
+  /(\d+(?:[.,]\d+)*)\s*(?:(rb|ribu|k|jt|juta|miliar|milyar|mlr|m)(?:(?<=rb|k|jt)(\d{1,3})(?![a-z0-9]))?(?:an)?(?![a-z])|(?:an)?\b)/gi;
+
+/** Nilai satu angka yang cocok dengan AMOUNT_RE, termasuk sisanya. */
+function valueOf(x: RegExpMatchArray): number {
+  const base = toAmount(x[1], x[2]);
+  if (x[3] === undefined) return base;
+  return base +
+    Math.round(Number(x[3]) * toAmount("1", x[2]) / 10 ** x[3].length);
+}
+
+/** Nomor HP, rekening, atau token tanpa satuan, bukan nominal. */
+function phoneLike(x: RegExpMatchArray): boolean {
+  return x[2] === undefined && /^0\d{6,}$|^\d{14,}$/.test(x[1]);
+}
+
+const MAX_AMOUNT = 4503599627370496;
 
 const INCOME_CATS = new Set([
   "Gaji",
@@ -34,8 +51,8 @@ export function toAmount(num: string, unit?: string): number {
   const decimal = /^\d{1,3},\d+$/.test(num) &&
     /^(?:jt|juta|m|mlr|miliar|milyar)$/i.test(unit ?? "");
   const n = (decimal ? num : num.replace(/[.,](?=\d{3}\b)/g, ""))
-    .replace(",", ".");
-  const v = Number.parseFloat(n);
+    .replaceAll(",", ".");
+  const v = Number(n);
   if (!Number.isFinite(v)) return 0;
   const mult = (() => {
     switch (unit?.toLowerCase()) {
@@ -89,9 +106,9 @@ function moneyMatches(raw: string): RegExpMatchArray[] {
     ) return false;
     return true;
   };
-  const rest = ms.filter((_, i) => !meter(i));
+  const rest = ms.filter((x, i) => !meter(i) && !phoneLike(x));
   const money = rest.some((x) => x[2] !== undefined || toAmount(x[1]) >= 1000);
-  return money ? rest : ms;
+  return money ? rest : ms.filter((x) => !phoneLike(x));
 }
 
 /** Hanya hitungan kecil tanpa satuan ("makan 2 orang"), bukan nominal. */
@@ -117,7 +134,7 @@ export function parseQuick(text: string): Quick | null {
   if (!raw) return null;
   const ms = moneyMatches(raw);
   if (ms.length === 0) return null;
-  const score = (x: RegExpMatchArray) => toAmount(x[1], x[2]);
+  const score = valueOf;
   // Angka bersatuan dulu, lalu yang terbesar ("makan 25rb 2 orang" = 25.000).
   const m = ms.reduce((a, b) => {
     const au = a[2] !== undefined, bu = b[2] !== undefined;
@@ -134,7 +151,7 @@ export function parseQuick(text: string): Quick | null {
   while (first > 0 && joined(ms[first - 1], ms[first])) first--;
   while (last < ms.length - 1 && joined(ms[last], ms[last + 1])) last++;
   const amount = ms.slice(first, last + 1).reduce((n, x) => n + score(x), 0);
-  if (amount <= 0) return null;
+  if (amount <= 0 || amount > MAX_AMOUNT) return null;
   const start = ms[first].index ?? 0;
   const end = (ms[last].index ?? 0) + ms[last][0].length;
   const words = (raw.substring(0, start) + raw.substring(end))
@@ -157,6 +174,14 @@ export function parseQuick(text: string): Quick | null {
     const alt = guessCategory(lower, "income");
     if (alt !== null) {
       kind = "income";
+      category = alt;
+    }
+  } else if (category === null && !raw.startsWith("+")) {
+    // "tiket masuk 50rb": tebakan pemasukan dari "masuk", tapi yang cocok
+    // kategori pengeluaran. Sama dengan aplikasi.
+    const alt = guessCategory(lower, "expense");
+    if (alt !== null) {
+      kind = "expense";
       category = alt;
     }
   }

@@ -444,24 +444,34 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final r = context.repo;
     final m = moneyOf(context);
     final c = context.c;
-    final list = f.apply(r, r.txns);
+    // Disimpan sampai datanya atau saringannya berubah: memilih catatan atau
+    // menggulir tidak perlu menyaring puluhan ribu catatan lagi.
+    final (list, income, expense, own) = r.memo(
+      'history:${r.settings.selectedBookId}:${f.query}:${f.kind}:'
+      '${f.categoryId}:${f.accountId}:${f.range?.start}:${f.range?.end}:'
+      '${f.min}:${f.max}',
+      () {
+        final list = f.apply(r, r.txns);
+        var income = 0, expense = 0, own = 0;
+        for (final t in list) {
+          if (t.kind == TxKind.income) income += t.amount;
+          if (t.kind == TxKind.expense) expense += t.amount;
+          if (!t.foreign) own++;
+        }
+        return (list, income, expense, own);
+      },
+    );
     final rows = _rows(
       _moves.track(list, still: MediaQuery.disableAnimationsOf(context)),
       _moves.gone,
     );
-    var income = 0, expense = 0;
-    for (final t in list) {
-      if (t.kind == TxKind.income) income += t.amount;
-      if (t.kind == TxKind.expense) expense += t.amount;
-    }
     final sel = picking
         ? [
             for (final t in list)
               if (picked.contains(t.id)) t,
           ]
         : const <Txn>[];
-    // Catatan anggota lain di buku bersama tidak bisa dipilih.
-    final own = list.where((t) => !t.foreign).length;
+    // Catatan anggota lain di buku bersama tidak bisa dipilih ([own]).
     final filtering = f.active || f.query.trim().isNotEmpty;
     final pad = context.wide ? 28.0 : 16.0;
 

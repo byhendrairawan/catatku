@@ -40,7 +40,7 @@ List<Product> applyInvoiceStock(
         // supaya menyimpan ulang nota tidak menggeser HPP.
         final rest = p.stock - l.qty;
         if (rest > 0 && p.stock > 0) {
-          final c = ((p.stock * p.cost - l.qty * l.price) / rest).round();
+          final c = ((p.stock * p.cost - l.qty * l.cost) / rest).round();
           if (c >= 0) p.cost = c;
         }
         p.stock = rest;
@@ -59,22 +59,33 @@ List<Product> applyInvoiceStock(
           touch(p);
         }
       } else {
-        l.cost = l.price;
+        // Ongkir dan diskon nota ikut ke harga pokok, dibagi menurut nilai
+        // tiap baris. Tanpa ini laba terlalu besar (ongkir) atau terlalu kecil
+        // (diskon), karena pembayaran nota tidak dihitung sebagai biaya.
+        l.cost = landedCost(inv, l);
         if (p.trackStock) {
           final have = p.stock > 0 ? p.stock : 0;
           final total = have + l.qty;
           if (total > 0) {
-            p.cost = ((have * p.cost + l.qty * l.price) / total).round();
+            p.cost = ((have * p.cost + l.qty * l.cost) / total).round();
           }
           p.stock += l.qty;
         } else {
-          p.cost = l.price;
+          p.cost = l.cost;
         }
         touch(p);
       }
     }
   }
   return changed.values.toList();
+}
+
+/// Harga pokok satu barang di nota pembelian: harganya ditambah bagian ongkir
+/// dan dikurangi bagian diskon nota.
+int landedCost(Invoice inv, InvoiceLine l) {
+  final sub = inv.subtotal;
+  if (sub <= 0 || inv.total == sub) return l.price.round();
+  return (l.price * inv.total / sub).round();
 }
 
 // ---------------------------------------------------------------- laporan

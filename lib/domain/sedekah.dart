@@ -9,6 +9,7 @@ library;
 import '../data/models.dart';
 import '../data/repository.dart';
 import 'calc.dart';
+import 'tax_recap.dart' show TaxKind, taxKindOf;
 import 'zakat.dart' show zakatIncome;
 
 /// Persen yang ditawarkan, dalam per sepuluh ribu (250 = 2,5%).
@@ -44,8 +45,11 @@ int sedekahIn(Repository r, Txn t) {
   return !cat.contains('zakat') && _give.hasMatch(memo) ? t.amount : 0;
 }
 
-final _otherZakat = RegExp(
-  r'fitrah|\bmaa?l\b|\bharta\b|\bemas\b|\bdagang|perniagaan',
+/// Zakat selain zakat penghasilan: punya hitungan sendiri dan tidak
+/// mengurangi penghasilan kena pajak.
+final otherZakat = RegExp(
+  r'fitrah|\bmaa?l\b|\bharta\b|\bemas\b|\bdagang|perniagaan|pertanian|'
+  r'\bternak\b',
 );
 
 /// Berapa dari pengeluaran ini yang zakat penghasilan. Zakat fitrah dan zakat
@@ -56,11 +60,11 @@ int incomeZakatIn(Repository r, Txn t) {
   final parts = t.parts;
   bool zakat(String cat) => cat.contains('zakat') && !_give.hasMatch(cat);
   if (parts.length > 1) {
-    if (_otherZakat.hasMatch(memo)) return 0;
+    if (otherZakat.hasMatch(memo)) return 0;
     final sum = parts
         .where((p) {
           final cat = _name(r, p.$1);
-          return zakat(cat) && !_otherZakat.hasMatch(cat);
+          return zakat(cat) && !otherZakat.hasMatch(cat);
         })
         .fold(0, (s, p) => s + p.$2);
     if (sum > 0) return sum;
@@ -69,7 +73,7 @@ int incomeZakatIn(Repository r, Txn t) {
     return memo.contains('zakat') ? t.amount : 0;
   }
   final cat = _name(r, parts.first.$1);
-  if (_otherZakat.hasMatch('$cat $memo')) return 0;
+  if (otherZakat.hasMatch('$cat $memo')) return 0;
   // Kategori utama "Zakat & sedekah" saja belum tentu zakat.
   return memo.contains('zakat') || zakat(cat) ? t.amount : 0;
 }
@@ -95,11 +99,14 @@ SedekahMonth sedekahMonth(Repository r, DateTime now) {
   var income = 0, given = 0, zakat = 0, year = 0, paid = 0;
   for (final t in r.allBetween(at(-11).start, x.end)) {
     if (!t.personal || biz.contains(t.bookId)) continue;
-    if (t.kind == TxKind.income) year += t.amount;
+    // Uang arisan, hasil jual barang, dan pengembalian dana bukan penghasilan.
+    final earned =
+        t.kind == TxKind.income && taxKindOf(r, t.categoryId) != TaxKind.none;
+    if (earned) year += t.amount;
     final z = incomeZakatIn(r, t);
     paid += z;
     if (!x.contains(t.occurredAt)) continue;
-    if (t.kind == TxKind.income) income += t.amount;
+    if (earned) income += t.amount;
     given += sedekahIn(r, t);
     zakat += z;
   }

@@ -18,7 +18,9 @@ int reservedUntil(Repository r, DateRange range, DateTime now) {
   final left = daysBetween(today, range.end);
   final biz = bookId == null ? businessOnly(r) : const <String>{};
   var sum = 0;
-  if (left > 0) {
+  {
+    // Hari terakhir periode pun tagihan yang nominalnya ditanya dulu tetap
+    // disisihkan sampai dicatat.
     for (final u in upcomingBills(
       r.recurring.where(
         (x) =>
@@ -26,7 +28,7 @@ int reservedUntil(Repository r, DateRange range, DateTime now) {
             (bookId == null ? !biz.contains(x.bookId) : x.bookId == bookId),
       ),
       now,
-      days: left,
+      days: left < 0 ? 0 : left,
     )) {
       if ((u.rule.ask || u.date.isAfter(today)) &&
           !dayOf(u.date).isAfter(range.end)) {
@@ -153,7 +155,16 @@ Map<String, int> goalMoneyByAccount(Iterable<Goal> goals) {
 
 /// Insight periode berjalan untuk buku yang dipilih. Bila semua buku yang
 /// ditampilkan, buku usaha tidak ikut: omzet bukan jatah belanja pribadi.
-MonthInsight currentMonthInsight(Repository r, DateTime now) {
+MonthInsight currentMonthInsight(Repository r, DateTime now) => r.memo(
+  // Beranda, widget, asisten, dan bot memanggil ini berdekatan; hitungannya
+  // menyisir semua catatan, jadi disimpan sampai data atau menitnya berubah.
+  'insight:${r.settings.selectedBookId}:${r.settings.monthStart}:'
+  '${r.settings.weekStart}:'
+  '${now.year}-${now.month}-${now.day}-${now.hour}-${now.minute}',
+  () => _currentMonthInsight(r, now),
+);
+
+MonthInsight _currentMonthInsight(Repository r, DateTime now) {
   final s = r.settings;
   DateRange range(int off) => periodRange(
     PeriodType.month,
@@ -174,6 +185,8 @@ MonthInsight currentMonthInsight(Repository r, DateTime now) {
       for (final b in r.books)
         if (!biz.contains(b.id)) b.id,
     ],
+    // Sama dengan layar anggaran: sisa bulan lalu ikut bila bergulir.
+    capOf: (b) => b.rollover ? r.usageOf(b, now).cap(b.limit) : b.limit,
   );
   final budget = monthly != null && monthly > 0 ? monthly : null;
   // Iuran arisan sudah disisihkan lebih dulu, sama seperti tagihan.

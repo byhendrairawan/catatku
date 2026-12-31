@@ -43,7 +43,9 @@ async function safeFetch(
   init?: RequestInit,
 ): Promise<Response> {
   try {
-    return await fetch(url, init);
+    // Batas waktu: Telegram mengirim ulang pesan bila balasan terlalu lama,
+    // dan kiriman yang sama bisa tercatat dua kali.
+    return await fetch(url, { signal: AbortSignal.timeout(20_000), ...init });
   } catch (e) {
     const m = e instanceof Error ? e.message : String(e);
     throw new Error(`Jaringan Telegram: ${m.replaceAll(token, "***")}`);

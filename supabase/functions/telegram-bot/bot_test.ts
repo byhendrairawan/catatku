@@ -728,3 +728,20 @@ Deno.test("kunci dan sandi kotak masuk cocok dengan aplikasi Dart", async () => 
     );
   }
 });
+
+Deno.test("nominal campuran dan nomor HP sama dengan aplikasi", () => {
+  assertEquals(parseQuick("kopi 3rb5")!.amount, 3500);
+  assertEquals(parseQuick("gaji 1jt2")!.amount, 1_200_000);
+  assertEquals(parseQuick("makan 2jt500rb")!.amount, 2_500_000);
+  assertEquals(parseQuick("makan 50.000an")!.amount, 50000);
+  assertEquals(parseQuick("makan 50ribuan")!.amount, 50000);
+  assertEquals(parseQuick("pulsa 08123456789 50000")!.amount, 50000);
+  assertEquals(parseQuick("kain 2m 15rb")!.amount, 15000);
+  assertEquals(toAmount("1.2.3"), 0);
+  assertEquals(parseQuick(`x ${"9".repeat(400)}`), null);
+});
+
+Deno.test("tiket masuk tetap pengeluaran", () => {
+  const p = parseQuick("parkir masuk mall 5rb")!;
+  assertEquals(p.kind, "expense");
+});
