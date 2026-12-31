@@ -234,6 +234,11 @@ class _BudgetEditorState extends State<BudgetEditor> {
       ? Budget(id: newId(), name: '', limit: 0)
       : Budget.fromJson(widget.existing!.toJson());
   late final name = TextEditingController(text: b.name);
+
+  void _rollover(bool v) {
+    final saved = widget.existing;
+    setState(() => b.switchRollover(v, saved: saved));
+  }
   late final limit = TextEditingController(text: fmtInput(b.limit));
   late final Map<String, TextEditingController> itemLimits = {
     for (final it in b.items)
@@ -385,9 +390,7 @@ class _BudgetEditorState extends State<BudgetEditor> {
                 'Sisa periode lalu ditambahkan ke periode ini',
               ),
               value: b.rollover,
-              onChanged: (v) => setState(
-                () => b.switchRollover(v, saved: widget.existing),
-              ),
+              onChanged: _rollover,
             ),
           saveRow(
             context,

@@ -76,22 +76,24 @@ class ProfileAvatar extends StatelessWidget {
 typedef ProfileStats = ({int notes, int days, int streak, DateTime? since});
 
 ProfileStats profileStats(Repository r, DateTime now) =>
-    r.memo('profile:${ymd(now)}', () {
-      var notes = 0;
-      DateTime? since;
-      // Terbaru dulu: yang terakhir dilihat adalah catatan pertama.
-      for (final t in r.allTxns) {
-        if (t.extra['sample'] == true) continue;
-        notes++;
-        since = t.occurredAt;
-      }
-      return (
-        notes: notes,
-        days: recordedDays(r.allTxns, free: r.freeDays),
-        streak: recordStreak(r.allTxns, now, free: r.freeDays).current,
-        since: since,
-      );
-    });
+    r.memo('profile:${ymd(now)}', () => _stats(r, now));
+
+ProfileStats _stats(Repository r, DateTime now) {
+  var notes = 0;
+  DateTime? since;
+  // Terbaru dulu: yang terakhir dilihat adalah catatan pertama.
+  for (final t in r.allTxns) {
+    if (t.extra['sample'] == true) continue;
+    notes++;
+    since = t.occurredAt;
+  }
+  return (
+    notes: notes,
+    days: recordedDays(r.allTxns, free: r.freeDays),
+    streak: recordStreak(r.allTxns, now, free: r.freeDays).current,
+    since: since,
+  );
+}
 
 /// Latar profil: gradasi warna tema dengan motif kawung, seperti kartu saldo.
 class ProfileBanner extends StatelessWidget {
@@ -135,6 +137,9 @@ class ProfileBanner extends StatelessWidget {
     );
   }
 }
+
+/// Nama tebal berwarna putih di atas [ProfileBanner].
+const _strong = TextStyle(color: Colors.white, fontWeight: FontWeight.w700);
 
 /// Foto profil berbingkai cincin putih, untuk di atas [ProfileBanner].
 class _Ring extends StatelessWidget {
@@ -209,6 +214,7 @@ class ProfileCard extends StatelessWidget {
     final soon = _birthdaySoon(me, now);
     const white = Colors.white;
     final dim = white.withValues(alpha: .82);
+    final title = Theme.of(context).textTheme.titleLarge;
     return ProfileBanner(
       onTap: () => openUserProfile(context),
       child: Column(
@@ -226,10 +232,7 @@ class ProfileCard extends StatelessWidget {
                       me == null || me.name.isEmpty ? 'Profil saya' : me.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: white,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: title?.merge(_strong),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -424,10 +427,7 @@ class _UserProfileSheetState extends State<UserProfileSheet> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: white,
-              fontWeight: FontWeight.w700,
-            ),
+            style: Theme.of(context).textTheme.titleLarge?.merge(_strong),
           ),
           if (line.isNotEmpty)
             Padding(
