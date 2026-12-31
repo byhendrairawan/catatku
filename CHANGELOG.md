@@ -9,6 +9,11 @@ rilis, judulnya diganti menjadi nomor versi dan tanggalnya
 
 ## Belum dirilis
 
+## 1.92.0 (2026-12-31)
+
+- **Bot Telegram**: pesan yang dikirim ulang Telegram (saat bot lambat membalas) tidak lagi tercatat dua kali.
+- **Buku bersama**: batas 20.000 catatan kini hanya menghitung catatan yang masih ada, bukan yang sudah dihapus atau dipindah.
+
 ## 1.91.0 (2026-12-31)
 
 - **Nilai bersih dan skor kesehatan keuangan** kini menghitung sisa pokok cicilan, bukan ditambah bunga yang belum jatuh tempo, jadi utangmu tidak lagi tampak lebih besar.

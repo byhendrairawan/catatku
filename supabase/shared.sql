@@ -32,6 +32,10 @@ create table if not exists public.shared_items (
   server_ts timestamptz not null default now(),
   primary key (book_id, author, id)
 );
+-- Catatan yang dihapus tetap ada sebagai tanda hapus supaya anggota lain ikut
+-- menghapusnya. Tandanya terlihat server supaya batas 20.000 hanya
+-- menghitung catatan yang masih ada.
+alter table public.shared_items add column if not exists gone boolean not null default false;
 create index if not exists shared_items_pull
   on public.shared_items (book_id, server_ts, author, id);
 create index if not exists shared_items_author on public.shared_items (author);
@@ -102,7 +106,7 @@ revoke all on public.shared_books, public.shared_members, public.shared_items
   from anon, authenticated;
 grant select, delete on public.shared_books, public.shared_members to authenticated;
 grant select on public.shared_items to authenticated;
-grant insert (book_id, id, blob), update (book_id, id, blob)
+grant insert (book_id, id, blob, gone), update (book_id, id, blob, gone)
   on public.shared_items to authenticated;
 
 -- Waktu server selalu diisi ulang, dan jumlah catatan per buku dibatasi.
@@ -110,8 +114,10 @@ create or replace function private_shared.item_touch() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   if tg_op = 'DELETE' then
-    update public.shared_books set item_count = greatest(item_count - 1, 0)
-      where id = old.book_id;
+    if not old.gone then
+      update public.shared_books set item_count = greatest(item_count - 1, 0)
+        where id = old.book_id;
+    end if;
     return old;
   end if;
   new.server_ts := now();
@@ -126,6 +132,20 @@ language plpgsql security definer set search_path = '' as $$
 declare
   n integer;
 begin
+  -- Hanya catatan yang masih ada yang dihitung: tanda hapus tidak.
+  if tg_op = 'INSERT' and new.gone then
+    return null;
+  end if;
+  if tg_op = 'UPDATE' then
+    if old.gone = new.gone then
+      return null;
+    end if;
+    if new.gone then
+      update public.shared_books set item_count = greatest(item_count - 1, 0)
+        where id = new.book_id;
+      return null;
+    end if;
+  end if;
   update public.shared_books set item_count = item_count + 1
     where id = new.book_id returning item_count into n;
   if n > 20000 then
@@ -141,7 +161,8 @@ create trigger shared_items_touch before insert or update or delete on public.sh
 -- Setelah masuk, bukan sebelum: upsert yang berakhir sebagai ubahan tidak
 -- menambah hitungan.
 drop trigger if exists shared_items_count on public.shared_items;
-create trigger shared_items_count after insert on public.shared_items
+create trigger shared_items_count after insert or update of gone
+  on public.shared_items
   for each row execute function private_shared.item_count();
 
 -- Mulai membagikan sebuah buku. Paling banyak 5 buku per orang.

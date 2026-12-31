@@ -873,6 +873,32 @@ void main() {
       expect(b.txn(m.id)?.amount, 9000);
     });
 
+    test(
+      'batas buku bersama hanya menghitung catatan yang masih ada',
+      () async {
+        final t = a.addTxn(1000, 'x');
+        a.addTxn(2000, 'y');
+        await sa.run();
+        Future<int> count() async {
+          final rows = await a.core.db
+              .from('shared_books')
+              .select('item_count')
+              .eq('id', ba0().share!.id);
+          return rows.single['item_count'] as int;
+        }
+
+        expect(await count(), 2);
+        await deleteTxnLinked(a.repo, a.txn(t.id)!);
+        await sa.run();
+        expect(await count(), 1);
+        final gone = await a.core.db
+            .from('shared_items')
+            .select('gone')
+            .eq('id', t.id);
+        expect(gone.single['gone'], true);
+      },
+    );
+
     test('tanpa ubahan tidak ada kiriman ulang', () async {
       final t = a.addTxn(1000, 'x');
       await sa.run();

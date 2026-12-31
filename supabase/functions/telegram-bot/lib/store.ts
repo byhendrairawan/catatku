@@ -23,11 +23,13 @@ export interface Store {
   links(): Promise<Link[]>;
   redeem(code: string, chatId: number, name: string): Promise<string | null>;
   unlink(userId: string): Promise<void>;
+  /** false bila [updateId] sudah pernah masuk (Telegram mengirim ulang). */
   addInbox(
     userId: string,
     kind: "text" | "receipt",
     blob: string,
-  ): Promise<void>;
+    updateId?: number,
+  ): Promise<boolean>;
   inboxCount(userId: string): Promise<number>;
   /** Menghapus kiriman terakhir yang belum diambil aplikasi. */
   dropLastInbox(userId: string, since: Date): Promise<boolean>;
@@ -91,16 +93,37 @@ export class RestStore implements Store {
     await this.req(`telegram_links?user_id=eq.${userId}`, { method: "DELETE" });
   }
 
-  async addInbox(userId: string, kind: "text" | "receipt", blob: string) {
-    const res = await this.req("telegram_inbox?select=id", {
-      method: "POST",
-      body: JSON.stringify({ user_id: userId, kind, blob }),
-      prefer: "return=representation",
-    });
+  async addInbox(
+    userId: string,
+    kind: "text" | "receipt",
+    blob: string,
+    updateId?: number,
+  ) {
+    // Nomor update Telegram unik per pengguna: kiriman ulang dari Telegram
+    // (balasan bot terlalu lama) diabaikan, bukan tercatat dua kali.
+    const dedupe = updateId !== undefined;
+    const res = await this.req(
+      `telegram_inbox?select=id${
+        dedupe ? "&on_conflict=user_id,update_id" : ""
+      }`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          user_id: userId,
+          kind,
+          blob,
+          ...(dedupe ? { update_id: updateId } : {}),
+        }),
+        prefer: dedupe
+          ? "resolution=ignore-duplicates,return=representation"
+          : "return=representation",
+      },
+    );
     // Dicatat supaya /batal membatalkan kiriman terakhir yang benar-benar
     // terakhir, bukan kiriman lama yang kebetulan belum diambil aplikasi.
     const [row] = (await res.json()) as { id: string }[];
     if (row) await this.markSent(userId, `inbox:${row.id}`);
+    return row !== undefined;
   }
 
   async inboxCount(userId: string) {

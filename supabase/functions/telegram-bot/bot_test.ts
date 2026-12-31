@@ -93,9 +93,20 @@ class MemStore implements Store {
     this.links_ = this.links_.filter((l) => l.user_id !== userId);
     return Promise.resolve();
   }
-  addInbox(user_id: string, kind: "text" | "receipt", blob: string) {
+  updates = new Set<string>();
+  addInbox(
+    user_id: string,
+    kind: "text" | "receipt",
+    blob: string,
+    updateId?: number,
+  ) {
+    if (updateId !== undefined) {
+      const k = `${user_id}:${updateId}`;
+      if (this.updates.has(k)) return Promise.resolve(false);
+      this.updates.add(k);
+    }
     this.inbox.push({ user_id, kind, blob, at: this.now });
-    return Promise.resolve();
+    return Promise.resolve(true);
   }
   inboxCount(userId: string) {
     return Promise.resolve(
@@ -164,13 +175,15 @@ function link(p: Partial<Link>): Link {
   };
 }
 
+let updateSeq = 0;
+
 function msg(
   text: string,
   chat = 100,
   extra: Record<string, unknown> = {},
 ): TgUpdate {
   return {
-    update_id: 1,
+    update_id: ++updateSeq,
     message: {
       message_id: 1,
       date: 1765200000,
@@ -744,4 +757,17 @@ Deno.test("nominal campuran dan nomor HP sama dengan aplikasi", () => {
 Deno.test("tiket masuk tetap pengeluaran", () => {
   const p = parseQuick("parkir masuk mall 5rb")!;
   assertEquals(p.kind, "expense");
+});
+
+Deno.test("kiriman ulang dari Telegram tidak tercatat dua kali", async () => {
+  const { store, tg, d } = await setup();
+  store.links_.push(link({}));
+  const u = msg("kopi 18rb");
+  await handleUpdate(u, d);
+  const replies = tg.out.length;
+  await handleUpdate(u, d);
+  assertEquals(store.inbox.length, 1);
+  assertEquals(tg.out.length, replies);
+  await handleUpdate(msg("kopi 18rb"), d);
+  assertEquals(store.inbox.length, 2);
 });
