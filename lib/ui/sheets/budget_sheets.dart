@@ -240,6 +240,13 @@ class _BudgetEditorState extends State<BudgetEditor> {
       it.categoryId: TextEditingController(text: fmtInput(it.limit)),
   };
 
+  /// Mematikan lalu menyalakan lagi sebelum disimpan tidak menggeser hari
+  /// mulai sisa dibawa.
+  void _rollover(bool v) {
+    final saved = widget.existing;
+    setState(() => b.switchRollover(v, saved: saved));
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = context.repo;
@@ -385,7 +392,7 @@ class _BudgetEditorState extends State<BudgetEditor> {
                 'Sisa periode lalu ditambahkan ke periode ini',
               ),
               value: b.rollover,
-              onChanged: (v) => setState(() => b.rollover = v),
+              onChanged: _rollover,
             ),
           saveRow(
             context,

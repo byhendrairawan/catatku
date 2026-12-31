@@ -48,7 +48,9 @@ void main() {
       ..name = 'Alat kebun';
     await r.upsertAll([old, own, renamed]);
     final stamp = old.updatedAt;
-    r.settings.extra.remove('catV9');
+    r.settings.extra
+      ..remove('catV9')
+      ..remove('catV10');
     await r.saveSettings();
     await db.close();
 

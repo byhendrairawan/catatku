@@ -1336,57 +1336,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final aboutAny = take();
 
     final pad = context.wide ? 28.0 : 16.0;
-    final me = r.profile;
-    final line = me == null ? '' : profileLine(me, DateTime.now());
-    final profile = AppCard(
-      padding: const EdgeInsets.all(20),
-      onTap: () => openUserProfile(context),
-      child: Row(
-        children: [
-          ProfileAvatar(me?.name ?? '', photo: me?.photo, size: 52),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  me == null || me.name.isEmpty ? 'Profil saya' : me.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  line.isNotEmpty
-                      ? line
-                      : me == null || me.isBlank
-                      ? 'Isi nama dan tanggal lahirmu'
-                      : 'Lengkapi profilmu',
-                  style: TextStyle(color: context.c.mute, fontSize: 14),
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Icon(PhF.shieldCheck, size: 15, color: context.c.brand),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        '${SyncService.instance?.user == null ? 'Privat & offline' : 'Privat & terenkripsi'} · ${r.allTxns.length} catatan',
-                        style: TextStyle(
-                          color: context.c.mute,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          Icon(PhB.caretRight, size: 16, color: context.c.faint),
-        ],
-      ),
+    final profile = ProfileCard(
+      privacy: SyncService.instance?.user == null
+          ? 'Privat & offline'
+          : 'Privat & terenkripsi',
     );
 
     final cards = [

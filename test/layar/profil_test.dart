@@ -208,6 +208,8 @@ void main() {
     await open();
     await t.runAsync(() => t.tap(find.text('Tambah foto')));
     await until(() => find.text('Ubah foto').evaluate().isNotEmpty);
+    // Kepala lembar profil tinggi: tombolnya digulir ke layar dulu.
+    await t.ensureVisible(find.text('Simpan'));
     await t.tap(find.text('Simpan'));
     await until(() => r.profile?.photo != null);
     await until(() => find.text('Simpan').evaluate().isEmpty);
@@ -219,6 +221,8 @@ void main() {
     await t.tap(find.text('Hapus foto'));
     await until(() => find.text('Tambah foto').evaluate().isNotEmpty);
     await t.pump(const Duration(milliseconds: 500));
+    // Kepala lembar profil tinggi: tombolnya digulir ke layar dulu.
+    await t.ensureVisible(find.text('Simpan'));
     await t.tap(find.text('Simpan'));
     await until(() => r.profile!.photo == null);
     await until(() => find.text('Simpan').evaluate().isEmpty);

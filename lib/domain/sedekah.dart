@@ -21,6 +21,10 @@ int sedekahOf(int income, int rate) =>
 
 final _give = RegExp(r'sedekah|sedeqah|shadaqah|infa[kq]|wakaf');
 
+/// Nama kategori pemberian sukarela: juga santunan, donasi, dan kotak amal,
+/// seperti subkategori "Santunan yatim & dhuafa" dan "Donasi kemanusiaan".
+final _giveName = RegExp('${_give.pattern}|santunan|donasi|kotak amal');
+
 String _name(Repository r, String? id) =>
     r.category(id)?.name.toLowerCase() ?? '';
 
@@ -34,14 +38,14 @@ int sedekahIn(Repository r, Txn t) {
   final parts = t.parts;
   if (parts.length > 1) {
     final sum = parts
-        .where((p) => _give.hasMatch(_name(r, p.$1)))
+        .where((p) => _giveName.hasMatch(_name(r, p.$1)))
         .fold(0, (s, p) => s + p.$2);
     if (sum > 0) return sum;
     if (parts.any((p) => _name(r, p.$1).contains('zakat'))) return 0;
   }
   if (memo.contains('zakat')) return 0;
   final cat = _name(r, parts.first.$1);
-  if (_give.hasMatch(cat)) return t.amount;
+  if (_giveName.hasMatch(cat)) return t.amount;
   return !cat.contains('zakat') && _give.hasMatch(memo) ? t.amount : 0;
 }
 
@@ -58,7 +62,7 @@ int incomeZakatIn(Repository r, Txn t) {
   if (t.kind != TxKind.expense || !t.personal) return 0;
   final memo = t.memo.toLowerCase();
   final parts = t.parts;
-  bool zakat(String cat) => cat.contains('zakat') && !_give.hasMatch(cat);
+  bool zakat(String cat) => cat.contains('zakat') && !_giveName.hasMatch(cat);
   if (parts.length > 1) {
     if (otherZakat.hasMatch(memo)) return 0;
     final sum = parts
@@ -69,7 +73,7 @@ int incomeZakatIn(Repository r, Txn t) {
         .fold(0, (s, p) => s + p.$2);
     if (sum > 0) return sum;
     // Semua bagiannya punya kategori lain: hanya catatan yang menyebut zakat.
-    if (parts.any((p) => _give.hasMatch(_name(r, p.$1)))) return 0;
+    if (parts.any((p) => _giveName.hasMatch(_name(r, p.$1)))) return 0;
     return memo.contains('zakat') ? t.amount : 0;
   }
   final cat = _name(r, parts.first.$1);
