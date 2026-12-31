@@ -66,7 +66,7 @@ class _SubsSheetState extends State<SubsSheet> {
         if (x.kind == TxKind.transfer) x,
     ];
     int sum(List<RecurringRule> l) =>
-        l.fold<int>(0, (a, x) => a + monthlyCost(x)) * (yearly ? 12 : 1);
+        l.fold<int>(0, (a, x) => a + (yearly ? yearlyCost(x) : monthlyCost(x)));
     final found = findSubscriptions(
       r.allBetween(DateTime(now.year - 2, now.month, now.day), now),
       r.recurring,

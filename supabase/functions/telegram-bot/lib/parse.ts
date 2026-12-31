@@ -74,10 +74,48 @@ export function cleanMemo(words: string): string {
 }
 
 /** Mengurai "makan siang 25rb", "gaji 8jt", "+150000 jual buku". */
+/** "m" kecil berarti miliar ("modal 5m"), kecuali ada nominal lain di
+ * teksnya: "kain 2m 15rb" = 2 meter kain seharga 15.000. Sama dengan app. */
+function moneyMatches(raw: string): RegExpMatchArray[] {
+  const ms = [...raw.matchAll(AMOUNT_RE)];
+  const meter = (i: number) => {
+    if (ms[i][2] !== "m") return false;
+    const next = ms[i + 1];
+    if (
+      next &&
+      raw.substring((ms[i].index ?? 0) + ms[i][0].length, next.index).trim() ===
+        "" &&
+      /^(?:jt|juta)$/i.test(next[2] ?? "")
+    ) return false;
+    return true;
+  };
+  const rest = ms.filter((_, i) => !meter(i));
+  const money = rest.some((x) => x[2] !== undefined || toAmount(x[1]) >= 1000);
+  return money ? rest : ms;
+}
+
+/** Hanya hitungan kecil tanpa satuan ("makan 2 orang"), bukan nominal. */
+function onlyCount(part: string): boolean {
+  const ms = [...part.matchAll(AMOUNT_RE)];
+  return ms.length > 0 &&
+    ms.every((x) => x[2] === undefined && toAmount(x[1]) < 1000);
+}
+
+const STARTS_WITH_AMOUNT = /^\s*(?:rp\.?\s*)?\d/i;
+
+/** Kata pemasukan yang harus utuh: "coffee" bukan "fee", "thrift" bukan "thr". */
+const WHOLE_HINTS = new Set(["fee", "thr"]);
+
+function hasWord(text: string, w: string): boolean {
+  return new RegExp(
+    `(?<![a-z0-9])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z0-9])`,
+  ).test(text);
+}
+
 export function parseQuick(text: string): Quick | null {
   const raw = text.trim();
   if (!raw) return null;
-  const ms = [...raw.matchAll(AMOUNT_RE)];
+  const ms = moneyMatches(raw);
   if (ms.length === 0) return null;
   const score = (x: RegExpMatchArray) => toAmount(x[1], x[2]);
   // Angka bersatuan dulu, lalu yang terbesar ("makan 25rb 2 orang" = 25.000).
@@ -106,7 +144,9 @@ export function parseQuick(text: string): Quick | null {
   // Sama dengan aplikasi: kata pemasukan ("terima") kalah oleh kata
   // pengeluaran ("bayar ", "biaya").
   let kind: Kind = raw.startsWith("+") ||
-      (INCOME_HINTS.some((h) => lower.includes(h)) &&
+      (INCOME_HINTS.some((h) =>
+        WHOLE_HINTS.has(h) ? hasWord(lower, h) : lower.includes(h)
+      ) &&
         !EXPENSE_HINTS.some((h) => `${lower} `.includes(h)))
     ? "income"
     : "expense";
@@ -127,17 +167,26 @@ export function parseQuick(text: string): Quick | null {
 export function parseQuickMany(text: string): Quick[] {
   const out: Quick[] = [];
   let carry = "";
-  for (
-    const part of text.split(/\n|;|,(?!\d)|\s+(?:dan|lalu|terus)\s+/i)
-  ) {
+  const parts = text.split(/\n|;|,(?!\d)|\s+(?:dan|lalu|terus)\s+/i);
+  for (const [i, part] of parts.entries()) {
     const whole = carry === "" ? part : `${carry} ${part.trim()}`;
-    if (!/\d/.test(part)) {
+    // "makan 2 orang, 50rb" satu catatan; "kopi 18rb, 2 gelas" juga.
+    const count = onlyCount(part) &&
+      (i + 1 < parts.length
+        ? STARTS_WITH_AMOUNT.test(parts[i + 1])
+        : out.length > 0 && STARTS_WITH_AMOUNT.test(part));
+    if (!/\d/.test(part) || count) {
       carry = whole.trim();
       continue;
     }
     carry = "";
     const p = parseQuick(whole);
     if (p) out.push(p);
+  }
+  // Potongan terakhir tanpa nominal melengkapi catatan terakhir.
+  if (carry !== "" && out.length > 0) {
+    const p = out[out.length - 1];
+    p.memo = p.memo === "" ? carry : `${p.memo}, ${carry}`;
   }
   return out;
 }

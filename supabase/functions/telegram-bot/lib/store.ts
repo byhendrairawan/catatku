@@ -92,11 +92,15 @@ export class RestStore implements Store {
   }
 
   async addInbox(userId: string, kind: "text" | "receipt", blob: string) {
-    await this.req("telegram_inbox", {
+    const res = await this.req("telegram_inbox?select=id", {
       method: "POST",
       body: JSON.stringify({ user_id: userId, kind, blob }),
-      prefer: "return=minimal",
+      prefer: "return=representation",
     });
+    // Dicatat supaya /batal membatalkan kiriman terakhir yang benar-benar
+    // terakhir, bukan kiriman lama yang kebetulan belum diambil aplikasi.
+    const [row] = (await res.json()) as { id: string }[];
+    if (row) await this.markSent(userId, `inbox:${row.id}`);
   }
 
   async inboxCount(userId: string) {
@@ -109,15 +113,22 @@ export class RestStore implements Store {
   }
 
   async dropLastInbox(userId: string, since: Date) {
-    const r = await this.rows<{ id: string }>(
-      `telegram_inbox?user_id=eq.${userId}&created_at=gte.${since.toISOString()}` +
-        `&select=id&order=created_at.desc&limit=1`,
+    // Hanya kiriman paling akhir. Bila aplikasi sudah mengambilnya, tidak ada
+    // yang dibatalkan, walaupun kiriman yang lebih lama masih menunggu.
+    const r = await this.rows<{ key: string }>(
+      `telegram_sent?user_id=eq.${userId}&key=like.inbox:*` +
+        `&sent_at=gte.${since.toISOString()}&select=key&order=sent_at.desc&limit=1`,
     );
     if (!r.length) return false;
-    const del = await this.req(`telegram_inbox?id=eq.${r[0].id}`, {
-      method: "DELETE",
-      prefer: "return=representation",
-    });
+    const key = r[0].key;
+    const del = await this.req(
+      `telegram_inbox?id=eq.${key.slice(6)}&user_id=eq.${userId}`,
+      { method: "DELETE", prefer: "return=representation" },
+    );
+    await this.req(
+      `telegram_sent?user_id=eq.${userId}&key=eq.${encodeURIComponent(key)}`,
+      { method: "DELETE" },
+    );
     return ((await del.json()) as unknown[]).length > 0;
   }
 
@@ -155,6 +166,15 @@ export class RestStore implements Store {
     await this.req(`telegram_inbox?created_at=lt.${ago(60)}`, {
       method: "DELETE",
     });
-    await this.req(`telegram_sent?sent_at=lt.${ago(90)}`, { method: "DELETE" });
+    // Peringatan anggaran disimpan lebih lama: anggaran tahunan atau custom
+    // bisa berjalan lebih dari 90 hari, dan peringatannya tidak boleh terkirim
+    // ulang di tengah periode.
+    await this.req(
+      `telegram_sent?sent_at=lt.${ago(90)}&key=not.like.budget:*`,
+      { method: "DELETE" },
+    );
+    await this.req(`telegram_sent?sent_at=lt.${ago(400)}`, {
+      method: "DELETE",
+    });
   }
 }

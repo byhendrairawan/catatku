@@ -600,6 +600,17 @@ MonthInsight monthInsight(
 /// selesai tidak membebani lagi.
 int monthlyCost(RecurringRule r) => !r.active ? 0 : ratePerMonth(r);
 
+/// Biaya setahun, dihitung langsung (bukan biaya per bulan dikali 12) supaya
+/// tagihan tahunan Rp100.000 tetap Rp100.000, bukan Rp99.996.
+int yearlyCost(RecurringRule r) => !r.active
+    ? 0
+    : switch (r.frequency) {
+        Frequency.day => (r.amount * 365 / r.every).round(),
+        Frequency.week => (r.amount * 52 / r.every).round(),
+        Frequency.month => (r.amount * 12 / r.every).round(),
+        Frequency.year => (r.amount / r.every).round(),
+      };
+
 int ratePerMonth(RecurringRule r) => switch (r.frequency) {
   Frequency.day => (r.amount * 365 / 12 / r.every).round(),
   Frequency.week => (r.amount * 52 / 12 / r.every).round(),

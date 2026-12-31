@@ -312,10 +312,11 @@ void main() {
     r.settings.extra
       ..['gd_client_id'] = 'klien'
       ..['gd_refresh'] = 'segar';
-    await r.upsert(Account(id: 'a1', name: 'Dompet'));
+    await r.upsert(Account(id: 'a1', name: 'Uang tunai'));
     final c = DriveClient(r.settings, client: MockClient(g.handle));
 
-    // HP baru tanpa catatan: jangan menggeser cadangan yang berisi.
+    // HP baru tanpa catatan (dompet bawaan saja): jangan menggeser cadangan
+    // yang berisi.
     expect(await runDriveBackup(r, client: c), isNull);
     expect(g.files, isEmpty);
 
@@ -337,7 +338,7 @@ void main() {
     final restored = parseBackup(text);
     expect(
       restored.whereType<Account>().map((a) => a.name),
-      contains('Dompet'),
+      contains('Uang tunai'),
     );
     // token tidak ikut cadangan
     expect(text, isNot(contains('segar')));

@@ -1,8 +1,7 @@
 // @ts-nocheck
-// Celengin bot Telegram (gabungan semua berkas supabase/functions/telegram-bot, v1.46.0).
+// Celengin bot Telegram (gabungan semua berkas supabase/functions/telegram-bot, v1.89.0).
 // Untuk deploy lewat editor Dashboard Supabase (satu berkas). Buat ulang:
 //   cd supabase/functions/telegram-bot && deno bundle -o bundle/index.ts index.ts (lalu tambah @ts-nocheck)
-// lib/keywords.ts
 var KEYWORDS = {
   "Orang tua & keluarga": [
     "orang tua",
@@ -31,14 +30,14 @@ var KEYWORDS = {
   ],
   "Hobi & kerajinan": [
     "hobi",
-    "kerajinan"
+    "kerajinan",
   ],
   "Pasangan & kencan": [
     "pasangan",
-    "pacar"
+    "pacar",
   ],
   "Royalti & lisensi": [
-    "royalti"
+    "royalti",
   ],
   "Dokumen & surat": [
     "paspor",
@@ -285,10 +284,15 @@ var INCOME_CATS = /* @__PURE__ */ new Set([
   "Investasi",
   "Dapat arisan",
   "Bantuan & subsidi",
-  "Royalti & lisensi"
+  "Royalti & lisensi",
 ]);
 function toAmount(num, unit) {
-  const n = num.replace(/[.,](?=\d{3}\b)/g, "").replace(",", ".");
+  const decimal = /^\d{1,3},\d+$/.test(num) &&
+    /^(?:jt|juta|m|mlr|miliar|milyar)$/i.test(unit ?? "");
+  const n = (decimal ? num : num.replace(/[.,](?=\d{3}\b)/g, "")).replace(
+    ",",
+    ".",
+  );
   const v = Number.parseFloat(n);
   if (!Number.isFinite(v)) return 0;
   const mult = (() => {
@@ -323,12 +327,46 @@ function cleanMemo(words) {
   return words.replace(/^[+-]\s*/, "").replace(/(^|\s)[+-](?=\s|$)/g, " ")
     .replace(/\s+/g, " ").trim();
 }
-function parseQuick(text) {
-  const raw = text.trim();
-  if (!raw) return null;
+function moneyMatches(raw) {
   const ms = [
     ...raw.matchAll(AMOUNT_RE),
   ];
+  const meter = (i) => {
+    if (ms[i][2] !== "m") return false;
+    const next = ms[i + 1];
+    if (
+      next &&
+      raw.substring((ms[i].index ?? 0) + ms[i][0].length, next.index).trim() ===
+        "" &&
+      /^(?:jt|juta)$/i.test(next[2] ?? "")
+    ) return false;
+    return true;
+  };
+  const rest = ms.filter((_, i) => !meter(i));
+  const money2 = rest.some((x) => x[2] !== void 0 || toAmount(x[1]) >= 1e3);
+  return money2 ? rest : ms;
+}
+function onlyCount(part) {
+  const ms = [
+    ...part.matchAll(AMOUNT_RE),
+  ];
+  return ms.length > 0 &&
+    ms.every((x) => x[2] === void 0 && toAmount(x[1]) < 1e3);
+}
+var STARTS_WITH_AMOUNT = /^\s*(?:rp\.?\s*)?\d/i;
+var WHOLE_HINTS = /* @__PURE__ */ new Set([
+  "fee",
+  "thr",
+]);
+function hasWord(text, w) {
+  return new RegExp(
+    `(?<![a-z0-9])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z0-9])`,
+  ).test(text);
+}
+function parseQuick(text) {
+  const raw = text.trim();
+  if (!raw) return null;
+  const ms = moneyMatches(raw);
   if (ms.length === 0) return null;
   const score = (x) => toAmount(x[1], x[2]);
   const m = ms.reduce((a, b) => {
@@ -353,8 +391,9 @@ function parseQuick(text) {
   ).trim();
   const lower = raw.toLowerCase();
   let kind = raw.startsWith("+") ||
-      INCOME_HINTS.some((h) => lower.includes(h)) &&
-        !EXPENSE_HINTS.some((h) => `${lower} `.includes(h))
+      INCOME_HINTS.some((h) =>
+          WHOLE_HINTS.has(h) ? hasWord(lower, h) : lower.includes(h)
+        ) && !EXPENSE_HINTS.some((h) => `${lower} `.includes(h))
     ? "income"
     : "expense";
   if (raw.startsWith("-")) kind = "expense";
@@ -377,15 +416,24 @@ function parseQuick(text) {
 function parseQuickMany(text) {
   const out = [];
   let carry = "";
-  for (const part of text.split(/\n|;|,(?!\d)|\s+(?:dan|lalu|terus)\s+/i)) {
+  const parts = text.split(/\n|;|,(?!\d)|\s+(?:dan|lalu|terus)\s+/i);
+  for (const [i, part] of parts.entries()) {
     const whole = carry === "" ? part : `${carry} ${part.trim()}`;
-    if (!/\d/.test(part)) {
+    const count = onlyCount(part) &&
+      (i + 1 < parts.length
+        ? STARTS_WITH_AMOUNT.test(parts[i + 1])
+        : out.length > 0 && STARTS_WITH_AMOUNT.test(part));
+    if (!/\d/.test(part) || count) {
       carry = whole.trim();
       continue;
     }
     carry = "";
     const p = parseQuick(whole);
     if (p) out.push(p);
+  }
+  if (carry !== "" && out.length > 0) {
+    const p = out[out.length - 1];
+    p.memo = p.memo === "" ? carry : `${p.memo}, ${carry}`;
   }
   return out;
 }
@@ -547,7 +595,9 @@ function freshness(s, now, offsetMin) {
   const today = localNow(now, offsetMin).ymd;
   if (l.ymd === today) return `Data per hari ini ${hm}`;
   if (l.ymd === addDays(today, -1)) return `Data per kemarin ${hm}`;
-  return `Data per ${tanggal(l.ymd, false)} ${hm}. Buka Celengin supaya terbaru`;
+  return `Data per ${
+    tanggal(l.ymd, false)
+  } ${hm}. Buka Celengin supaya terbaru`;
 }
 function topLines(top, cur, n = 3) {
   return top.slice(0, n).map(([name, v]) =>
@@ -1164,15 +1214,17 @@ var RestStore = class {
     });
   }
   async addInbox(userId, kind, blob) {
-    await this.req("telegram_inbox", {
+    const res = await this.req("telegram_inbox?select=id", {
       method: "POST",
       body: JSON.stringify({
         user_id: userId,
         kind,
         blob,
       }),
-      prefer: "return=minimal",
+      prefer: "return=representation",
     });
+    const [row] = await res.json();
+    if (row) await this.markSent(userId, `inbox:${row.id}`);
   }
   async inboxCount(userId) {
     const res = await this.req(
@@ -1187,13 +1239,23 @@ var RestStore = class {
   }
   async dropLastInbox(userId, since) {
     const r = await this.rows(
-      `telegram_inbox?user_id=eq.${userId}&created_at=gte.${since.toISOString()}&select=id&order=created_at.desc&limit=1`,
+      `telegram_sent?user_id=eq.${userId}&key=like.inbox:*&sent_at=gte.${since.toISOString()}&select=key&order=sent_at.desc&limit=1`,
     );
     if (!r.length) return false;
-    const del = await this.req(`telegram_inbox?id=eq.${r[0].id}`, {
-      method: "DELETE",
-      prefer: "return=representation",
-    });
+    const key = r[0].key;
+    const del = await this.req(
+      `telegram_inbox?id=eq.${key.slice(6)}&user_id=eq.${userId}`,
+      {
+        method: "DELETE",
+        prefer: "return=representation",
+      },
+    );
+    await this.req(
+      `telegram_sent?user_id=eq.${userId}&key=eq.${encodeURIComponent(key)}`,
+      {
+        method: "DELETE",
+      },
+    );
     return (await del.json()).length > 0;
   }
   async summary(userId) {
@@ -1231,7 +1293,13 @@ var RestStore = class {
     await this.req(`telegram_inbox?created_at=lt.${ago(60)}`, {
       method: "DELETE",
     });
-    await this.req(`telegram_sent?sent_at=lt.${ago(90)}`, {
+    await this.req(
+      `telegram_sent?sent_at=lt.${ago(90)}&key=not.like.budget:*`,
+      {
+        method: "DELETE",
+      },
+    );
+    await this.req(`telegram_sent?sent_at=lt.${ago(400)}`, {
       method: "DELETE",
     });
   }

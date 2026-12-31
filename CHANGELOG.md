@@ -9,6 +9,17 @@ rilis, judulnya diganti menjadi nomor versi dan tanggalnya
 
 ## Belum dirilis
 
+## 1.89.0 (2026-12-31)
+
+- **Sinkron di HP baru** tidak lagi menghapus dompet, saldo, anggaran, dan tagihan yang sudah kamu isi sebelum masuk akun sinkron. Semuanya kini digabung dengan data di server.
+- **Memulihkan cadangan** juga tidak lagi menghapus dompet, anggaran, dan tagihan yang tidak ada di cadangan.
+- **Catat cepat dan bot Telegram**: "kain 2m 15rb" kini tercatat Rp15.000 (2 meter), bukan Rp2 miliar. "modal 5m" tetap berarti 5 miliar.
+- "makan 2 orang, 50rb" kini satu catatan Rp50.000, bukan Rp2 dan Rp50.000.
+- **Anggaran semua buku** tidak lagi ikut menghitung belanja buku usaha, sama seperti Beranda, jadi tidak ada lagi peringatan "terlampaui" yang keliru.
+- Tagihan tahunan Rp100.000 kini tampil Rp100.000 setahun, bukan Rp99.996.
+- Cadangan lama di folder Catatku dipindahkan lagi bila sebelumnya gagal, jadi tetap muncul di daftar Pulihkan.
+- **Bot Telegram**: /batal hanya membatalkan kiriman terakhir, peringatan anggaran tahunan tidak terkirim ulang tiap 90 hari, dan "coffee" tidak lagi dianggap pemasukan.
+
 ## 1.88.0 (2026-12-30)
 
 - **Nama baru: Celengin.** Catatku berganti nama menjadi Celengin. Semua catatan, PIN, sinkronisasi, dan pengaturanmu tetap sama.

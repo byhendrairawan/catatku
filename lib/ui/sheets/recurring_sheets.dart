@@ -398,7 +398,7 @@ class RuleRow extends StatelessWidget {
     final move = x.kind == TxKind.transfer;
     final cat = r.category(x.categoryId);
     final money = moneyOf(context)(
-      yearly ? monthlyCost(x) * 12 : x.amount,
+      yearly ? yearlyCost(x) : x.amount,
       sign: x.ask
           ? '±'
           : x.kind == TxKind.income

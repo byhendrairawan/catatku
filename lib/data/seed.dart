@@ -1450,6 +1450,14 @@ Future<int> mergeDuplicateCategories(Repository repo) async {
   return remap.length;
 }
 
+/// Nama dompet bawaan dan dompet contoh. Dompet lain dibuat pengguna sendiri.
+const seedAccountNames = {
+  'Uang tunai',
+  'Rekening bank',
+  'E-wallet',
+  'Kartu kredit',
+};
+
 /// Saldo awal akun ini berasal dari data contoh (bukan diisi pengguna).
 /// Data lama belum punya penanda, jadi dikenali dari nilai bawaannya.
 bool isSampleBalance(Account a) {
