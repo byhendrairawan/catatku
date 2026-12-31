@@ -98,7 +98,13 @@ SplitGroup splitGroupOf(String rootName) =>
     _groupOf[rootName.trim().toLowerCase()] ?? SplitGroup.need;
 
 /// Nominal tiap pos; jumlahnya selalu tepat [income] bila persennya 100.
-List<int> splitAmounts(int income, List<int> pct) => shareOut(income, pct);
+/// Bila belum 100, tiap pos tetap persennya sendiri dari [income] (50% dari
+/// 10 juta = 5 juta), bukan dibesarkan sampai habis dibagi.
+List<int> splitAmounts(int income, List<int> pct) {
+  final sum = pct.fold(0, (a, p) => a + p);
+  if (sum == 100 || sum <= 0) return shareOut(income, pct);
+  return [for (final p in pct) income * p ~/ 100];
+}
 
 /// Menyimpan pembagian sebagai anggaran bulanan. Anggaran dari pembagian
 /// sebelumnya diperbarui, bukan digandakan; anggaran buatan sendiri tidak

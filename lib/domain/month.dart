@@ -188,7 +188,29 @@ MonthInsight _currentMonthInsight(Repository r, DateTime now) {
     // Sama dengan layar anggaran: sisa bulan lalu ikut bila bergulir.
     capOf: (b) => b.rollover ? r.usageOf(b, now).cap(b.limit) : b.limit,
   );
-  final budget = monthly != null && monthly > 0 ? monthly : null;
+  var budget = monthly != null && monthly > 0 ? monthly : null;
+  // Satu buku pribadi dilihat, tapi batasnya anggaran semua buku: belanja
+  // buku lain juga memakai batas itu, jadi sisanya dikurangi belanja mereka.
+  if (budget != null && sel != null && r.book(sel)?.business != true) {
+    bool overall(Budget b) =>
+        !b.deleted && b.cycle == Cycle.month && b.items.isEmpty;
+    final shared = r.budgets.where((b) => overall(b) && b.bookId == null);
+    if (!r.budgets.any((b) => overall(b) && b.bookId == sel) &&
+        shared.isNotEmpty) {
+      final b0 = shared.reduce((a, b) => b.limit > a.limit ? b : a);
+      final all = r.usageOf(b0, now).spent;
+      final mine = budgetUsage(
+        b0,
+        r.allBetween(cur.start, cur.end).where((t) => t.bookId == sel),
+        now,
+        monthStart: s.monthStart,
+        weekStart: s.weekStart,
+        parents: r.parentMap,
+      ).spent;
+      final others = all - mine;
+      if (others > 0) budget = budget - others < 0 ? 0 : budget - others;
+    }
+  }
   // Iuran arisan sudah disisihkan lebih dulu, sama seperti tagihan.
   final arisan = arisanPayIds(r);
   final txns = shownBetween(r, prev.start, cur.end);

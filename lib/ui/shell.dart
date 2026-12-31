@@ -232,6 +232,8 @@ class ShellState extends State<Shell> {
   }
 
   Timer? _achTimer;
+  List<Object>? _achData;
+  int _achDay = 0;
   late final Repository _repo;
 
   /// Periksa lencana/tantangan baru sesaat setelah data berubah.
@@ -239,6 +241,23 @@ class ShellState extends State<Shell> {
     _achTimer?.cancel();
     _achTimer = Timer(const Duration(milliseconds: 900), () {
       if (mounted && !LockGate.isLocked && !onboarding) {
+        // Mengubah setelan saja tidak mengubah lencana: daftar datanya tetap
+        // yang sama, jadi tidak perlu menyisir semua catatan lagi.
+        final r = context.repo;
+        // Hari ikut dibandingkan: tantangan bisa berhasil saat periodenya
+        // berakhir walau tidak ada catatan baru.
+        final now = DateTime.now();
+        final day = now.year * 10000 + now.month * 100 + now.day;
+        final data = [r.allTxns, r.goals, r.debts, r.challenges, r.freeDays];
+        final last = _achData;
+        if (last != null &&
+            _achDay == day &&
+            [for (var i = 0; i < data.length; i++) identical(last[i], data[i])]
+                .every((x) => x)) {
+          return;
+        }
+        _achDay = day;
+        _achData = data;
         checkAchievements(context);
       }
     });

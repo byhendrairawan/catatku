@@ -373,12 +373,16 @@ NetWorth netWorth(Repository r, DateTime now) {
     }
     final k = loanKindOf(d.loanKind);
     final end = installmentEnd(d) ?? d.due;
+    // Bunga yang belum jatuh tempo bukan utang hari ini: melunasi sekarang
+    // cukup membayar sisa pokoknya.
+    final owed = owedNow(d, now);
+    if (owed <= 0) continue;
     out.add(
       Liability(
         d.person,
         k?.$2 ?? (d.isInstallment ? 'Cicilan' : 'Utang'),
         k?.$3 ?? 'handcoins',
-        d.remaining,
+        owed,
         debt: d,
         long: end != null && end.isAfter(year),
       ),
@@ -409,7 +413,10 @@ Balance balanceAt(Repository r, DateTime at, DateTime now) {
     v >= 0 ? cash += v : debts -= v;
   }
   for (final d in r.debts) {
-    final left = debtLeftAt(d, at, now: now);
+    final left =
+        d.kind == DebtKind.owe && d.principal > 0 && d.principal < d.amount
+        ? principalLeftAt(d, at, now: now)
+        : debtLeftAt(d, at, now: now);
     d.kind == DebtKind.lend ? lent += left : debts += left;
   }
   return (

@@ -734,7 +734,12 @@ class UpcomingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final due = moneySchedule(context.repo, now, days: 14);
+    // Tagihan kartu dihitung dari semua catatan, jadi disimpan sampai berubah.
+    final r = context.repo;
+    final due = r.memo(
+      'schedule14:${now.year}-${now.month}-${now.day}',
+      () => moneySchedule(r, now, days: 14),
+    );
     return SectionCard(
       title: 'Tagihan mendatang',
       trailing: LinkButton('Semua', onPressed: onMore),

@@ -74,4 +74,25 @@ void main() {
       lessThan(2),
     );
   });
+
+  test(
+    'satu buku pribadi dengan anggaran semua buku ikut belanja buku lain',
+    () async {
+      final r = await _repo();
+      final kel = Book(id: 'kel', name: 'Keluarga');
+      await r.upsertAll([
+        kel,
+        Budget(id: 'semua', name: 'Bulanan', limit: 5000000),
+        _spend(r, r.defaultBookId, 1000000, DateTime(2026, 12, 3), 'Makanan'),
+        _spend(r, 'kel', 3000000, DateTime(2026, 12, 4), 'Makanan'),
+      ]);
+      final now = DateTime(2026, 12, 20, 9);
+      r.settings.selectedBookId = r.defaultBookId;
+      final one = currentMonthInsight(r, now);
+      r.settings.selectedBookId = null;
+      final all = currentMonthInsight(r, now);
+      // Sisa batasnya sama: 5 juta dikurangi belanja kedua buku.
+      expect((one.safePerDay - all.safePerDay).abs(), lessThan(2));
+    },
+  );
 }
