@@ -32,7 +32,7 @@ String spanText(int months) {
   return m == 0 ? '$y tahun' : '$y tahun $m bulan';
 }
 
-Widget _number(
+Widget numberField(
   TextEditingController t,
   String label,
   String suffix, {
@@ -51,12 +51,12 @@ Widget _number(
   ),
 );
 
-Widget _note(BuildContext context, String text) => Padding(
+Widget sheetNote(BuildContext context, String text) => Padding(
   padding: const EdgeInsets.only(top: 12),
   child: Text(text, style: TextStyle(color: context.c.mute, fontSize: 13)),
 );
 
-const _gap = SizedBox(height: 12);
+const sheetGap = SizedBox(height: 12);
 
 // ------------------------------------------------------------ bebas finansial
 
@@ -100,10 +100,10 @@ class _FreedomSheetState extends State<FreedomSheet> {
       ),
       panelBody([
         moneyField(context, spend, 'Pengeluaran per bulan'),
-        _gap,
-        _number(withdraw, 'Diambil per tahun', '%'),
-        _gap,
-        _number(yearly, 'Hasil investasi per tahun', '%'),
+        sheetGap,
+        numberField(withdraw, 'Diambil per tahun', '%'),
+        sheetGap,
+        numberField(yearly, 'Hasil investasi per tahun', '%'),
         const SizedBox(height: 16),
         ListenableBuilder(
           listenable: Listenable.merge(all),
@@ -159,7 +159,7 @@ class _FreedomSheetState extends State<FreedomSheet> {
             child: LinearProgressIndicator(value: f.progress, minHeight: 8),
           ),
         ),
-        _note(
+        sheetNote(
           context,
           'Yang terkumpul adalah uang tunai, bank, e-wallet, dan investasi. '
           'Sisa pemasukan diambil dari rata-rata tiga bulan terakhir. Hanya '
@@ -228,9 +228,9 @@ class _AffordSheetState extends State<AffordSheet> {
       ),
       panelBody([
         moneyField(context, income, 'Pemasukan per bulan'),
-        _gap,
+        sheetGap,
         moneyField(context, running, 'Cicilan yang sudah berjalan'),
-        _gap,
+        sheetGap,
         Segmented<LoanMethod>(
           segments: const [
             ButtonSegment(value: LoanMethod.annuity, label: Text('Anuitas')),
@@ -239,10 +239,10 @@ class _AffordSheetState extends State<AffordSheet> {
           selected: {method},
           onSelectionChanged: (v) => setState(() => method = v.first),
         ),
-        _gap,
-        _number(rate, 'Bunga per tahun', '%'),
-        _gap,
-        _number(tenor, 'Lama cicilan', 'bulan', whole: true),
+        sheetGap,
+        numberField(rate, 'Bunga per tahun', '%'),
+        sheetGap,
+        numberField(tenor, 'Lama cicilan', 'bulan', whole: true),
         const SizedBox(height: 16),
         ListenableBuilder(
           listenable: Listenable.merge(all),
@@ -282,7 +282,7 @@ class _AffordSheetState extends State<AffordSheet> {
               SumRow('Pinjaman paling besar', m(p), bold: true),
           ],
         ),
-        _note(
+        sheetNote(
           context,
           'Patokan umum: semua cicilan tidak lebih dari 30% pemasukan, supaya '
           'kebutuhan dan tabungan tetap aman. Bank bisa memakai batas lain.',
@@ -362,7 +362,7 @@ class _BonusSheetState extends State<BonusSheet> {
           value: m(v),
           rows: [for (final p in parts) SumRow(p.label, m(p.amount))],
         ),
-        _note(
+        sheetNote(
           context,
           'Utang kartu dan paylater didahulukan karena bunganya paling mahal. '
           'Dana darurat dilengkapi sampai 3 bulan pengeluaran. Ubah sesukamu; '
@@ -426,7 +426,7 @@ class LeakSheet extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
-            _note(
+            sheetNote(
               context,
               'Tidak harus dihentikan. Mengurangi separuhnya saja sudah terasa '
               'dalam setahun.',
@@ -485,7 +485,7 @@ class LivingCostSheet extends StatelessWidget {
                   ),
                 ),
               ),
-            _note(
+            sheetNote(
               context,
               'Ini perubahan belanjamu sendiri, gabungan harga dan kebiasaan, '
               'bukan angka inflasi resmi.',
