@@ -30,6 +30,7 @@ import '../widgets/fx.dart';
 import 'update_sheet.dart' show appMessenger;
 import 'vehicles.dart';
 import '../../domain/vehicle.dart';
+import '../../domain/goal_auto.dart';
 import 'guard_sheet.dart';
 import 'amount_sheets.dart';
 import 'proof_sheets.dart';
@@ -653,6 +654,7 @@ class _TxnEditorState extends State<TxnEditor> {
       showSavedCheck(context);
     }
     await r.syncInvoicePaid(d.invoiceId);
+    final auto = isNew ? await applyAutoSave(r, d) : const <(Goal, int)>[];
     if (!isNew) {
       await syncReimburseAfterEdit(r, d, before: widget.existing);
     }
@@ -676,6 +678,10 @@ class _TxnEditorState extends State<TxnEditor> {
     final high = odd != null || budget != null
         ? null
         : watchWarning(r, d, now, moneyOf(context).tight);
+    final m = moneyOf(context);
+    final autoText = auto.isEmpty
+        ? null
+        : 'Tersimpan. Disisihkan ${auto.map((e) => '${m.tight(e.$2)} ke ${e.$1.name}').join(', ')}';
     final warn = odd ?? budget ?? high;
     if (again && isNew) {
       // Simpan & catat lagi: kosongkan jumlah dan catatan, pertahankan jenis,
@@ -702,7 +708,9 @@ class _TxnEditorState extends State<TxnEditor> {
         SnackBar(
           duration: const Duration(seconds: 2),
           content: Text(
-            warn ?? 'Tersimpan ($savedCount). Lanjut catat berikutnya.',
+            warn ??
+                autoText ??
+                'Tersimpan ($savedCount). Lanjut catat berikutnya.',
           ),
         ),
       );
@@ -711,8 +719,13 @@ class _TxnEditorState extends State<TxnEditor> {
     nav.pop();
     messenger.showSnackBar(
       SnackBar(
-        content: Text(warn ?? (isNew ? 'Tersimpan' : 'Diperbarui')),
-        action: isNew && odd == twinWarning
+        content: Text(warn ?? autoText ?? (isNew ? 'Tersimpan' : 'Diperbarui')),
+        action: warn == null && auto.isNotEmpty
+            ? SnackBarAction(
+                label: 'Batalkan',
+                onPressed: () => undoAutoSave(r, d, auto),
+              )
+            : isNew && odd == twinWarning
             ? SnackBarAction(
                 label: 'Hapus yang baru',
                 onPressed: () {

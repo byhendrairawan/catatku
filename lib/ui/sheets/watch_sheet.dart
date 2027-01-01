@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
+import '../../domain/price_watch.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
@@ -186,6 +187,34 @@ class WatchSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
+          ],
+          if (priceRises(r, DateTime.now()) case final up
+              when up.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text('Harga barang naik', style: text.titleSmall),
+            const SizedBox(height: 4),
+            Text(
+              'Dari barang di struk, dibanding harga biasanya sebelum bulan ini.',
+              style: TextStyle(color: c.mute, fontSize: 13),
+            ),
+            const SizedBox(height: 8),
+            MenuCard(
+              children: [
+                for (final x in up)
+                  MenuRow(
+                    icon: 'trend',
+                    color: 0xFFE8590C,
+                    title: x.name,
+                    line:
+                        'Naik ${x.percent}%: ${m.tight(x.now)}, biasanya '
+                        '${m.tight(x.before)}',
+                    onTap: () => openHistory(
+                      context,
+                      filter: TxnFilter(kind: TxKind.expense, query: x.name),
+                    ),
+                  ),
+              ],
+            ),
           ],
           if (rest.isNotEmpty) ...[
             const SizedBox(height: 12),

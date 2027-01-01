@@ -60,6 +60,8 @@ class _Term {
     if (_accounts.contains(t.accountId) || _accounts.contains(t.toAccountId)) {
       return true;
     }
+    // Barang dari struk: "beras" menemukan belanja yang memuat beras.
+    if (t.items.any((i) => i.name.toLowerCase().contains(_q))) return true;
     return _digits != null && '${t.amount}'.contains(_digits!);
   }
 }
