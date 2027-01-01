@@ -7,6 +7,7 @@ import '../../core/ph.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
+import '../../domain/feature_guide.dart' show guideFor;
 import '../screens/assets_screen.dart';
 import '../screens/business_screen.dart';
 import '../screens/history_screen.dart';
@@ -38,6 +39,7 @@ import 'recurring_sheets.dart';
 import 'patungan_sheet.dart';
 import 'goal_extras.dart';
 import 'goal_sheets.dart';
+import 'guide_sheet.dart';
 import 'debt_sheets.dart';
 import 'rule_sheet.dart';
 import 'salary_pay_sheet.dart';
@@ -61,7 +63,9 @@ import 'zakat_sheet.dart';
 Future<void> openFeatures(BuildContext c) =>
     showPanel(c, (_) => const FeatureHub());
 
-typedef _Tool = (String, String, int, void Function(BuildContext));
+/// Satu alat: nama, ikon, warna, dan cara membukanya.
+typedef FeatureTool = (String, String, int, void Function(BuildContext));
+typedef _Tool = FeatureTool;
 
 /// Kata lain yang mungkin dicari untuk satu alat.
 const _alias = {
@@ -107,6 +111,96 @@ const _alias = {
   'Usaha': 'bisnis nota stok kasir laba',
 };
 
+/// Semua alat per kelompok, sama dengan yang tampil di Semua fitur.
+List<(String, List<FeatureTool>)> featureGroups({required bool simple}) => [
+  (
+    'Catat',
+    [
+      ('Catat cepat', 'quick', 0xFFF59F00, openQuickEntry),
+      if (ocrSupported)
+        (
+          'Scan struk',
+          'receipt',
+          0xFF0F5C4D,
+          (c) => openTxnEditor(c, kind: TxKind.expense, scan: true),
+        ),
+      if (Voice.supported) ('Catat suara', 'mic', 0xFFE5484D, openVoice),
+      (
+        'Transfer',
+        'swap',
+        0xFF6366F1,
+        (c) => openTxnEditor(c, kind: TxKind.transfer),
+      ),
+      ('Patungan', 'split', 0xFFE64980, openPatungan),
+      ('Daftar belanja', 'cart', 0xFFD6336C, openShopping),
+      ('Kas bersama', 'people', 0xFF1C7ED6, openKas),
+      ('Buku bersama', 'book', 0xFF0F5C4D, openSharedBooks),
+      ('Impor mutasi', 'bank', 0xFF1C7ED6, openStatementImport),
+      ('Cocokkan saldo', 'scales', 0xFF0CA678, openReconcilePick),
+      ('Aturan otomatis', 'robot', 0xFF7048E8, openRules),
+    ],
+  ),
+  (
+    'Rencanakan',
+    [
+      ('Bagi gaji', 'brief', 0xFF7048E8, openSalarySplit),
+      ('Gaji dicicil', 'coins', 0xFF0CA678, openSalaries),
+      ('Target', 'piggy', 0xFF0CA678, openGoals),
+      ('52 minggu', 'calcheck', 0xFF0CA678, openWeekSave),
+      ('Anggaran', 'pie', 0xFF0F5C4D, openBudgets),
+      ('Keinginan', 'bag', 0xFFE64980, openWishes),
+      ('Tagihan', 'cal', 0xFF1C7ED6, openBills),
+      ('Acara', 'party', 0xFFAE3EC9, openEvents),
+      ('Arisan', 'arisan', 0xFFAE3EC9, openArisans),
+      ('Simulasi cicilan', 'percent', 0xFFE8590C, openLoan),
+      ('Masa depan', 'hourglass', 0xFFF59F00, (c) => openFuture(c)),
+    ],
+  ),
+  (
+    'Lihat hasilnya',
+    [
+      ('Cek kesehatan', 'health', 0xFFE64980, openHealth),
+      ('Peringatan belanja', 'warn', 0xFFE8590C, openWatch),
+      ('Level belanja', 'medal', 0xFFF59F00, openSpendLevel),
+      ('Struk bulanan', 'receipt', 0xFF0F5C4D, openStruk),
+      ('Cerita mingguan', 'book', 0xFF0CA678, openWeekStory),
+      ('Kilas balik', 'sparkle', 0xFF9C2A6E, openRecap),
+      ('Bandingkan bulan', 'scales', 0xFF1C7ED6, openCompare),
+      ('Perkiraan', 'trend', 0xFF0CA678, openForecast),
+      ('Riwayat', 'list', 0xFF1C7ED6, openHistory),
+      ('Penjaga catatan', 'shield', 0xFF0CA678, openGuard),
+      if (!simple) ('Asisten', 'asisten', 0xFF7048E8, openAssistant),
+      ('Baju Cipi', 'shirt', 0xFF0CA678, openWardrobe),
+      ('Tag', 'hash', 0xFF7048E8, openTags),
+      (
+        'Laporan PDF',
+        'pdf',
+        0xFFD92D20,
+        (c) async {
+          if (await confirmIdentity(c, 'Buat laporan PDF') && c.mounted) {
+            unawaited(openReport(c));
+          }
+        },
+      ),
+      ('Level kekayaan', 'crown', 0xFFF59F00, openWealth),
+    ],
+  ),
+  (
+    'Harta dan kewajiban',
+    [
+      ('Aset & liabilitas', 'home', 0xFF7048E8, openAssets),
+      ('Investasi', 'invest', 0xFF0CA678, openInvestments),
+      ('Utang', 'handcoins', 0xFFE8590C, openDebts),
+      ('Rencana lunas', 'target', 0xFF7048E8, openPayoff),
+      ('Reimburse', 'receipt', 0xFF1C7ED6, openReimburse),
+      ('Rekap SPT', 'scales', 0xFFF59F00, openTaxRecap),
+      ('Sedekah', 'charity', 0xFF7048E8, openSedekah),
+      if (!simple) ('Zakat', 'mosque', 0xFF0CA678, openZakat),
+      if (!simple) ('Usaha', 'shop', 0xFF0F5C4D, openBusiness),
+    ],
+  ),
+];
+
 class FeatureHub extends StatefulWidget {
   const FeatureHub({super.key});
   @override
@@ -118,7 +212,9 @@ class _FeatureHubState extends State<FeatureHub> {
 
   /// Semua kata yang dicari ada di nama alat, kelompok, atau kata lainnya.
   bool _match(String group, String name) {
-    final hay = '$name $group ${_alias[name] ?? ''}'.toLowerCase();
+    final hay =
+        '$name $group ${_alias[name] ?? ''} ${guideFor(name)?.what ?? ''}'
+            .toLowerCase();
     return q
         .toLowerCase()
         .split(' ')
@@ -126,94 +222,8 @@ class _FeatureHubState extends State<FeatureHub> {
         .every(hay.contains);
   }
 
-  List<(String, List<_Tool>)> _groups(bool simple) => [
-    (
-      'Catat',
-      [
-        ('Catat cepat', 'quick', 0xFFF59F00, openQuickEntry),
-        if (ocrSupported)
-          (
-            'Scan struk',
-            'receipt',
-            0xFF0F5C4D,
-            (c) => openTxnEditor(c, kind: TxKind.expense, scan: true),
-          ),
-        if (Voice.supported) ('Catat suara', 'mic', 0xFFE5484D, openVoice),
-        (
-          'Transfer',
-          'swap',
-          0xFF6366F1,
-          (c) => openTxnEditor(c, kind: TxKind.transfer),
-        ),
-        ('Patungan', 'split', 0xFFE64980, openPatungan),
-        ('Daftar belanja', 'cart', 0xFFD6336C, openShopping),
-        ('Kas bersama', 'people', 0xFF1C7ED6, openKas),
-        ('Buku bersama', 'book', 0xFF0F5C4D, openSharedBooks),
-        ('Impor mutasi', 'bank', 0xFF1C7ED6, openStatementImport),
-        ('Cocokkan saldo', 'scales', 0xFF0CA678, openReconcilePick),
-        ('Aturan otomatis', 'robot', 0xFF7048E8, openRules),
-      ],
-    ),
-    (
-      'Rencanakan',
-      [
-        ('Bagi gaji', 'brief', 0xFF7048E8, openSalarySplit),
-        ('Gaji dicicil', 'coins', 0xFF0CA678, openSalaries),
-        ('Target', 'piggy', 0xFF0CA678, openGoals),
-        ('52 minggu', 'calcheck', 0xFF0CA678, openWeekSave),
-        ('Anggaran', 'pie', 0xFF0F5C4D, openBudgets),
-        ('Keinginan', 'bag', 0xFFE64980, openWishes),
-        ('Tagihan', 'cal', 0xFF1C7ED6, openBills),
-        ('Acara', 'party', 0xFFAE3EC9, openEvents),
-        ('Arisan', 'arisan', 0xFFAE3EC9, openArisans),
-        ('Simulasi cicilan', 'percent', 0xFFE8590C, openLoan),
-        ('Masa depan', 'hourglass', 0xFFF59F00, (c) => openFuture(c)),
-      ],
-    ),
-    (
-      'Lihat hasilnya',
-      [
-        ('Cek kesehatan', 'health', 0xFFE64980, openHealth),
-        ('Peringatan belanja', 'warn', 0xFFE8590C, openWatch),
-        ('Level belanja', 'medal', 0xFFF59F00, openSpendLevel),
-        ('Struk bulanan', 'receipt', 0xFF0F5C4D, openStruk),
-        ('Cerita mingguan', 'book', 0xFF0CA678, openWeekStory),
-        ('Kilas balik', 'sparkle', 0xFF9C2A6E, openRecap),
-        ('Bandingkan bulan', 'scales', 0xFF1C7ED6, openCompare),
-        ('Perkiraan', 'trend', 0xFF0CA678, openForecast),
-        ('Riwayat', 'list', 0xFF1C7ED6, openHistory),
-        ('Penjaga catatan', 'shield', 0xFF0CA678, openGuard),
-        if (!simple) ('Asisten', 'asisten', 0xFF7048E8, openAssistant),
-        ('Baju Cipi', 'shirt', 0xFF0CA678, openWardrobe),
-        ('Tag', 'hash', 0xFF7048E8, openTags),
-        (
-          'Laporan PDF',
-          'pdf',
-          0xFFD92D20,
-          (c) async {
-            if (await confirmIdentity(c, 'Buat laporan PDF') && c.mounted) {
-              unawaited(openReport(c));
-            }
-          },
-        ),
-        ('Level kekayaan', 'crown', 0xFFF59F00, openWealth),
-      ],
-    ),
-    (
-      'Harta dan kewajiban',
-      [
-        ('Aset & liabilitas', 'home', 0xFF7048E8, openAssets),
-        ('Investasi', 'invest', 0xFF0CA678, openInvestments),
-        ('Utang', 'handcoins', 0xFFE8590C, openDebts),
-        ('Rencana lunas', 'target', 0xFF7048E8, openPayoff),
-        ('Reimburse', 'receipt', 0xFF1C7ED6, openReimburse),
-        ('Rekap SPT', 'scales', 0xFFF59F00, openTaxRecap),
-        ('Sedekah', 'charity', 0xFF7048E8, openSedekah),
-        if (!simple) ('Zakat', 'mosque', 0xFF0CA678, openZakat),
-        if (!simple) ('Usaha', 'shop', 0xFF0F5C4D, openBusiness),
-      ],
-    ),
-  ];
+  List<(String, List<_Tool>)> _groups(bool simple) =>
+      featureGroups(simple: simple);
 
   /// Nama map yang sedang terbuka.
   String? _open;
@@ -269,7 +279,14 @@ class _FeatureHubState extends State<FeatureHub> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const PanelHeader('Semua fitur'),
+        PanelHeader(
+          'Semua fitur',
+          trailing: IconButton(
+            tooltip: 'Panduan & glosarium',
+            onPressed: () => openGuide(context),
+            icon: Icon(PhR.notebook, color: context.c.mute),
+          ),
+        ),
         panelBody([
           TextField(
             textInputAction: TextInputAction.search,

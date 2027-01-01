@@ -41,6 +41,7 @@ import '../sheets/drive_sheet.dart';
 import '../sheets/error_sheet.dart';
 import '../sheets/event_sheet.dart';
 import '../sheets/feature_hub.dart';
+import '../sheets/guide_sheet.dart';
 import '../sheets/forecast_sheet.dart';
 import '../sheets/form_parts.dart';
 import '../sheets/future_sheet.dart';
@@ -731,6 +732,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'Semua fitur',
             'Patungan, cicilan, arisan, laporan, dan alat lain',
             onTap: () => openFeatures(context),
+          ),
+          item(
+            'bookmark',
+            0xFF0CA678,
+            'Panduan & glosarium',
+            'Fungsi tiap fitur, cara pakai, dan arti istilah',
+            onTap: () => openGuide(context),
           ),
           item(
             'tag',
