@@ -466,6 +466,36 @@ const featureGuide = <GuideEntry>[
       'Nyalakan zakat atau sedekah 2,5% bila ingin disisihkan lebih dulu.',
     ],
   ),
+  GuideEntry(
+    'Bertahan tanpa gaji',
+    'Rencanakan',
+    'Berapa bulan uangmu cukup bila berhenti kerja atau pindah kota, dengan '
+        'biaya hidup yang bisa diubah dan pemasukan lain bila ada.',
+    steps: [
+      'Uang, biaya hidup, dan cicilan sudah terisi dari catatanmu.',
+      'Isi perubahan biaya hidup, mis. -30 untuk kota yang lebih murah.',
+      'Isi pemasukan lain, mis. dari usaha, bila ada.',
+    ],
+    tip: 'Patokan umum: 6 bulan kebutuhan sebelum berhenti kerja.',
+  ),
+  GuideEntry(
+    'Tabel cicilan',
+    'Rencanakan',
+    'Rincian pokok, bunga, dan sisa pinjaman tiap bulan untuk KPR atau kredit, '
+        'dan hitungan bila dilunasi lebih cepat.',
+    steps: [
+      'Isi pokok, bunga, dan lama cicilan, lalu pilih anuitas atau flat.',
+      'Isi bayar lebih tiap bulan untuk melihat berapa bulan dan bunga yang '
+          'dihemat.',
+    ],
+  ),
+  GuideEntry(
+    'Dana tagihan tahunan',
+    'Rencanakan',
+    'Tagihan yang jarang tapi besar, seperti pajak kendaraan atau asuransi, '
+        'dibagi jadi tabungan per bulan.',
+    tip: 'Yang dihitung adalah tagihan berulang tiap 3 bulan atau lebih.',
+  ),
   // ------------------------------------------------------------ hasil
   GuideEntry(
     'Cek kesehatan',
@@ -534,6 +564,19 @@ const featureGuide = <GuideEntry>[
     'Belanja per bulan 3 bulan terakhir dibanding bulan yang sama setahun lalu, '
         'per kategori, supaya terlihat mana yang paling naik.',
     tip: 'Ini perubahan belanjamu sendiri, bukan angka inflasi resmi.',
+  ),
+  GuideEntry(
+    'Toko termurah',
+    'Lihat hasilnya',
+    'Dari struk yang pernah di-scan, toko mana yang paling murah untuk barang '
+        'yang sama.',
+    tip: 'Nama toko diambil dari catatan transaksinya.',
+  ),
+  GuideEntry(
+    'Tonggak kekayaan',
+    'Lihat hasilnya',
+    'Kekayaan bersih yang naik setahap demi setahap, dari 1 juta sampai '
+        'miliaran, dengan perkiraan kapan tonggak berikutnya tercapai.',
   ),
   GuideEntry(
     'Riwayat',
@@ -620,6 +663,16 @@ const featureGuide = <GuideEntry>[
     'Urutan melunasi beberapa utang dan kapan semuanya lunas, termasuk bunga '
         'kartu kredit.',
     titles: ['Rencana lunas utang'],
+  ),
+  GuideEntry(
+    'Cicilan kartu',
+    'Harta dan kewajiban',
+    'Belanja kartu kredit atau paylater yang dicicil 0%: tagihan per bulan, '
+        'sisa, dan bulan lunasnya.',
+    steps: [
+      'Tekan Tandai belanja yang dicicil, pilih belanjanya, lalu lama cicilan.',
+      'Tekan lama satu cicilan untuk melepas tandanya.',
+    ],
   ),
   GuideEntry(
     'Reimburse',

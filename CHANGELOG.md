@@ -9,6 +9,25 @@ rilis, judulnya diganti menjadi nomor versi dan tanggalnya
 
 ## Belum dirilis
 
+## 1.99.0 (2027-01-01)
+
+Enam alat rencana baru di Semua fitur.
+
+- **Bertahan tanpa gaji**: berapa bulan uangmu cukup bila berhenti kerja atau
+  pindah kota, dengan biaya hidup yang bisa dinaikkan atau diturunkan dan
+  pemasukan lain bila ada.
+- **Tabel cicilan**: pokok, bunga, dan sisa pinjaman tiap bulan (anuitas atau
+  flat), dan berapa bulan serta bunga yang dihemat bila membayar lebih.
+- **Dana tagihan tahunan**: tagihan tiap 3 bulan atau lebih dibagi jadi
+  tabungan per bulan, dengan yang semestinya sudah terkumpul.
+- **Cicilan kartu**: tandai belanja kartu kredit atau paylater yang dicicil
+  0%, lalu lihat tagihan per bulan, sisa, dan bulan lunasnya.
+- **Toko termurah**: dari struk yang pernah di-scan, toko mana yang paling
+  murah untuk barang yang sama.
+- **Tonggak kekayaan**: kekayaan bersih dari 1 juta sampai miliaran, kapan
+  tiap tonggak tercapai, perkiraan tonggak berikutnya, dan perayaan saat
+  tonggak baru terlewati.
+
 ## 1.98.0 (2027-01-01)
 
 Lima alat keuangan baru di Semua fitur, dihitung dari catatanmu sendiri.

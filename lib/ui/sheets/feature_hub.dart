@@ -34,6 +34,7 @@ import 'level_sheet.dart';
 import 'watch_sheet.dart';
 import 'loan_sheet.dart';
 import 'money_plan_sheets.dart';
+import 'plan_tool_sheets.dart';
 import 'form_parts.dart';
 import 'budget_sheets.dart';
 import 'recurring_sheets.dart';
@@ -95,6 +96,14 @@ const _alias = {
   'Bagi bonus & THR': 'thr bonus gaji ke-13 rezeki tambahan',
   'Bocor halus': 'kopi jajan latte pengeluaran kecil boros',
   'Biaya hidup': 'inflasi kenaikan harga tahun lalu',
+  'Bertahan tanpa gaji':
+      'resign berhenti kerja pindah kota dana darurat runway',
+  'Tabel cicilan': 'amortisasi kpr pokok bunga pelunasan dipercepat',
+  'Dana tagihan tahunan':
+      'pajak kendaraan stnk asuransi iuran tahunan sinking fund',
+  'Cicilan kartu': 'cicilan 0% kartu kredit paylater tenor',
+  'Toko termurah': 'bandingkan harga toko struk hemat belanja',
+  'Tonggak kekayaan': 'milestone kekayaan bersih net worth target',
   'Cek kesehatan': 'skor keuangan dana darurat',
   'Peringatan belanja':
       'boros jajan kopi ngopi kos mahal warning kurangi batas wajar',
@@ -163,6 +172,9 @@ List<(String, List<FeatureTool>)> featureGroups({required bool simple}) => [
       ('Bebas finansial', 'rocket', 0xFF0CA678, openFreedom),
       ('Mampu cicil', 'credit', 0xFFE8590C, openAffordable),
       ('Bagi bonus & THR', 'amplop', 0xFF0CA678, openBonus),
+      ('Bertahan tanpa gaji', 'umbrella', 0xFF1C7ED6, openRunway),
+      ('Tabel cicilan', 'list', 0xFFE8590C, openAmortization),
+      ('Dana tagihan tahunan', 'cal', 0xFF1C7ED6, openYearlyBills),
     ],
   ),
   (
@@ -178,6 +190,8 @@ List<(String, List<FeatureTool>)> featureGroups({required bool simple}) => [
       ('Perkiraan', 'trend', 0xFF0CA678, openForecast),
       ('Bocor halus', 'coin', 0xFFE8590C, openLeaks),
       ('Biaya hidup', 'trend', 0xFFD92D20, openLivingCost),
+      ('Toko termurah', 'bag', 0xFF0CA678, openCheapest),
+      ('Tonggak kekayaan', 'flag', 0xFFF59F00, openMilestones),
       ('Riwayat', 'list', 0xFF1C7ED6, openHistory),
       ('Penjaga catatan', 'shield', 0xFF0CA678, openGuard),
       if (!simple) ('Asisten', 'asisten', 0xFF7048E8, openAssistant),
@@ -203,6 +217,7 @@ List<(String, List<FeatureTool>)> featureGroups({required bool simple}) => [
       ('Investasi', 'invest', 0xFF0CA678, openInvestments),
       ('Utang', 'handcoins', 0xFFE8590C, openDebts),
       ('Rencana lunas', 'target', 0xFF7048E8, openPayoff),
+      ('Cicilan kartu', 'credit', 0xFFE8590C, openCardInstallments),
       ('Reimburse', 'receipt', 0xFF1C7ED6, openReimburse),
       ('Rekap SPT', 'scales', 0xFFF59F00, openTaxRecap),
       ('Sedekah', 'charity', 0xFF7048E8, openSedekah),
@@ -250,9 +265,14 @@ class _FeatureHubState extends State<FeatureHub> {
       // Map di atasnya yang menutup bisa menggeser isi ini ke atas tepi layar.
       final box = at.findRenderObject()!;
       final top = RenderAbstractViewport.of(box).getOffsetToReveal(box, 0);
+      final pos = Scrollable.of(at).position;
+      // Isi yang lebih tinggi dari layar ditampilkan dari awalnya, supaya
+      // alat pertama tidak tersembunyi di atas.
+      final tall =
+          box is RenderBox && box.size.height > pos.viewportDimension * .8;
       Scrollable.ensureVisible(
         at,
-        alignmentPolicy: Scrollable.of(at).position.pixels > top.offset
+        alignmentPolicy: pos.pixels > top.offset || tall
             ? ScrollPositionAlignmentPolicy.keepVisibleAtStart
             : ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
         duration: MediaQuery.disableAnimationsOf(at)
