@@ -45,6 +45,12 @@ class Settings {
   set palette(String v) => extra['palette'] = v;
   bool get tabColors => extra['tabColors'] as bool? ?? true;
   set tabColors(bool v) => extra['tabColors'] = v;
+
+  /// Warna aksen mengikuti wallpaper HP (Android 12 ke atas).
+  bool get wallAccent => extra['wall_accent'] as bool? ?? false;
+  set wallAccent(bool v) =>
+      v ? extra['wall_accent'] = true : extra.remove('wall_accent');
+
   bool get amoled => extra['amoled'] as bool? ?? false;
   set amoled(bool v) => extra['amoled'] = v;
   String get iconStyle => extra['iconStyle'] as String? ?? 'illus';

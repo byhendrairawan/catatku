@@ -493,6 +493,10 @@ AppColors _accented(AppColors base, Color seed) {
   );
 }
 
+/// Warna aksen dari wallpaper HP (Android 12 ke atas). Null bila tidak ada
+/// atau pilihan "Warna ikut wallpaper" mati.
+Color? wallpaperAccent;
+
 /// Warna untuk tema dan kecerahan tertentu. [amoled] membuat latar gelap
 /// benar-benar hitam (hemat baterai di layar OLED). [tab] 1 sampai 3 memakai
 /// warna pendamping tema; 0 dan lainnya warna utamanya.
@@ -512,10 +516,12 @@ AppColors colorsFor(
       line: const Color(0xFF222227),
     );
   }
-  return tab >= 1 && tab <= p.tabs.length ? _accented(c, p.tabs[tab - 1]) : c;
+  if (tab >= 1 && tab <= p.tabs.length) return _accented(c, p.tabs[tab - 1]);
+  final wall = wallpaperAccent;
+  return wall == null ? c : _accented(c, wall);
 }
 
-final _themes = <(Brightness, String, bool, int, bool), ThemeData>{};
+final _themes = <(Brightness, String, bool, int, bool, int?), ThemeData>{};
 
 /// Tema aplikasi. Disimpan per pilihan: menyusunnya mahal, dan objek yang sama
 /// membuat Flutter tidak menggambar ulang seluruh layar (selama animasi ganti
@@ -528,13 +534,8 @@ ThemeData buildTheme(
   bool amoled = false,
   int tab = 0,
   bool dock = false,
-}) => _themes[(b, palette, amoled, tab, dock)] ??= _buildTheme(
-  b,
-  palette,
-  amoled,
-  tab,
-  dock,
-);
+}) => _themes[(b, palette, amoled, tab, dock, wallpaperAccent?.toARGB32())] ??=
+    _buildTheme(b, palette, amoled, tab, dock);
 
 ThemeData _buildTheme(
   Brightness b,

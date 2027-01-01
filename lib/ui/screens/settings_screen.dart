@@ -14,6 +14,7 @@ import '../../data/db_factory.dart' show DbStatus;
 import '../../data/models.dart';
 import '../../domain/bank_notice.dart';
 import '../../domain/errors.dart';
+import '../../platform/wallpaper_accent.dart';
 import '../../platform/ai.dart' show AiSettings;
 import '../../platform/backup.dart';
 import '../../platform/biometric.dart';
@@ -328,6 +329,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 s.tabColors,
                 (v) => set(() => s.tabColors = v),
               ),
+              if (Device.supported)
+                sw(
+                  'sparkle',
+                  0xFF7048E8,
+                  'Warna ikut wallpaper',
+                  'Warna utama mengikuti wallpaper HP (Android 12 ke atas)',
+                  s.wallAccent,
+                  (v) {
+                    set(() => s.wallAccent = v);
+                    unawaited(loadWallpaperAccent(r));
+                  },
+                ),
               sw(
                 'eye',
                 0xFF212529,
@@ -394,8 +407,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               sw(
                 'vibrate',
                 0xFF5C940D,
-                'Getaran keypad',
-                'Bergetar halus saat mengetik jumlah',
+                'Getaran',
+                'Bergetar halus saat mengetik jumlah, menyimpan, dan menghapus',
                 s.haptics,
                 (v) => set(() => s.haptics = v),
               ),

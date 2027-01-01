@@ -579,6 +579,46 @@ const featureGuide = <GuideEntry>[
         'miliaran, dengan perkiraan kapan tonggak berikutnya tercapai.',
   ),
   GuideEntry(
+    'Kalender arus kas',
+    'Lihat hasilnya',
+    'Lima minggu ke depan dalam bentuk kalender: hari gajian, tagihan, '
+        'cicilan, dan perkiraan saldo di akhir tiap hari.',
+    steps: [
+      'Titik hijau berarti uang masuk, titik merah tagihan.',
+      'Ketuk satu hari untuk melihat rinciannya.',
+    ],
+    tip: 'Hari berwarna merah berarti saldo diperkirakan kurang.',
+  ),
+  GuideEntry(
+    'Aliran uang',
+    'Lihat hasilnya',
+    'Satu gambar dari sumber pemasukan ke tiap kategori belanja dan sisa, '
+        'supaya terlihat ke mana uang pergi.',
+  ),
+  GuideEntry(
+    'Kalender belanja',
+    'Lihat hasilnya',
+    'Setahun dalam kotak-kotak harian: makin gelap makin besar belanjanya, '
+        'dan hari tanpa belanja terlihat kosong.',
+  ),
+  GuideEntry(
+    'Peta kategori',
+    'Lihat hasilnya',
+    'Kategori belanja sebulan digambar sebagai kotak yang besarnya sesuai '
+        'jumlahnya.',
+    steps: ['Ketuk kotak untuk melihat subkategorinya.'],
+  ),
+  GuideEntry(
+    'Cerita bulanan',
+    'Lihat hasilnya',
+    'Bulan lalu dalam beberapa slide seperti Story: total, kategori terbesar, '
+        'hari paling boros, hari tanpa belanja, dan dibanding bulan sebelumnya.',
+    steps: [
+      'Geser untuk pindah slide.',
+      'Tekan Bagikan untuk mengirim gambarnya.',
+    ],
+  ),
+  GuideEntry(
     'Riwayat',
     'Lihat hasilnya',
     'Semua catatan, bisa dicari dan disaring menurut kategori, dompet, tanggal, '

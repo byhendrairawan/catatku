@@ -48,8 +48,18 @@ void haptic(BuildContext c) {
 
 /// Mainkan efek suara bila diaktifkan di Pengaturan.
 void sfx(BuildContext c, Sfx s) {
-  if (AppScope.maybeRepo(c)?.settings.sounds ?? false) s.play();
+  final st = AppScope.maybeRepo(c)?.settings;
+  if (st?.sounds ?? false) s.play();
+  if (st?.haptics ?? false) buzz(s);
 }
+
+/// Getar halus yang sepadan dengan suaranya: tersimpan ringan, terhapus
+/// sedang, dan perayaan paling terasa.
+void buzz(Sfx s) => switch (s) {
+  Sfx.coin => HapticFeedback.lightImpact(),
+  Sfx.pop => HapticFeedback.mediumImpact(),
+  Sfx.cheer => HapticFeedback.heavyImpact(),
+};
 
 /// Efek tekan: sedikit mengecil saat disentuh.
 class Pressable extends StatefulWidget {

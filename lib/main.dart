@@ -8,6 +8,7 @@ import 'core/scope.dart';
 import 'core/theme.dart';
 import 'data/db_factory.dart';
 import 'data/repository.dart';
+import 'platform/wallpaper_accent.dart';
 import 'platform/attach.dart';
 import 'platform/error_log.dart';
 import 'platform/rates.dart';
@@ -47,6 +48,7 @@ Future<void> boot() async {
     debugPrint('Folder foto struk: $e');
   }
   runApp(CatatkuApp(repo: repo));
+  unawaited(loadWallpaperAccent(repo));
   unawaited(startServices(repo));
   final sync = SyncService(repo);
   sync.afterSync.add(() => cleanPurgedReceipts(repo));
