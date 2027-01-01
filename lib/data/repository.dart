@@ -479,8 +479,15 @@ class Repository extends ChangeNotifier {
   /// Buku bawaan untuk catatan baru.
   String get defaultBookId {
     final sel = book(settings.selectedBookId);
-    if (sel != null && !sel.deleted && !sel.archived) return sel.id;
-    return (activeBooks.firstOrNull ??
+    final hidden = hiddenBooks;
+    if (sel != null &&
+        !sel.deleted &&
+        !sel.archived &&
+        !hidden.contains(sel.id)) {
+      return sel.id;
+    }
+    return (activeBooks.where((b) => !hidden.contains(b.id)).firstOrNull ??
+                activeBooks.firstOrNull ??
                 books.firstOrNull ??
                 _data[tBooks]!.values.firstOrNull)
             ?.id ??
@@ -794,11 +801,42 @@ class Repository extends ChangeNotifier {
   Debt? debt(String? id) => _data[tDebts]![id] as Debt?;
 
   /// Transaksi pada buku yang dipilih (atau semua buku), terbaru di atas.
+  /// Buku berkunci yang sudah dibuka dengan PIN sejak aplikasi terakhir
+  /// terkunci. Tidak disimpan.
+  final unlockedBooks = <String>{};
+
+  /// Buku berkunci yang belum dibuka.
+  Set<String> get hiddenBooks => {
+    for (final b in books)
+      if (b.locked && !unlockedBooks.contains(b.id)) b.id,
+  };
+
+  void unlockBook(String id) {
+    if (unlockedBooks.add(id)) redraw();
+  }
+
+  /// Dipanggil saat aplikasi terkunci lagi.
+  void lockBooks() {
+    if (unlockedBooks.isEmpty) return;
+    unlockedBooks.clear();
+    redraw();
+  }
+
   List<Txn> get txns {
     var sel = settings.selectedBookId;
     // Buku terpilih sudah dihapus (mis. dari perangkat lain): tampilkan semua.
     if (sel != null && book(sel)?.deleted != false) sel = null;
-    return sel == null ? allTxns : txnsOfBook(sel);
+    final hidden = hiddenBooks;
+    // Buku berkunci yang belum dibuka: tampil seperti Semua buku tanpa isinya.
+    if (sel != null && !hidden.contains(sel)) return txnsOfBook(sel);
+    if (hidden.isEmpty) return allTxns;
+    return memo(
+      'txns:hidden:${hidden.join(',')}',
+      () => [
+        for (final t in allTxns)
+          if (!hidden.contains(t.bookId)) t,
+      ],
+    );
   }
 
   /// Transaksi buku terpilih dengan tanggal di antara [from] dan [to]

@@ -29,6 +29,8 @@ import '../../domain/secrets.dart';
 import '../widgets/fx.dart';
 import '../widgets/scan_summary.dart';
 import 'update_sheet.dart' show appMessenger;
+import '../screens/scan_screen.dart' show scanOnce;
+import '../../domain/qris.dart';
 import 'vehicles.dart';
 import '../../domain/vehicle.dart';
 import '../../domain/goal_auto.dart';
@@ -417,7 +419,7 @@ class _TxnEditorState extends State<TxnEditor> {
   /// Foto struk → baca teks di perangkat → isi jumlah, tanggal, toko, dan kategori.
   Future<void> _scan() async {
     if (!canUseCamera) return _readPhoto(pickScan);
-    final src = await showModalBottomSheet<bool>(
+    final src = await showModalBottomSheet<String>(
       context: context,
       sheetAnimationStyle: Motion.sheet,
       builder: (ctx) => SafeArea(
@@ -431,19 +433,58 @@ class _TxnEditorState extends State<TxnEditor> {
                 'Rata di meja, lurus, terang, dan seluruh kertas masuk. '
                 'Struk panjang bisa difoto dua kali.',
               ),
-              onTap: () => Navigator.pop(ctx, true),
+              onTap: () => Navigator.pop(ctx, 'camera'),
             ),
             ListTile(
               leading: const Icon(PhB.image),
               title: const Text('Pilih foto dari galeri'),
-              onTap: () => Navigator.pop(ctx, false),
+              onTap: () => Navigator.pop(ctx, 'gallery'),
+            ),
+            ListTile(
+              leading: const Icon(PhB.creditCard),
+              title: const Text('Scan kode QRIS toko'),
+              subtitle: const Text('Nama toko terisi, nominal juga bila ada'),
+              onTap: () => Navigator.pop(ctx, 'qris'),
             ),
           ],
         ),
       ),
     );
     if (src == null || !mounted) return;
-    await _readPhoto(() => pickScan(camera: src));
+    if (src == 'qris') return _scanQris();
+    await _readPhoto(() => pickScan(camera: src == 'camera'));
+  }
+
+  /// QRIS di meja kasir: nama toko, nominal (QRIS dinamis), dan kategorinya.
+  Future<void> _scanQris() async {
+    final code = await scanOnce(context);
+    if (code == null || !mounted) return;
+    final q = parseQris(code);
+    if (q == null) {
+      return toast(
+        context,
+        'Kode ini bukan QRIS. Arahkan kamera ke QRIS toko.',
+      );
+    }
+    final r = context.repo;
+    final name = qrisName(q.merchant);
+    setState(() {
+      if (name.isNotEmpty && memo.text.trim().isEmpty) memo.text = name;
+      if (q.amount != null) expr = '${q.amount}';
+      final fromMcc = qrisCategory(q.mcc);
+      final category =
+          guessCategory(r, TxKind.expense, memo.text) ??
+          guessCategory(r, TxKind.expense, name) ??
+          (fromMcc == null ? null : r.byPath(TxKind.expense, fromMcc)?.id);
+      if (category != null) _pickCategory(category);
+    });
+    toast(
+      context,
+      q.validCrc
+          ? 'Terbaca dari QRIS: ${name.isEmpty ? 'toko tanpa nama' : name}'
+                '${q.amount == null ? '' : ' · ${moneyOf(context)(q.amount!)}'}'
+          : 'QRIS terbaca sebagian. Periksa nama tokonya.',
+    );
   }
 
   /// Struk panjang: foto bagian berikutnya, lalu dibaca bersama yang tadi.
@@ -520,8 +561,11 @@ class _TxnEditorState extends State<TxnEditor> {
           return g?.kind == TxKind.expense ? g?.categoryId : null;
         }
 
+        // Kebiasaan sendiri dulu: toko yang pernah dibetulkan kategorinya
+        // ikut kategori itu lagi.
         final category =
-            ruleCategory(r, TxKind.expense, memo.text) ??
+            guessCategory(r, TxKind.expense, memo.text) ??
+            guessCategory(r, TxKind.expense, g.merchant) ??
             known(g.merchant) ??
             known(text);
         if (category != null) _pickCategory(category);

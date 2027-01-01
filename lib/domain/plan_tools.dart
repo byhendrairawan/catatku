@@ -7,6 +7,7 @@ import 'dart:math';
 import '../data/models.dart';
 import '../data/repository.dart';
 import 'loan.dart';
+import 'policies.dart';
 import 'receipt.dart' show itemKey;
 
 // -------------------------------------------------------- bertahan tanpa gaji
@@ -122,6 +123,22 @@ List<YearlyBill> yearlyBills(Repository r, DateTime now) {
         cycle,
         b.nextDate,
         (b.amount * done / cycle).round(),
+      ),
+    );
+  }
+  // Premi asuransi tiga bulanan atau lebih dari daftar Proteksi.
+  for (final p in policiesOf(r.settings)) {
+    final next = p.dueFrom(now);
+    if (next == null || p.every < 3 || p.premium <= 0) continue;
+    final left = max(0, (next.year - now.year) * 12 + next.month - now.month);
+    final done = (p.every - min(p.every, left)).clamp(0, p.every);
+    out.add(
+      YearlyBill(
+        'Premi ${p.name}',
+        p.premium,
+        p.every,
+        next,
+        (p.premium * done / p.every).round(),
       ),
     );
   }

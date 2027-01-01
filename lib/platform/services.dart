@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import '../core/format.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
+import '../domain/reminders.dart' show smartRemindHour;
 import '../domain/arisan.dart';
 import '../domain/salary.dart' show salaryDue;
 import '../domain/budget_alert.dart';
@@ -33,12 +34,16 @@ Future<void> startServices(Repository r) async {
   Timer(const Duration(seconds: 4), () => runAutoBackup(r));
   unawaited(_remind(r));
   unawaited(refreshHomeWidget(r));
+  unawaited(refreshGoalWidget(r));
   Timer? t, w;
   r.addListener(() {
     t?.cancel();
     t = Timer(const Duration(seconds: 4), () => _remind(r));
     w?.cancel();
-    w = Timer(const Duration(seconds: 1), () => refreshHomeWidget(r));
+    w = Timer(const Duration(seconds: 1), () {
+      refreshHomeWidget(r);
+      refreshGoalWidget(r);
+    });
   });
   // Aplikasi sering dibiarkan terbuka/di latar berhari-hari: saat tanggal
   // berganti, buat tagihan/gaji berulang yang jatuh tempo dan segarkan widget
@@ -55,6 +60,7 @@ Future<void> startServices(Repository r) async {
     // Layar pindah ke tanggal hari ini walau tidak ada tagihan baru.
     r.notifyRemote();
     unawaited(refreshHomeWidget(r));
+    unawaited(refreshGoalWidget(r));
     unawaited(runAutoBackup(r));
     await catchUpRecurring(r);
     await RateService.instance.updateFollowed(r);
@@ -182,6 +188,47 @@ Future<void> refreshHomeWidget(Repository r) async {
   );
 }
 
+/// Isi widget target dan anggaran: target yang belum tercapai dengan
+/// kemajuan terbesar, dan anggaran yang sisanya paling sedikit.
+Future<void> refreshGoalWidget(Repository r) async {
+  if (!homeWidgetSupported) return;
+  final s = r.settings;
+  final m = Money(s);
+  final hide = s.hideAmounts || s.pin.isNotEmpty;
+  final now = DateTime.now();
+  final open = [
+    for (final g in r.goals)
+      if (!g.deleted && !g.done && g.target > 0) g,
+  ]..sort((a, b) => (b.saved / b.target).compareTo(a.saved / a.target));
+  final g = open.firstOrNull;
+  String budget = '';
+  int? least;
+  for (final b in r.budgets) {
+    final u = r.usageOf(b, now);
+    if (!u.range.contains(now)) continue;
+    final left = u.cap(b.limit) - u.spent;
+    if (least == null || left < least) {
+      least = left;
+      budget = hide
+          ? 'Anggaran ${b.name}'
+          : left < 0
+          ? 'Anggaran ${b.name} lewat ${m.plain(-left)}'
+          : 'Sisa anggaran ${b.name} ${m.plain(left)}';
+    }
+  }
+  final pct = g == null ? 0 : (g.saved * 100 / g.target).floor().clamp(0, 100);
+  await updateGoalWidget(
+    label: g == null ? 'Target' : 'Target ${g.name}',
+    goal: g == null
+        ? ''
+        : hide
+        ? '$pct% tercapai'
+        : '${m.plain(g.saved)} dari ${m.plain(g.target)} · $pct%',
+    percent: pct,
+    budget: budget,
+  );
+}
+
 /// Tahun pajak yang batas lapornya berikutnya, null bila sudah dilaporkan.
 int? _openTaxYear(Repository r, DateTime now) {
   final y = now.month <= 3 ? now.year - 1 : now.year;
@@ -190,6 +237,16 @@ int? _openTaxYear(Repository r, DateTime now) {
 
 Future<void> rescheduleReminders(Repository r) async {
   try {
+    if (r.settings.remindAuto) {
+      final h = smartRemindHour([
+        for (final t in r.allTxns.take(400))
+          if (!t.deleted) t.updatedAt.toLocal(),
+      ], DateTime.now());
+      if (h != null && h != r.settings.remindHour) {
+        r.settings.remindHour = h;
+        await r.saveSettings();
+      }
+    }
     final m = Money(r.settings);
     // Linux: catatan pengingat yang sudah tampil hari ini (tidak disinkron).
     final today = ymd(DateTime.now());

@@ -121,6 +121,8 @@ class ShellState extends State<Shell> {
   void _fromWidget(Uri uri) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      // Widget target dan anggaran membuka tab Rencana.
+      if (uri.host == 'rencana') return go(2);
       go(0);
       if (uri.host != 'catat') return;
       final what = uri.queryParameters['jenis'];

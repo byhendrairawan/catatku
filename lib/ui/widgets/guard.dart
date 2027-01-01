@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/models.dart' show Book;
 import '../../core/ph.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
@@ -109,6 +110,24 @@ Future<bool> confirmIdentity(
       await showPanel<bool>(context, (_) => PinCheckSheet(action: action)) ??
       false;
   if (ok) _confirmed = Stopwatch()..start();
+  return ok;
+}
+
+/// Membuka buku berkunci dengan PIN, selalu ditanya walau konfirmasi
+/// tindakan penting dimatikan. Tanpa PIN, bukunya tidak bisa dikunci.
+Future<bool> unlockBook(BuildContext context, Book b) async {
+  final r = context.repo;
+  if (r.unlockedBooks.contains(b.id) || r.settings.pin.isEmpty) {
+    r.unlockBook(b.id);
+    return true;
+  }
+  final ok =
+      await showPanel<bool>(
+        context,
+        (_) => PinCheckSheet(action: 'Buka buku ${b.name}'),
+      ) ??
+      false;
+  if (ok) r.unlockBook(b.id);
   return ok;
 }
 

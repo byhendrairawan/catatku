@@ -1,3 +1,3 @@
 /// Versi aplikasi yang ditampilkan di Pengaturan. Harus sama dengan `version`
 /// di pubspec.yaml (diperiksa oleh test/layar/legal_test.dart).
-const appVersion = '2.0.0';
+const appVersion = '2.1.0';

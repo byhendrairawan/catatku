@@ -28,6 +28,25 @@ Future<void> update({
   }
 }
 
+/// Widget target dan anggaran: kemajuan target dan sisa anggaran.
+Future<void> updateGoals({
+  required String label,
+  required String goal,
+  required int percent,
+  required String budget,
+}) async {
+  if (!supported) return;
+  try {
+    await HomeWidget.saveWidgetData<String>('goal_label', label);
+    await HomeWidget.saveWidgetData<String>('goal', goal);
+    await HomeWidget.saveWidgetData<String>('goal_pct', '$percent');
+    await HomeWidget.saveWidgetData<String>('budget', budget);
+    await HomeWidget.updateWidget(androidName: 'CatatkuGoalWidget');
+  } catch (_) {
+    // Widget tidak boleh mengganggu aplikasi.
+  }
+}
+
 void listen(void Function(Uri uri) onLaunch) {
   if (!supported) return;
   HomeWidget.initiallyLaunchedFromHomeWidget()

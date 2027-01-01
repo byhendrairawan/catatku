@@ -21,6 +21,11 @@ class Book extends Entity {
 
   /// Buku usaha (mode bisnis/UMKM): punya produk, nota, dan laporan laba rugi.
   bool get business => extra['business'] == true;
+
+  /// Buku berkunci: butuh PIN untuk dibuka, dan catatannya tidak tampil di
+  /// "Semua buku" sebelum dibuka.
+  bool get locked => extra['locked'] == true;
+  set locked(bool v) => v ? extra['locked'] = true : extra.remove('locked');
   set business(bool v) =>
       v ? extra['business'] = true : extra.remove('business');
 

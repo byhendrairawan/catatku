@@ -135,6 +135,7 @@ class LockGateState extends State<LockGate> with WidgetsBindingObserver {
   void lock() {
     if (!mounted || locked || _repo.settings.pin.isEmpty) return;
     resetConfirmGrace();
+    _repo.lockBooks();
     _focus = FocusManager.instance.primaryFocus;
     appMessenger.currentState?.clearSnackBars();
     // Tombol kembali tidak boleh menutup lembar yang sedang tertutup kunci.

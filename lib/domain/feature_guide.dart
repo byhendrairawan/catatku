@@ -134,6 +134,9 @@ const featureGuide = <GuideEntry>[
     'Memisahkan catatan untuk keperluan berbeda, mis. pribadi, usaha, atau '
         'keluarga. Tiap buku punya catatan dan anggarannya sendiri.',
     where: 'Pengaturan > Kelola > Buku',
+    tip:
+        'Buku bisa dikunci dengan PIN di Ubah buku. Catatannya baru tampil '
+        'setelah bukunya dibuka, dan terkunci lagi saat aplikasi terkunci.',
     titles: ['Buku baru', 'Ubah buku'],
   ),
   GuideEntry(
@@ -238,7 +241,8 @@ const featureGuide = <GuideEntry>[
     tip:
         'Struk panjang bisa difoto dua kali lewat tombol Foto bagian '
         'berikutnya. Dompet dipilih sendiri bila cara bayarnya cocok, '
-        'mis. Debit BCA ke rekening BCA.',
+        'mis. Debit BCA ke rekening BCA. Tanpa struk, pilih Scan kode QRIS '
+        'toko supaya nama tokonya terisi.',
   ),
   GuideEntry(
     'Catat suara',
@@ -467,6 +471,19 @@ const featureGuide = <GuideEntry>[
     ],
   ),
   GuideEntry(
+    'Perjalanan',
+    'Rencanakan',
+    'Anggaran liburan atau mudik dengan tanggalnya sendiri: terpakai, sisa, '
+        'aman per hari, dan kategori terbesarnya.',
+    steps: [
+      'Tekan Perjalanan baru, isi nama, tanggal, dan anggarannya.',
+      'Catat belanja seperti biasa selama perjalanan.',
+    ],
+    tip:
+        'Beri tanda seperti #bali di catatan bila hanya sebagian belanja yang '
+        'ingin dihitung.',
+  ),
+  GuideEntry(
     'Bertahan tanpa gaji',
     'Rencanakan',
     'Berapa bulan uangmu cukup bila berhenti kerja atau pindah kota, dengan '
@@ -508,7 +525,8 @@ const featureGuide = <GuideEntry>[
     'Peringatan belanja',
     'Lihat hasilnya',
     'Menunjukkan jenis belanja yang terlalu tinggi dibanding pemasukan, belanja '
-        'yang melonjak dari kebiasaan, dan barang dari struk yang harganya naik.',
+        'yang melonjak dari kebiasaan, anggaran yang kemungkinan habis sebelum '
+        'waktunya, dan barang dari struk yang harganya naik.',
     steps: [
       'Ketuk satu jenis belanja untuk mengubah batasnya.',
       'Ketuk barang yang naik harga untuk melihat catatannya.',
@@ -705,6 +723,14 @@ const featureGuide = <GuideEntry>[
     titles: ['Rencana lunas utang'],
   ),
   GuideEntry(
+    'Proteksi',
+    'Harta dan kewajiban',
+    'Daftar asuransi dan BPJS: premi, jatuh tempo, dan cek cepat apakah '
+        'perlindungan kesehatan dan jiwanya sudah cukup.',
+    steps: ['Tekan Tambah polis, isi premi, jangka bayar, dan jatuh temponya.'],
+    tip: 'Premi tiga bulanan atau tahunan ikut masuk Dana tagihan tahunan.',
+  ),
+  GuideEntry(
     'Cicilan kartu',
     'Harta dan kewajiban',
     'Belanja kartu kredit atau paylater yang dicicil 0%: tagihan per bulan, '
@@ -751,6 +777,16 @@ const featureGuide = <GuideEntry>[
 ];
 
 const glossary = <GlossaryTerm>[
+  GlossaryTerm(
+    'QRIS',
+    'Kode QR pembayaran standar Bank Indonesia. Celengin membaca nama toko dan '
+        'nominalnya untuk catatan, tanpa membayar apa pun.',
+  ),
+  GlossaryTerm(
+    'Uang pertanggungan',
+    'Jumlah yang dibayar asuransi bila terjadi risiko yang ditanggung, mis. '
+        'meninggal atau sakit.',
+  ),
   GlossaryTerm(
     'Aturan 4%',
     'Patokan bebas finansial: mengambil 4% dana per tahun untuk hidup, jadi '

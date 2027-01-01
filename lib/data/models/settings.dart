@@ -51,6 +51,11 @@ class Settings {
   set wallAccent(bool v) =>
       v ? extra['wall_accent'] = true : extra.remove('wall_accent');
 
+  /// Jam pengingat harian diatur sendiri dari kebiasaan mencatat.
+  bool get remindAuto => extra['remind_auto'] as bool? ?? false;
+  set remindAuto(bool v) =>
+      v ? extra['remind_auto'] = true : extra.remove('remind_auto');
+
   bool get amoled => extra['amoled'] as bool? ?? false;
   set amoled(bool v) => extra['amoled'] = v;
   String get iconStyle => extra['iconStyle'] as String? ?? 'illus';

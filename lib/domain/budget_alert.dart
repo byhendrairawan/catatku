@@ -1,3 +1,4 @@
+import 'budget_forecast.dart' show forecastOne;
 import '../core/format.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
@@ -17,7 +18,23 @@ List<BudgetAlert> budgetAlerts(
     final u = r.usageOf(b, now);
     if (u.cap(b.limit) <= 0 || !u.range.contains(now)) continue;
     final p = u.ratio(b.limit) * 100;
-    if (p < 80) continue;
+    if (p < 80) {
+      // Peringatan dini: belum 80%, tapi dengan kecepatan sekarang habis
+      // sebelum periodenya selesai. Dikirim sekali per periode.
+      final f = forecastOne(b, u.cap(b.limit), u.spent, u.range, now);
+      final d = f?.runOut;
+      if (d != null && p >= 50) {
+        out.add((
+          key: 'budget:${b.id}:${ymd(u.range.start)}:soon',
+          title:
+              'Anggaran ${clipText(b.name, 40)} kemungkinan habis ${fshort(d)}',
+          body:
+              'Sudah ${p.floor()}% terpakai, periodenya sampai '
+              '${fshort(u.range.end)}.',
+        ));
+      }
+      continue;
+    }
     final over = p >= 100;
     final left = u.cap(b.limit) - u.spent;
     final name = clipText(b.name, 40);
