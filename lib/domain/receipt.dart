@@ -1,6 +1,8 @@
 /// Membaca hasil OCR struk: total, tanggal, nama toko, dan barangnya.
 library;
 
+import 'dart:math';
+
 import '../core/format.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
@@ -9,10 +11,145 @@ import 'csv_text.dart' show wholeRupiah;
 import 'quick_entry.dart';
 
 class ReceiptGuess {
-  ReceiptGuess({this.total, this.date, this.merchant = ''});
+  ReceiptGuess({
+    this.total,
+    this.date,
+    this.merchant = '',
+    this.time,
+    this.payment,
+    this.tax,
+    this.discount,
+  });
   final int? total;
   final DateTime? date;
   final String merchant;
+
+  /// Jam belanja, bila tercetak.
+  final ({int hour, int minute})? time;
+
+  /// Cara bayar yang tercetak, mis. "QRIS", "GoPay", "Debit BCA", "Tunai".
+  final String? payment;
+
+  /// Pajak (PPN atau PB1) dan layanan, serta potongan harga, bila tercetak.
+  final int? tax, discount;
+}
+
+/// Jam belanja: dari baris yang juga menyebut tanggal atau kata jam/waktu.
+({int hour, int minute})? _findTime(List<String> lines) {
+  final re = RegExp(r'(?<!\d)([01]?\d|2[0-3])[:.]([0-5]\d)(?::[0-5]\d)?(?!\d)');
+  ({int hour, int minute})? loose;
+  for (final l in lines) {
+    final low = l.toLowerCase();
+    if (_otherDate.hasMatch(low)) continue;
+    final dated =
+        _datesIn(l).isNotEmpty ||
+        RegExp(r'\b(jam|waktu|time|pukul)\b').hasMatch(low);
+    // Titik hanya dipercaya di baris bertanggal: "12.500" biasanya harga.
+    // Titik dua lebih dulu: "29.12.26-14:32" memuat tanggal bertitik.
+    final ms = re.allMatches(l).toList()
+      ..sort(
+        (a, b) => (a[0]!.contains(':') ? 0 : 1) - (b[0]!.contains(':') ? 0 : 1),
+      );
+    for (final m in ms) {
+      if (!m[0]!.contains(':') && (!dated || _datesIn(m[0]!).isNotEmpty)) {
+        continue;
+      }
+      // Bagian dari tanggal bertitik ("29.12.26"), bukan jam.
+      final before = m.start > 0 ? l[m.start - 1] : '';
+      final after = m.end < l.length ? l[m.end] : '';
+      if (!m[0]!.contains(':') && (before == '.' || after == '.')) continue;
+      final t = (hour: int.parse(m[1]!), minute: int.parse(m[2]!));
+      if (dated) return t;
+      loose ??= t;
+    }
+  }
+  return loose;
+}
+
+/// Cara bayar, dari yang paling khusus.
+const _payments = [
+  ('qris', 'QRIS'),
+  ('gopay', 'GoPay'),
+  ('go-pay', 'GoPay'),
+  ('ovo', 'OVO'),
+  ('dana', 'DANA'),
+  ('shopeepay', 'ShopeePay'),
+  ('linkaja', 'LinkAja'),
+  ('flazz', 'Flazz'),
+  ('e-money', 'e-Money'),
+  ('emoney', 'e-Money'),
+  ('brizzi', 'Brizzi'),
+  ('tapcash', 'TapCash'),
+  ('kartu kredit', 'Kartu kredit'),
+  ('credit card', 'Kartu kredit'),
+  ('debit', 'Debit'),
+  ('edc', 'Debit'),
+  ('tunai', 'Tunai'),
+  ('cash', 'Tunai'),
+];
+
+const _payBanks = [
+  'bca',
+  'bri',
+  'bni',
+  'mandiri',
+  'bsi',
+  'btn',
+  'cimb',
+  'danamon',
+  'permata',
+  'mega',
+  'ocbc',
+  'jago',
+];
+
+String? _findPayment(List<String> low) {
+  for (final (word, label) in _payments) {
+    for (final l in low) {
+      if (!RegExp('(?<![a-z])${RegExp.escape(word)}(?![a-z])').hasMatch(l)) {
+        continue;
+      }
+      // "Tunai" dan "Kembali" ada di struk tunai; "dana" bisa kata biasa.
+      if (word == 'dana' &&
+          !RegExp(r'\bdana\b.*\d|bayar|pembayaran|payment').hasMatch(l)) {
+        continue;
+      }
+      if (label == 'Debit' || label == 'Kartu kredit') {
+        for (final b in _payBanks) {
+          if (RegExp('(?<![a-z])$b(?![a-z])').hasMatch(l)) {
+            return '$label ${b.toUpperCase()}';
+          }
+        }
+      }
+      return label;
+    }
+  }
+  return null;
+}
+
+/// Jumlah di baris yang cocok dengan [re], dijumlahkan.
+int? _sumOf(List<String> lines, List<String> low, RegExp re) {
+  var sum = 0;
+  var any = false;
+  // Baris ringkasan ("Total diskon", "Anda hemat") sudah memuat potongan per
+  // barang di atasnya, jadi dipakai sendiri supaya tidak terhitung dua kali.
+  for (final (i, l) in low.indexed) {
+    if (re.hasMatch(l) &&
+        RegExp(r'\btotal\b|\banda\b|\bjumlah\b').hasMatch(l)) {
+      final v = _amountIn(lines[i]);
+      if (v != null && v > 0) return v;
+    }
+  }
+  for (final (i, l) in low.indexed) {
+    if (!re.hasMatch(l)) continue;
+    // Baris "DPP" atau "termasuk" hanya menerangkan, bukan tambahan.
+    if (RegExp(r'\bdpp\b|termasuk|incl').hasMatch(l)) continue;
+    final v = _amountIn(lines[i]);
+    if (v == null || v <= 0) continue;
+    sum += v;
+    any = true;
+  }
+  return any ? sum : null;
 }
 
 /// Angka uang: ribuan bertitik atau berkoma, boleh dengan sen di belakangnya.
@@ -477,10 +614,24 @@ ReceiptGuess parseReceipt(String text, {DateTime? now}) {
       if (l.trim().isNotEmpty) l.trim(),
   ];
   final low = [for (final l in lines) _keyText(l)];
+  final total = _sane(_findTotal(lines, low), low, text);
+  int? under(int? v) => v == null || total == null || v < total ? v : null;
   return ReceiptGuess(
-    total: _sane(_findTotal(lines, low), low, text),
+    total: total,
     date: _findDate(lines, now ?? DateTime.now()),
     merchant: clipText(_findShop(lines), 40),
+    time: _findTime(lines),
+    payment: _findPayment(low),
+    tax: under(
+      _sumOf(lines, low, RegExp(r'\b(ppn|pb\W?1|pajak|tax|service|svc)\b')),
+    ),
+    discount: under(
+      _sumOf(
+        lines,
+        low,
+        RegExp(r'\b(total )?(disc|diskon|discount|potongan|hemat)\b'),
+      ),
+    ),
   );
 }
 
@@ -746,4 +897,63 @@ ShopList? learnPrices(Repository r, List<BoughtItem> items) {
     best.prices.remove(best.prices.keys.first);
   }
   return best;
+}
+
+/// Dompet yang cocok dengan cara bayar di struk: "GoPay" ke dompet bernama
+/// GoPay, "Debit BCA" ke rekening BCA, "Tunai" ke satu-satunya dompet tunai.
+/// Null bila tidak ada atau lebih dari satu yang cocok, supaya tidak menebak.
+String? paymentAccount(Repository r, String? payment) {
+  if (payment == null) return null;
+  final p = payment.toLowerCase();
+  final live = [
+    for (final a in r.accounts)
+      if (!a.deleted) a,
+  ];
+  String? only(Iterable<Account> xs) => xs.length == 1 ? xs.first.id : null;
+  bool named(Account a, String w) =>
+      RegExp('(?<![a-z])${RegExp.escape(w)}(?![a-z])')
+          .hasMatch(a.name.toLowerCase().replaceAll('-', ''));
+  if (p == 'tunai') return only(live.where((a) => a.kind == 'cash'));
+  final parts = p.split(' ');
+  if (parts.first == 'debit' || p.startsWith('kartu kredit')) {
+    if (parts.length < 2 || parts.last == 'kredit') return null;
+    final bank = parts.last;
+    final kind = p.startsWith('debit') ? 'bank' : 'credit';
+    return only(live.where((a) => a.kind == kind && named(a, bank))) ??
+        only(live.where((a) => named(a, bank)));
+  }
+  if (p == 'qris') return null;
+  return only(live.where((a) => named(a, p.replaceAll('-', ''))));
+}
+
+/// Tulisan dua foto struk panjang, disambung tanpa baris yang terfoto dua
+/// kali: bagian bawah foto pertama sering ikut terfoto lagi di foto kedua.
+String joinReceiptText(String top, String bottom) {
+  String norm(String l) => l.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+  final a = [
+    for (final l in top.split('\n'))
+      if (l.trim().isNotEmpty) l,
+  ];
+  final b = [
+    for (final l in bottom.split('\n'))
+      if (l.trim().isNotEmpty) l,
+  ];
+  var cut = 0;
+  // Sampai 3 baris terpotong di atas foto kedua, lalu baris yang sama persis
+  // dengan ujung foto pertama.
+  for (var skip = 0; skip <= 3 && skip < b.length && cut == 0; skip++) {
+    for (var k = min(12, min(a.length, b.length - skip)); k >= 1; k--) {
+      var same = true;
+      for (var i = 0; i < k && same; i++) {
+        final x = norm(a[a.length - k + i]);
+        same = x.isNotEmpty && x == norm(b[skip + i]);
+      }
+      // Satu baris saja bisa kebetulan sama (mis. dua barang sejenis).
+      if (same && (k >= 2 || b.length - skip == 1)) {
+        cut = skip + k;
+        break;
+      }
+    }
+  }
+  return [...a, ...b.skip(cut)].join('\n');
 }

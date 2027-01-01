@@ -20,8 +20,12 @@ Future<String?> recognizeText(String path) async {
   return files == null ? null : layoutText(await readImageFile(path, files));
 }
 
+/// Dipakai ulang untuk scan berikutnya: membuat pembacanya lagi tiap foto
+/// membuat scan kedua sama lambatnya dengan yang pertama.
+TextRecognizer? _recognizer;
+
 Future<List<OcrPiece>> _mlKit(String path) async {
-  final r = TextRecognizer(script: TextRecognitionScript.latin);
+  final r = _recognizer ??= TextRecognizer(script: TextRecognitionScript.latin);
   try {
     final res = await r.processImage(InputImage.fromFilePath(path));
     return [
@@ -33,8 +37,11 @@ Future<List<OcrPiece>> _mlKit(String path) async {
                 (x: p.x.toDouble(), y: p.y.toDouble()),
             ]),
     ];
-  } finally {
+  } catch (_) {
+    // Pembaca yang rusak dibuang supaya scan berikutnya membuat yang baru.
+    _recognizer = null;
     await r.close();
+    rethrow;
   }
 }
 

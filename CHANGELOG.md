@@ -9,6 +9,25 @@ rilis, judulnya diganti menjadi nomor versi dan tanggalnya
 
 ## Belum dirilis
 
+## 1.97.0 (2027-01-01)
+
+Scan struk yang lebih lengkap dan lebih cepat.
+
+- Selain total, tanggal, dan toko, scan struk sekarang membaca **jam belanja**,
+  **cara bayar** (QRIS, GoPay, OVO, DANA, ShopeePay, debit atau kartu kredit
+  bank, tunai), **pajak dan layanan** (PPN, PB1, service), dan **potongan**
+  ("Anda hemat", diskon).
+- Jam di struk dipakai sebagai jam transaksi, dan dompetnya dipilih otomatis
+  bila cara bayarnya cocok dengan satu dompet (mis. "Debit BCA" ke rekening BCA,
+  "GoPay" ke dompet GoPay), selama dompetnya belum dipilih sendiri.
+- Ringkasan **Terbaca dari struk** muncul di bawah jumlah, supaya mudah dicocokkan
+  dengan kertasnya.
+- **Struk panjang** bisa difoto dua kali: foto bagian berikutnya lewat ringkasan
+  tadi, dan baris yang terfoto dua kali tidak dihitung ganda.
+- Lebih cepat: foto dilampirkan sambil dibaca, pembaca tulisan di HP dipakai
+  ulang untuk scan berikutnya, dan ada bilah kemajuan dengan langkahnya.
+- Tips memfoto struk di pilihan kamera.
+
 ## 1.96.0 (2027-01-01)
 
 - **Panduan & glosarium**: fungsi setiap fitur, letaknya, dan cara memakainya langkah demi langkah, plus arti istilah seperti kantong, anggaran bergulir, nisab, atau kekayaan bersih. Bisa dicari, dan tiap fitur punya tombol untuk langsung membukanya. Ada di Pengaturan > Kelola dan di Semua fitur.

@@ -27,6 +27,7 @@ import '../../platform/ocr.dart';
 import '../widgets/common.dart';
 import '../../domain/secrets.dart';
 import '../widgets/fx.dart';
+import '../widgets/scan_summary.dart';
 import 'update_sheet.dart' show appMessenger;
 import 'vehicles.dart';
 import '../../domain/vehicle.dart';
@@ -403,6 +404,16 @@ class _TxnEditorState extends State<TxnEditor> {
 
   bool scanning = false;
 
+  /// Langkah scan yang sedang berjalan, untuk keterangan di bawah jumlah.
+  String scanStep = '';
+
+  /// Hasil scan terakhir, ditampilkan ringkas supaya mudah diperiksa.
+  ReceiptGuess? scanned;
+
+  /// Tulisan struk yang sudah terbaca, disambung bila struknya panjang dan
+  /// difoto dua kali.
+  String _scanText = '';
+
   /// Foto struk → baca teks di perangkat → isi jumlah, tanggal, toko, dan kategori.
   Future<void> _scan() async {
     if (!canUseCamera) return _readPhoto(pickScan);
@@ -416,6 +427,10 @@ class _TxnEditorState extends State<TxnEditor> {
             ListTile(
               leading: const Icon(PhB.camera),
               title: const Text('Foto struk sekarang'),
+              subtitle: const Text(
+                'Rata di meja, lurus, terang, dan seluruh kertas masuk. '
+                'Struk panjang bisa difoto dua kali.',
+              ),
               onTap: () => Navigator.pop(ctx, true),
             ),
             ListTile(
@@ -431,43 +446,67 @@ class _TxnEditorState extends State<TxnEditor> {
     await _readPhoto(() => pickScan(camera: src));
   }
 
+  /// Struk panjang: foto bagian berikutnya, lalu dibaca bersama yang tadi.
+  Future<void> _scanMore() async {
+    final camera = canUseCamera;
+    await _readPhoto(
+      () => pickScan(camera: camera),
+      attached: true,
+      more: true,
+    );
+  }
+
   /// Membaca foto dari [pick] lalu melampirkannya. [attached] berarti fotonya
   /// sudah terlampir.
   Future<void> _readPhoto(
     Future<Uint8List?> Function() pick, {
     bool attached = false,
+    bool more = false,
   }) async {
     if (scanning) return;
     try {
       final photo = await pick();
       if (photo == null || !mounted) return;
-      setState(() => scanning = true);
-      // Dilampirkan dulu, supaya fotonya tidak hilang bila gagal dibaca.
-      if (!attached) {
-        final ref = await attachPhoto(photo, d.id);
-        if (!mounted) return;
-        setState(() => d.attachment = ref);
-      }
-      final text = await readReceiptText(photo, d.id);
+      setState(() {
+        scanning = true;
+        scanStep = 'Membaca tulisan di struk…';
+      });
+      // Dilampirkan sambil dibaca, supaya fotonya tidak hilang bila gagal
+      // dibaca dan tidak perlu saling menunggu.
+      final attaching = attached
+          ? Future<void>.value()
+          : attachPhoto(photo, d.id).then((ref) {
+              if (mounted) setState(() => d.attachment = ref);
+            });
+      final read = await readReceiptText(photo, d.id);
+      await attaching;
       if (!mounted) return;
-      if (text == null || text.trim().isEmpty) {
+      setState(() => scanStep = 'Menyusun hasilnya…');
+      if (read == null || read.trim().isEmpty) {
         return toast(
           context,
           'Tulisan di foto tidak terbaca. Foto lagi lebih dekat, lurus, dan '
           'di tempat terang.',
         );
       }
+      // Bagian bawah struk panjang disambung ke bagian atasnya.
+      final text = more && _scanText.isNotEmpty
+          ? joinReceiptText(_scanText, read)
+          : read;
+      _scanText = text;
       final g = parseReceipt(text);
       final r = context.repo;
       setState(() {
+        scanned = g;
         if (g.total != null) expr = '${g.total}';
-        if (g.date != null) {
+        if (g.date != null || g.time != null) {
+          final day = g.date ?? d.occurredAt;
           d.occurredAt = DateTime(
-            g.date!.year,
-            g.date!.month,
-            g.date!.day,
-            d.occurredAt.hour,
-            d.occurredAt.minute,
+            day.year,
+            day.month,
+            day.day,
+            g.time?.hour ?? d.occurredAt.hour,
+            g.time?.minute ?? d.occurredAt.minute,
           );
         }
         if (g.merchant.isNotEmpty && memo.text.trim().isEmpty) {
@@ -486,6 +525,11 @@ class _TxnEditorState extends State<TxnEditor> {
             known(g.merchant) ??
             known(text);
         if (category != null) _pickCategory(category);
+        // Cara bayar di struk lebih pasti daripada kebiasaan kategorinya.
+        final wallet = _ownWallet || d.kind == TxKind.transfer
+            ? null
+            : paymentAccount(r, g.payment);
+        if (wallet != null) d.accountId = wallet;
       });
       final items = parseReceiptItems(text, total: g.total);
       if (items.length > 1) {
@@ -503,7 +547,12 @@ class _TxnEditorState extends State<TxnEditor> {
         toast(context, 'Struk tidak bisa dibaca. ${friendlyError(e)}');
       }
     } finally {
-      if (mounted) setState(() => scanning = false);
+      if (mounted) {
+        setState(() {
+          scanning = false;
+          scanStep = '';
+        });
+      }
     }
   }
 
@@ -1595,14 +1644,31 @@ class _TxnEditorState extends State<TxnEditor> {
       ),
       if (scanning)
         Padding(
-          padding: const EdgeInsets.only(top: 6),
+          padding: const EdgeInsets.only(top: 8),
           child: Semantics(
             liveRegion: true,
-            child: Text(
-              'Membaca struk…',
-              style: TextStyle(fontSize: 13, color: context.c.mute),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: const LinearProgressIndicator(minHeight: 3),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  scanStep.isEmpty ? 'Membaca struk…' : scanStep,
+                  style: TextStyle(fontSize: 13, color: context.c.mute),
+                ),
+              ],
             ),
           ),
+        )
+      else if (scanned case final g?)
+        ScanSummary(
+          guess: g,
+          money: moneyOf(context),
+          onClose: () => setState(() => scanned = null),
+          onMore: _scanMore,
         ),
       if (secret != null)
         Padding(
