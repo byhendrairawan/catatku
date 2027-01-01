@@ -227,13 +227,18 @@ const featureGuide = <GuideEntry>[
   GuideEntry(
     'Scan struk',
     'Catat',
-    'Memotret struk belanja. Total, toko, tanggal, dan barangnya dibaca '
-        'otomatis di perangkat.',
+    'Memotret struk belanja. Total, toko, tanggal dan jam, barang, pajak, '
+        'potongan, dan cara bayarnya dibaca otomatis di perangkat.',
     steps: [
       'Potret struk dengan terang dan tegak.',
+      'Cocokkan ringkasan Terbaca dari struk dengan kertasnya.',
       'Periksa total dan barangnya, betulkan bila perlu.',
       'Simpan. Fotonya ikut menempel di catatan.',
     ],
+    tip:
+        'Struk panjang bisa difoto dua kali lewat tombol Foto bagian '
+        'berikutnya. Dompet dipilih sendiri bila cara bayarnya cocok, '
+        'mis. Debit BCA ke rekening BCA.',
   ),
   GuideEntry(
     'Catat suara',
