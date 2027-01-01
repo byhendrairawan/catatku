@@ -27,6 +27,19 @@ Future<void> updateHomeWidget({
   streakUntil: streakUntil,
 );
 
+/// Perbarui widget target dan anggaran.
+Future<void> updateGoalWidget({
+  required String label,
+  required String goal,
+  required int percent,
+  required String budget,
+}) => impl.updateGoals(
+  label: label,
+  goal: goal,
+  percent: percent,
+  budget: budget,
+);
+
 /// Panggil [onLaunch] dengan alamat (mis. catatku://catat) saat aplikasi
 /// dibuka dari widget, termasuk bila aplikasi baru dijalankan karenanya.
 void listenHomeWidget(void Function(Uri uri) onLaunch) => impl.listen(onLaunch);

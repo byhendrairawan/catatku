@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wa_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:padding="8dp">
+
+    <TextView
+        android:id="@+id/wa_add"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/widget_add_bg"
+        android:contentDescription="Catat transaksi"
+        android:gravity="center"
+        android:text="+"
+        android:textColor="#0F6B57"
+        android:textSize="32sp"
+        android:textStyle="bold" />
+</FrameLayout>

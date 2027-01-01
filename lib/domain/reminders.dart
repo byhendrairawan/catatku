@@ -412,3 +412,22 @@ List<PlannedReminder> planReminders({
 DateTime _daysBefore(DateTime d, int n) => d.isUtc
     ? d.subtract(Duration(days: n))
     : DateTime(d.year, d.month, d.day - n, d.hour, d.minute, d.second);
+
+/// Jam pengingat mencatat yang pas: satu jam setelah kebiasaan mencatat
+/// terakhir tiap hari, dari [saved] (waktu catatan disimpan, zona waktu
+/// setempat) 30 hari terakhir. Null bila kebiasaannya belum terlihat.
+int? smartRemindHour(Iterable<DateTime> saved, DateTime now) {
+  final since = now.subtract(const Duration(days: 30));
+  final last = <String, DateTime>{};
+  for (final t in saved) {
+    if (t.isBefore(since) || t.isAfter(now)) continue;
+    final k = _ymd(t);
+    final was = last[k];
+    if (was == null || t.isAfter(was)) last[k] = t;
+  }
+  if (last.length < 7) return null;
+  final hours = [for (final t in last.values) t.hour]..sort();
+  // Nilai tengah: satu malam yang larut tidak menggeser kebiasaannya.
+  final usual = hours[hours.length ~/ 2];
+  return (usual + 1).clamp(12, 22);
+}

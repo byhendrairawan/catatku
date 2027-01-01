@@ -602,18 +602,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
           if (s.remindDaily)
+            sw(
+              'sparkle',
+              0xFF7048E8,
+              'Jam pengingat otomatis',
+              'Diatur dari jam kamu biasa mencatat, satu jam sesudahnya',
+              s.remindAuto,
+              (v) {
+                set(() => s.remindAuto = v);
+                unawaited(rescheduleReminders(r));
+              },
+            ),
+          if (s.remindDaily)
             item(
               'clock',
               0xFF1C7ED6,
               'Jam pengingat',
-              'Waktu notifikasi harian',
+              s.remindAuto
+                  ? 'Sekarang diatur otomatis'
+                  : 'Waktu notifikasi harian',
               trailing: val('${two(s.remindHour)}.00'),
               onTap: () async {
                 final v = await choose(context, 'Jam pengingat', [
                   for (var h = 6; h <= 23; h++) (h, '${two(h)}.00'),
                 ], s.remindHour);
                 if (v != null) {
-                  set(() => s.remindHour = v);
+                  // Memilih jam sendiri mematikan jam otomatis.
+                  set(() {
+                    s.remindHour = v;
+                    s.remindAuto = false;
+                  });
                   unawaited(rescheduleReminders(r));
                 }
               },

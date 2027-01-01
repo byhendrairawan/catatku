@@ -9,6 +9,34 @@ rilis, judulnya diganti menjadi nomor versi dan tanggalnya
 
 ## Belum dirilis
 
+## 2.1.0 (2027-01-01)
+
+Celengin yang lebih pintar dan lebih pribadi.
+
+- **Catat dari QRIS**: di pilihan scan ada Scan kode QRIS toko. Nama toko
+  terisi, nominal juga bila QRIS-nya dinamis, dan kategorinya ditebak dari
+  kebiasaanmu atau jenis usahanya. Tidak membayar apa pun.
+- **Prediksi anggaran**: Peringatan belanja menunjukkan anggaran yang
+  kemungkinan habis sebelum periodenya selesai, dari kecepatan belanjamu.
+  Bulan yang tahun lalu lebih boros (Lebaran, akhir tahun) ikut
+  diperhitungkan. Notifikasi dini dikirim saat anggaran sudah separuh
+  terpakai dan diperkirakan tidak cukup.
+- **Kategori dari kebiasaan**: scan struk dan QRIS kini memakai kategori yang
+  biasa kamu pilih untuk toko itu, jadi tebakannya ikut belajar setiap kamu
+  membetulkannya.
+- **Jam pengingat otomatis**: pengingat harian bisa diatur sendiri ke satu jam
+  setelah jam kamu biasa mencatat.
+- **Perjalanan**: anggaran liburan atau mudik dengan tanggalnya sendiri, sisa
+  dan aman per hari, serta kategori terbesarnya.
+- **Proteksi**: daftar asuransi dan BPJS dengan premi dan jatuh tempo, cek
+  cepat perlindungan kesehatan dan jiwa, dan premi tahunan ikut masuk Dana
+  tagihan tahunan.
+- **Kunci buku**: buku tertentu bisa dikunci dengan PIN. Catatannya tidak
+  tampil di Semua buku sebelum dibuka, dan terkunci lagi saat aplikasi
+  terkunci.
+- **Widget baru**: Catat cepat (1x1, satu ketukan) dan Target & anggaran
+  (kemajuan target dan sisa anggaran).
+
 ## 2.0.0 (2027-01-01)
 
 Tampilan baru untuk melihat uangmu, dan Celengin yang terasa lebih hidup.

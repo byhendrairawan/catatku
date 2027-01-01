@@ -11,3 +11,10 @@ Future<void> update({
 }) async {}
 
 void listen(void Function(Uri uri) onLaunch) {}
+
+Future<void> updateGoals({
+  required String label,
+  required String goal,
+  required int percent,
+  required String budget,
+}) async {}

@@ -1,3 +1,5 @@
+import 'guard.dart' show unlockBook;
+
 import 'dart:math' as math;
 
 import 'package:flutter_animate/flutter_animate.dart';
@@ -730,7 +732,9 @@ class BookChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = context.repo;
-    final b = r.book(r.settings.selectedBookId);
+    final sel = r.book(r.settings.selectedBookId);
+    // Buku berkunci yang belum dibuka tampil sebagai Semua buku.
+    final b = sel != null && r.hiddenBooks.contains(sel.id) ? null : sel;
     return MenuAnchor(
       builder: (ctx, ctl, _) => GlassButton(
         icon: PhB.notebook,
@@ -756,11 +760,23 @@ class BookChip extends StatelessWidget {
             trailingIcon: b?.id == x.id
                 ? Icon(PhB.check, size: 16, color: context.c.brand)
                 : null,
-            onPressed: () {
+            onPressed: () async {
+              if (x.locked && !r.unlockedBooks.contains(x.id)) {
+                if (!await unlockBook(context, x)) return;
+              }
               r.settings.selectedBookId = x.id;
-              r.saveSettings();
+              await r.saveSettings();
             },
-            child: Text(x.name),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(x.name),
+                if (x.locked) ...[
+                  const SizedBox(width: 6),
+                  Icon(PhB.lockKey, size: 14, color: context.c.mute),
+                ],
+              ],
+            ),
           ),
         const Divider(height: 8),
         MenuItemButton(

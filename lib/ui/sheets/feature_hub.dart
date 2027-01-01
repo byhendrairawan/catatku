@@ -35,6 +35,7 @@ import 'watch_sheet.dart';
 import 'loan_sheet.dart';
 import 'money_plan_sheets.dart';
 import 'chart_sheets.dart';
+import 'life_sheets.dart';
 import 'plan_tool_sheets.dart';
 import 'form_parts.dart';
 import 'budget_sheets.dart';
@@ -110,6 +111,8 @@ const _alias = {
   'Kalender belanja': 'heatmap setahun hari boros hari tanpa belanja',
   'Peta kategori': 'treemap kotak porsi kategori',
   'Cerita bulanan': 'story instagram slide rangkuman bulan bagikan',
+  'Perjalanan': 'liburan mudik trip wisata anggaran jalan-jalan',
+  'Proteksi': 'asuransi bpjs polis premi jiwa kesehatan',
   'Cek kesehatan': 'skor keuangan dana darurat',
   'Peringatan belanja':
       'boros jajan kopi ngopi kos mahal warning kurangi batas wajar',
@@ -178,6 +181,7 @@ List<(String, List<FeatureTool>)> featureGroups({required bool simple}) => [
       ('Bebas finansial', 'rocket', 0xFF0CA678, openFreedom),
       ('Mampu cicil', 'credit', 0xFFE8590C, openAffordable),
       ('Bagi bonus & THR', 'amplop', 0xFF0CA678, openBonus),
+      ('Perjalanan', 'plane', 0xFF1C7ED6, openTrips),
       ('Bertahan tanpa gaji', 'umbrella', 0xFF1C7ED6, openRunway),
       ('Tabel cicilan', 'list', 0xFFE8590C, openAmortization),
       ('Dana tagihan tahunan', 'cal', 0xFF1C7ED6, openYearlyBills),
@@ -228,6 +232,7 @@ List<(String, List<FeatureTool>)> featureGroups({required bool simple}) => [
       ('Investasi', 'invest', 0xFF0CA678, openInvestments),
       ('Utang', 'handcoins', 0xFFE8590C, openDebts),
       ('Rencana lunas', 'target', 0xFF7048E8, openPayoff),
+      ('Proteksi', 'shield', 0xFF0CA678, openPolicies),
       ('Cicilan kartu', 'credit', 0xFFE8590C, openCardInstallments),
       ('Reimburse', 'receipt', 0xFF1C7ED6, openReimburse),
       ('Rekap SPT', 'scales', 0xFFF59F00, openTaxRecap),

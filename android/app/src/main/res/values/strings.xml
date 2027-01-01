@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="widget_add_desc">Tombol catat transaksi satu ketukan</string>
+    <string name="widget_goal_desc">Kemajuan target tabungan dan sisa anggaran</string>
     <string name="widget_desc">Sisa bulan ini, belanja hari ini, dan tombol catat cepat</string>
     <string name="tile_label">Catat</string>
     <string name="share_failed">Isinya tidak bisa dibuka Celengin</string>

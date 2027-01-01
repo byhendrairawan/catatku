@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
+import '../../domain/budget_forecast.dart';
 import '../../domain/price_watch.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
@@ -11,6 +12,7 @@ import '../../domain/txn_filter.dart';
 import '../screens/history_screen.dart' show openHistory;
 import '../widgets/common.dart';
 import '../widgets/sum_row.dart';
+import 'budget_sheets.dart' show openBudgets;
 import 'form_parts.dart' show panelBody;
 
 /// Peringatan belanja: yang terlalu tinggi bulan ini dan batas tiap jenisnya.
@@ -187,6 +189,36 @@ class WatchSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
+          ],
+          if ([
+                for (final f in budgetForecasts(r, DateTime.now()))
+                  if (f.tight) f,
+              ]
+              case final soon when soon.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text('Anggaran yang kemungkinan habis', style: text.titleSmall),
+            const SizedBox(height: 4),
+            Text(
+              'Dari kecepatan belanjamu sejak awal periode.',
+              style: TextStyle(color: c.mute, fontSize: 13),
+            ),
+            const SizedBox(height: 8),
+            MenuCard(
+              children: [
+                for (final f in soon)
+                  MenuRow(
+                    icon: 'pie',
+                    color: 0xFFD92D20,
+                    title: f.budget.name,
+                    line: f.spent >= f.cap
+                        ? 'Sudah habis: ${m.tight(f.spent)} dari ${m.tight(f.cap)}'
+                        : 'Kemungkinan habis ${fshort(f.runOut!)}, '
+                              'sebelum ${fshort(f.end)}'
+                              '${f.season > 1.15 ? '. Tahun lalu bulan ini juga lebih boros' : ''}',
+                    onTap: () => openBudgets(context),
+                  ),
+              ],
+            ),
           ],
           if (priceRises(r, DateTime.now()) case final up
               when up.isNotEmpty) ...[

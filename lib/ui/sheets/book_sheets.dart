@@ -10,6 +10,7 @@ import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../data/seed.dart';
 import '../../data/txn_links.dart' show purgeForeign;
+import '../widgets/guard.dart' show confirmIdentity;
 import '../widgets/common.dart';
 import '../widgets/money_card.dart' show moneyCardColors;
 import 'form_parts.dart';
@@ -167,6 +168,33 @@ class _BookEditorState extends State<BookEditor> {
               subtitle: const Text('Disembunyikan dari pilihan catat'),
               value: b.archived,
               onChanged: (v) => setState(() => b.archived = v),
+            ),
+          if (widget.existing != null)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Kunci buku ini'),
+              subtitle: const Text(
+                'Butuh PIN untuk dibuka; catatannya tidak tampil di Semua buku '
+                'sebelum dibuka',
+              ),
+              value: b.locked,
+              onChanged: (v) async {
+                if (v && r.settings.pin.isEmpty) {
+                  return toast(
+                    context,
+                    'Pasang PIN dulu di Pengaturan, lalu kunci bukunya.',
+                  );
+                }
+                if (!v &&
+                    !await confirmIdentity(
+                      context,
+                      'Buka kunci buku',
+                      always: true,
+                    )) {
+                  return;
+                }
+                setState(() => b.locked = v);
+              },
             ),
           if (widget.existing != null && !b.business)
             ListTile(
