@@ -15,7 +15,7 @@
 import { type Deps, handleUpdate, runCron } from "./lib/bot.ts";
 import { geminiReader } from "./lib/receipt.ts";
 import { RestStore } from "./lib/store.ts";
-import { BotApi, COMMANDS } from "./lib/telegram.ts";
+import { BotApi, COMMANDS, ensureCommands } from "./lib/telegram.ts";
 
 function env(name: string): string {
   return Deno.env.get(name) ?? "";
@@ -91,7 +91,13 @@ Deno.serve(async (req) => {
     if (!same(req.headers.get("x-cron-secret") ?? "", cron)) {
       return new Response("Kunci salah", { status: 403 });
     }
-    const sent = await runCron(deps());
+    const d = deps();
+    const sent = await runCron(d);
+    try {
+      await ensureCommands(d.tg as BotApi);
+    } catch (e) {
+      console.error("menu", e);
+    }
     return Response.json({ ok: true, sent });
   }
 

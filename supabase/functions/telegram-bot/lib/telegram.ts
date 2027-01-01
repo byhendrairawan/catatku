@@ -114,3 +114,20 @@ export const COMMANDS = [
   { command: "bantuan", description: "Cara memakai bot" },
   { command: "putus", description: "Putuskan dari akun Celengin" },
 ];
+
+type Cmd = { command: string; description: string };
+
+/** Memasang menu perintah bila yang terpasang di Telegram berbeda dari
+ * [COMMANDS], supaya perintah baru muncul tanpa memanggil /setup lagi.
+ * Mengembalikan true bila menu diganti. */
+export async function ensureCommands(
+  api: { call(method: string, body: unknown): Promise<any> },
+  want: Cmd[] = COMMANDS,
+): Promise<boolean> {
+  const have = (await api.call("getMyCommands", {})) as Cmd[] | null;
+  const key = (l: Cmd[]) =>
+    JSON.stringify(l.map((c) => [c.command, c.description]));
+  if (key(have ?? []) === key(want)) return false;
+  await api.call("setMyCommands", { commands: want });
+  return true;
+}

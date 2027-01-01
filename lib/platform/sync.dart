@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import '../data/vault.dart';
+import 'device.dart';
 import 'photo_sync.dart';
 import 'shared_book.dart';
 import 'sync_core.dart';
@@ -414,10 +415,29 @@ class SyncService extends ChangeNotifier {
     _debounce = Timer(const Duration(seconds: 3), syncNow);
   }
 
-  Future<void> syncNow() {
+  /// Sinkron otomatis ditunda saat memakai data seluler bila pengguna memilih
+  /// hemat kuota. Sinkron yang diminta langsung ([manual]) tetap jalan.
+  bool heldForData = false;
+
+  /// Untuk tes: menggantikan pemeriksaan jaringan berkuota.
+  @visibleForTesting
+  static Future<bool> Function() metered = Device.metered;
+
+  Future<void> syncNow({bool manual = false}) async {
     final core = _core;
     final v = _vault;
-    if (core == null || v == null || user == null) return Future.value();
+    if (core == null || v == null || user == null) return;
+    if (!manual && repo.settings.syncWifiOnly && await metered()) {
+      if (!heldForData) {
+        heldForData = true;
+        notifyListeners();
+      }
+      return;
+    }
+    if (heldForData) {
+      heldForData = false;
+      notifyListeners();
+    }
     if (_running) {
       _again = true;
       return _inflight;

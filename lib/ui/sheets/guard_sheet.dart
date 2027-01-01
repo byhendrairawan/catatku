@@ -18,12 +18,15 @@ List<Odd> oddNotes(Repository r) {
 }
 
 /// Kalimat peringatan untuk [t] yang baru disimpan. Null bila wajar.
+/// Peringatan setelah menyimpan catatan yang sama persis dengan yang sudah ada.
+const twinWarning = 'Catatan yang sama sudah ada';
+
 String? oddWarning(BuildContext context, Repository r, Txn t) {
   final x = oddNotes(r).where((x) => x.txns.any((y) => y.id == t.id));
   final m = moneyOf(context);
   return switch (x.firstOrNull) {
     null => null,
-    final o when o.kind == OddKind.twin => 'Catatan yang sama sudah ada',
+    final o when o.kind == OddKind.twin => twinWarning,
     final o when o.kind == OddKind.zeros =>
       '${m.tight(t.amount)}? Biasanya sekitar ${m.tight(o.usual)}',
     _ => '${m.tight(t.amount)} jauh di atas biasanya',

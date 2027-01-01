@@ -712,7 +712,14 @@ class _TxnEditorState extends State<TxnEditor> {
     messenger.showSnackBar(
       SnackBar(
         content: Text(warn ?? (isNew ? 'Tersimpan' : 'Diperbarui')),
-        action: high != null
+        action: isNew && odd == twinWarning
+            ? SnackBarAction(
+                label: 'Hapus yang baru',
+                onPressed: () {
+                  if (nav.mounted) deleteTxnWithUndo(nav.context, d);
+                },
+              )
+            : high != null
             ? SnackBarAction(
                 label: 'Saran',
                 onPressed: () {
