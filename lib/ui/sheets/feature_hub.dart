@@ -33,6 +33,7 @@ import 'kas_sheet.dart';
 import 'level_sheet.dart';
 import 'watch_sheet.dart';
 import 'loan_sheet.dart';
+import 'money_plan_sheets.dart';
 import 'form_parts.dart';
 import 'budget_sheets.dart';
 import 'recurring_sheets.dart';
@@ -89,6 +90,11 @@ const _alias = {
   'Acara': 'nikah mudik syukuran',
   'Simulasi cicilan': 'kpr kredit pinjaman bunga paylater',
   'Masa depan': 'pensiun dana sekolah',
+  'Bebas finansial': 'fire pensiun dini financial freedom passive income',
+  'Mampu cicil': 'kpr kredit rumah motor mobil dsr batas cicilan',
+  'Bagi bonus & THR': 'thr bonus gaji ke-13 rezeki tambahan',
+  'Bocor halus': 'kopi jajan latte pengeluaran kecil boros',
+  'Biaya hidup': 'inflasi kenaikan harga tahun lalu',
   'Cek kesehatan': 'skor keuangan dana darurat',
   'Peringatan belanja':
       'boros jajan kopi ngopi kos mahal warning kurangi batas wajar',
@@ -154,6 +160,9 @@ List<(String, List<FeatureTool>)> featureGroups({required bool simple}) => [
       ('Arisan', 'arisan', 0xFFAE3EC9, openArisans),
       ('Simulasi cicilan', 'percent', 0xFFE8590C, openLoan),
       ('Masa depan', 'hourglass', 0xFFF59F00, (c) => openFuture(c)),
+      ('Bebas finansial', 'rocket', 0xFF0CA678, openFreedom),
+      ('Mampu cicil', 'credit', 0xFFE8590C, openAffordable),
+      ('Bagi bonus & THR', 'amplop', 0xFF0CA678, openBonus),
     ],
   ),
   (
@@ -167,6 +176,8 @@ List<(String, List<FeatureTool>)> featureGroups({required bool simple}) => [
       ('Kilas balik', 'sparkle', 0xFF9C2A6E, openRecap),
       ('Bandingkan bulan', 'scales', 0xFF1C7ED6, openCompare),
       ('Perkiraan', 'trend', 0xFF0CA678, openForecast),
+      ('Bocor halus', 'coin', 0xFFE8590C, openLeaks),
+      ('Biaya hidup', 'trend', 0xFFD92D20, openLivingCost),
       ('Riwayat', 'list', 0xFF1C7ED6, openHistory),
       ('Penjaga catatan', 'shield', 0xFF0CA678, openGuard),
       if (!simple) ('Asisten', 'asisten', 0xFF7048E8, openAssistant),
