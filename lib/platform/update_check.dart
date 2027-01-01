@@ -7,6 +7,8 @@ import '../data/models.dart' show ymd;
 import '../core/version.dart';
 import '../data/repository.dart';
 import '../domain/update.dart';
+import 'backup.dart' show exportBytes;
+import 'files.dart' show autoBackup;
 import 'notify.dart';
 import 'update_install.dart';
 import 'install_kind_web.dart' if (dart.library.io) 'install_kind_io.dart';
@@ -200,6 +202,16 @@ class Updater extends ChangeNotifier {
           await Notifier.requestPermission();
         } catch (e) {
           debugPrint('Izin pemberitahuan: $e');
+        }
+      }
+      // Cadangan dulu: bila pemasangan terhenti di tengah jalan, data tetap
+      // bisa dipulihkan dari Pengaturan > Cadangan. Gagal mencadangkan tidak
+      // menghalangi pembaruan.
+      if (r.worthBackup) {
+        try {
+          await autoBackup(await exportBytes(r));
+        } catch (e) {
+          debugPrint('Cadangan sebelum pembaruan: $e');
         }
       }
       r.settings.extra['upd_target'] = version;

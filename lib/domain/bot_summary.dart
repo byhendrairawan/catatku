@@ -137,6 +137,18 @@ Map<String, dynamic> buildBotSummary(Repository r, DateTime now) {
       'daysLeft': ins.daysLeft,
       'top': top(a.inRange(month), 5),
     },
+    // Bulan lalu, untuk laporan bulanan bot di awal bulan.
+    'prev': () {
+      final pm = a.range(PeriodType.month, -1);
+      return {
+        'label': '${bulanPanjang[pm.start.month - 1]} ${pm.start.year}',
+        'from': ymd(pm.start),
+        'to': ymd(pm.end),
+        'out': sumKind(a.inRange(pm), TxKind.expense),
+        'in': sumKind(a.inRange(pm), TxKind.income),
+        'top': top(a.inRange(pm), 5),
+      };
+    }(),
     'budgets': [
       for (final b in r.budgets)
         () {

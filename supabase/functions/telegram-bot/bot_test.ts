@@ -19,8 +19,20 @@ import { parseQuick, parseQuickMany, toAmount } from "./lib/parse.ts";
 import { parseGuess } from "./lib/receipt.ts";
 import { b64decode, b64encode, openForTest, seal } from "./lib/seal.ts";
 import type { Link, Store } from "./lib/store.ts";
-import { dailyReport, localNow, money, type Summary } from "./lib/summary.ts";
-import { BotApi, type Telegram, type TgUpdate } from "./lib/telegram.ts";
+import {
+  dailyReport,
+  localNow,
+  money,
+  monthlyReport,
+  type Summary,
+} from "./lib/summary.ts";
+import {
+  BotApi,
+  COMMANDS,
+  ensureCommands,
+  type Telegram,
+  type TgUpdate,
+} from "./lib/telegram.ts";
 
 // ------------------------------------------------------------ alat bantu
 
@@ -825,4 +837,58 @@ Deno.test("kiriman ulang dari Telegram tidak tercatat dua kali", async () => {
   assertEquals(tg.out.length, replies);
   await handleUpdate(msg("kopi 18rb"), d);
   assertEquals(store.inbox.length, 2);
+});
+
+Deno.test("laporan bulan lalu dikirim sekali di awal bulan (v1.95)", async () => {
+  const { store, tg, d } = await setup();
+  const l = link({ summary_enabled: true });
+  store.links_.push(l);
+  const prev = {
+    label: "Desember 2026",
+    from: "2026-12-01",
+    to: "2026-12-31",
+    out: 3000000,
+    in: 5000000,
+    top: [["Makanan", 1200000]] as [string, number][],
+  };
+  store.summaries.set(
+    "u1",
+    summary({ today: "2027-01-01", budgets: [], bills: [], prev }),
+  );
+  // 1 Jan 2027 jam 20 WIB.
+  const at = (day: number) => new Date(Date.UTC(2027, 0, day, 13, 5));
+  await cronFor(l, at(1), d);
+  const m = tg.out.find((x) => x.html.includes("Laporan Desember 2026"));
+  assert(m);
+  assertStringIncludes(m.html, "Selisih: Rp2.000.000");
+  assertStringIncludes(m.html, "Tersisa 40% dari pemasukan");
+  tg.out = [];
+  await cronFor(l, at(2), d);
+  assert(!tg.out.some((x) => x.html.includes("Laporan")));
+
+  // Belum ada periode yang berakhir: tidak ada laporan.
+  assertEquals(monthlyReport(summary({ prev }), "2026-12-08"), null);
+  // Periode gajian yang berakhir kemarin juga dilaporkan.
+  const s2 = summary({
+    month: { ...summary().month, from: "2026-11-25", to: "2026-12-24" },
+  });
+  assertEquals(monthlyReport(s2, "2026-12-25")?.to, "2026-12-24");
+});
+
+Deno.test("menu perintah diperbarui hanya bila berbeda (v1.95)", async () => {
+  const calls: string[] = [];
+  let have: unknown = [{ command: "saldo", description: "lama" }];
+  const api = {
+    call(method: string, body: unknown) {
+      calls.push(method);
+      if (method === "getMyCommands") return Promise.resolve(have);
+      have = (body as { commands: unknown }).commands;
+      return Promise.resolve(true);
+    },
+  };
+  assertEquals(await ensureCommands(api), true);
+  assertEquals(calls, ["getMyCommands", "setMyCommands"]);
+  assertEquals(await ensureCommands(api), false);
+  assertEquals(calls.length, 3);
+  assertEquals((have as unknown[]).length, COMMANDS.length);
 });

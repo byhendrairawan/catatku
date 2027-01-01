@@ -141,7 +141,7 @@ class BankMark {
   /// Ejaan lain yang sering diketik, mis. "Sea Bank", "Mandiri Livin".
   final List<String> aliases;
 
-  String? get asset => logo == null ? null : 'assets/banks/$logo.png';
+  String? get asset => logo == null ? null : 'assets/banks/$logo.webp';
 
   int get color =>
       accountPresets.firstWhere((p) => p.$1 == key, orElse: () => _fallback).$3;

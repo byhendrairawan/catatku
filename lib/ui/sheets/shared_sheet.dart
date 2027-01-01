@@ -17,7 +17,7 @@ import '../../data/repository.dart';
 import '../../domain/calc.dart';
 import '../../domain/errors.dart';
 import '../../domain/family.dart';
-import '../../platform/invoice_pdf.dart' show canShareFiles;
+import '../../platform/share_files.dart' show canShareFiles;
 import '../../platform/shared_book.dart';
 import '../../platform/sync.dart';
 import '../widgets/common.dart';
@@ -194,7 +194,7 @@ class _JoinBookSheetState extends State<JoinBookSheet> {
       final shared = _service;
       if (shared == null) throw 'Masuk ke Sinkronisasi dulu';
       final b = await shared.join(code.text, me);
-      unawaited(s?.syncNow());
+      unawaited(s?.syncNow(manual: true));
       if (!mounted) return;
       Navigator.pop(context);
       toast(context, 'Bergabung ke buku ${b.name}');
@@ -317,7 +317,7 @@ class _SharedBookSheetState extends State<SharedBookSheet> {
     if (me.isEmpty) return setState(() => err = 'Isi namamu dulu');
     await _run((s, b) async {
       await s.create(b, me);
-      unawaited(SyncService.instance?.syncNow());
+      unawaited(SyncService.instance?.syncNow(manual: true));
       if (mounted) await _load();
     });
   }

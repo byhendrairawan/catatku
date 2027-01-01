@@ -238,3 +238,18 @@ revoke all on function public.shared_create(uuid, text),
 grant execute on function public.shared_create(uuid, text),
   public.shared_invite(uuid, text), public.shared_join(uuid, text, text)
   to authenticated;
+
+-- Buku bersama seketika (v1.95): aplikasi mendengarkan perubahan shared_items
+-- lewat Realtime. Realtime tetap memeriksa kebijakan "anggota baca", jadi yang
+-- menerima tanda perubahan hanya anggota buku itu; isinya tetap terenkripsi.
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (
+       select 1 from pg_publication_tables
+       where pubname = 'supabase_realtime'
+         and schemaname = 'public' and tablename = 'shared_items'
+     ) then
+    alter publication supabase_realtime add table public.shared_items;
+  end if;
+end $$;

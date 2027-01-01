@@ -56,6 +56,12 @@ class Settings {
   set simple(bool v) => extra['simple'] = v;
 
   /// Urutan kartu Beranda dan kartu yang disembunyikan.
+  /// Hemat kuota: sinkron otomatis hanya lewat Wi-Fi, tidak lewat data
+  /// seluler atau hotspot. Sinkron yang diminta langsung tetap jalan.
+  bool get syncWifiOnly => extra['sync_wifi'] as bool? ?? false;
+  set syncWifiOnly(bool v) =>
+      v ? extra['sync_wifi'] = true : extra.remove('sync_wifi');
+
   /// Foto struk ikut disimpan ke berkas cadangan dan Google Drive.
   bool get backupPhotos => extra['backup_photos'] as bool? ?? true;
   set backupPhotos(bool v) => extra['backup_photos'] = v;

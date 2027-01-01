@@ -39,6 +39,11 @@ const bankApps = <String, String>{
   'id.dana': 'DANA',
   'com.shopeepay.id': 'ShopeePay',
   'id.flip': 'Flip',
+  'com.dwidasa.bpdbali.mb.android': 'BPD Bali Mobile',
+  'com.dwidasa.bjtm.mb.android': 'JConnect',
+  'id.co.bankfama.android': 'superbank',
+  'com.telkom.mwallet': 'LinkAja',
+  'com.ada.astrapay': 'AstraPay',
 };
 
 /// Nama lain banknya, untuk mencocokkan nama dompet.
@@ -55,6 +60,8 @@ const _bankNames = <String, List<String>>{
   'net.myinfosys.PermataMobileX': ['permata'],
   'com.maybank2u.life': ['maybank'],
   'com.alloapp.yump': ['allo'],
+  'com.dwidasa.bpdbali.mb.android': ['bpd bali', 'bank bpd bali'],
+  'com.dwidasa.bjtm.mb.android': ['bank jatim', 'jatim'],
 };
 
 /// Calon catatan dari satu notifikasi, menunggu disetujui.

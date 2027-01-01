@@ -17,7 +17,7 @@ import '../../domain/tax_recap.dart';
 import '../../platform/files.dart';
 import '../../platform/notify.dart';
 import '../../platform/services.dart' show rescheduleReminders;
-import '../../platform/tax_pdf.dart';
+import '../../platform/tax_pdf.dart' deferred as tax_pdf;
 import '../../platform/tax_xlsx.dart';
 import '../widgets/common.dart';
 import '../widgets/guard.dart';
@@ -76,11 +76,13 @@ class _TaxSheetState extends State<TaxSheet> {
     }
     setState(() => busy = true);
     try {
+      if (!excel) await tax_pdf.loadLibrary();
+      if (!mounted) return;
       final t = context.repo.taxYear(x.year);
       final m = moneyOf(context);
       final ok = await saveFile(
         'rekap-spt-${x.year}.${excel ? 'xlsx' : 'pdf'}',
-        excel ? buildTaxXlsx(x, t, m) : await buildTaxPdf(x, t, m),
+        excel ? buildTaxXlsx(x, t, m) : await tax_pdf.buildTaxPdf(x, t, m),
         mime: excel
             ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
             : 'application/pdf',

@@ -74,6 +74,11 @@ class BankListener : NotificationListenerService() {
             "id.dana",
             "com.shopeepay.id",
             "id.flip",
+            "com.dwidasa.bpdbali.mb.android",
+            "com.dwidasa.bjtm.mb.android",
+            "id.co.bankfama.android",
+            "com.telkom.mwallet",
+            "com.ada.astrapay",
         )
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

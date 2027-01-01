@@ -9,7 +9,8 @@ import '../../data/business_ops.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart' show newId;
 import '../../domain/business.dart';
-import '../../platform/invoice_pdf.dart';
+import '../../platform/invoice_pdf.dart' deferred as pdf;
+import '../../platform/share_files.dart';
 import '../widgets/common.dart';
 import 'contact_editor.dart';
 import 'form_parts.dart';
@@ -114,7 +115,8 @@ class InvoiceDetail extends StatelessWidget {
 
   Future<void> _share(BuildContext context, Invoice inv) async {
     final r = context.repo;
-    final bytes = await buildInvoicePdf(r, inv);
+    await pdf.loadLibrary();
+    final bytes = await pdf.buildInvoicePdf(r, inv);
     final ok = await shareInvoicePdf(
       bytes,
       '${inv.number}.pdf',
@@ -127,8 +129,9 @@ class InvoiceDetail extends StatelessWidget {
 
   Future<void> _receipt(BuildContext context, Invoice inv) async {
     final r = context.repo;
+    await pdf.loadLibrary();
     final ok = await shareInvoicePdf(
-      await buildReceiptPdf(r, inv),
+      await pdf.buildReceiptPdf(r, inv),
       'struk-${inv.number}.pdf',
       invoiceText(r, inv),
     );

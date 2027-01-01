@@ -25,6 +25,15 @@ export interface Summary {
     daysLeft: number;
     top: Top;
   };
+  /** Bulan lalu; tidak ada di ringkasan dari aplikasi versi lama. */
+  prev?: {
+    label: string;
+    from: string;
+    to: string;
+    out: number;
+    in: number;
+    top: Top;
+  };
   budgets: {
     id: string;
     n: string;
@@ -263,4 +272,33 @@ export function weeklyReport(s: Summary, today: string): string | null {
     );
   }
   return parts.join("\n");
+}
+
+/** Laporan bulan yang baru berakhir, dikirim di hari-hari pertama bulan baru.
+ * Periode bulan bisa mulai tanggal berapa pun (tanggal gajian), jadi yang
+ * dicari adalah periode yang selesai dalam tiga hari terakhir. */
+export function monthlyReport(
+  s: Summary,
+  today: string,
+): { to: string; text: string } | null {
+  const ended = (to?: string) => !!to && to < today && to >= addDays(today, -3);
+  const m = ended(s.prev?.to)
+    ? s.prev!
+    : ended(s.month.to)
+    ? { ...s.month, from: s.month.from!, to: s.month.to! }
+    : null;
+  if (!m) return null;
+  const parts = [
+    `🗓 <b>Laporan ${esc(m.label)}</b>`,
+    `Keluar: ${money(m.out, s.cur)}`,
+    `Masuk: ${money(m.in, s.cur)}`,
+    `Selisih: ${money(m.in - m.out, s.cur)}`,
+  ];
+  if (m.top.length) parts.push(`Terbesar:\n${topLines(m.top, s.cur, 5)}`);
+  if (m.in > 0 && m.in >= m.out) {
+    parts.push(
+      `Tersisa ${Math.round(((m.in - m.out) / m.in) * 100)}% dari pemasukan.`,
+    );
+  }
+  return { to: m.to, text: parts.join("\n") };
 }

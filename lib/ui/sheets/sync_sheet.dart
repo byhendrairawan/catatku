@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/format.dart';
 import '../../core/ph.dart';
 import '../../core/theme.dart';
+import '../../platform/device.dart';
 import '../../platform/sync.dart';
 import '../widgets/common.dart';
 import 'account_sheets.dart';
@@ -318,6 +319,24 @@ class _SyncSheetState extends State<SyncSheet> {
             : 'Perbarui Celengin di semua perangkat dulu sebelum dinyalakan.',
       ),
     ),
+    if (Device.supported)
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        value: svc.repo.settings.syncWifiOnly,
+        onChanged: (v) => run(() async {
+          svc.repo.settings.syncWifiOnly = v;
+          await svc.repo.saveSettings();
+          if (!v) unawaited(svc.syncNow());
+        }),
+        title: const Text('Hemat kuota'),
+        subtitle: Text(
+          svc.heldForData
+              ? 'Sedang memakai data seluler, jadi sinkron menunggu Wi-Fi. '
+                    'Tombol di bawah tetap menyinkronkan sekarang.'
+              : 'Sinkron otomatis hanya lewat Wi-Fi, tidak lewat data seluler '
+                    'atau hotspot.',
+        ),
+      ),
     if (svc.photosFull)
       Text(
         'Ruang foto di server sudah penuh. Foto yang belum terkirim tetap ada '
@@ -326,7 +345,9 @@ class _SyncSheetState extends State<SyncSheet> {
       ),
     const SizedBox(height: 10),
     FilledButton.icon(
-      onPressed: svc.state == SyncState.syncing ? null : svc.syncNow,
+      onPressed: svc.state == SyncState.syncing
+          ? null
+          : () => svc.syncNow(manual: true),
       icon: const Icon(PhB.arrowsClockwise),
       label: const Text('Sinkronkan sekarang'),
     ),

@@ -14,6 +14,7 @@ import {
   freshness,
   localNow,
   money,
+  monthlyReport,
   monthText,
   saldoText,
   type Summary,
@@ -440,6 +441,10 @@ export async function cronFor(link: Link, now: Date, d: Deps): Promise<number> {
   }
 
   if (hour === link.daily_hour) {
+    // Laporan bulan lalu sekali di awal bulan baru, ikut pilihan laporan
+    // mingguan supaya tidak perlu pengaturan baru.
+    const mr = s && link.weekly ? monthlyReport(s, today) : null;
+    if (mr && await once(`monthly:${mr.to}`)) out.push(mr.text);
     // Ringkasan mingguan tiap Senin, sebelum ringkasan harian.
     if (s && link.weekly && weekday === 1 && await once(`weekly:${today}`)) {
       const w = weeklyReport(s, today);

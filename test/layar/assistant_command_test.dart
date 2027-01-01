@@ -361,7 +361,8 @@ void main() {
       await _settle(t);
     }
 
-    await say('berapa kali gojek tahun ini?');
+    // Tahun ditulis langsung: datanya tahun 2026, hari uji bisa tahun berapa saja.
+    await say('berapa kali gojek tahun 2026?');
     expect(find.textContaining('2 kali'), findsOneWidget);
     await say('pindahkan semua gojek ke transportasi');
     expect(r.txn('t1')!.categoryId, 'other');

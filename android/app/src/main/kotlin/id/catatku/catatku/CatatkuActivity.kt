@@ -1,6 +1,7 @@
 package id.catatku.catatku
 
 import android.content.Intent
+import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -84,6 +85,13 @@ class CatatkuActivity : FlutterFragmentActivity() {
               "icon" -> result.success(AppIcon.current(this))
               "setIcon" ->
                   result.success(runCatching { AppIcon.choose(this, "${call.arguments}") }.getOrDefault(false))
+              // Data seluler atau hotspot: dianggap berkuota.
+              "metered" ->
+                  result.success(
+                      runCatching {
+                            (getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager).isActiveNetworkMetered
+                          }
+                          .getOrDefault(false))
               else -> result.notImplemented()
             }
           }

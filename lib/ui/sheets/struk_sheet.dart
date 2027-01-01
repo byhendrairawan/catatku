@@ -11,7 +11,7 @@ import '../../core/scope.dart';
 import '../../core/theme.dart';
 import '../../domain/calc.dart';
 import '../../domain/month_receipt.dart';
-import '../../platform/invoice_pdf.dart' show canShareFiles, sharePng;
+import '../../platform/share_files.dart' show canShareFiles, sharePng;
 import '../widgets/common.dart';
 import '../widgets/paper.dart';
 import 'form_parts.dart' show panelBody;

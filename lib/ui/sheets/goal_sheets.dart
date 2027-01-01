@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
+import '../../domain/goal_auto.dart';
 import '../../core/icons.dart';
 import '../../core/look.dart';
 import '../../core/ph.dart';
@@ -656,6 +657,34 @@ class _GoalEditorState extends State<GoalEditor> {
           g.deadline,
           (d) => setState(() => g.deadline = d),
         ),
+        const SizedBox(height: 8),
+        Text(
+          'Sisihkan otomatis saat gajian',
+          style: TextStyle(color: context.c.mute, fontSize: 13),
+        ),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final p in [0, ...goalAutoChoices])
+              ChoiceChip(
+                label: Text(p == 0 ? 'Tidak' : '$p%'),
+                selected: goalAutoPct(g) == p,
+                onSelected: (_) => setState(() => setGoalAutoPct(g, p)),
+              ),
+          ],
+        ),
+        if (goalAutoPct(g) > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              'Tiap mencatat gaji, ${goalAutoPct(g)}% langsung dicatat sebagai '
+              'setoran ke target ini di dompet tempat gajinya masuk.',
+              style: TextStyle(color: context.c.mute, fontSize: 12),
+            ),
+          ),
+        const SizedBox(height: 8),
         IconColorPicker(
           icons: goalIconKeys,
           icon: g.icon,

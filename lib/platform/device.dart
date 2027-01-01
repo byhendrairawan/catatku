@@ -32,6 +32,10 @@ class Device {
     }
   }
 
+  /// Tersambung lewat jaringan berkuota (data seluler atau hotspot). Selain
+  /// Android selalu false.
+  static Future<bool> metered() async => await _call<bool>('metered') ?? false;
+
   static Future<String> icon() async => await _call<String>('icon') ?? 'zamrud';
 
   static Future<bool> setIcon(String name) async =>

@@ -5,7 +5,7 @@ import '../../core/scope.dart';
 import '../../domain/calc.dart';
 import '../../domain/errors.dart';
 import '../../platform/files.dart';
-import '../../platform/report.dart';
+import '../../platform/report.dart' deferred as report;
 import '../widgets/common.dart';
 import 'form_parts.dart';
 
@@ -44,7 +44,13 @@ Future<void> openReport(BuildContext context) async {
   }
   toast(context, 'Menyiapkan laporan…');
   try {
-    final bytes = await buildReport(r, range, title: title, yearly: yearly);
+    await report.loadLibrary();
+    final bytes = await report.buildReport(
+      r,
+      range,
+      title: title,
+      yearly: yearly,
+    );
     final name = '${title.toLowerCase().replaceAll(' ', '-')}.pdf';
     final ok = await saveFile(name, bytes, mime: 'application/pdf');
     if (ok && context.mounted) toast(context, 'Laporan disimpan: $name');
