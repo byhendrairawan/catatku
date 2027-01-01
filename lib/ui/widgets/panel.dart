@@ -10,6 +10,8 @@ export 'segmented.dart' show Segmented;
 import '../../core/ph.dart';
 import '../../core/scope.dart';
 import '../../core/theme.dart';
+import '../../domain/feature_guide.dart' show guideFor;
+import '../sheets/guide_sheet.dart' show openGuide;
 import 'badges.dart';
 import 'brand.dart';
 import 'cards.dart';
@@ -114,6 +116,13 @@ class PanelHeader extends StatelessWidget {
           ),
         ),
         ?trailing,
+        // Panduan fitur ini, bila ada.
+        if (guideFor(title) != null)
+          IconButton(
+            tooltip: 'Cara pakai',
+            onPressed: () => openGuide(context, focus: title),
+            icon: Icon(PhB.info, color: context.c.mute),
+          ),
         IconButton(
           tooltip: 'Tutup',
           onPressed: () => Navigator.of(context).maybePop(),

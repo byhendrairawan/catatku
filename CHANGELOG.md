@@ -9,6 +9,12 @@ rilis, judulnya diganti menjadi nomor versi dan tanggalnya
 
 ## Belum dirilis
 
+## 1.96.0 (2027-01-01)
+
+- **Panduan & glosarium**: fungsi setiap fitur, letaknya, dan cara memakainya langkah demi langkah, plus arti istilah seperti kantong, anggaran bergulir, nisab, atau kekayaan bersih. Bisa dicari, dan tiap fitur punya tombol untuk langsung membukanya. Ada di Pengaturan > Kelola dan di Semua fitur.
+- **Tombol Cara pakai** di judul lembar setiap fitur, membuka panduan fitur itu tanpa meninggalkan lembarnya.
+- Pencarian di Semua fitur kini juga mencari di penjelasan fiturnya.
+
 ## 1.95.0 (2027-01-01)
 
 - **Buku bersama langsung terbarui**: catatan anggota keluarga muncul dalam beberapa detik, tidak lagi menunggu sampai 2 menit. Yang dikirim server hanya tanda ada perubahan; isinya tetap terenkripsi.
