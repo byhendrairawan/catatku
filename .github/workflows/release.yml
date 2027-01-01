@@ -154,6 +154,8 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter build web --release --no-web-resources-cdn --base-href /catatku/
+      - name: Uji jalan versi web di Chrome
+        run: tool/web_smoke.sh build/web /catatku/
       - name: Terbitkan ke cabang gh-pages
         env:
           GH_TOKEN: ${{ github.token }}
