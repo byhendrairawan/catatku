@@ -17,7 +17,7 @@ import 'recurring_sheets.dart' show RecurringEditor;
 import 'form_parts.dart' show panelBody, parseAmount;
 import 'input_parts.dart' show fmtInput, moneyField;
 
-Forecast _forecast(Repository r, int days, {bool withDaily = true}) {
+Forecast forecastOf(Repository r, int days, {bool withDaily = true}) {
   final now = DateTime.now();
   return r.memo(
     'forecast:${ymd(now)}:$days:$withDaily',
@@ -51,7 +51,7 @@ Forecast _forecast(Repository r, int days, {bool withDaily = true}) {
 
 /// Ada yang bisa diperkirakan (saldo, jadwal, atau kebiasaan belanja).
 bool hasForecast(Repository r) {
-  final f = _forecast(r, 30);
+  final f = forecastOf(r, 30);
   return f.events.isNotEmpty || (f.start != 0 && f.dailySpend > 0);
 }
 
@@ -112,7 +112,7 @@ class ForecastCard extends StatelessWidget {
   const ForecastCard({super.key});
   @override
   Widget build(BuildContext context) {
-    final f = _forecast(context.repo, 30);
+    final f = forecastOf(context.repo, 30);
     final m = moneyOf(context);
     return SectionCard(
       title: 'Perkiraan saldo',
@@ -254,11 +254,11 @@ class _ForecastSheetState extends State<ForecastSheet> {
   Widget build(BuildContext context) {
     final r = context.repo;
     final m = moneyOf(context);
-    final plan = _forecast(r, days, withDaily: daily);
+    final plan = forecastOf(r, days, withDaily: daily);
     final f = ideas.isEmpty && cut == 0
         ? plan
         : tryWhatIf(plan, ideas, cut: cut);
-    final usual = daily ? plan.dailySpend : _forecast(r, days).dailySpend;
+    final usual = daily ? plan.dailySpend : forecastOf(r, days).dailySpend;
     Widget stat(String label, int v) => Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

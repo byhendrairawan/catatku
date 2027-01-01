@@ -36,6 +36,10 @@ class Device {
   /// Android selalu false.
   static Future<bool> metered() async => await _call<bool>('metered') ?? false;
 
+  /// Warna utama wallpaper (Android 12 ke atas), null bila tidak ada.
+  static Future<int?> wallpaperColor() async =>
+      await _call<int>('wallpaperColor');
+
   static Future<String> icon() async => await _call<String>('icon') ?? 'zamrud';
 
   static Future<bool> setIcon(String name) async =>

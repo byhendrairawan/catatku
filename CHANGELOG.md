@@ -9,6 +9,28 @@ rilis, judulnya diganti menjadi nomor versi dan tanggalnya
 
 ## Belum dirilis
 
+## 2.0.0 (2027-01-01)
+
+Tampilan baru untuk melihat uangmu, dan Celengin yang terasa lebih hidup.
+
+- **Kalender arus kas**: lima minggu ke depan sebagai kalender, dengan hari
+  gajian, tagihan, cicilan, dan perkiraan saldo tiap hari. Hari yang saldonya
+  diperkirakan kurang ditandai merah.
+- **Aliran uang**: satu diagram dari sumber pemasukan ke tiap kategori belanja
+  dan sisa, per bulan.
+- **Kalender belanja**: setahun dalam kotak-kotak harian; makin gelap makin
+  besar belanjanya, lengkap dengan jumlah hari tanpa belanja.
+- **Peta kategori**: kotak yang besarnya sesuai belanja tiap kategori; ketuk
+  untuk melihat subkategorinya.
+- **Cerita bulanan**: bulan lalu dalam slide seperti Story (total, kategori
+  terbesar, hari paling boros, hari tanpa belanja, tempat paling sering, dan
+  dibanding bulan sebelumnya), tiap slide bisa dibagikan sebagai gambar.
+- **Warna ikut wallpaper**: pilihan baru di Pengaturan › Tampilan untuk warna
+  utama yang mengikuti wallpaper HP (Android 12 ke atas).
+- **Getaran**: selain saat mengetik jumlah, HP kini bergetar halus saat
+  menyimpan, menghapus, dan saat target tercapai. Bisa dimatikan di pengaturan
+  yang sama.
+
 ## 1.99.0 (2027-01-01)
 
 Enam alat rencana baru di Semua fitur.

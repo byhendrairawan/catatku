@@ -1354,6 +1354,13 @@ class Repository extends ChangeNotifier {
     if (db != null) await _settingsStore.record('errors').put(db, errors);
   }
 
+  /// Menggambar ulang layar tanpa mengubah data, mis. setelah warna
+  /// wallpaper terbaca.
+  void redraw() {
+    _invalidateUi();
+    notifyListeners();
+  }
+
   Future<void> saveSettings() async {
     _invalidateUi();
     final db = _db;

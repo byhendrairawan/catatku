@@ -34,6 +34,7 @@ import 'level_sheet.dart';
 import 'watch_sheet.dart';
 import 'loan_sheet.dart';
 import 'money_plan_sheets.dart';
+import 'chart_sheets.dart';
 import 'plan_tool_sheets.dart';
 import 'form_parts.dart';
 import 'budget_sheets.dart';
@@ -104,6 +105,11 @@ const _alias = {
   'Cicilan kartu': 'cicilan 0% kartu kredit paylater tenor',
   'Toko termurah': 'bandingkan harga toko struk hemat belanja',
   'Tonggak kekayaan': 'milestone kekayaan bersih net worth target',
+  'Kalender arus kas': 'jadwal gaji tagihan saldo harian bulan depan',
+  'Aliran uang': 'sankey diagram pemasukan pengeluaran ke mana uang',
+  'Kalender belanja': 'heatmap setahun hari boros hari tanpa belanja',
+  'Peta kategori': 'treemap kotak porsi kategori',
+  'Cerita bulanan': 'story instagram slide rangkuman bulan bagikan',
   'Cek kesehatan': 'skor keuangan dana darurat',
   'Peringatan belanja':
       'boros jajan kopi ngopi kos mahal warning kurangi batas wajar',
@@ -192,6 +198,11 @@ List<(String, List<FeatureTool>)> featureGroups({required bool simple}) => [
       ('Biaya hidup', 'trend', 0xFFD92D20, openLivingCost),
       ('Toko termurah', 'bag', 0xFF0CA678, openCheapest),
       ('Tonggak kekayaan', 'flag', 0xFFF59F00, openMilestones),
+      ('Kalender arus kas', 'cal', 0xFF0CA678, openCashCalendar),
+      ('Aliran uang', 'swap', 0xFF7048E8, openMoneyFlow),
+      ('Kalender belanja', 'calcheck', 0xFFE8590C, openYearHeat),
+      ('Peta kategori', 'grid', 0xFF1C7ED6, openTreemap),
+      ('Cerita bulanan', 'book', 0xFF9C2A6E, openMonthStory),
       ('Riwayat', 'list', 0xFF1C7ED6, openHistory),
       ('Penjaga catatan', 'shield', 0xFF0CA678, openGuard),
       if (!simple) ('Asisten', 'asisten', 0xFF7048E8, openAssistant),

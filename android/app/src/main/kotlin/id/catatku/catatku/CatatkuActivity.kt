@@ -85,6 +85,12 @@ class CatatkuActivity : FlutterFragmentActivity() {
               "icon" -> result.success(AppIcon.current(this))
               "setIcon" ->
                   result.success(runCatching { AppIcon.choose(this, "${call.arguments}") }.getOrDefault(false))
+              // Warna aksen sistem dari wallpaper (Material You, Android 12+).
+              "wallpaperColor" ->
+                  result.success(
+                      if (Build.VERSION.SDK_INT >= 31)
+                          runCatching { getColor(android.R.color.system_accent1_500) }.getOrNull()
+                      else null)
               // Data seluler atau hotspot: dianggap berkuota.
               "metered" ->
                   result.success(
