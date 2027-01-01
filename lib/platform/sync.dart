@@ -139,6 +139,56 @@ class SyncService extends ChangeNotifier {
     _epoch++;
     _again = false;
     _debounce?.cancel();
+    _unlisten();
+  }
+
+  // ------------------------------------------------------ buku bersama seketika
+  RealtimeChannel? _live;
+
+  /// Mendengarkan perubahan buku bersama dari anggota lain lewat Realtime,
+  /// supaya catatannya muncul dalam hitungan detik. Yang dikirim server hanya
+  /// tanda ada perubahan (buku dan penulisnya); isinya tetap diambil terenkripsi
+  /// lewat sinkron biasa. Hanya saat ada buku bersama, dan tidak lewat data
+  /// seluler bila memilih hemat kuota.
+  Future<void> _listenShared() async {
+    final c = _client;
+    final me = user?.id;
+    final want =
+        c != null &&
+        me != null &&
+        repo.books.any((b) => !b.deleted && b.share != null) &&
+        !(repo.settings.syncWifiOnly && await metered());
+    if (!want) return _unlisten();
+    if (_live != null) return;
+    _live = c
+        .channel('celengin-bersama-$me')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'shared_items',
+          select: const ['book_id', 'author'],
+          callback: (p) {
+            final author = p.newRecord['author'] ?? p.oldRecord['author'];
+            if (author != me) _schedule();
+          },
+        )
+        .subscribe();
+  }
+
+  void _unlisten() {
+    final ch = _live;
+    _live = null;
+    if (ch != null) {
+      unawaited(
+        _client
+                ?.removeChannel(ch)
+                .then(
+                  (_) {},
+                  onError: (Object e) => debugPrint('Realtime: $e'),
+                ) ??
+            Future.value(),
+      );
+    }
   }
 
   void _refresh() {
@@ -268,6 +318,7 @@ class SyncService extends ChangeNotifier {
       await repo.saveSettings();
       lastSynced = DateTime.now();
       _set(SyncState.idle);
+      unawaited(_listenShared());
     } on VaultChanged catch (e) {
       _lock();
       await repo.saveSettings();

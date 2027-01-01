@@ -3,7 +3,6 @@
 // contoh dan data uji terburuk (test/fixtures/worst_case.dart versi itu).
 import 'dart:io';
 
-import 'package:catatku/data/models.dart';
 import 'package:catatku/data/repository.dart';
 import 'package:catatku/domain/bot_summary.dart';
 import 'package:catatku/domain/data_health.dart';

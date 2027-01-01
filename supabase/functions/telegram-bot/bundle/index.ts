@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Celengin bot Telegram (gabungan semua berkas supabase/functions/telegram-bot, v1.93.0).
+// Celengin bot Telegram (gabungan semua berkas supabase/functions/telegram-bot, v1.95.0).
 // Untuk deploy lewat editor Dashboard Supabase (satu berkas). Buat ulang:
 //   cd supabase/functions/telegram-bot && deno bundle -o bundle/index.ts index.ts (lalu tambah @ts-nocheck)
 // lib/keywords.ts
@@ -798,6 +798,36 @@ ${topLines(w.top, s.cur)}`);
   }
   return parts.join("\n");
 }
+function monthlyReport(s, today) {
+  const ended = (to) => !!to && to < today && to >= addDays(today, -3);
+  const m = ended(s.prev?.to) ? s.prev : ended(s.month.to)
+    ? {
+      ...s.month,
+      from: s.month.from,
+      to: s.month.to,
+    }
+    : null;
+  if (!m) return null;
+  const parts = [
+    `\u{1F5D3} <b>Laporan ${esc(m.label)}</b>`,
+    `Keluar: ${money(m.out, s.cur)}`,
+    `Masuk: ${money(m.in, s.cur)}`,
+    `Selisih: ${money(m.in - m.out, s.cur)}`,
+  ];
+  if (m.top.length) {
+    parts.push(`Terbesar:
+${topLines(m.top, s.cur, 5)}`);
+  }
+  if (m.in > 0 && m.in >= m.out) {
+    parts.push(
+      `Tersisa ${Math.round((m.in - m.out) / m.in * 100)}% dari pemasukan.`,
+    );
+  }
+  return {
+    to: m.to,
+    text: parts.join("\n"),
+  };
+}
 
 // lib/bot.ts
 var MAX_INBOX = 300;
@@ -1174,6 +1204,8 @@ ${
     if (warn.length) out.push(warn.join("\n"));
   }
   if (hour === link.daily_hour) {
+    const mr = s && link.weekly ? monthlyReport(s, today) : null;
+    if (mr && await once(`monthly:${mr.to}`)) out.push(mr.text);
     if (s && link.weekly && weekday === 1 && await once(`weekly:${today}`)) {
       const w = weeklyReport(s, today);
       if (w) out.push(w);
@@ -1517,6 +1549,19 @@ var COMMANDS = [
     description: "Putuskan dari akun Celengin",
   },
 ];
+async function ensureCommands(api, want = COMMANDS) {
+  const have = await api.call("getMyCommands", {});
+  const key = (l) =>
+    JSON.stringify(l.map((c) => [
+      c.command,
+      c.description,
+    ]));
+  if (key(have ?? []) === key(want)) return false;
+  await api.call("setMyCommands", {
+    commands: want,
+  });
+  return true;
+}
 
 // index.ts
 function env(name) {
@@ -1599,7 +1644,13 @@ Deno.serve(async (req) => {
         status: 403,
       });
     }
-    const sent = await runCron(deps());
+    const d = deps();
+    const sent = await runCron(d);
+    try {
+      await ensureCommands(d.tg);
+    } catch (e) {
+      console.error("menu", e);
+    }
     return Response.json({
       ok: true,
       sent,

@@ -370,8 +370,15 @@ void main() {
   testWidgets('kilas balik: semua halaman bisa dibuka di layar kecil', (
     t,
   ) async {
-    final (_, c) = await open(t, const Size(320, 568));
-    openRecap(c, year: DateTime.now().year).ignore();
+    final (r, c) = await open(t, const Size(320, 568));
+    // Tahun dengan catatan contoh terbanyak: di awal Januari tahun ini masih
+    // kosong, jadi kilas baliknya hanya satu halaman.
+    final per = <int, int>{};
+    for (final x in r.allTxns) {
+      per[x.occurredAt.year] = (per[x.occurredAt.year] ?? 0) + 1;
+    }
+    final year = per.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
+    openRecap(c, year: year).ignore();
     await settle(t);
     for (var i = 0; i < 5; i++) {
       await t.tap(find.text('Lanjut'));

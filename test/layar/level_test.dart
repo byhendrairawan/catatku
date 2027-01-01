@@ -165,7 +165,9 @@ void main() {
     for (var i = 0; i < 3; i++) {
       await t.pump(const Duration(milliseconds: 500));
     }
-    expect(find.text('Dompet Bocor'), findsNWidgets(2));
+    // Di awal bulan kartunya juga sudah tampil di Beranda di belakang lembar.
+    final onHome = levelBanner(c, today) == null ? 0 : 1;
+    expect(find.text('Dompet Bocor'), findsNWidgets(2 + onHome));
     expect(find.text('Tekor'), findsOneWidget);
     expect(find.textContaining('membawamu ke Tukang Jajan'), findsOneWidget);
     await t.tap(find.byTooltip('Bulan berikutnya'));

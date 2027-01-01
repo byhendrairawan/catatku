@@ -13,7 +13,7 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../domain/recap.dart';
-import '../../platform/invoice_pdf.dart' show canShareFiles, sharePng;
+import '../../platform/share_files.dart' show canShareFiles, sharePng;
 import '../widgets/common.dart';
 
 YearRecap _recap(Repository r, int year) {

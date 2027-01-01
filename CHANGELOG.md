@@ -9,6 +9,19 @@ rilis, judulnya diganti menjadi nomor versi dan tanggalnya
 
 ## Belum dirilis
 
+## 1.95.0 (2027-01-01)
+
+- **Buku bersama langsung terbarui**: catatan anggota keluarga muncul dalam beberapa detik, tidak lagi menunggu sampai 2 menit. Yang dikirim server hanya tanda ada perubahan; isinya tetap terenkripsi.
+- **Sisihkan otomatis saat gajian**: di lembar target tabungan, pilih 5 sampai 30%. Tiap mencatat gaji, bagiannya langsung dicatat sebagai setoran di dompet tempat gaji masuk, tidak melebihi sisa target, dan bisa dibatalkan dari pesan di bawah.
+- **Harga barang naik**: Peringatan belanja kini menunjukkan barang dari struk yang harganya naik 10% atau lebih dibanding biasanya, misalnya beras atau minyak. Pencarian riwayat juga menemukan nama barang di struk.
+- **Laporan bulanan dari bot Telegram**: ringkasan bulan lalu (keluar, masuk, selisih, pengeluaran terbesar) dikirim sekali di awal bulan bagi yang menyalakan laporan mingguan. Menu perintah bot kini memperbarui sendiri.
+- **Notifikasi bank baru**: BPD Bali Mobile, JConnect Bank Jatim, superbank, LinkAja, dan AstraPay.
+- **Hemat kuota**: pilihan di Sinkron supaya sinkron otomatis hanya lewat Wi-Fi. Tombol Sinkronkan sekarang tetap jalan di data seluler.
+- **Penjaga catatan** kini juga menemukan catatan yang menunjuk dompet, kategori, atau buku yang sudah dihapus di perangkat lain, dan bisa memindahkannya tanpa mengubah jumlah atau tanggalnya. Catatan yang baru disimpan dan ternyata kembar bisa langsung dihapus dari pesannya.
+- **Cadangan otomatis sebelum memasang pembaruan**, supaya data tetap bisa dipulihkan bila pemasangan terhenti.
+- **Versi web lebih cepat dibuka**: layar pembuka tampil seketika, dan pembuat PDF baru dimuat saat dipakai, jadi unduhan pertama 10% lebih kecil. Logo bank kini WebP tanpa mengubah tampilannya.
+- **Uji baru di setiap rilis**: cadangan dari v1.41, v1.61, dan v1.89 harus tetap bisa dipulihkan utuh, hitungan utama dengan 50.000 catatan harus tetap cepat, dan versi web harus tampil di Chrome.
+
 ## 1.94.0 (2026-12-31)
 
 - **Profil baru**: kartu profil di Pengaturan dan lembar Profil saya kini berlatar warna tema dengan motif kawung, foto berbingkai, jumlah catatan, hari mencatat, rangkaian hari beruntun, dan pengingat ulang tahun sebulan sebelumnya. Nama dan umur ikut berubah selagi diisi. Jumlah catatannya tidak lagi ikut menghitung data contoh.

@@ -17,7 +17,7 @@ import '../../data/repository.dart';
 import '../../domain/calc.dart';
 import '../../domain/errors.dart';
 import '../../domain/family.dart';
-import '../../platform/invoice_pdf.dart' show canShareFiles;
+import '../../platform/share_files.dart' show canShareFiles;
 import '../../platform/shared_book.dart';
 import '../../platform/sync.dart';
 import '../widgets/common.dart';

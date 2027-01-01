@@ -281,8 +281,7 @@ export function monthlyReport(
   s: Summary,
   today: string,
 ): { to: string; text: string } | null {
-  const ended = (to?: string) =>
-    !!to && to < today && to >= addDays(today, -3);
+  const ended = (to?: string) => !!to && to < today && to >= addDays(today, -3);
   const m = ended(s.prev?.to)
     ? s.prev!
     : ended(s.month.to)

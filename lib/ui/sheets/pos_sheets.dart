@@ -8,7 +8,8 @@ import '../../data/business_ops.dart';
 import '../../data/models.dart';
 import '../../domain/loan.dart' show parseRate;
 import '../../domain/pos.dart';
-import '../../platform/invoice_pdf.dart';
+import '../../platform/invoice_pdf.dart' deferred as pdf;
+import '../../platform/share_files.dart';
 import '../widgets/common.dart';
 import 'contact_editor.dart';
 import 'form_parts.dart';
@@ -614,8 +615,9 @@ class _PaySheetState extends State<PaySheet> {
 
   Future<void> receipt(Invoice inv) async {
     final r = context.repo;
+    await pdf.loadLibrary();
     final ok = await shareInvoicePdf(
-      await buildReceiptPdf(r, inv),
+      await pdf.buildReceiptPdf(r, inv),
       'struk-${inv.number}.pdf',
       invoiceText(r, inv),
     );
