@@ -433,6 +433,39 @@ const featureGuide = <GuideEntry>[
         'memperhitungkan inflasi.',
     titles: ['Simulasi masa depan'],
   ),
+  GuideEntry(
+    'Bebas finansial',
+    'Rencanakan',
+    'Menghitung dana yang cukup untuk hidup dari hasilnya saja, berapa yang '
+        'sudah terkumpul, dan kapan tercapai dengan tabunganmu sekarang.',
+    steps: [
+      'Periksa pengeluaran per bulan; sudah terisi dari rata-rata catatanmu.',
+      'Atur bagian yang diambil per tahun (lazimnya 4%) dan hasil investasi.',
+      'Tekan Jadikan target untuk mulai mengumpulkannya.',
+    ],
+    tip: 'Dana 4% berarti 25 kali pengeluaran setahun.',
+  ),
+  GuideEntry(
+    'Mampu cicil',
+    'Rencanakan',
+    'Batas aman cicilan baru sebelum mengambil KPR, kredit motor, atau '
+        'paylater, dan pinjaman paling besar yang masih aman.',
+    steps: [
+      'Pemasukan dan cicilan yang sudah berjalan terisi dari catatanmu.',
+      'Isi bunga dan lama cicilan dari penawaran kreditnya.',
+    ],
+    tip: 'Patokannya semua cicilan tidak lebih dari 30% pemasukan.',
+  ),
+  GuideEntry(
+    'Bagi bonus & THR',
+    'Rencanakan',
+    'Saran pembagian bonus, THR, atau uang tambahan: utang berbunga, dana '
+        'darurat, target, tabungan, dan sedikit untuk dinikmati.',
+    steps: [
+      'Isi jumlah uangnya.',
+      'Nyalakan zakat atau sedekah 2,5% bila ingin disisihkan lebih dulu.',
+    ],
+  ),
   // ------------------------------------------------------------ hasil
   GuideEntry(
     'Cek kesehatan',
@@ -485,6 +518,22 @@ const featureGuide = <GuideEntry>[
     'Perkiraan saldo beberapa minggu ke depan dari gaji, tagihan, cicilan, dan '
         'rata-rata belanja harian. Bisa dicoba: bagaimana kalau membeli sesuatu.',
     titles: ['Perkiraan saldo'],
+  ),
+  GuideEntry(
+    'Bocor halus',
+    'Lihat hasilnya',
+    'Belanja kecil yang sering, seperti kopi atau jajan, dijumlah setahun dan '
+        'dihitung hasilnya bila ditabung 10 tahun.',
+    tip:
+        'Yang dihitung: di bawah Rp50.000 sekali bayar, paling sedikit 6 kali '
+        'dalam 3 bulan.',
+  ),
+  GuideEntry(
+    'Biaya hidup',
+    'Lihat hasilnya',
+    'Belanja per bulan 3 bulan terakhir dibanding bulan yang sama setahun lalu, '
+        'per kategori, supaya terlihat mana yang paling naik.',
+    tip: 'Ini perubahan belanjamu sendiri, bukan angka inflasi resmi.',
   ),
   GuideEntry(
     'Riwayat',
@@ -609,6 +658,15 @@ const featureGuide = <GuideEntry>[
 ];
 
 const glossary = <GlossaryTerm>[
+  GlossaryTerm(
+    'Aturan 4%',
+    'Patokan bebas finansial: mengambil 4% dana per tahun untuk hidup, jadi '
+        'dananya 25 kali pengeluaran setahun.',
+  ),
+  GlossaryTerm(
+    'DSR (rasio cicilan)',
+    'Bagian pemasukan yang habis untuk cicilan. Batas amannya sekitar 30%.',
+  ),
   GlossaryTerm(
     'Aman per hari',
     'Uang yang bisa dipakai tiap hari sampai akhir periode tanpa mengganggu tagihan dan target.',

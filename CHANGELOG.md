@@ -9,6 +9,25 @@ rilis, judulnya diganti menjadi nomor versi dan tanggalnya
 
 ## Belum dirilis
 
+## 1.98.0 (2027-01-01)
+
+Lima alat keuangan baru di Semua fitur, dihitung dari catatanmu sendiri.
+
+- **Bebas finansial**: dana yang cukup untuk hidup dari hasilnya (aturan 4%,
+  25 kali pengeluaran setahun), yang sudah terkumpul, dan kapan tercapai dengan
+  tabunganmu sekarang. Bisa langsung dijadikan target.
+- **Mampu cicil**: batas aman cicilan baru sebelum mengambil KPR, kredit, atau
+  paylater (semua cicilan paling banyak 30% pemasukan), lengkap dengan pinjaman
+  paling besar untuk bunga dan lama cicilannya, anuitas atau flat.
+- **Bagi bonus & THR**: saran pembagian uang tambahan: zakat atau sedekah 2,5%
+  bila dipilih, sedikit untuk dinikmati, utang kartu dan paylater, dana darurat
+  sampai 3 bulan, target, lalu tabungan atau investasi.
+- **Bocor halus**: belanja kecil yang sering (di bawah Rp50.000, paling sedikit
+  6 kali dalam 3 bulan) dijumlah setahun, dan hasilnya bila ditabung 10 tahun.
+- **Biaya hidup**: belanja per bulan 3 bulan terakhir dibanding setahun lalu,
+  per kategori, mana yang paling naik.
+- Panduan dan glosarium ikut diperbarui, termasuk istilah Aturan 4% dan DSR.
+
 ## 1.97.0 (2027-01-01)
 
 Scan struk yang lebih lengkap dan lebih cepat.
